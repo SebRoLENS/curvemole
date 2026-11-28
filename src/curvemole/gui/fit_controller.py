@@ -622,9 +622,24 @@ class FitController(QObject):
         if result.paused_curve_id:
             window.show_sequential_pause_reason()
         elif result.success:
-            window._notify(window.tr("Fit completed."))
+            window._notify(self._completion_message(result))
         else:
             window._notify(result.message, warning=True)
+        for warning in result.warnings:
+            if warning.startswith("X uncertainties of "):
+                window._log("WARNING: " + warning)
+
+    def _completion_message(self, result: FitResult) -> str:
+        """Say when sigma_x entered the fit, and how."""
+        window = self.window
+        method = result.statistics.get("x_uncertainty_method")
+        if not method:
+            return window.tr("Fit completed.")
+        labels = {"effective_variance": window.tr("effective variance"), "odr": window.tr("full ODR")}
+        label = ", ".join(labels.get(item.strip(), item.strip()) for item in str(method).split(","))
+        points = int(result.statistics.get("x_uncertainty_points") or 0)
+        return window.tr("Fit completed using X uncertainties of %n point(s) ({method}).", "", points).format(
+            method=label)
 
     def _recover_missing_fit_records(self) -> None:
         window = self.window

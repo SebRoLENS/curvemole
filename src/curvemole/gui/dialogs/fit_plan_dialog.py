@@ -205,7 +205,7 @@ class FitPlanDialog(QDialog):
             "Use imported Y uncertainties or point weights. Asymmetric confidence intervals "
             "use the upper/lower error according to the prediction at each iteration. "
             "Uncheck for an unweighted fit; plotted errors and Monte Carlo noise are retained. "
-            "X errors are displayed but are not included in this Y-residual fit."))
+            "X errors enter the fit as chosen under X uncertainties."))
         from curvemole.gui.solver_options import SolverOptions
         self.solver_options = SolverOptions(settings)
         self.solver_options.form.insertRow(0, self.use_data_errors)
@@ -220,6 +220,12 @@ class FitPlanDialog(QDialog):
         self.solver_options.form.insertRow(1, self.tr("Y noise scale"), self.noise_scale)
         self.noise_scale.setEnabled(settings.use_data_errors)
         self.use_data_errors.toggled.connect(self.noise_scale.setEnabled)
+        from curvemole.gui.x_uncertainty_controls import XUncertaintyControls
+        self.x_uncertainty = XUncertaintyControls(settings.x_uncertainty, self._checked_curves, self)
+        self.x_uncertainty.set_use_data_errors(settings.use_data_errors)
+        self.use_data_errors.toggled.connect(self.x_uncertainty.set_use_data_errors)
+        self.curves.itemChanged.connect(self.x_uncertainty.refresh)
+        advanced.addRow(self.tr("X uncertainties"), self.x_uncertainty)
         self.advanced_scroll = QScrollArea()
         self.advanced_scroll.setWidgetResizable(True)
         self.advanced_scroll.setWidget(self.solver_options)
@@ -274,10 +280,24 @@ class FitPlanDialog(QDialog):
         self.confidence.setValue(defaults.confidence_level * 100)
         self.de_lower_percent.setValue(defaults.de_lower_percent)
         self.de_upper_percent.setValue(defaults.de_upper_percent)
+        self.x_uncertainty.set_method(defaults.x_uncertainty)
+
+    def _checked_curves(self):
+        """Curves currently ticked and visible in the spectra table."""
+        curves = {curve.id: curve for curve in self.project.curves}
+        for row in self._series_rows:
+            use = self.curves.item(row, 0)
+            if use is None or self.curves.isRowHidden(row) or use.checkState() != Qt.CheckState.Checked:
+                continue
+            curve = curves.get(str(use.data(Qt.ItemDataRole.UserRole)))
+            if curve is not None:
+                yield curve
 
     def _filter_series(self):
         for row, series_id in {**self._series_rows, **self._heading_rows}.items():
             self.curves.setRowHidden(row, not self.all_series.isChecked() and series_id != self.scope_series_id)
+        if hasattr(self, "x_uncertainty"):
+            self.x_uncertainty.refresh()
         if hasattr(self, "_refresh_sources"):
             self._refresh_sources()
 
@@ -304,6 +324,7 @@ class FitPlanDialog(QDialog):
         settings.confidence_level = self.confidence.value() / 100
         settings.use_data_errors = self.use_data_errors.isChecked()
         settings.absolute_sigma = self.noise_scale.currentData()
+        settings.x_uncertainty = self.x_uncertainty.method
         return FitPlan(
             curve_ids,
             FitMode(self.mode.currentData()),
