@@ -447,3 +447,22 @@ def test_extended_functions_are_verifiable_in_provenance_and_workers():
     records = function_records(registry, {"curve": model})
     assert all(record["verifiable"] for record in records.values())
     assert worker_formula_specs(registry, {"curve": model}, ["curve"]) == {}
+
+
+def test_multi_component_fit_with_jacobian_cache():
+    """Several new components fitted together (finite differences reuse unchanged components)."""
+    grid = np.linspace(-6, 14, 1201)
+    truth = {"split_pseudo_voigt": {"area": 3, "center": 0.0, "fwhm_left": 0.8, "fwhm_right": 1.4, "eta": 0.3},
+             "exp_modified_gaussian": {"area": 2, "center": 5.0, "sigma": 0.4, "tau": 0.9},
+             "erf_step": {"amplitude": 0.5, "center": 8.0, "sigma": 0.6}}
+    y = sum(evaluate(identifier, grid, values) for identifier, values in truth.items())
+    model = Model()
+    components = {}
+    for identifier, values in truth.items():
+        start = {name: value * 1.1 if name != "center" else value + 0.2 for name, value in values.items()}
+        components[identifier] = Component.create(identifier, initial=start)
+        model.add(components[identifier])
+    assert Fitter().fit_single(Curve("sum", grid, y), model).success
+    for identifier, values in truth.items():
+        for name, value in values.items():
+            assert components[identifier].parameters[name].value == pytest.approx(value, rel=1e-4, abs=1e-5)

@@ -287,6 +287,37 @@ def register(api):
     ))
 ```
 
+Since plugin API 1.1, `FunctionDefinition` accepts optional fields that place a
+function in the categorised function picker and explain it there. All are keyword
+arguments with defaults, so plugins written for API 1 keep working; declare
+`"api_compatibility": "1.1"` only if you rely on them.
+
+```python
+from curvemole.core.functions import FunctionDefinition, ParameterSpec
+from curvemole.core.method_docs import MethodDoc
+
+api.register(FunctionDefinition(
+    "org.example.my-tools.edge", "Lab edge", "generic", evaluate,
+    (ParameterSpec("amplitude", 1.0), ParameterSpec("center", 0.0)),
+    category="Steps & edges",          # see curvemole.core.function_catalog.CATEGORIES
+    keywords=("xas", "edge"),         # search aliases
+    doc=MethodDoc("Lab edge", "Instrument-specific absorption edge.",
+                  good_for=["Our beamline's edge scans"], avoid_when=["Other instruments"],
+                  parameters={"amplitude": "Edge jump.", "center": "Edge position."}),
+    peak_estimator=None,               # peaks: (position, height, fwhm) -> parameter dict
+))
+```
+
+Functions without a category (or with an unknown one) appear under **Custom &
+plugins**; without a `doc`, the picker shows the description. Formula functions may
+also put `"category"` and `"keywords"` in their custom metadata. A
+`FunctionOptionSpec` can declare `from_data(x, y)` to pre-fill an option from the
+active curve when the function is added in the GUI.
+
+GUI code can add pseudo-entries to the picker that run an action instead of adding
+a function, with `curvemole.gui.function_picker.register_picker_action(category,
+identifier, label, doc, callback)`; `callback` receives the main window.
+
 Use a namespaced function identifier. Functions receive their plugin's symbol in their
 display names. Registering an existing identifier or passing `replace=True` fails,
 with no changes to built-ins. Custom function JSON import/export remains separate.

@@ -50,7 +50,9 @@ class PluginUpdate:
 
     @property
     def compatible(self) -> bool:
-        return self.api == PLUGIN_API_VERSION
+        from curvemole.plugin_api import is_compatible
+
+        return is_compatible(self.api, PLUGIN_API_VERSION)
 
 
 @dataclass(frozen=True)
@@ -73,7 +75,9 @@ class CommunityPlugin:
 
     @property
     def compatible(self) -> bool:
-        return self.api == PLUGIN_API_VERSION
+        from curvemole.plugin_api import is_compatible
+
+        return is_compatible(self.api, PLUGIN_API_VERSION)
 
 
 def community_plugins(payload: Any) -> list[CommunityPlugin]:

@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
 )
 
 from curvemole.core.data import Curve
+from curvemole.core.function_catalog import function_doc
 from curvemole.core.models import Component
 from curvemole.core.plugin_identity import function_tooltip
 from curvemole.core.registry import FunctionRegistry
@@ -25,6 +26,8 @@ from curvemole.gui.dialogs._shared import (
     _name_accept,
     np_median,
 )
+from curvemole.gui.function_picker import FunctionComboBox
+from curvemole.gui.method_help import MethodHelpPane
 from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
@@ -39,9 +42,13 @@ class AddComponentDialog(QDialog):
         self.registry = registry
         self.curve = curve
         self.setWindowTitle(self.tr("Add model component"))
-        layout = QVBoxLayout(self)
+        outer = QHBoxLayout(self)
+        layout = QVBoxLayout()
+        outer.addLayout(layout, 3)
         form = QFormLayout()
-        self.function = QComboBox()
+        self.function = FunctionComboBox(self, action_context=parent)
+        self.function.setObjectName("add_component_function")
+        self.function.set_definitions_provider(lambda: registry.selectable())
         for definition in registry.selectable():
             self.function.addItem(definition.display_name, definition.identifier)
             self.function.setItemData(self.function.count() - 1, function_tooltip(definition),
@@ -90,7 +97,10 @@ class AddComponentDialog(QDialog):
         layout.addWidget(self.validation_error)
         self.reset_parameters.clicked.connect(lambda: self._rebuild_parameters(False))
         self.estimate_parameters.clicked.connect(self._estimate_parameters)
-        self.resize(760, 640)
+        self.help_pane = MethodHelpPane(self)
+        self.help_pane.setObjectName("add_component_help")
+        outer.addWidget(self.help_pane, 2)
+        self.resize(1040, 640)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         _name_accept(buttons, self.tr("Add"))
         buttons.accepted.connect(self.accept)
@@ -127,11 +137,13 @@ class AddComponentDialog(QDialog):
         definition = self.registry.get(self.function.currentData())
         self.description.setText(function_tooltip(definition) or definition.display_name)
         self.function.setToolTip(function_tooltip(definition))
-        from curvemole.gui.function_configuration import FunctionOptionsWidget
+        self.help_pane.show_doc(function_doc(definition))
+        from curvemole.gui.function_configuration import FunctionOptionsWidget, curve_data
         if self.options_widget is not None:
             self.options_layout.removeWidget(self.options_widget)
             self.options_widget.deleteLater()
-        self.options_widget = FunctionOptionsWidget(definition, self, getattr(self.parent(), "settings", None))
+        self.options_widget = FunctionOptionsWidget(definition, self, getattr(self.parent(), "settings", None),
+                                                    data=curve_data(self.curve))
         self.options_layout.addWidget(self.options_widget)
         self.options_widget.changed.connect(self._rebuild_parameters)
         # Compatibility for callers that already configure polynomial order.

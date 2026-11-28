@@ -1475,6 +1475,978 @@ use **Lock all** / **Unlock all** below the parameter table for every parameter 
 selected function. The spline remains continuous through masked intervals even though
 masked measurements do not contribute to the objective function.
 
+### 8.3a Extended built-in functions
+
+Besides the functions above, CurveMole ships about thirty more. Peaks are
+area-normalised (their `area` is the exact integral), except Breit-Wigner-Fano,
+Fano and Doniach-Šunjić, whose integral diverges: they are parametrised by a
+height or amplitude. Each function's "Good for" and "Avoid when" advice is
+also shown inside CurveMole, in the function picker and in **Function details**.
+Functions without a closed-form FWHM report a numerically computed FWHM.
+
+| Category | Function | Parameters |
+|---|---|---|
+| Symmetric peaks | Pearson VII | `area`, `center`, `fwhm`, `m` |
+| Symmetric peaks | Moffat | `area`, `center`, `alpha`, `beta` |
+| Symmetric peaks | Logistic peak | `area`, `center`, `fwhm` |
+| Asymmetric peaks | Pearson IV | `area`, `center`, `width`, `m`, `nu` |
+| Asymmetric peaks | Split pseudo-Voigt | `area`, `center`, `fwhm_left`, `fwhm_right`, `eta` |
+| Asymmetric peaks | Split Gaussian | `area`, `center`, `fwhm_left`, `fwhm_right` |
+| Asymmetric peaks | Split Lorentzian | `area`, `center`, `fwhm_left`, `fwhm_right` |
+| Asymmetric peaks | Exponentially modified Gaussian | `area`, `center`, `sigma`, `tau` |
+| Asymmetric peaks | Skew-normal Gaussian | `area`, `center`, `sigma`, `alpha` |
+| Asymmetric peaks | Asymmetric Gaussian (variable width) | `area`, `center`, `fwhm`, `asymmetry` |
+| Asymmetric peaks | Asymmetric Lorentzian (variable width) | `area`, `center`, `fwhm`, `asymmetry` |
+| Asymmetric peaks | Log-normal peak | `area`, `center`, `fwhm`, `rho` |
+| Technique-specific peaks | Breit-Wigner-Fano | `height`, `center`, `gamma`, `q` |
+| Technique-specific peaks | Fano resonance | `amplitude`, `center`, `gamma`, `q` |
+| Technique-specific peaks | Doniach-Šunjić | `amplitude`, `center`, `gamma`, `alpha` |
+| Technique-specific peaks | Thompson-Cox-Hastings pseudo-Voigt | `area`, `center`, `fwhm_g`, `fwhm_l` |
+| Technique-specific peaks | Hypermet (Gaussian + tail) | `area`, `center`, `sigma`, `tail_fraction`, `tail_slope` |
+| Steps & edges | Sigmoid (logistic step) | `amplitude`, `center`, `width` |
+| Steps & edges | Error-function step | `amplitude`, `center`, `sigma` |
+| Steps & edges | Arctangent step | `amplitude`, `center`, `width` |
+| Steps & edges | Fermi-Dirac edge | `amplitude`, `center`, `kt` |
+| Decays & kinetics | Exponential decay | `amplitude`, `tau` |
+| Decays & kinetics | Double exponential decay | `amplitude1`, `tau1`, `amplitude2`, `tau2` |
+| Decays & kinetics | Triple exponential decay | `amplitude1`, `tau1`, `amplitude2`, `tau2`, `amplitude3`, `tau3` |
+| Decays & kinetics | Stretched exponential (KWW) | `amplitude`, `tau`, `beta` |
+| Decays & kinetics | Rise and decay exponential | `amplitude`, `t0`, `tau_rise`, `tau_decay` |
+| Decays & kinetics | Arrhenius | `prefactor`, `ea` |
+| Backgrounds & baselines | Chebyshev polynomial | `c0`, `c1`, `c2`, `c3` |
+| Growth & other | Power law | `amplitude`, `x0`, `exponent` |
+| Growth & other | Logarithm | `amplitude`, `x0`, `scale` |
+| Growth & other | Gompertz | `amplitude`, `center`, `rate` |
+| Growth & other | Planck black body (wavelength, nm) | `amplitude`, `temperature` |
+| Growth & other | Planck black body (wavenumber, cm⁻¹) | `amplitude`, `temperature` |
+
+#### Pearson VII
+
+Area-normalised Pearson VII peak with shape exponent m.
+
+**Good for**
+
+- X-ray diffraction peaks
+- Lines between Lorentzian (m = 1) and Gaussian (m -> infinity)
+- A one-parameter alternative to pseudo-Voigt
+
+**Avoid when**
+
+- The peak is asymmetric (use Pearson IV or split pseudo-Voigt)
+- m drifts to very large values (use a Gaussian)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm`: Full width at half maximum.
+- `m`: Shape exponent: 1 = Lorentzian, about 10 or more is nearly Gaussian. (typical: 1-10)
+
+**Notes**
+
+- The area is finite only for m > 1/2; the lower bound is 0.55.
+
+**References**
+
+- M. M. Hall, J. Appl. Crystallogr. 10, 66 (1977).
+
+```text
+f(x) = area * 2*sqrt(k) / (fwhm * B(1/2, m-1/2)) * (1 + 4*k*(x-center)^2/fwhm^2)^(-m)
+k = 2^(1/m) - 1; B is the Beta function.
+```
+
+#### Moffat
+
+Area-normalised one-dimensional Moffat profile (alpha, beta).
+
+**Good for**
+
+- Point-spread functions and line profiles in astronomy and imaging
+- Peaks with wings stronger than a Gaussian
+
+**Avoid when**
+
+- You prefer an explicit FWHM parameter (the 1D Moffat equals Pearson VII)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `alpha`: Core width.
+- `beta`: Wing index (beta = 1 is a Lorentzian). (typical: 2-5)
+
+**References**
+
+- A. F. J. Moffat, Astron. Astrophys. 3, 455 (1969).
+
+```text
+f(x) = area * Gamma(beta) / (alpha*sqrt(pi)*Gamma(beta-1/2)) * (1 + ((x-center)/alpha)^2)^(-beta)
+FWHM = 2*alpha*sqrt(2^(1/beta) - 1)
+```
+
+#### Logistic peak
+
+Area-normalised logistic (sech squared) peak.
+
+**Good for**
+
+- Peaks with tails between Gaussian and Lorentzian
+- Derivatives of logistic steps
+
+**Avoid when**
+
+- A Voigt-type profile is physically expected
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm`: Full width at half maximum.
+
+```text
+f(x) = area * exp(-|z|) / (s * (1 + exp(-|z|))^2), z = (x-center)/s
+s = fwhm / (2*ln(3 + 2*sqrt(2)))
+```
+
+#### Pearson IV
+
+Area-normalised Pearson IV peak: a skewed Pearson VII with heavy tails.
+
+**Good for**
+
+- Asymmetric peaks with power-law tails
+- Diffraction peaks with axial divergence asymmetry
+
+**Avoid when**
+
+- Few points define the tails (m, nu and width correlate strongly)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `width`: Scale parameter (not the FWHM).
+- `m`: Tail exponent (> 1/2). (typical: 1-10)
+- `nu`: Skewness; 0 is symmetric. (typical: -5 to 5)
+
+**Notes**
+
+- center is the mode (peak maximum), not the distribution location parameter.
+- The FWHM is computed numerically.
+
+**References**
+
+- K. Pearson, Phil. Trans. R. Soc. A 186, 343 (1895); J. Heinrich, CDF/MEMO/STATISTICS/PUBLIC/6820 (2004).
+
+```text
+f(x) = area * k * (1 + z^2)^(-m) * exp(-nu*arctan(z)), z = (x - lambda)/width
+lambda = center + width*nu/(2*m) (center is the mode)
+k = |Gamma(m + i*nu/2)/Gamma(m)|^2 / (width * B(m-1/2, 1/2))
+```
+
+#### Split pseudo-Voigt
+
+Pseudo-Voigt with independent left and right FWHM, continuous at the centre.
+
+**Good for**
+
+- Asymmetric XRD peaks
+- Raman or XPS bands with one broader side
+
+**Avoid when**
+
+- The asymmetry has a physical model (EMG, Doniach-Šunjić, BWF)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm_left`: FWHM of the low-x half (full width of the symmetric profile).
+- `fwhm_right`: FWHM of the high-x half.
+- `eta`: Lorentzian fraction.
+
+**Notes**
+
+- The reported FWHM is (fwhm_left + fwhm_right)/2.
+- With equal widths it is exactly the pseudo-Voigt.
+
+```text
+f(x) = area * 2*w/(fwhm_left+fwhm_right) * ((1-eta)*G_w(x-center) + eta*L_w(x-center))
+w = fwhm_left for x < center, fwhm_right otherwise; G_w, L_w have unit area and FWHM w.
+```
+
+#### Split Gaussian
+
+Gaussian with independent left and right FWHM (two-piece normal).
+
+**Good for**
+
+- Simple asymmetric peaks without tails
+
+**Avoid when**
+
+- Long tails are present (use EMG or split Lorentzian)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm_left`: FWHM of the low-x half.
+- `fwhm_right`: FWHM of the high-x half.
+
+```text
+f(x) = area * 2*w/(fwhm_left+fwhm_right) * G_w(x-center)
+w = fwhm_left for x < center, fwhm_right otherwise; G_w has unit area and FWHM w.
+```
+
+#### Split Lorentzian
+
+Lorentzian with independent left and right FWHM.
+
+**Good for**
+
+- Asymmetric lifetime-broadened bands
+
+**Avoid when**
+
+- The tails are Gaussian-like
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm_left`: FWHM of the low-x half.
+- `fwhm_right`: FWHM of the high-x half.
+
+```text
+f(x) = area * 2*w/(fwhm_left+fwhm_right) * L_w(x-center)
+w = fwhm_left for x < center, fwhm_right otherwise; L_w has unit area and FWHM w.
+```
+
+#### Exponentially modified Gaussian
+
+Gaussian convolved with a one-sided exponential decay (tail to higher x).
+
+**Good for**
+
+- Chromatography peaks with tailing
+- Time-resolved signals with exponential response
+- Detector responses with a slow component
+
+**Avoid when**
+
+- The tail is towards lower x (use Hypermet)
+- tau is much smaller than sigma (use a Gaussian)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `sigma`: Gaussian standard deviation.
+- `tau`: Exponential time constant of the tail.
+
+**Notes**
+
+- center is the mean of the Gaussian, so the maximum lies at slightly higher x.
+- tau -> 0 gives the Gaussian; the FWHM is computed numerically.
+
+**References**
+
+- E. Grushka, Anal. Chem. 44, 1733 (1972); K. Lan, J. W. Jorgenson, J. Chromatogr. A 915, 1 (2001).
+
+```text
+f(x) = area/(2*tau) * exp(sigma^2/(2*tau^2) - (x-center)/tau) * erfc((sigma/tau - (x-center)/sigma)/sqrt(2))
+Evaluated with the scaled complementary error function erfcx for stability.
+```
+
+#### Skew-normal Gaussian
+
+Area-normalised skew-normal distribution.
+
+**Good for**
+
+- Mildly asymmetric peaks without long tails
+
+**Avoid when**
+
+- Strong tailing (use EMG or Pearson IV)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `sigma`: Scale.
+- `alpha`: Skewness (0 = Gaussian, positive tails to higher x). (typical: -5 to 5)
+
+**Notes**
+
+- center is the location parameter, not the mode; the FWHM is computed numerically.
+
+**References**
+
+- A. Azzalini, Scand. J. Stat. 12, 171 (1985).
+
+```text
+f(x) = area * 2/sigma * phi(z) * Phi(alpha*z), z = (x-center)/sigma
+phi and Phi are the standard normal density and distribution.
+```
+
+#### Asymmetric Gaussian (variable width)
+
+Gaussian whose width changes sigmoidally across the peak (Stancik-Brauns).
+
+**Good for**
+
+- Asymmetric infrared and Raman bands
+- Asymmetry described by a single extra parameter
+
+**Avoid when**
+
+- A physical asymmetry model exists for your technique
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm`: Width at the centre (FWHM of the symmetric limit).
+- `asymmetry`: Dimensionless asymmetry a*fwhm; positive values broaden the low-x side. (typical: -2 to 2)
+
+**Notes**
+
+- Normalised numerically so that area is exact; the FWHM is computed numerically.
+
+**References**
+
+- A. L. Stancik, E. B. Brauns, Vib. Spectrosc. 47, 66 (2008).
+
+```text
+f(x) = area/N * exp(-4*ln(2)*(x-center)^2 / w(x)^2)
+w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N is computed numerically so that the area is exact.
+```
+
+#### Asymmetric Lorentzian (variable width)
+
+Lorentzian whose width changes sigmoidally across the peak (Stancik-Brauns).
+
+**Good for**
+
+- Asymmetric Raman and infrared bands with Lorentzian wings
+
+**Avoid when**
+
+- The asymmetry has a physical origin such as a Fano interference
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm`: Width at the centre (FWHM of the symmetric limit).
+- `asymmetry`: Dimensionless asymmetry a*fwhm; positive values broaden the low-x side. (typical: -2 to 2)
+
+**References**
+
+- A. L. Stancik, E. B. Brauns, Vib. Spectrosc. 47, 66 (2008).
+
+```text
+f(x) = area/N * w(x)^2 / (w(x)^2 + 4*(x-center)^2)
+w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N is computed numerically so that the area is exact.
+```
+
+#### Log-normal peak
+
+Siano-Metzler log-normal band with exact FWHM and area.
+
+**Good for**
+
+- Broad asymmetric UV-Vis absorption and emission bands
+
+**Avoid when**
+
+- The band is nearly symmetric (rho close to 1: use a Gaussian)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm`: Full width at half maximum.
+- `rho`: Asymmetry: ratio of the right to the left half width (1 = Gaussian). (typical: 1.1-2)
+
+**Notes**
+
+- center is the mode. The band is zero beyond its origin on the steep side.
+
+**References**
+
+- D. B. Siano, D. E. Metzler, J. Chem. Phys. 51, 1856 (1969).
+
+```text
+f(x) = area/N * exp(-ln(2)/ln(rho)^2 * ln(1 + (x-center)/d)^2) where 1 + (x-center)/d > 0, else 0
+d = fwhm / (2*sinh(ln rho)); N = |d|*sqrt(pi/c)*exp(1/(4c)), c = ln(2)/ln(rho)^2
+```
+
+#### Breit-Wigner-Fano
+
+Breit-Wigner-Fano line for Raman bands coupled to a continuum.
+
+**Good for**
+
+- The G band of graphitic and disordered carbons
+- Doped or metallic samples with asymmetric Raman lines
+
+**Avoid when**
+
+- You need a peak area (the BWF area diverges; it is parametrised by height)
+- The line is symmetric (use a Lorentzian)
+
+**Parameters**
+
+- `height`: Height of the Lorentzian limit at center (the maximum is height*(1+1/q^2)).
+- `center`: Resonance position (the maximum lies at center + gamma/q).
+- `gamma`: Half width at half maximum of the Lorentzian limit.
+- `q`: Fano asymmetry; 1/q -> 0 is a Lorentzian. Must be non-zero. (typical: -5 to -20 for carbons)
+
+**Notes**
+
+- A fit cannot change the sign of q (q = 0 is excluded).
+
+**References**
+
+- A. C. Ferrari, J. Robertson, Phys. Rev. B 61, 14095 (2000).
+
+```text
+f(x) = height * (1 + e/q)^2 / (1 + e^2), e = (x-center)/gamma
+```
+
+#### Fano resonance
+
+Generic Fano interference profile parametrised by amplitude.
+
+**Good for**
+
+- Interference between a discrete state and a continuum
+- Photonic and plasmonic resonances, antiresonances
+
+**Avoid when**
+
+- You need a finite area (it diverges: the profile tends to amplitude far away)
+
+**Parameters**
+
+- `amplitude`: Value far from the resonance (the maximum is amplitude*(1+q^2)).
+- `center`: Resonance position.
+- `gamma`: Half width of the resonance.
+- `q`: Fano parameter; 0 gives a symmetric dip, large |q| a Lorentzian peak.
+
+**References**
+
+- U. Fano, Phys. Rev. 124, 1866 (1961).
+
+```text
+f(x) = amplitude * (q + e)^2 / (1 + e^2), e = (x-center)/gamma
+```
+
+#### Doniach-Šunjić
+
+Doniach-Šunjić core-level line shape for metals (XPS), parametrised by amplitude.
+
+**Good for**
+
+- XPS core levels of metals and conductors with an asymmetric tail
+
+**Avoid when**
+
+- You need a peak area (the DS area diverges for alpha > 0)
+- Instrumental broadening matters (convolve with a Gaussian)
+
+**Parameters**
+
+- `amplitude`: Height of the alpha = 0 Lorentzian limit.
+- `center`: Line position.
+- `gamma`: Lifetime half width.
+- `alpha`: Asymmetry (singularity index), 0 = Lorentzian. (typical: 0.05-0.2 for metals)
+
+**Notes**
+
+- The tail extends to higher x (binding-energy axis). For a kinetic-energy axis, reverse the axis.
+
+**References**
+
+- S. Doniach, M. Šunjić, J. Phys. C 3, 285 (1970).
+
+```text
+f(x) = amplitude * Gamma(1-alpha) * cos(pi*alpha/2 + (1-alpha)*arctan(e)) / (1 + e^2)^((1-alpha)/2)
+e = (center - x)/gamma (tail towards higher x)
+```
+
+#### Thompson-Cox-Hastings pseudo-Voigt
+
+Thompson-Cox-Hastings pseudo-Voigt with separate Gaussian and Lorentzian FWHM.
+
+**Good for**
+
+- Powder X-ray and neutron diffraction peaks
+- Separating size (Lorentzian) and strain or instrument (Gaussian) widths
+
+**Avoid when**
+
+- Only an overall width is needed (pseudo-Voigt has fewer correlated parameters)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `fwhm_g`: Gaussian FWHM.
+- `fwhm_l`: Lorentzian FWHM (0 = Gaussian).
+
+**Notes**
+
+- The total FWHM and mixing eta follow from fwhm_g and fwhm_l (accuracy about 1% of the Voigt).
+
+**References**
+
+- P. Thompson, D. E. Cox, J. B. Hastings, J. Appl. Crystallogr. 20, 79 (1987).
+
+```text
+f(x) = area * ((1-eta)*G_F(x-center) + eta*L_F(x-center))
+F = (fG^5 + 2.69269 fG^4 fL + 2.42843 fG^3 fL^2 + 4.47163 fG^2 fL^3 + 0.07842 fG fL^4 + fL^5)^(1/5)
+eta = 1.36603 q - 0.47719 q^2 + 0.11116 q^3, q = fL/F (fG = fwhm_g, fL = fwhm_l)
+```
+
+#### Hypermet (Gaussian + tail)
+
+Gaussian plus a low-x exponential tail (Hypermet / Crystal-Ball-like detector response).
+
+**Good for**
+
+- Gamma-ray and X-ray detector peaks (HPGe, Si, EDX, PIXE)
+- Incomplete charge collection tails
+
+**Avoid when**
+
+- The tail is on the high-x side (use EMG)
+
+**Parameters**
+
+- `area`: Integrated area under the peak (signed).
+- `center`: Peak position.
+- `sigma`: Gaussian standard deviation.
+- `tail_fraction`: Fraction of the area in the tail (0-1). (typical: 0.01-0.3)
+- `tail_slope`: Exponential decay length of the tail in x units. (typical: 1-3 sigma)
+
+**Notes**
+
+- Add an Error-function step for the shelf below the peak if needed.
+
+**References**
+
+- G. W. Phillips, K. W. Marlow, Nucl. Instrum. Methods 137, 525 (1976).
+
+```text
+f(x) = area * ((1-tail_fraction)*G(x) + tail_fraction*T(x))
+G: unit-area Gaussian (center, sigma); T: unit-area Gaussian convolved with exp((x-center)/tail_slope) towards lower x.
+```
+
+#### Exponential decay
+
+Single exponential decay amplitude*exp(-x/tau).
+
+**Good for**
+
+- Fluorescence and phosphorescence lifetimes
+- First-order kinetics
+- Relaxation curves
+
+**Avoid when**
+
+- The decay is non-exponential (try double or stretched exponential)
+
+**Parameters**
+
+- `amplitude`: Value at x = 0.
+- `tau`: Decay time (1/e time).
+
+**Notes**
+
+- Add a Constant for an offset. amplitude refers to x = 0: shift x if the decay starts elsewhere.
+
+```text
+f(x) = amplitude * exp(-x/tau)
+```
+
+#### Double exponential decay
+
+Sum of two exponential decays.
+
+**Good for**
+
+- Two decay channels or populations
+
+**Avoid when**
+
+- The time constants differ by less than a factor of about 2 (strongly correlated)
+
+**Parameters**
+
+- `amplitude1`: Amplitude of the first component.
+- `tau1`: First decay time.
+- `amplitude2`: Amplitude of the second component.
+- `tau2`: Second decay time.
+
+```text
+f(x) = amplitude1*exp(-x/tau1) + amplitude2*exp(-x/tau2)
+```
+
+#### Triple exponential decay
+
+Sum of three exponential decays.
+
+**Good for**
+
+- Complex decays with well separated time scales
+
+**Avoid when**
+
+- The data cannot separate three time constants (check the uncertainties)
+
+**Parameters**
+
+- `amplitude1`: First amplitude.
+- `tau1`: First decay time.
+- `amplitude2`: Second amplitude.
+- `tau2`: Second decay time.
+- `amplitude3`: Third amplitude.
+- `tau3`: Third decay time.
+
+```text
+f(x) = amplitude1*exp(-x/tau1) + amplitude2*exp(-x/tau2) + amplitude3*exp(-x/tau3)
+```
+
+#### Stretched exponential (KWW)
+
+Kohlrausch-Williams-Watts stretched exponential decay.
+
+**Good for**
+
+- Relaxation in disordered systems
+- Distributions of lifetimes
+- Dielectric and mechanical relaxation
+
+**Avoid when**
+
+- A sum of discrete exponentials is physically expected
+
+**Parameters**
+
+- `amplitude`: Value at x = 0.
+- `tau`: Characteristic time.
+- `beta`: Stretching exponent (1 = simple exponential, < 1 stretched). (typical: 0.3-1)
+
+**Notes**
+
+- Negative x is treated as x = 0.
+
+**References**
+
+- G. Williams, D. C. Watts, Trans. Faraday Soc. 66, 80 (1970).
+
+```text
+f(x) = amplitude * exp(-(max(x, 0)/tau)^beta)
+```
+
+#### Rise and decay exponential
+
+Exponential rise followed by exponential decay starting at t0.
+
+**Good for**
+
+- Consecutive first-order kinetics (A -> B -> C)
+- Pump-probe and photoluminescence transients with a finite rise
+
+**Avoid when**
+
+- tau_rise and tau_decay are nearly equal (the function vanishes)
+
+**Parameters**
+
+- `amplitude`: Scale factor.
+- `t0`: Onset; the function is zero before it.
+- `tau_rise`: Rise time.
+- `tau_decay`: Decay time.
+
+```text
+f(x) = amplitude * (exp(-t/tau_decay) - exp(-t/tau_rise)) for t = x - t0 > 0, else 0
+```
+
+#### Arrhenius
+
+Arrhenius temperature dependence prefactor*exp(-Ea/(R*T)).
+
+**Good for**
+
+- Rate constants, conductivities or diffusion coefficients versus temperature
+
+**Avoid when**
+
+- x is not an absolute temperature in kelvin
+
+**Parameters**
+
+- `prefactor`: Pre-exponential factor.
+- `ea`: Activation energy in J/mol. (typical: 10 000-200 000 J/mol)
+
+**Notes**
+
+- Zero for T <= 0. Use eV by dividing the activation energy by 96 485 J/mol.
+
+```text
+f(T) = prefactor * exp(-ea/(R*T)) for T > 0, else 0
+R = 8.314462618 J/(mol K); x is the absolute temperature in K.
+```
+
+#### Sigmoid (logistic step)
+
+Logistic step from 0 to amplitude.
+
+**Good for**
+
+- Smooth transitions, titration and melting curves
+- Step-like backgrounds
+
+**Avoid when**
+
+- The step is Gaussian-broadened (use the error-function step)
+
+**Parameters**
+
+- `amplitude`: Step height.
+- `center`: Midpoint.
+- `width`: Transition width (10-90% is about 4.4 width).
+
+```text
+f(x) = amplitude / (1 + exp(-(x-center)/width))
+```
+
+#### Error-function step
+
+Gaussian-broadened step (cumulative normal distribution).
+
+**Good for**
+
+- Absorption edges broadened by a Gaussian resolution
+- Shelves below detector peaks
+
+**Avoid when**
+
+- The edge is lifetime-broadened (use the arctangent step)
+
+**Parameters**
+
+- `amplitude`: Step height.
+- `center`: Midpoint.
+- `sigma`: Gaussian broadening.
+
+```text
+f(x) = amplitude/2 * (1 + erf((x-center)/(sqrt(2)*sigma)))
+```
+
+#### Arctangent step
+
+Lorentzian-broadened step.
+
+**Good for**
+
+- XANES absorption edges
+- Steps with slowly approaching plateaus
+
+**Avoid when**
+
+- The edge is Gaussian-broadened
+
+**Parameters**
+
+- `amplitude`: Step height.
+- `center`: Midpoint.
+- `width`: Half width of the broadening.
+
+```text
+f(x) = amplitude * (1/2 + arctan((x-center)/width)/pi)
+```
+
+#### Fermi-Dirac edge
+
+Fermi-Dirac occupation edge falling from amplitude to zero.
+
+**Good for**
+
+- Fermi edges in UPS, ARPES and valence-band XPS
+- Temperature-broadened cut-offs
+
+**Avoid when**
+
+- The edge also has a large instrumental broadening (convolve with a Gaussian)
+
+**Parameters**
+
+- `amplitude`: Value well below the edge.
+- `center`: Fermi level position.
+- `kt`: Thermal energy k_B*T in x units. (typical: 0.0259 eV at 300 K)
+
+```text
+f(x) = amplitude / (1 + exp((x-center)/kt))
+```
+
+#### Power law
+
+Power law amplitude*(x-x0)^exponent above x0.
+
+**Good for**
+
+- Scaling laws and critical behaviour
+- Power-law tails of backgrounds
+
+**Avoid when**
+
+- x0 is unknown and free together with amplitude and exponent on a short range
+
+**Parameters**
+
+- `amplitude`: Scale.
+- `x0`: Origin; zero at and below x0.
+- `exponent`: Power.
+
+```text
+f(x) = amplitude * (x-x0)^exponent for x > x0, else 0
+```
+
+#### Logarithm
+
+Logarithmic growth amplitude*ln(1+(x-x0)/scale) above x0.
+
+**Good for**
+
+- Logarithmic creep and ageing
+- Slowly saturating signals
+
+**Avoid when**
+
+- The signal truly saturates (use a sigmoid or exponential rise)
+
+**Parameters**
+
+- `amplitude`: Scale.
+- `x0`: Origin; zero at and below x0.
+- `scale`: x scale of the logarithm.
+
+```text
+f(x) = amplitude * ln(1 + (x-x0)/scale) for x > x0, else 0
+```
+
+#### Gompertz
+
+Gompertz growth curve.
+
+**Good for**
+
+- Asymmetric sigmoidal growth (biology, adoption curves)
+
+**Avoid when**
+
+- A symmetric step is expected (use the logistic sigmoid)
+
+**Parameters**
+
+- `amplitude`: Upper asymptote.
+- `center`: Inflection point.
+- `rate`: Growth rate.
+
+```text
+f(x) = amplitude * exp(-exp(-rate*(x-center)))
+```
+
+#### Planck black body (wavelength, nm)
+
+Planck black-body spectrum versus wavelength in nm, normalised to its maximum.
+
+**Good for**
+
+- Thermal emission backgrounds
+- Pyrometry: estimating temperatures from emission spectra
+
+**Avoid when**
+
+- x is not a wavelength in nm (use the wavenumber variant for cm^-1)
+- Emissivity varies strongly with wavelength (multiply by an emissivity model)
+
+**Parameters**
+
+- `amplitude`: Maximum of the curve.
+- `temperature`: Black-body temperature in K.
+
+**Notes**
+
+- The maximum lies at 2 897 771.955/temperature nm (Wien's law).
+
+```text
+f(x) = amplitude * (u^5/(exp(u)-1)) / (u_m^5/(exp(u_m)-1)), u = c2/(x*1e-9*temperature)
+c2 = hc/k = 1.438776877e-2 m K; x in nm; u_m = 4.965114 (Wien peak)
+```
+
+#### Planck black body (wavenumber, cm⁻¹)
+
+Planck black-body spectrum versus wavenumber in cm^-1, normalised to its maximum.
+
+**Good for**
+
+- Thermal emission in infrared spectra
+
+**Avoid when**
+
+- x is a wavelength (use the wavelength variant)
+
+**Parameters**
+
+- `amplitude`: Maximum of the curve.
+- `temperature`: Black-body temperature in K.
+
+**Notes**
+
+- The maximum lies at 1.960998*temperature cm^-1.
+
+```text
+f(x) = amplitude * (u^3/(exp(u)-1)) / (u_m^3/(exp(u_m)-1)), u = 100*c2*x/temperature
+c2 = hc/k = 1.438776877e-2 m K; x in cm^-1; u_m = 2.821439
+```
+
+#### Chebyshev polynomial
+
+Chebyshev series on a domain mapped to [-1, 1]: a well-conditioned polynomial baseline.
+
+**Good for**
+
+- Smooth backgrounds over wide ranges
+- Higher-degree baselines that would be ill-conditioned as plain polynomials
+
+**Avoid when**
+
+- The baseline has sharp features (use a spline or an automatic background)
+
+**Parameters**
+
+- `c0`: Coefficient of T0; c_k multiplies T_k(t).
+
+**Notes**
+
+- Adding it in the GUI sets x_min and x_max from the active curve's x range; in scripts pass them in the metadata (default -1 and 1).
+
+```text
+f(x) = c0*T0(t) + c1*T1(t) + ... + cN*TN(t), t = (2x - (x_max + x_min)) / (x_max - x_min)
+```
+
+The **Chebyshev polynomial** maps x from `[x_min, x_max]` to `[-1, 1]`. Adding it
+in the GUI fills `x_min` and `x_max` with the active curve's x range (from the
+selected points when it is initialised with points); in scripts and workflows pass
+them in the component metadata (defaults -1 and 1).
+
 ### 8.4 Functions: selection, insertion and details
 
 Choose a registered function from the selector inside the **Functions** toolbar
@@ -1498,6 +2470,23 @@ points. Both options default to off.
   enabled using **Initialize with points**;
 - non-peak functions with point initialization off are added with their initial parameters;
   a spline in this mode uses an initial node grid with free y parameters.
+
+#### Choosing a function: the function picker
+
+The toolbar selector, the **Function** selector of the Add component dialog and the
+one in **Function details** open the same picker. Functions are grouped by category
+(Symmetric peaks, Asymmetric peaks, Technique-specific peaks, Steps & edges, Decays &
+kinetics, Backgrounds & baselines, Growth & other, Custom & plugins). Type to filter by
+name, alias, keyword or category, for example `xps`, `raman`, `asym` or `decay`;
+the arrow keys move through the matches. In the toolbar picker, a click selects
+the function and **Enter** or a double click selects it and adds it at once.
+
+Click the star beside a function to add it to **Favourites**, shown at the top
+together with the five **Recently used** functions. The side pane shows a small
+preview of the shape with default parameters and when to use it. Right-click a
+function or a category to hide it, building a personal function set; the **⋯**
+menu restores hidden entries, and hidden functions stay reachable through search.
+Favourites, recents and hidden entries are stored in the application settings.
 
 The arrow beside **Add function** chooses how the new function combines with the
 existing model: **Add (+)**, **Subtract (-)**, **Multiply (x)**, **Divide (/)**, or

@@ -1,6 +1,7 @@
 """Shared construction options and editable initial parameter configuration."""
 from __future__ import annotations
 
+import contextlib
 import copy
 import json
 import math
@@ -30,10 +31,18 @@ from curvemole.gui.app_settings import settings_for
 from curvemole.gui.parameter_limits import _NUMERICAL_FLOORS
 
 
+def curve_data(curve):
+    """Finite, unmasked (x, y) of a curve for data-dependent option defaults, or None."""
+    if curve is None:
+        return None
+    keep = ~curve.effective_mask & np.isfinite(curve.x) & np.isfinite(curve.y)
+    return (curve.x[keep], curve.y[keep]) if np.count_nonzero(keep) >= 2 else None
+
+
 class FunctionOptionsWidget(QWidget):
     changed = Signal()
 
-    def __init__(self, definition, parent=None, settings=None):
+    def __init__(self, definition, parent=None, settings=None, data=None):
         super().__init__(parent)
         self.definition = definition
         self.settings = settings or settings_for(parent, factory=QSettings)
@@ -48,6 +57,10 @@ class FunctionOptionsWidget(QWidget):
             remembered = {}
         for spec in definition.configuration_specs:
             value = remembered.get(spec.name, spec.default)
+            if data is not None and spec.from_data is not None:
+                # Data-dependent defaults (e.g. a domain spanning the curve).
+                with contextlib.suppress(Exception):
+                    value = spec.from_data(*data)
             try:
                 spec.validate(value)
             except (ValueError, CurveMoleError):
@@ -132,11 +145,11 @@ class FunctionOptionsWidget(QWidget):
 
 
 class FunctionOptionsDialog(QDialog):
-    def __init__(self, definition, parent=None, *, point_mode=False):
+    def __init__(self, definition, parent=None, *, point_mode=False, data=None):
         super().__init__(parent)
         self.setWindowTitle(self.tr("Configure function") + " — " + definition.display_name)
         layout = QVBoxLayout(self)
-        self.options = FunctionOptionsWidget(definition, self, getattr(parent, "settings", None))
+        self.options = FunctionOptionsWidget(definition, self, getattr(parent, "settings", None), data=data)
         self.options.set_point_mode(point_mode)
         layout.addWidget(self.options)
         self.error = QLabel()

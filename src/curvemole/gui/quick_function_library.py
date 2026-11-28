@@ -52,6 +52,7 @@ from curvemole.gui.function_composition import (
     sync_composition,
 )
 from curvemole.gui.function_info import show_function_info, sync_function_info
+from curvemole.gui.function_picker import FunctionComboBox
 from curvemole.gui.icons import resource_icon as _resource_icon
 from curvemole.gui.panels import FunctionBuilderPanel
 from curvemole.gui.windowing import transient_widget
@@ -252,6 +253,12 @@ def _selector_changed(window: MainWindow, *_: Any) -> None:
                 window.quick_peak()
 
 
+def _picker_activated(window: MainWindow) -> None:
+    """Enter or a double click in the picker selects the function and adds it."""
+    if window.plot_workspace._placement_mode is None and window.quick_peak_action.isEnabled():
+        window.quick_peak_action.trigger()
+
+
 def _load_user_function_library(window: MainWindow) -> None:
     directory = _library_directory(window)
     if directory is None:
@@ -367,8 +374,9 @@ def _quick_add_function(window: MainWindow) -> None:
         metadata = {}
         use_points = _quick_add_option(window, function_id, "manual_points")
         if any(not use_points or spec.from_points is None for spec in definition.configuration_specs):
-            from curvemole.gui.function_configuration import FunctionOptionsDialog
-            with transient_widget(FunctionOptionsDialog(definition, window, point_mode=use_points)) as dialog:
+            from curvemole.gui.function_configuration import FunctionOptionsDialog, curve_data
+            data = curve_data(window.project.dataset.curve(window.active_curve_id))
+            with transient_widget(FunctionOptionsDialog(definition, window, point_mode=use_points, data=data)) as dialog:
                 if dialog.exec() != dialog.DialogCode.Accepted:
                     return
                 metadata = dialog.options.metadata()
@@ -684,7 +692,8 @@ def _install() -> None:
             title_font.setPointSizeF(max(8.0, title_font.pointSizeF() - 1.0))
         title.setFont(title_font)
         heading.addWidget(title)
-        selector = QComboBox(choices)
+        selector = FunctionComboBox(choices, action_context=window)
+        selector.set_definitions_provider(lambda: window.registry.selectable())
         selector.setObjectName("quick_function_selector")
         selector.setMinimumWidth(150)
         selector.setMaximumWidth(240)
@@ -727,6 +736,7 @@ def _install() -> None:
         install_composition_menu(window, button)
         _refresh_quick_function_selector(window)
         selector.currentIndexChanged.connect(lambda *_: _selector_changed(window))
+        selector.pickerActivated.connect(lambda *_: _picker_activated(window))
         window.quick_add_background.toggled.connect(
             lambda checked: _quick_add_option_changed(window, "background", checked))
         window.quick_add_manual_points.toggled.connect(

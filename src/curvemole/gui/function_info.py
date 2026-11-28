@@ -16,7 +16,9 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from curvemole.core.function_catalog import function_category
 from curvemole.core.functions import FunctionDefinition
+from curvemole.core.method_docs import MethodDoc
 from curvemole.core.plugin_identity import function_tooltip
 from curvemole.gui.function_composition import (
     OPERATORS,
@@ -24,6 +26,7 @@ from curvemole.gui.function_composition import (
     selected_operator,
     set_operator,
 )
+from curvemole.gui.function_picker import FunctionComboBox
 
 _FORMULAS = {
     "gaussian": "f(x) = area / (sigma * sqrt(2*pi)) * exp(-(x-center)^2 / (2*sigma^2))",
@@ -45,7 +48,8 @@ def function_formula(definition: FunctionDefinition) -> str:
     # Plugin identifiers may replace built-ins; do not claim a built-in formula
     # for a plugin implementation that has not supplied its own expression.
     if not definition.custom_metadata.get("plugin_owner"):
-        return _FORMULAS.get(definition.identifier, "")
+        from curvemole.core.function_docs import FORMULAS
+        return _FORMULAS.get(definition.identifier) or FORMULAS.get(definition.identifier, "")
     return ""
 
 
@@ -62,6 +66,11 @@ def function_info_html(definition: FunctionDefinition) -> str:
     description = function_tooltip(definition)
     if description:
         parts.append(f"<p>{escape(description).replace(chr(10), '<br>')}</p>")
+    parts.append(f"<p>Category: {escape(function_category(definition))}</p>")
+    doc = getattr(definition, "doc", None)
+    if isinstance(doc, MethodDoc):
+        parts.append("<h3>When to use</h3>")
+        parts.append(doc.to_html().replace("<h3>", "<h4>").replace("</h3>", "</h4>"))
     parts.append("<h3>Initial parameters and bounds</h3>")
     if definition.identifier == "cubic_spline" and not definition.custom_metadata.get(
         "plugin_owner"
@@ -124,7 +133,8 @@ class FunctionInfoDialog(QDialog):
         self.resize(700, 600)
         layout = QVBoxLayout(self)
         form = QFormLayout()
-        self.function_selector = QComboBox(self)
+        self.function_selector = FunctionComboBox(self, action_context=window)
+        self.function_selector.set_definitions_provider(lambda: window.registry.selectable())
         self.function_selector.setObjectName("function_info_selector")
         self.function_selector.setToolTip(self.tr("Choose a function to inspect or add."))
         self.function_selector.currentIndexChanged.connect(self._function_selected)

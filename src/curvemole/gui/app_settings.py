@@ -28,6 +28,9 @@ class SettingKey:
     COMMUNITY_PLUGINS_FOLDER = "community_plugins/folder"
     LAST_PEAK_FUNCTION = "last_peak_function"
     LAST_QUICK_FUNCTION = "last_quick_function"
+    #: Prefix of the function picker's favourites, recent, hidden and
+    #: hidden_categories lists (JSON); other pickers use their own prefix.
+    FUNCTION_PICKER = "function_picker"
     MODEL_REORDER_RULES = "model/reorder_rules"
     SPECTRUM_EXPORT_DIRECTORY = "spectrum_export_directory"
     FOLDER_IMPORT_PATH = "folder_import/path"
