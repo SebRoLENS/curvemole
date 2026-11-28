@@ -53,6 +53,7 @@ methods kept at the historical names:
 | `fit_controller` / `uncertainty_controller` | `FitController` / `UncertaintyController` | fits, sequential plans, quick fit, uncertainty analyses |
 | `background_controller` | `BackgroundController` | background subtraction, revert, visual-only display |
 | `model_edit` | `ModelEditController` | duplicate/delete/move/enable/background/lock/link edits, single or multi-selection, and parameter copy |
+| `model_comparison` | `ModelComparisonController` | model candidates (save, restore, rename, delete, fit on series) and the Model comparison view; science in `core.model_comparison` |
 | `plot_workspace.placement` / `.scene` / `.view_state` | `PlacementController` / `SceneRenderer` / `ViewState` | plot interaction, drawing and view ranges |
 
 `ModelPanel` is a view: function multi-selection (also across spectra) is native,

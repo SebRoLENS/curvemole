@@ -2322,6 +2322,93 @@ The analysis bundle exports the autocorrelation sequence for every fitted curve.
 structured residual pattern usually indicates that the model, background, weighting,
 or data treatment deserves review.
 
+### 11.6 Comparing models
+
+Deciding how many peaks, or which line shape, a spectrum supports is a model
+selection problem. CurveMole keeps alternative fitted models of a spectrum as
+named **candidates** and compares them with information criteria.
+
+**Saving candidates.** Fit the spectrum, then choose **Save as candidate...** in
+the Model panel (or **Model > Save model as candidate...**). CurveMole proposes a
+name from the functions (for example `constant + 2x gaussian`). The candidate
+stores the model *as it was fitted*, its statistics and a fingerprint of the
+fitted data. If you add or remove a function after a fit, the Model panel shows a
+small hint offering to save the previous fit first; it can be dismissed. Saving is
+always manual and can be undone. Candidates are saved in the project.
+
+Only fits of a spectrum on its own can be saved: in a global fit the parameters
+are shared between spectra, so per-spectrum criteria are not defined.
+
+**The Model comparison view.** Open **Fit > Model comparison** (also in the View
+menu, or **Compare models...** in the Model panel). For the active spectrum the
+table lists, for every candidate:
+
+| Column | Meaning |
+| --- | --- |
+| k, N | Free fitted parameters and fitted (unmasked, in-range) points |
+| chi2, reduced chi2, R2 | Weighted residual sum of squares, chi2/(N-k), coefficient of determination |
+| AIC, AICc, BIC | Information criteria (section 11.2); lower is better |
+| Delta AIC, Delta AICc, Delta BIC | Difference from the best comparable candidate |
+| Akaike/AICc weight, BIC weight | exp(-Delta/2) normalised over the compared candidates |
+| Akaike support, BIC evidence | Standard interpretation of the deltas (below) |
+| Not compared because | Why a candidate was left out of the ranking |
+
+The preferred candidates are shown in bold and highlighted, and a sentence
+summarises the result. The **Akaike criterion** selector chooses whether the
+deltas, weights and preferred model use AIC or AICc; *Automatic* uses AICc when
+N/k < 40 for any candidate (Burnham and Anderson). The **Explain** selector shows
+when each criterion is appropriate. Select one or more rows to overlay their fits
+and residuals in the plot below the table.
+
+The interpretation follows Burnham and Anderson (2002) for Delta AIC: 0-2
+substantial support, 2-4 less support, 4-7 considerably less support, 7-10 little
+support, more than 10 essentially no support. For Delta BIC it follows Kass and
+Raftery (1995): 0-2 not worth more than a bare mention, 2-6 positive, 6-10 strong,
+more than 10 very strong evidence against the model. AIC estimates predictive
+accuracy and tends to accept extra components on large data sets; BIC favours
+parsimony. When they disagree, inspect the residuals and the physics of the
+extra component.
+
+**Comparability.** Information criteria are only meaningful for models fitted to
+exactly the same data with the same likelihood. Candidates fitted after changing
+the mask, fit ranges, transformations, data errors, the "use data errors" choice,
+the loss, the noise-scale treatment (absolute uncertainties versus estimated
+scale) or the spectrum weighting are flagged and not compared; the last column
+explains the difference. Robust losses and arbitrary point weights have no
+Gaussian likelihood, so their candidates show no AIC/BIC.
+
+**Nested F-test.** When one candidate contains every function of another plus at
+least one more, the view also reports the extra-sum-of-squares F-test,
+F = ((chi2_1 - chi2_2)/(p_2 - p_1)) / (chi2_2/(N - p_2)), with its p-value from the
+F distribution with (p_2 - p_1, N - p_2) degrees of freedom. It is valid only for
+nested models; CurveMole detects nesting from the function lists and disables the
+test otherwise, so check that the models really are nested. The test is also
+unreliable when an extra parameter sits at a bound (for example a peak area forced
+to zero).
+
+**Restoring, renaming and deleting.** **Restore** makes the selected candidate the
+current model of the spectrum in one Undo step. The spectrum is then marked
+modified: refit it (the fit starts at the optimum) to make the restored model the
+current fit result. **Rename...** and **Delete** can also be undone.
+
+**Series comparison.** **Fit on series...** fits the selected candidate on the
+other spectra of the same series, either *independently* (every spectrum starts
+from the candidate) or *sequentially* (each spectrum starts from the previous
+fitted one; the safety pauses of sequential fits are off and a failure stops the
+sequence). The fits run on copies with the candidate's own fit settings and are
+stored as candidates with the same name; the spectra's current models and fit
+results are never changed, and the whole batch is one Undo step. When two or more
+spectra of the series have candidates, the **Series summary** lists for each
+candidate name in how many spectra it is preferred by the Akaike criterion and by
+BIC, with the median deltas and Akaike weight. The criterion is chosen once for the
+whole series.
+
+**Export and automation.** **Export table...** writes the comparison as CSV or
+tab-separated text, plus the F-tests and the series summary next to it. HTML
+reports include a *Model comparison* section, `curvemole compare-models` compares
+the candidates of a saved project (section 15.9), and the YAML `compare_models`
+section fits a list of candidate models and writes the tables (Appendix G, W10.1).
+
 ## 12. Explicit uncertainty analyses
 
 Open **Fit > Uncertainty Analysis** after a successful fit, or after a recorded
@@ -2654,7 +2741,7 @@ A `.fitproj` is a ZIP container with:
 - models, links, custom functions, results, history, and UI/export state;
 - SHA-256 checksums for every binary payload.
 
-The current project schema is 4. Schema 3 introduced NumPy result payloads and a
+The current project schema is 5; it adds the saved model candidates (section 11.6). Schema 3 introduced NumPy result payloads and a
 separate streamed fit history; schema 4 also preserves independent-fit covariance
 and correlation as block matrices. This reduces memory while preserving recorded
 fits and sample values. Schemas 1 through 3 remain readable. Newly saved projects
@@ -3088,6 +3175,19 @@ directory whose CurveMole ownership manifest permits the overwrite.
 | 5 | Project format error |
 | 6 | Plugin or other CurveMole domain error |
 | 10 | Unexpected failure |
+
+### 15.9 Compare model candidates
+
+```bash
+curvemole compare-models result.fitproj --output comparison.csv --summary-output series.csv
+```
+
+The command compares the model candidates saved in a project (section 11.6). For
+each spectrum it prints k, N, AIC, AICc, BIC, the deltas, the preferred candidates,
+the reason any candidate was not compared and the nested-model F-tests.
+`--curve NAME_OR_ID` (repeatable) limits the spectra, `--akaike auto|AIC|AICc`
+chooses the Akaike criterion, and `--json` returns the full tables. A `.csv`
+output is comma-separated; any other suffix is tab-separated text.
 
 ## 16. Reproducible YAML workflows
 
@@ -5487,6 +5587,7 @@ resolved parameters, convergence and output contents.
 | `preprocess` | List; `[]`; 1.2.0+ | Ordered curve preprocessing before models/fitting |
 | `models` | List; `[]` | Model/component specifications attached to imported curves |
 | `fit` | Mapping; absent | One fit plan. Absent or `{}` skips fitting |
+| `compare_models` | Mapping; absent | Fit a list of candidate models on the selected curves and write comparison tables (W10.1) |
 | `export` | Mapping; `{}` | Optional project and/or bundle output |
 
 For independent/global fitting, each selected curve needs a usable model. In
@@ -6091,6 +6192,47 @@ the default weight is 1.0. `equal_contribution` is point-count scaling, not
 automatic noise estimation. Use `use_data_errors: false` to ignore imported
 uncertainties/weights during fitting, including their exclusion of unusable
 uncertainty rows; intrinsically invalid X/Y remain excluded.
+
+#### W10.1 Model comparison (`compare_models`)
+
+`compare_models` fits every listed candidate model independently on each selected
+curve and ranks the candidates per curve with AIC, AICc, BIC, their differences,
+Akaike/BIC weights and nested-model F-tests (see the manual, "Comparing models").
+The curves' own models and any `fit` result are not changed: candidates are fitted
+on copies and stored as model candidates of the project (same-named candidates are
+replaced), so a saved project opens with the comparison ready in the desktop view.
+
+```yaml
+compare_models:
+  curves: all                 # optional selector; default all imported curves
+  akaike: auto                # auto (AICc when N/k < 40), AIC or AICc
+  settings: {loss: linear}    # optional FitSettings; default fit.settings, else defaults
+  output: comparison.csv      # per-curve comparison table (.csv comma, else tab)
+  summary_output: series.csv  # which candidate wins in how many curves, median deltas
+  nested_output: f_tests.csv  # nested-model F-tests
+  candidates:
+    - name: one peak
+      components:
+        - {function: constant, parameters: {offset: 0.0}}
+        - {function: gaussian, parameters: {area: 1.5, center: 0.0, sigma: 1.0}}
+    - name: two peaks
+      components:
+        - {function: constant, parameters: {offset: 0.0}}
+        - {function: gaussian, parameters: {area: 1.0, center: -1.0, sigma: 0.6}}
+        - {function: gaussian, parameters: {area: 0.8, center: 1.0, sigma: 0.6}}
+```
+
+| Key in `compare_models` | Default | Meaning |
+| --- | --- | --- |
+| `candidates` | Required, at least two | Each has a unique `name`, `components` (same fields as W7 components) and optional `operation_order` |
+| `curves`, `curve`, `match` | All curves | Curves to fit the candidates on |
+| `settings` | `fit.settings` or `{}` | `FitSettings` for every candidate fit (W11) |
+| `akaike` | `auto` | Criterion for the Akaike deltas, weights and preferred model |
+| `output`, `summary_output`, `nested_output` | Absent | Table files, written relative to the workflow |
+
+A candidate that does not converge on a curve stops the run with an error naming
+the candidate and the curve. `run --json` adds `model_comparison` with the
+preferred candidate per curve.
 
 ### W11. Complete solver settings and defaults
 

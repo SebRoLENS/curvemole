@@ -92,7 +92,10 @@ The execution order is fixed:
 5. Add components/constraints, remap declared curve identities in links, and
    resolve the complete parameter graph (even when no fit is requested).
 6. Run the single optional fit plan.
-7. Save `export.project`, then write `export.bundle`, when requested.
+7. Run the optional `compare_models` section: fit each candidate model on copies
+   of the selected curves, store them as model candidates and write the
+   comparison tables (the curves' own models are not changed).
+8. Save `export.project`, then write `export.bundle`, when requested.
 
 The preprocessing stage (1.2.0+) supports masks, fit ranges and the documented
 scalar/formula transformations. There are no YAML stages for background

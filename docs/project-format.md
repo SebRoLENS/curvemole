@@ -42,10 +42,23 @@ JSON record per line. All records are retained. The application keeps untouched
 records compressed in memory and streams them when saving, instead of retaining
 every historical Python object or building one large JSON string.
 
+Schema 5 adds `model_candidates`: per spectrum (`{curve_id: [candidate, ...]}`) the
+named alternative models saved for model comparison. Each candidate stores its id,
+name, origin (`manual`, `series` or `workflow`), a `Model.to_dict` snapshot of the
+fitted model, its fit statistics (`N`, `k`, `chi_square`, `RSS`, `R_squared`,
+`negative_twice_log_likelihood`, `likelihood_parameters`), the fitted parameter
+values and standard errors, the fit settings and timestamp, and a data
+`fingerprint` (fit-input hash, number of fitted points, use of data errors, loss,
+noise-scale treatment, spectrum weighting, and when known the masked-point count,
+fit ranges and transformation list). Its `x`, `observed`, `fitted` and `residual`
+arrays are stored as `.npy` payloads like other numerical results. Candidates of
+spectra that are no longer in the project are not saved. Projects with schema 4 or
+older simply have no candidates.
+
 Version 1 and 2 projects remain readable; legacy JSON uncertainty samples are
 restored into float64 arrays without reducing precision. Save a backup before
-opening a project with older software: newly saved version 4 projects require a
-CurveMole version that supports schema 4 block matrices. Model and YAML workflow formats remain
+opening a project with older software: newly saved version 5 projects require a
+CurveMole version that supports schema 5 model candidates. Model and YAML workflow formats remain
 at schema 2. No project archive contains or executes Python pickles.
 
 CRC and SHA-256 checks read ZIP members in bounded chunks. Partial recovery can

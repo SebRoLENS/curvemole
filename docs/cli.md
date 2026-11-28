@@ -25,6 +25,20 @@ candidates), and `--sigma-y COLUMN` to weight the fit with Y standard
 uncertainties. The text output lists parameters as `spectrum / function / parameter:
 value ± standard error`; `--json` adds the same readable `label` to every parameter.
 
+Compare the model candidates saved in a project (see the manual, "Comparing
+models"):
+
+```bash
+curvemole compare-models result.fitproj --output comparison.csv --summary-output series.csv
+```
+
+It prints, per spectrum, k, N, AIC, AICc, BIC and their differences, which
+candidate each criterion prefers, the reason any candidate was not compared, and
+nested-model F-tests. `--curve NAME_OR_ID` (repeatable) limits the spectra,
+`--akaike auto|AIC|AICc` chooses the Akaike criterion used for deltas and weights
+(`auto` uses AICc when N/k < 40), and `--json` returns the full tables.
+A `.csv` output is comma-separated; any other suffix is tab-separated text.
+
 Other commands are `gui`, `export`, `inspect`, and `validate`. Run
 `curvemole <command> --help` for every option.
 

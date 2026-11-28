@@ -230,6 +230,7 @@ resolved parameters, convergence and output contents.
 | `preprocess` | List; `[]`; 1.2.0+ | Ordered curve preprocessing before models/fitting |
 | `models` | List; `[]` | Model/component specifications attached to imported curves |
 | `fit` | Mapping; absent | One fit plan. Absent or `{}` skips fitting |
+| `compare_models` | Mapping; absent | Fit a list of candidate models on the selected curves and write comparison tables (W10.1) |
 | `export` | Mapping; `{}` | Optional project and/or bundle output |
 
 For independent/global fitting, each selected curve needs a usable model. In
@@ -834,6 +835,47 @@ the default weight is 1.0. `equal_contribution` is point-count scaling, not
 automatic noise estimation. Use `use_data_errors: false` to ignore imported
 uncertainties/weights during fitting, including their exclusion of unusable
 uncertainty rows; intrinsically invalid X/Y remain excluded.
+
+### W10.1 Model comparison (`compare_models`)
+
+`compare_models` fits every listed candidate model independently on each selected
+curve and ranks the candidates per curve with AIC, AICc, BIC, their differences,
+Akaike/BIC weights and nested-model F-tests (see the manual, "Comparing models").
+The curves' own models and any `fit` result are not changed: candidates are fitted
+on copies and stored as model candidates of the project (same-named candidates are
+replaced), so a saved project opens with the comparison ready in the desktop view.
+
+```yaml
+compare_models:
+  curves: all                 # optional selector; default all imported curves
+  akaike: auto                # auto (AICc when N/k < 40), AIC or AICc
+  settings: {loss: linear}    # optional FitSettings; default fit.settings, else defaults
+  output: comparison.csv      # per-curve comparison table (.csv comma, else tab)
+  summary_output: series.csv  # which candidate wins in how many curves, median deltas
+  nested_output: f_tests.csv  # nested-model F-tests
+  candidates:
+    - name: one peak
+      components:
+        - {function: constant, parameters: {offset: 0.0}}
+        - {function: gaussian, parameters: {area: 1.5, center: 0.0, sigma: 1.0}}
+    - name: two peaks
+      components:
+        - {function: constant, parameters: {offset: 0.0}}
+        - {function: gaussian, parameters: {area: 1.0, center: -1.0, sigma: 0.6}}
+        - {function: gaussian, parameters: {area: 0.8, center: 1.0, sigma: 0.6}}
+```
+
+| Key in `compare_models` | Default | Meaning |
+| --- | --- | --- |
+| `candidates` | Required, at least two | Each has a unique `name`, `components` (same fields as W7 components) and optional `operation_order` |
+| `curves`, `curve`, `match` | All curves | Curves to fit the candidates on |
+| `settings` | `fit.settings` or `{}` | `FitSettings` for every candidate fit (W11) |
+| `akaike` | `auto` | Criterion for the Akaike deltas, weights and preferred model |
+| `output`, `summary_output`, `nested_output` | Absent | Table files, written relative to the workflow |
+
+A candidate that does not converge on a curve stops the run with an error naming
+the candidate and the curve. `run --json` adds `model_comparison` with the
+preferred candidate per curve.
 
 ## W11. Complete solver settings and defaults
 
