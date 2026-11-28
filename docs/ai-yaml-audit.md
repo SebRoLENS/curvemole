@@ -97,9 +97,10 @@ The execution order is fixed:
    comparison tables (the curves' own models are not changed).
 8. Save `export.project`, then write `export.bundle`, when requested.
 
-The preprocessing stage (1.2.0+) supports masks, fit ranges and the documented
-scalar/formula transformations. There are no YAML stages for background
-subtraction, curve-to-curve calculator operations, repeated fits, conditional
+The preprocessing stage (1.2.0+) supports masks, fit ranges, the documented
+scalar/formula transformations and automatic background estimation (`background`,
+optionally subtracted). There are no YAML stages for subtracting arbitrary model
+backgrounds, curve-to-curve calculator operations, repeated fits, conditional
 branches, loops, live folder monitoring, opening an existing `.fitproj`, explicit
 Monte Carlo/bootstrap/profile analyses, or graphical interaction. Loading a plugin registers its
 extensions; it does not automatically invoke a plugin command, transformation,
@@ -641,7 +642,9 @@ any deliberately existing target-local functions (see W10).
 Each `preprocess` entry permits selectors plus the following operations. Steps run
 in listed order after imports and before model construction. Within a step, the
 order is transformations, clearing masks, masking intervals, unmasking intervals,
-then assigning fit ranges. Intervals therefore refer to the transformed X axis.
+assigning fit ranges, then estimating the `background`. Intervals therefore refer
+to the transformed X axis, and the masks and fit ranges of the same step already
+apply to the background estimate.
 
 | Key | Contract |
 | --- | --- |
@@ -650,6 +653,7 @@ then assigning fit ranges. Intervals therefore refer to the transformed X axis.
 | `mask_intervals` | List of finite `[lower, upper]` pairs; inclusive masks |
 | `unmask_intervals` | List of finite pairs; clear matching active-mask exclusions |
 | `fit_ranges` | List of finite pairs; replaces the fitting-interval union |
+| `background` | Mapping with `method` and algorithm parameters; adds an automatic background function |
 
 Scalar transformation `operation` values are `y_add`, `y_subtract`, `y_multiply`,
 `y_divide`, `x_add`, `x_multiply`, `normalize_max`, `normalize_area`. The first six
@@ -671,11 +675,36 @@ preprocess:
     fit_ranges: [[500.0, 550.0]]
 ```
 
+`background` estimates the background of every selected curve with `method`
+(`als`, `arpls`, `airpls`, `snip`, `rolling_ball`, `shirley` or `tougaard`) and adds
+it to the curve's model as a frozen `tabulated_background` function marked as
+background, before the `models` components. The remaining keys are the algorithm
+parameters, exactly as in the desktop dialog and the manual (section 8.11), for
+example `lam` and `p` (ALS), `lam` (arPLS, airPLS), `half_width`, `lls`,
+`smoothing` (SNIP), `radius`, `shape`, `smoothing` (rolling ball), `start`, `end`,
+`energy_scale`, `average` (Shirley) and additionally `variant`, `B`, `C`, `D`,
+`fit_B` (Tougaard). Widths, radii and window ends are in X units. Write large
+numbers as `1.0e6` or quoted `"1e6"` (YAML reads unquoted `1e6` as text, which
+CurveMole also accepts). Optional booleans: `fit_scale` and `fit_offset` (free
+scale factor/offset in fits; default false), `respect_masks` and
+`respect_fit_ranges` (excluded points do not drive the estimate; default true),
+`replace` (update an existing, unsubtracted automatic background; default true)
+and `subtract` (subtract it from the data right away, recorded exactly like the
+desktop **Subtract background** command and revertible there; default false).
+`name` renames the function. Unknown keys and out-of-range values fail validation.
+
+```yaml
+preprocess:
+  - curves: all
+    mask_intervals: [[480.0, 520.0]]
+    background: {method: arpls, lam: 1.0e6, fit_offset: true}
+```
+
 Unmasking one named mask does not override exclusions in other masks or invalid
 numeric rows. Fit ranges select a union of intervals; they do not delete data.
 Transformations preserve original arrays and are retained in the saved project.
-Background subtraction and curve-to-curve operations still require Python or the
-desktop. Static validation checks shapes before preprocessing; execution can
+Subtracting arbitrary model backgrounds and curve-to-curve operations still
+require Python or the desktop. Static validation checks shapes before preprocessing; execution can
 still fail for actual data, formula domains or unavailable retained columns.
 
 ## W8. Parameter constraints and links

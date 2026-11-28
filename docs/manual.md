@@ -1774,6 +1774,303 @@ Masks and fit ranges are excluded by default because x grids and excluded region
 not correspond scientifically. When copying masks, point transfer uses the configured
 x tolerance. Review every target model after copying.
 
+### 8.11 Automatic background
+
+**Data > Background > Automatic background...** estimates the background of a spectrum
+without a model of its peaks. The same dialog opens from the dropdown arrow of the
+toolbar **Subtract background** button, from **Estimate background...** in the plot's
+right-click menu (active spectrum) and in the data tree's right-click menu (selected
+spectra). The **Background** submenu also holds **Subtract background...**,
+**Revert background...** and **Recompute automatic backgrounds**.
+
+The dialog lists the algorithms on the left, their parameters in the middle and a
+**Which algorithm?** help pane on the right that explains the selected method: what it
+is good for, when to avoid it, what each parameter means with typical values, and the
+bibliographic reference. Every parameter field has the same explanation as a tooltip.
+The estimate is previewed live as a dashed orange curve on the plot. For Shirley and
+Tougaard a shaded window appears on the plot: drag it or its edges, or type the window
+ends; empty ends mean the data range.
+
+**Help me choose...** asks for the technique (Raman, FTIR/NIR, XRD, XPS/Auger,
+XRF/gamma/counting spectra, UV-Vis/other) and the kind of background (slowly varying,
+strong broad hump such as fluorescence, or a step under the peaks) and fills in a
+suggested algorithm with starting parameters, explaining the choice and naming
+alternatives.
+
+Options:
+
+- **Ignore masked points and points outside the fit ranges** (on by default). Excluded
+  points and missing values never drive the estimate. ALS, arPLS and airPLS give them
+  zero weight, so the baseline is interpolated smoothly across them; SNIP, rolling ball,
+  Shirley and Tougaard first replace them by linear interpolation of the neighbouring
+  used points.
+- **Let fits adjust a scale factor** and **Let fits adjust an offset**. The background
+  shape stays frozen; these make the `scale` and `offset` parameters free in fits.
+- **Replace the existing automatic background**. An automatic background that has not
+  been subtracted is updated in place (it keeps its name and enabled state) instead of
+  adding another one.
+- **Apply to** this spectrum, the selected spectra or the whole series. Each spectrum
+  gets its own estimate with the same parameters, as one **Undo** step.
+
+**Add background** adds a model function called *Automatic background* (for example
+"arPLS background") marked as background. It is non-destructive: the data are not
+changed. The function evaluates `f(x) = scale * b(x) + offset`, where `b(x)` is the
+stored estimate, linearly interpolated between its points and held constant beyond its
+ends. The project stores the algorithm, its parameters and the evaluated curve, so the
+result is reproducible. Like every function it is drawn on the plot, can be disabled,
+renamed or deleted, enters fits (as a fixed shape unless scale or offset are free) and
+can be removed from the data with **Subtract background...** and restored with
+**Revert background...**. It is not offered by the function pickers because it needs a
+computed curve.
+
+If the spectrum's data change after the estimate (X calibration, scaling, edited
+points), the stored curve is interpolated onto the new X values and the dialog reports
+that it was estimated on different data. **Recompute automatic backgrounds** re-runs the
+stored algorithm on the current data of the selected spectra (one Undo step). A
+background that has already been subtracted is not recomputed: revert the subtraction
+first.
+
+YAML workflows use the same algorithms through a `background` preprocessing step; see
+the workflow reference (W7.1). Widths and radii are in X units and converted to points
+with the median point spacing; X may be descending or non-uniformly spaced.
+
+The algorithms are described below exactly as in the in-app help pane.
+
+#### Asymmetric least squares (ALS)
+
+Eilers' Whittaker smoother with asymmetric weights: points above the current baseline get the small weight p, points below get 1 − p, and the smooth curve is refitted until the weights stop changing.
+
+**Good for**
+
+- Raman spectra with a smooth fluorescence background
+- FTIR and UV-Vis absorbance with slowly varying baselines
+- Long spectra: the sparse solver handles 10⁵ points in a fraction of a second
+
+**Avoid when**
+
+- The background has sharp steps (XPS): use Shirley or Tougaard
+- Peaks are very broad compared with the baseline curvature: the baseline will rise into them
+- There is a strong negative noise floor: ALS tends to sit below the noise; arPLS is more balanced
+
+**Parameters**
+
+- `lam`: Smoothness λ. Larger values give a stiffer, flatter baseline. It scales roughly with (feature width in points)⁴, so try decades: 1e3, 1e5, 1e7. (typical: 1e4 to 1e8 (start at 1e5))
+- `p`: Asymmetry: weight given to points above the baseline. Smaller values push the baseline further under the peaks. (typical: 0.001 to 0.05 (start at 0.01))
+- `max_iterations`: Maximum number of reweighting iterations. (typical: 10 to 50)
+
+**Notes**
+
+- Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+- Non-uniform x spacing is handled with divided differences, so λ keeps its meaning.
+
+**References**
+
+- P. H. C. Eilers, H. F. M. Boelens, Baseline correction with asymmetric least squares smoothing, Leiden University Medical Centre report (2005).
+- P. H. C. Eilers, A perfect smoother, Anal. Chem. 75 (2003) 3631-3636.
+
+Identifier: `als`.
+
+#### Asymmetrically reweighted penalized least squares (arPLS)
+
+A Whittaker smoother whose weights follow a logistic function of the residual, estimated from the statistics of the points below the baseline. It needs no asymmetry parameter and follows the middle of the noise rather than its lower edge.
+
+**Good for**
+
+- Raman with fluorescence when the noise is significant
+- FTIR, NIR and UV-Vis baselines with smooth curvature
+- A robust default for most smooth backgrounds
+
+**Avoid when**
+
+- Step-like backgrounds (XPS): use Shirley or Tougaard
+- Very dense, overlapping peaks that leave almost no baseline points
+
+**Parameters**
+
+- `lam`: Smoothness λ; larger values give a stiffer baseline. (typical: 1e5 to 1e8 (start at 1e6))
+- `ratio`: Convergence threshold on the relative change of the weights. (typical: 1e-3 to 1e-6)
+- `max_iterations`: Maximum number of reweighting iterations. (typical: 50 to 100)
+
+**Notes**
+
+- Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+
+**References**
+
+- S.-J. Baek, A. Park, Y.-J. Ahn, J. Choo, Baseline correction using asymmetrically reweighted penalized least squares smoothing, Analyst 140 (2015) 250-257.
+
+Identifier: `arpls`.
+
+#### Adaptive iteratively reweighted penalized least squares (airPLS)
+
+A Whittaker smoother in which points above the baseline get zero weight and points below get exponentially growing weights at each iteration, until the negative residual becomes negligible.
+
+**Good for**
+
+- Raman and IR spectra with a fluorescence or scattering background
+- Chromatograms and spectra with many narrow peaks
+
+**Avoid when**
+
+- Very noisy data: the baseline can be pulled down to the noise minima (use arPLS)
+- Step-like XPS backgrounds
+
+**Parameters**
+
+- `lam`: Smoothness λ; larger values give a stiffer baseline. (typical: 1e3 to 1e7 (start at 1e5))
+- `order`: Order of the difference penalty: 2 (curvature, the usual choice) or 1 (slope). (typical: 2)
+- `max_iterations`: Maximum number of iterations. (typical: 15 to 50)
+
+**Notes**
+
+- Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+
+**References**
+
+- Z.-M. Zhang, S. Chen, Y.-Z. Liang, Baseline correction using adaptive iteratively reweighted penalized least squares, Analyst 135 (2010) 1138-1146.
+
+Identifier: `airpls`.
+
+#### SNIP (statistics-sensitive non-linear iterative peak clipping)
+
+Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed; broader structure is kept as background.
+
+**Good for**
+
+- XRF, gamma and other counting spectra with many peaks on a continuum
+- XRD patterns with an amorphous hump or air-scatter background
+- Fast estimates with a single intuitive width parameter
+
+**Avoid when**
+
+- Peaks are broader than the background structure
+- The background has sharp steps (XPS)
+
+**Parameters**
+
+- `half_width`: Clipping half-width in x units. Choose about the full width of the broadest peak (it is converted to points with the median spacing). (typical: 1 to 3 × the FWHM of the broadest peak)
+- `lls`: Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra. (typical: on for counts)
+- `decreasing`: Run the window from wide to narrow instead of narrow to wide (smoother result for noisy data). (typical: off)
+- `smoothing`: Width of a moving average applied before clipping, in x units (0 = none). Without it the baseline follows the lower edge of the noise. (typical: 0 to the FWHM of the narrowest peak)
+
+**Notes**
+
+- Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+
+**References**
+
+- C. G. Ryan, E. Clayton, W. L. Griffin, S. H. Sie, D. R. Cousens, SNIP, a statistics-sensitive background treatment for the quantitative analysis of PIXE spectra in geoscience applications, Nucl. Instrum. Methods B 34 (1988) 396-402.
+- M. Morháč, J. Kliman, V. Matoušek, M. Veselský, I. Turzo, Background elimination methods for multidimensional coincidence γ-ray spectra, Nucl. Instrum. Methods A 401 (1997) 113-132.
+
+Identifier: `snip`.
+
+#### Rolling ball / rolling circle
+
+A morphological opening: a ball (or a flat window) rolled underneath the spectrum. The baseline is the upper envelope of the ball's positions, so features narrower than the ball are removed.
+
+**Good for**
+
+- XRD and XRF backgrounds that vary smoothly between sharp peaks
+- Spectra where a geometric 'cannot fit under the peak' criterion is intuitive
+
+**Avoid when**
+
+- Strongly curved backgrounds with a radius of curvature smaller than the peaks
+- Noisy data without smoothing (the ball rests on noise minima)
+- Step-like XPS backgrounds
+
+**Parameters**
+
+- `radius`: Ball radius (half width of the window) in x units; larger than the half width of the broadest peak. (typical: 1 to 2 × the FWHM of the broadest peak)
+- `shape`: ‘ball’ rolls a circle that looks round on a plot of the full data range; ‘flat’ uses a flat window (minimum then maximum filter, Kneen and Annegarn). (typical: ball)
+- `smoothing`: Width of a moving average, in x units (0 = none), applied to the data before the opening (so the ball does not rest on noise minima) and to the result afterwards. The smoothed baseline is kept below the smoothed data. (typical: 0 to the radius)
+
+**Notes**
+
+- Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+
+**References**
+
+- S. R. Sternberg, Biomedical image processing, Computer 16 (1983) 22-34.
+- M. A. Kneen, H. J. Annegarn, Algorithm for fitting XRF, SEM and PIXE X-ray spectra backgrounds, Nucl. Instrum. Methods B 109/110 (1996) 209-213.
+
+Identifier: `rolling_ball`.
+
+#### Iterative Shirley (XPS)
+
+The background at each energy is proportional to the peak area on the high-kinetic-energy side (lower binding energy), scaled to join the intensities at the two window ends. It is iterated until self-consistent (Proctor-Sherwood).
+
+**Good for**
+
+- XPS core levels of metals and conductive samples with a clear step under the peak
+- Auger and other electron spectra with a loss step
+
+**Avoid when**
+
+- Wide energy windows with extended loss features (use Tougaard)
+- Raman, IR, XRD: the background is not step-like there
+- Window ends that are not on flat background (the result depends strongly on them)
+
+**Parameters**
+
+- `start`: Lower x end of the window (drag on the plot or type a value); empty = first point. (typical: a few eV below the peak)
+- `end`: Upper x end of the window; empty = last point. (typical: a few eV above the peak)
+- `energy_scale`: ‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. This sets on which side the loss step rises. (typical: binding)
+- `average`: Number of points averaged at each window end to reduce noise. (typical: 3 to 10)
+- `max_iterations`: Maximum Shirley iterations. (typical: 10 to 50)
+
+**Notes**
+
+- Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+- Outside the window the background is held at the end intensities.
+
+**References**
+
+- D. A. Shirley, High-resolution X-ray photoemission spectrum of the valence bands of gold, Phys. Rev. B 5 (1972) 4709-4714.
+- A. Proctor, P. M. A. Sherwood, Data analysis techniques in X-ray photoelectron spectroscopy, Anal. Chem. 54 (1982) 13-19.
+
+Identifier: `shirley`.
+
+#### Tougaard universal cross-section (XPS)
+
+A physical model of inelastic losses: the background at each energy is the integral of the spectrum at lower losses weighted by the universal cross-section K(T) = B·T / (C + T²)² (2-parameter) or B·T / ((C − T²)² + D·T²) (3-parameter).
+
+**Good for**
+
+- XPS of metals and oxides over wide windows (30-100 eV) including the loss tail
+- Quantification where the shape of the inelastic tail matters
+- Polymers and free-electron-like materials with the 3-parameter cross-section
+
+**Avoid when**
+
+- Narrow windows that cut the loss tail (Shirley is more stable there)
+- Non-electron spectroscopies (Raman, IR, XRD)
+
+**Parameters**
+
+- `start`: Lower x end of the window; empty = first point.
+- `end`: Upper x end of the window; empty = last point.
+- `energy_scale`: ‘binding’ or ‘kinetic’, the meaning of x.
+- `variant`: ‘2’ for the universal two-parameter cross-section, ‘3’ for the three-parameter form. (typical: 2)
+- `B`: Cross-section strength in eV² (ignored when ‘Fit B’ is on). (typical: 2866 eV² (universal))
+- `C`: Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551). (typical: 1643 eV²)
+- `D`: Cross-section parameter D in eV² for the 3-parameter form (polymers: 436). (typical: 436 eV² (with C = 551))
+- `fit_B`: Choose B so that the background meets the data at the far window end. (typical: on)
+- `average`: Number of points averaged at each window end.
+
+**Notes**
+
+- Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+- x must be in eV for the default C and D values to apply.
+- With D = 4C the three-parameter form equals the two-parameter form.
+
+**References**
+
+- S. Tougaard, Practical algorithm for background subtraction, Surf. Sci. 216 (1989) 343-360.
+- S. Tougaard, Universality classes of inelastic electron scattering cross-sections, Surf. Interface Anal. 25 (1997) 137-154.
+
+Identifier: `tougaard`.
+
 ## 9. Parameters, constraints, and links
 
 ### 9.1 Parameter table
@@ -4002,6 +4299,7 @@ have no shortcut; disabled commands remain unavailable by keyboard.
 | `linear` | Linear | `intercept`, `slope` |
 | `polynomial` | Polynomial | `c0` through selected order |
 | `cubic_spline` | Cubic spline | `y0` through last node |
+| `tabulated_background` | Automatic background (created by Automatic background, not by pickers) | `scale`, `offset` |
 
 ## Appendix C. File extensions
 
@@ -5399,9 +5697,10 @@ The execution order is fixed:
 6. Run the single optional fit plan.
 7. Save `export.project`, then write `export.bundle`, when requested.
 
-The preprocessing stage (1.2.0+) supports masks, fit ranges and the documented
-scalar/formula transformations. There are no YAML stages for background
-subtraction, curve-to-curve calculator operations, repeated fits, conditional
+The preprocessing stage (1.2.0+) supports masks, fit ranges, the documented
+scalar/formula transformations and automatic background estimation (`background`,
+optionally subtracted). There are no YAML stages for subtracting arbitrary model
+backgrounds, curve-to-curve calculator operations, repeated fits, conditional
 branches, loops, live folder monitoring, opening an existing `.fitproj`, explicit
 Monte Carlo/bootstrap/profile analyses, or graphical interaction. Loading a plugin registers its
 extensions; it does not automatically invoke a plugin command, transformation,
@@ -5945,7 +6244,9 @@ any deliberately existing target-local functions (see W10).
 Each `preprocess` entry permits selectors plus the following operations. Steps run
 in listed order after imports and before model construction. Within a step, the
 order is transformations, clearing masks, masking intervals, unmasking intervals,
-then assigning fit ranges. Intervals therefore refer to the transformed X axis.
+assigning fit ranges, then estimating the `background`. Intervals therefore refer
+to the transformed X axis, and the masks and fit ranges of the same step already
+apply to the background estimate.
 
 | Key | Contract |
 | --- | --- |
@@ -5954,6 +6255,7 @@ then assigning fit ranges. Intervals therefore refer to the transformed X axis.
 | `mask_intervals` | List of finite `[lower, upper]` pairs; inclusive masks |
 | `unmask_intervals` | List of finite pairs; clear matching active-mask exclusions |
 | `fit_ranges` | List of finite pairs; replaces the fitting-interval union |
+| `background` | Mapping with `method` and algorithm parameters; adds an automatic background function |
 
 Scalar transformation `operation` values are `y_add`, `y_subtract`, `y_multiply`,
 `y_divide`, `x_add`, `x_multiply`, `normalize_max`, `normalize_area`. The first six
@@ -5975,11 +6277,36 @@ preprocess:
     fit_ranges: [[500.0, 550.0]]
 ```
 
+`background` estimates the background of every selected curve with `method`
+(`als`, `arpls`, `airpls`, `snip`, `rolling_ball`, `shirley` or `tougaard`) and adds
+it to the curve's model as a frozen `tabulated_background` function marked as
+background, before the `models` components. The remaining keys are the algorithm
+parameters, exactly as in the desktop dialog and the manual (section 8.11), for
+example `lam` and `p` (ALS), `lam` (arPLS, airPLS), `half_width`, `lls`,
+`smoothing` (SNIP), `radius`, `shape`, `smoothing` (rolling ball), `start`, `end`,
+`energy_scale`, `average` (Shirley) and additionally `variant`, `B`, `C`, `D`,
+`fit_B` (Tougaard). Widths, radii and window ends are in X units. Write large
+numbers as `1.0e6` or quoted `"1e6"` (YAML reads unquoted `1e6` as text, which
+CurveMole also accepts). Optional booleans: `fit_scale` and `fit_offset` (free
+scale factor/offset in fits; default false), `respect_masks` and
+`respect_fit_ranges` (excluded points do not drive the estimate; default true),
+`replace` (update an existing, unsubtracted automatic background; default true)
+and `subtract` (subtract it from the data right away, recorded exactly like the
+desktop **Subtract background** command and revertible there; default false).
+`name` renames the function. Unknown keys and out-of-range values fail validation.
+
+```yaml
+preprocess:
+  - curves: all
+    mask_intervals: [[480.0, 520.0]]
+    background: {method: arpls, lam: 1.0e6, fit_offset: true}
+```
+
 Unmasking one named mask does not override exclusions in other masks or invalid
 numeric rows. Fit ranges select a union of intervals; they do not delete data.
 Transformations preserve original arrays and are retained in the saved project.
-Background subtraction and curve-to-curve operations still require Python or the
-desktop. Static validation checks shapes before preprocessing; execution can
+Subtracting arbitrary model backgrounds and curve-to-curve operations still
+require Python or the desktop. Static validation checks shapes before preprocessing; execution can
 still fail for actual data, formula domains or unavailable retained columns.
 
 ### W8. Parameter constraints and links

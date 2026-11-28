@@ -88,3 +88,17 @@ The same version 2 composition fields are retained in `.fitmodel` files and YAML
 workflows. Older software does not implement global composition and must not be
 used to recalculate these models. Legacy YAML schema 1 remains supported using
 the current global composition semantics.
+
+## Automatic backgrounds
+
+An automatic background is an ordinary component with `function_id`
+`tabulated_background`, parameters `scale` and `offset`, and `is_background`
+true. Its `metadata` keeps `automatic_background` (metadata format, currently 1),
+`algorithm`, `algorithm_parameters` (validated, with defaults filled in),
+`respect_masks`, `respect_fit_ranges`, `source_hash` (SHA-256 of the curve's X/Y
+at estimation time, used to report stale estimates) and the evaluated table as
+plain JSON number lists `x` (ascending) and `y`. The same record is stored in
+`.fitmodel` files and YAML dumps. This is an additive change: the project and
+fit-model schema versions are unchanged and older projects load unchanged. A
+CurveMole release without this function opens such projects, but cannot evaluate
+that component and reports it as an unknown function.

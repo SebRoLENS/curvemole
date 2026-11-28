@@ -251,3 +251,12 @@ def test_guide_matches_common_practice():
     assert suggest_background("raman", "fluorescence").method == "arpls"
     assert suggest_background("xrf", "slow").method == "snip"
     assert suggest_background("xrf", "slow").parameters["lls"] is True
+
+
+def test_manual_documents_every_algorithm_exactly_as_the_help_pane():
+    from pathlib import Path
+
+    manual = (Path(__file__).resolve().parents[1] / "docs" / "manual.md").read_text(encoding="utf-8")
+    assert "### 8.11 Automatic background" in manual
+    for item in ALGORITHMS.values():
+        assert item.doc.to_markdown().replace("### ", "#### ", 1) in manual, item.identifier

@@ -487,12 +487,12 @@ _ALS_DOC = MethodDoc(
              "further under the peaks.",
         "max_iterations": "Maximum number of reweighting iterations.",
     },
-    typical_values={"lam": "1e4 – 1e8 (start at 1e5)", "p": "0.001 – 0.05 (start at 0.01)",
-                    "max_iterations": "10 – 50"},
+    typical_values={"lam": "1e4 to 1e8 (start at 1e5)", "p": "0.001 to 0.05 (start at 0.01)",
+                    "max_iterations": "10 to 50"},
     notes=[_MASK_NOTE, "Non-uniform x spacing is handled with divided differences, so λ keeps its meaning."],
     references=["P. H. C. Eilers, H. F. M. Boelens, Baseline correction with asymmetric least squares "
                 "smoothing, Leiden University Medical Centre report (2005).",
-                "P. H. C. Eilers, A perfect smoother, Anal. Chem. 75 (2003) 3631–3636."],
+                "P. H. C. Eilers, A perfect smoother, Anal. Chem. 75 (2003) 3631-3636."],
 )
 
 _ARPLS_DOC = MethodDoc(
@@ -514,10 +514,10 @@ _ARPLS_DOC = MethodDoc(
         "ratio": "Convergence threshold on the relative change of the weights.",
         "max_iterations": "Maximum number of reweighting iterations.",
     },
-    typical_values={"lam": "1e5 – 1e8 (start at 1e6)", "ratio": "1e-3 – 1e-6", "max_iterations": "50 – 100"},
+    typical_values={"lam": "1e5 to 1e8 (start at 1e6)", "ratio": "1e-3 to 1e-6", "max_iterations": "50 to 100"},
     notes=[_MASK_NOTE],
     references=["S.-J. Baek, A. Park, Y.-J. Ahn, J. Choo, Baseline correction using asymmetrically reweighted "
-                "penalized least squares smoothing, Analyst 140 (2015) 250–257."],
+                "penalized least squares smoothing, Analyst 140 (2015) 250-257."],
 )
 
 _AIRPLS_DOC = MethodDoc(
@@ -537,10 +537,10 @@ _AIRPLS_DOC = MethodDoc(
         "order": "Order of the difference penalty: 2 (curvature, the usual choice) or 1 (slope).",
         "max_iterations": "Maximum number of iterations.",
     },
-    typical_values={"lam": "1e3 – 1e7 (start at 1e5)", "order": "2", "max_iterations": "15 – 50"},
+    typical_values={"lam": "1e3 to 1e7 (start at 1e5)", "order": "2", "max_iterations": "15 to 50"},
     notes=[_MASK_NOTE],
     references=["Z.-M. Zhang, S. Chen, Y.-Z. Liang, Baseline correction using adaptive iteratively reweighted "
-                "penalized least squares, Analyst 135 (2010) 1138–1146."],
+                "penalized least squares, Analyst 135 (2010) 1138-1146."],
 )
 
 _SNIP_DOC = MethodDoc(
@@ -567,15 +567,15 @@ _SNIP_DOC = MethodDoc(
         "smoothing": "Width of a moving average applied before clipping, in x units (0 = none). Without "
                      "it the baseline follows the lower edge of the noise.",
     },
-    typical_values={"half_width": "1 – 3 × the FWHM of the broadest peak", "lls": "on for counts",
-                    "decreasing": "off", "smoothing": "0 – the FWHM of the narrowest peak"},
+    typical_values={"half_width": "1 to 3 × the FWHM of the broadest peak", "lls": "on for counts",
+                    "decreasing": "off", "smoothing": "0 to the FWHM of the narrowest peak"},
     notes=[_MASK_NOTE],
     references=[
         "C. G. Ryan, E. Clayton, W. L. Griffin, S. H. Sie, D. R. Cousens, SNIP, a statistics-sensitive "
         "background treatment for the quantitative analysis of PIXE spectra in geoscience applications, "
-        "Nucl. Instrum. Methods B 34 (1988) 396–402.",
+        "Nucl. Instrum. Methods B 34 (1988) 396-402.",
         "M. Morháč, J. Kliman, V. Matoušek, M. Veselský, I. Turzo, Background elimination methods for "
-        "multidimensional coincidence γ-ray spectra, Nucl. Instrum. Methods A 401 (1997) 113–132.",
+        "multidimensional coincidence γ-ray spectra, Nucl. Instrum. Methods A 401 (1997) 113-132.",
     ],
 )
 
@@ -601,13 +601,13 @@ _ROLLING_DOC = MethodDoc(
                      "opening (so the ball does not rest on noise minima) and to the result afterwards. The "
                      "smoothed baseline is kept below the smoothed data.",
     },
-    typical_values={"radius": "1 – 2 × the FWHM of the broadest peak", "shape": "ball",
-                    "smoothing": "0 – the radius"},
+    typical_values={"radius": "1 to 2 × the FWHM of the broadest peak", "shape": "ball",
+                    "smoothing": "0 to the radius"},
     notes=[_MASK_NOTE],
     references=[
-        "S. R. Sternberg, Biomedical image processing, Computer 16 (1983) 22–34.",
+        "S. R. Sternberg, Biomedical image processing, Computer 16 (1983) 22-34.",
         "M. A. Kneen, H. J. Annegarn, Algorithm for fitting XRF, SEM and PIXE X-ray spectra backgrounds, "
-        "Nucl. Instrum. Methods B 109/110 (1996) 209–213.",
+        "Nucl. Instrum. Methods B 109/110 (1996) 209-213.",
     ],
 )
 
@@ -615,7 +615,7 @@ _SHIRLEY_DOC = MethodDoc(
     title="Iterative Shirley (XPS)",
     summary=("The background at each energy is proportional to the peak area on the high-kinetic-energy side "
              "(lower binding energy), scaled to join the intensities at the two window ends. It is iterated "
-             "until self-consistent (Proctor–Sherwood)."),
+             "until self-consistent (Proctor-Sherwood)."),
     good_for=[
         "XPS core levels of metals and conductive samples with a clear step under the peak",
         "Auger and other electron spectra with a loss step",
@@ -634,13 +634,13 @@ _SHIRLEY_DOC = MethodDoc(
         "max_iterations": "Maximum Shirley iterations.",
     },
     typical_values={"start": "a few eV below the peak", "end": "a few eV above the peak",
-                    "energy_scale": "binding", "average": "3 – 10", "max_iterations": "10 – 50"},
+                    "energy_scale": "binding", "average": "3 to 10", "max_iterations": "10 to 50"},
     notes=[_MASK_NOTE, "Outside the window the background is held at the end intensities."],
     references=[
         "D. A. Shirley, High-resolution X-ray photoemission spectrum of the valence bands of gold, "
-        "Phys. Rev. B 5 (1972) 4709–4714.",
+        "Phys. Rev. B 5 (1972) 4709-4714.",
         "A. Proctor, P. M. A. Sherwood, Data analysis techniques in X-ray photoelectron spectroscopy, "
-        "Anal. Chem. 54 (1982) 13–19.",
+        "Anal. Chem. 54 (1982) 13-19.",
     ],
 )
 
@@ -650,7 +650,7 @@ _TOUGAARD_DOC = MethodDoc(
              "spectrum at lower losses weighted by the universal cross-section K(T) = B·T / (C + T²)² "
              "(2-parameter) or B·T / ((C − T²)² + D·T²) (3-parameter)."),
     good_for=[
-        "XPS of metals and oxides over wide windows (30–100 eV) including the loss tail",
+        "XPS of metals and oxides over wide windows (30-100 eV) including the loss tail",
         "Quantification where the shape of the inelastic tail matters",
         "Polymers and free-electron-like materials with the 3-parameter cross-section",
     ],
@@ -674,9 +674,9 @@ _TOUGAARD_DOC = MethodDoc(
     notes=[_MASK_NOTE, "x must be in eV for the default C and D values to apply.",
            "With D = 4C the three-parameter form equals the two-parameter form."],
     references=[
-        "S. Tougaard, Practical algorithm for background subtraction, Surf. Sci. 216 (1989) 343–360.",
+        "S. Tougaard, Practical algorithm for background subtraction, Surf. Sci. 216 (1989) 343-360.",
         "S. Tougaard, Universality classes of inelastic electron scattering cross-sections, "
-        "Surf. Interface Anal. 25 (1997) 137–154.",
+        "Surf. Interface Anal. 25 (1997) 137-154.",
     ],
 )
 
