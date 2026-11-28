@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import math
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -50,6 +51,10 @@ class FunctionOptionSpec:
     choices: tuple[str, ...] = ()
     description: str = ""
     from_points: Callable[[np.ndarray, np.ndarray], Any] | None = None
+    #: Optional default computed from the target curve's (x, y) data, for
+    #: example a domain that should span the data range. Hosts that know the
+    #: curve (the GUI's Add function) pre-fill the option with it.
+    from_data: Callable[[np.ndarray, np.ndarray], Any] | None = None
 
     def validate(self, value: Any) -> Any:
         valid = {
@@ -86,6 +91,16 @@ class FunctionDefinition:
     point_initializer: Callable[[np.ndarray, np.ndarray, Mapping[str, Any]], Mapping[str, float]] | None = None
     minimum_points: int | None = None
     intrinsic_bounds: bool = False
+    #: Picker category (see ``core.function_catalog.CATEGORIES``); empty means
+    #: "Custom & plugins". Optional for plugins (plugin API 1.1).
+    category: str = ""
+    #: Search aliases and keywords, e.g. ("xps", "metal"). Optional.
+    keywords: tuple[str, ...] = ()
+    #: In-app documentation (``core.method_docs.MethodDoc``). Optional.
+    doc: Any = None
+    #: Optional peak estimator ``(position, height, fwhm) -> parameters`` used
+    #: by peak finding, Quick Add and graphical placement.
+    peak_estimator: Callable[[float, float, float], Mapping[str, float]] | None = None
 
     @property
     def has_point_configuration(self) -> bool:
@@ -265,7 +280,12 @@ def _spline(x: np.ndarray, p: Mapping[str, float], metadata: Mapping[str, Any]) 
 
 
 def builtin_definitions() -> tuple[FunctionDefinition, ...]:
-    return _core_definitions() + _automatic_definitions()
+    """Every built-in function: the historical eight first, then the extended set."""
+    from curvemole.core.function_catalog import annotate_builtin
+    from curvemole.core.functions_extra import extra_definitions
+
+    return (tuple(annotate_builtin(definition) for definition in _core_definitions())
+            + extra_definitions() + _automatic_definitions())
 
 
 def _automatic_definitions() -> tuple[FunctionDefinition, ...]:
@@ -273,6 +293,12 @@ def _automatic_definitions() -> tuple[FunctionDefinition, ...]:
     from curvemole.core.tabulated_background import tabulated_definition
 
     return (tabulated_definition(),)
+
+
+@functools.cache
+def builtin_identifiers() -> frozenset[str]:
+    """Identifiers of every built-in function (cached)."""
+    return frozenset(definition.identifier for definition in builtin_definitions())
 
 
 def _core_definitions() -> tuple[FunctionDefinition, ...]:

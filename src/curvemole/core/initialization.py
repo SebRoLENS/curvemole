@@ -165,8 +165,24 @@ def component_from_suggestion(
             "eta": 0.5,
         }
     else:
-        raise DataValidationError(f"Automatic peak estimates are unavailable for '{function_id}'.")
+        definition = registry.get(function_id)
+        if definition.kind != "peak" or definition.peak_estimator is None:
+            raise DataValidationError(f"Automatic peak estimates are unavailable for '{function_id}'.")
+        component = Component.create(function_id, registry=registry)
+        return apply_peak_estimate(component, suggestion, definition)
     return Component.create(function_id, registry=registry, initial=initial)
+
+
+def apply_peak_estimate(component: Component, suggestion: PeakSuggestion, definition) -> Component:
+    """Set a peak's parameters from its definition's ``peak_estimator``, within bounds."""
+    values = definition.peak_estimator(suggestion.x, suggestion.height, suggestion.fwhm)
+    for name, value in values.items():
+        parameter = component.parameters.get(name)
+        if parameter is not None and math.isfinite(float(value)):
+            parameter.value = min(max(float(value), parameter.minimum), parameter.maximum)
+    for parameter in component.parameters.values():
+        parameter.validate()
+    return component
 
 
 def initialise_peak_component(
@@ -182,6 +198,8 @@ def initialise_peak_component(
         raise DataValidationError(f"'{definition.display_name}' is not a peak function.")
     from curvemole.core.peak_roles import has_roles, initialise_from_roles
 
+    if definition.peak_estimator is not None:
+        return apply_peak_estimate(component, suggestion, definition)
     if has_roles(definition):
         # Explicit roles declared in the Function Builder take precedence over
         # the legacy guesses from parameter names below.

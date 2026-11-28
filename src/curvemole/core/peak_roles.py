@@ -57,6 +57,21 @@ def has_roles(definition: Any) -> bool:
     return getattr(definition, "kind", None) == "peak" and "peak_roles" in definition.custom_metadata
 
 
+WIDTH_ROLES = frozenset({"fwhm", "sigma", "hwhm"})
+
+
+def width_parameter_names(definition: Any, parameter_names: set[str] | None = None) -> list[str]:
+    """Parameters declared as widths (FWHM, sigma or HWHM), in declaration order."""
+    roles = sanitise_roles(getattr(definition, "custom_metadata", {}).get("peak_roles"), parameter_names)
+    return [name for name, role in roles.items() if role in WIDTH_ROLES]
+
+
+def scale_parameter_name(definition: Any, parameter_names: set[str]) -> str | None:
+    """The parameter declared as the peak's height or area, if any."""
+    roles = sanitise_roles(getattr(definition, "custom_metadata", {}).get("peak_roles"), parameter_names)
+    return next((name for name, role in roles.items() if role in {"height", "area"}), None)
+
+
 def _set(component: Any, name: str | None, value: float) -> None:
     if name is None or name not in component.parameters:
         return
@@ -67,11 +82,18 @@ def _set(component: Any, name: str | None, value: float) -> None:
 def initialise_from_roles(component: Any, suggestion: Any, definition: Any) -> Any:
     """Initialise a peak component from a suggestion using its declared roles."""
     roles = sanitise_roles(definition.custom_metadata.get("peak_roles"), set(component.parameters))
-    by_role = {role: name for name, role in roles.items()}
+    by_role = {}
+    for name, role in roles.items():
+        by_role.setdefault(role, name)
     _set(component, by_role.get("center"), suggestion.x)
-    _set(component, by_role.get("fwhm"), suggestion.fwhm)
-    _set(component, by_role.get("sigma"), suggestion.fwhm / _FWHM_PER_SIGMA)
-    _set(component, by_role.get("hwhm"), suggestion.fwhm / 2)
+    # Several parameters may share a width role (e.g. left and right FWHM).
+    for name, role in roles.items():
+        if role == "fwhm":
+            _set(component, name, suggestion.fwhm)
+        elif role == "sigma":
+            _set(component, name, suggestion.fwhm / _FWHM_PER_SIGMA)
+        elif role == "hwhm":
+            _set(component, name, suggestion.fwhm / 2)
     height_name, area_name = by_role.get("height"), by_role.get("area")
     if height_name is not None:
         _set(component, height_name, suggestion.height)

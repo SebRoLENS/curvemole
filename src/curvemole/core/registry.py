@@ -5,7 +5,12 @@ from __future__ import annotations
 from collections.abc import Iterable
 
 from curvemole.core.errors import DataValidationError
-from curvemole.core.functions import FunctionDefinition, builtin_definitions, formula_definition
+from curvemole.core.functions import (
+    FunctionDefinition,
+    builtin_definitions,
+    builtin_identifiers,
+    formula_definition,
+)
 
 
 class FunctionRegistry:
@@ -24,7 +29,7 @@ class FunctionRegistry:
     def register_custom(self, definition: FunctionDefinition, *, replace: bool = False) -> None:
         identifier = definition.identifier.strip()
         if ("formula" in definition.custom_metadata
-                and identifier in {d.identifier for d in builtin_definitions()}):
+                and identifier in builtin_identifiers()):
             raise DataValidationError(f"Custom function '{identifier}' collides with a builtin function.")
         self.register(definition, replace=replace)
 

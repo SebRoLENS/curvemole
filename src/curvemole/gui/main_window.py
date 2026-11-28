@@ -2842,7 +2842,14 @@ class MainWindow(QMainWindow):
             return
         component = self.project.model_for(self.active_curve_id).component(component_id)
         centre_parameter = component.parameters.get("center")
-        area_parameter = component.parameters.get("area")
+        scale_name = "area"
+        if "area" not in component.parameters:
+            # Peaks parametrised by height or amplitude (e.g. Breit-Wigner-Fano)
+            # declare their linear scale through peak roles.
+            from curvemole.core.peak_roles import scale_parameter_name
+            scale_name = scale_parameter_name(
+                self.registry.get(component.function_id), set(component.parameters)) or "area"
+        area_parameter = component.parameters.get(scale_name)
         if centre_parameter and centre_parameter.link and centre_parameter.link_relation == "equal":
             self._linked_notice(centre_parameter.link)
             return
@@ -2862,7 +2869,7 @@ class MainWindow(QMainWindow):
                 self._fixed_notice()
             else:
                 try:
-                    new_area = area_for_height(component, height, registry=self.registry)
+                    new_area = area_for_height(component, height, registry=self.registry, parameter=scale_name)
                     lower, upper = self._parameter_edit_bounds(area_parameter)
                     new_area = min(max(new_area, lower), upper)
                     changes.append((area_parameter, area_parameter.value, new_area))
@@ -2892,7 +2899,21 @@ class MainWindow(QMainWindow):
             ratio = fwhm / current
             names_and_values = [("sigma", values["sigma"] * ratio), ("gamma", values["gamma"] * ratio)]
         else:
-            return
+            # Other peaks scale every declared width parameter by the ratio of
+            # the requested to the current FWHM (exact for shapes whose FWHM is
+            # proportional to their widths, a good step otherwise).
+            from curvemole.core.peak_roles import width_parameter_names
+            definition = self.registry.get(component.function_id)
+            names = width_parameter_names(definition, set(component.parameters))
+            values = {name: parameter.value for name, parameter in component.parameters.items()}
+            try:
+                current = definition.derived_values(values, component.metadata).get("FWHM")
+            except Exception:
+                current = None
+            if not names or not current or current <= 0:
+                return
+            ratio = fwhm / current
+            names_and_values = [(name, values[name] * ratio) for name in names]
         changes = []
         for name, value in names_and_values:
             parameter = component.parameters[name]

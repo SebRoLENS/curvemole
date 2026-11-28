@@ -138,5 +138,6 @@ def insertion_signal(window, curve, operator):
 
 def normalize_kernel(component):
     """Area-normalized built-ins start convolution with unit kernel area."""
-    if component.operator == "convolve" and component.function_id in {"gaussian", "lorentzian", "voigt", "pseudo_voigt"}:
+    from curvemole.core.function_catalog import AREA_NORMALISED_PEAKS
+    if component.operator == "convolve" and component.function_id in AREA_NORMALISED_PEAKS:
         component.parameters["area"].value = 1.0

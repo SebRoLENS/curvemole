@@ -499,11 +499,13 @@ def area_for_height(
     height: float,
     *,
     registry: FunctionRegistry | None = None,
+    parameter: str = "area",
 ) -> float:
-    if "area" not in component.parameters:
-        raise DataValidationError(f"Component '{component.name}' has no area parameter.")
-    values = {name: parameter.value for name, parameter in component.parameters.items()}
-    values["area"] = 1.0
+    """Value of the linear scale ``parameter`` (area or height) giving ``height`` at the centre."""
+    if parameter not in component.parameters:
+        raise DataValidationError(f"Component '{component.name}' has no {parameter} parameter.")
+    values = {name: item.value for name, item in component.parameters.items()}
+    values[parameter] = 1.0
     center = values.get("center", 0.0)
     unit_height = float(component.evaluate(np.array([center]), values, registry or default_registry())[0])
     if not math.isfinite(unit_height) or unit_height == 0:
