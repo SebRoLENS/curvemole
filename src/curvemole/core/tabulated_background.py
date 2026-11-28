@@ -35,6 +35,9 @@ METADATA_FORMAT = 1
 # -- the registry function ---------------------------------------------------
 
 def _table(metadata: Mapping[str, Any]) -> tuple[np.ndarray, np.ndarray]:
+    # Imported here so fit provenance can verify the evaluator (no class globals).
+    from curvemole.core.errors import DataValidationError
+
     xs = np.asarray(metadata.get("x", ()), dtype=float).reshape(-1)
     ys = np.asarray(metadata.get("y", ()), dtype=float).reshape(-1)
     if len(xs) < 2 or xs.shape != ys.shape:
@@ -58,7 +61,9 @@ def tabulated_specs(_metadata: Mapping[str, Any]):
 
 
 def tabulated_definition():
+    from curvemole.core.function_catalog import BACKGROUNDS
     from curvemole.core.functions import FunctionDefinition
+    from curvemole.core.method_docs import MethodDoc
 
     return FunctionDefinition(
         FUNCTION_ID,
@@ -71,6 +76,18 @@ def tabulated_definition():
                      "Data > Background > Automatic background…"),
         # Not offered by function pickers: it needs a tabulated curve.
         custom_metadata={"selectable": False},
+        category=BACKGROUNDS,
+        keywords=("automatic background", "baseline", "als", "arpls", "snip", "shirley", "tougaard"),
+        doc=MethodDoc(
+            "Automatic background",
+            "A background curve estimated by an automatic algorithm and frozen as a model function: "
+            "f(x) = scale·b(x) + offset, with b interpolated from the stored table.",
+            good_for=["Keeping an automatically estimated background in the model, non-destructively",
+                      "Fitting peaks on top of a fixed background shape, optionally with a free scale or offset"],
+            avoid_when=["The data have changed since the estimate: recompute it first"],
+            parameters={"scale": "Multiplies the stored background (1 keeps it unchanged).",
+                        "offset": "Constant added to the stored background (0 keeps it unchanged)."},
+        ),
     )
 
 

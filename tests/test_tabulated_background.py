@@ -252,3 +252,13 @@ def test_workflow_background_step_validates_and_runs(tmp_path):
     path.write_text(yaml.safe_dump(recipe, sort_keys=False), encoding="utf-8")
     with pytest.raises(CurveMoleError, match="Asymmetry"):
         run_workflow(path)
+
+
+def test_tabulated_background_is_verifiable_in_fit_provenance():
+    from curvemole.core.models import Component, Model
+    from curvemole.core.provenance import function_records
+    from curvemole.core.registry import default_registry
+
+    model = Model()
+    model.add(Component.create("tabulated_background", metadata={"x": [0.0, 1.0], "y": [0.0, 1.0]}))
+    assert function_records(default_registry(), {"curve": model})["tabulated_background"]["verifiable"]

@@ -24,7 +24,8 @@ from curvemole.core.registry import default_registry
 
 DEFINITIONS = {definition.identifier: definition for definition in builtin_definitions()}
 NEW_IDENTIFIERS = [identifier for identifier in DEFINITIONS if identifier not in {
-    "gaussian", "lorentzian", "voigt", "pseudo_voigt", "constant", "linear", "polynomial", "cubic_spline"}]
+    "gaussian", "lorentzian", "voigt", "pseudo_voigt", "constant", "linear", "polynomial", "cubic_spline",
+    "tabulated_background"}]  # the automatic background is tested in test_tabulated_background.py
 AREA_PEAKS = [d.identifier for d in DEFINITIONS.values() if d.kind == "peak" and "area" in d.derived]
 FWHM_PEAKS = [d.identifier for d in DEFINITIONS.values() if d.kind == "peak" and "FWHM" in d.derived]
 
