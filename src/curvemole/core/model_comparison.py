@@ -1098,7 +1098,9 @@ def fit_candidate_on_curves(
         baseline.success = True
         try:
             fitted[cid] = candidate_from_fit(baseline, curve, candidate.name,
-                                             model_snapshot=models[cid].to_dict(), origin="series",
+                                             model_snapshot=(fitted_model_snapshot(baseline, cid)
+                                                             or models[cid].to_dict()),
+                                             origin="series",
                                              note=f"Fitted from candidate of spectrum {source_curve_id}.")
         except DataValidationError as exc:
             failures[cid] = str(exc)

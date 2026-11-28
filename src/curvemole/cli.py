@@ -80,6 +80,18 @@ def build_parser() -> argparse.ArgumentParser:
     validate.add_argument("path", type=Path, help="project (.fitproj), model (.fitmodel) or workflow (.yml)")
     validate.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
 
+    compare = subparsers.add_parser(
+        "compare-models", help="Compare the model candidates saved in a project (AIC, AICc, BIC, F-test)")
+    compare.add_argument("project", type=Path, help="project file (.fitproj)")
+    compare.add_argument("--curve", action="append", default=[], metavar="NAME_OR_ID",
+                         help="limit to these spectra (repeatable; default: every spectrum with candidates)")
+    compare.add_argument("--akaike", choices=["auto", "AIC", "AICc"], default="auto",
+                         help="Akaike criterion used for deltas and weights (default: auto, AICc when N/k < 40)")
+    compare.add_argument("--output", type=Path,
+                         help="write the comparison table (.csv comma-separated, otherwise tab-separated)")
+    compare.add_argument("--summary-output", type=Path, help="write the series summary table")
+    compare.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
+
     functions = subparsers.add_parser("functions", help="Inspect the function registry")
     function_sub = functions.add_subparsers(dest="functions_command", required=True)
     function_list = function_sub.add_parser("list", help="List available functions")
@@ -185,6 +197,13 @@ def _dispatch(args: argparse.Namespace) -> Any:
             "outputs": [str(path) for path in outcome.outputs],
             "imported_files": [str(path) for path in outcome.imported_files],
             "warnings": outcome.warnings,
+            **({"model_comparison": [
+                {"spectrum": item.curve_name,
+                 "preferred_akaike": item.best_akaike.name if item.best_akaike else None,
+                 "preferred_bic": item.best_bic.name if item.best_bic else None,
+                 "interpretation": item.interpretation()}
+                for item in outcome.comparisons
+            ]} if outcome.comparisons else {}),
         }
     if args.command in {"fit", "fit-series"}:
         inputs = args.input if isinstance(args.input, list) else [args.input]
@@ -225,6 +244,8 @@ def _dispatch(args: argparse.Namespace) -> Any:
             },
             "preview": inspection.preview.to_dict(orient="records"),
         }
+    if args.command == "compare-models":
+        return _compare_models(args)
     if args.command == "validate":
         suffix = args.path.suffix.lower()
         if suffix == ".fitproj":
@@ -335,6 +356,54 @@ def _json_safe(value: Any) -> Any:
     return value
 
 
+def _compare_models(args: argparse.Namespace) -> dict[str, Any]:
+    from curvemole.core.model_comparison import (
+        compare_project_curve,
+        project_comparison_table,
+        series_summary,
+    )
+
+    project = load_project(args.project)
+    if args.curve:
+        by_name = {curve.name: curve.id for curve in project.curves}
+        ids = {curve.id for curve in project.curves}
+        unknown = [value for value in args.curve if value not in ids and value not in by_name]
+        if unknown:
+            raise DataValidationError("Unknown spectrum: " + ", ".join(unknown))
+        selected = [value if value in ids else by_name[value] for value in args.curve]
+    else:
+        selected = [curve.id for curve in project.curves if project.model_candidates.get(curve.id)]
+    if not selected:
+        raise DataValidationError("The project has no saved model candidates.")
+    comparisons = [compare_project_curve(project, curve_id, akaike=args.akaike) for curve_id in selected]
+    outputs = []
+    if args.output:
+        outputs.append(str(project_comparison_table(project, selected, akaike=args.akaike).write(args.output)))
+    summary = series_summary(project, selected, akaike=args.akaike)
+    if args.summary_output:
+        outputs.append(str(summary.table().write(args.summary_output)))
+    spectra = []
+    for comparison in comparisons:
+        table = comparison.table()
+        spectra.append({
+            "spectrum": comparison.curve_name,
+            "curve_id": comparison.curve_id,
+            "akaike_criterion": comparison.akaike_criterion,
+            "preferred_akaike": comparison.best_akaike.name if comparison.best_akaike else None,
+            "preferred_bic": comparison.best_bic.name if comparison.best_bic else None,
+            "interpretation": comparison.interpretation(),
+            "candidates": [dict(zip(table.columns, row, strict=True)) for row in table.rows],
+            "f_tests": [dict(zip(comparison.nested_table().columns, row, strict=True))
+                        for row in comparison.nested_table().rows],
+        })
+    return {
+        "project": project.name,
+        "spectra": spectra,
+        "summary": summary.interpretation() if len(selected) > 1 else None,
+        "outputs": outputs,
+    }
+
+
 def _number(value: Any) -> str:
     return "—" if value is None else f"{value:.8g}" if isinstance(value, float) else str(value)
 
@@ -365,6 +434,18 @@ def _print(payload: Any, json_output: bool) -> None:
                 print("statistics:")
                 for name, statistic in value.items():
                     print(f"  {name}: {_number(statistic)}")
+            elif key == "spectra" and isinstance(value, list):
+                for spectrum in value:
+                    print(f"{spectrum['spectrum']}: {spectrum['interpretation']}")
+                    for row in spectrum["candidates"]:
+                        delta = row.get("Δ" + spectrum["akaike_criterion"])
+                        print(f"  {row['Candidate']}: k={row['k']} N={row['N']} "
+                              f"AIC={_number(row['AIC'])} AICc={_number(row['AICc'])} BIC={_number(row['BIC'])} "
+                              f"Δ{spectrum['akaike_criterion']}={_number(delta)} "
+                              f"ΔBIC={_number(row['ΔBIC'])}"
+                              + ("" if row["Comparable"] else f" (not compared: {row['Not compared because']})"))
+                    for test in spectrum["f_tests"]:
+                        print(f"  F-test {test['Simpler model']} → {test['Larger model']}: {test['Interpretation']}")
             elif key == "warnings" and isinstance(value, list):
                 for warning in value:
                     print(f"warning: {warning}")

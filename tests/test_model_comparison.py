@@ -54,7 +54,7 @@ def _two_peaks(seed=7, centers=CENTERS, noise=0.02):
 def _model(n_peaks: int) -> Model:
     starts = [(-1.0, 1.0), (1.0, 0.8), (0.0, 0.1)]
     model = Model(name=f"{n_peaks} peaks")
-    model.add(Component.create("constant", initial={"c": 0.0}))
+    model.add(Component.create("constant", initial={"offset": 0.0}))
     for index in range(n_peaks):
         center, area = starts[index]
         model.add(Component.create("gaussian", initial={"area": area, "center": center, "sigma": 0.6}))

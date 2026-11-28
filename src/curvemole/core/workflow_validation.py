@@ -20,7 +20,7 @@ from curvemole.version import WORKFLOW_SCHEMA_VERSION
 
 _ROOT_KEYS = {
     "schema_version", "name", "series_name", "imports", "models", "custom_functions",
-    "plugins", "preprocess", "fit", "export",
+    "plugins", "preprocess", "fit", "export", "compare_models",
 }
 _IMPORT_KEYS = {
     "path", "glob", "directory", "pattern", "recursive", "exclude", "sort",
@@ -37,6 +37,8 @@ _RULE_KEYS = {
 }
 _CUSTOM_KEYS = {"identifier", "display_name", "formula", "kind", "defaults", "bounds", "derived", "peak_roles"}
 _FIT_KEYS = SELECTOR_KEYS | {"mode", "settings", "spectrum_weights", "equal_contribution"}
+_COMPARE_KEYS = SELECTOR_KEYS | {"candidates", "settings", "akaike", "output", "summary_output", "nested_output"}
+_CANDIDATE_KEYS = {"name", "components", "operation_order"}
 _EXPORT_KEYS = {"project", "bundle", "project_overwrite", "versioned", "overwrite"}
 _SELECTORS = {
     "x", "sigma_x", "sigma_y", "weights", "variance", "inverse_variance",
@@ -341,25 +343,29 @@ def _fit(value: Any, errors: list[str]) -> None:
         or any(not _string(k) or not _number(v) or v <= 0 for k, v in value["spectrum_weights"].items())
     ):
         errors.append("fit.spectrum_weights must map curve selectors to positive numbers")
-    settings = _mapping(value.get("settings", {}), "fit.settings", {f.name for f in fields(FitSettings)}, errors)
+    _settings(value.get("settings", {}), "fit.settings", errors)
+
+
+def _settings(value: Any, prefix: str, errors: list[str]) -> None:
+    settings = _mapping(value, prefix, {f.name for f in fields(FitSettings)}, errors)
     if settings is None:
         return
     before = len(errors)
     for key, item in settings.items():
         if key in _SETTING_BOOLEANS:
             if not isinstance(item, bool) and not (key == "absolute_sigma" and item is None):
-                errors.append(f"fit.settings.{key} must be a boolean")
+                errors.append(f"{prefix}.{key} must be a boolean")
         elif key in _SETTING_INTEGERS:
             if not isinstance(item, int) or isinstance(item, bool):
-                errors.append(f"fit.settings.{key} must be an integer")
+                errors.append(f"{prefix}.{key} must be an integer")
         elif key in _SETTING_STRINGS:
             if not _string(item):
-                errors.append(f"fit.settings.{key} must be a nonempty string")
+                errors.append(f"{prefix}.{key} must be a nonempty string")
         elif key == "x_scale":
             if item != "jac" and not _number(item):
-                errors.append("fit.settings.x_scale must be jac or a positive number")
+                errors.append(f"{prefix}.x_scale must be jac or a positive number")
         elif key != "nm_initial_simplex" and not _number(item):
-            errors.append(f"fit.settings.{key} must be a finite number")
+            errors.append(f"{prefix}.{key} must be a finite number")
     if before == len(errors):
         try:
             instance = FitSettings(**settings)
@@ -368,7 +374,45 @@ def _fit(value: Any, errors: list[str]) -> None:
                 instance.solver = "local"
             instance.validate()
         except (CurveMoleError, TypeError, ValueError, OverflowError) as exc:
-            errors.append(f"fit.settings: {exc}")
+            errors.append(f"{prefix}: {exc}")
+
+
+def _compare_models(value: Any, errors: list[str]) -> None:
+    value = _mapping(value, "compare_models", _COMPARE_KEYS, errors)
+    if value is None:
+        return
+    errors.extend(f"compare_models: {e}" for e in validate_curve_selector(value, default_all=True))
+    candidates = value.get("candidates")
+    if not isinstance(candidates, list) or len(candidates) < 2:
+        errors.append("compare_models.candidates must list at least two candidate models")
+        candidates = candidates if isinstance(candidates, list) else []
+    names = []
+    for index, candidate in enumerate(candidates):
+        prefix = f"compare_models.candidates[{index}]"
+        candidate = _mapping(candidate, prefix, _CANDIDATE_KEYS, errors)
+        if candidate is None:
+            continue
+        if not _string(candidate.get("name")):
+            errors.append(f"{prefix}.name must be a nonempty string")
+        else:
+            names.append(candidate["name"])
+        if not isinstance(candidate.get("components"), list) or not candidate["components"]:
+            errors.append(f"{prefix}.components must be a nonempty list")
+            continue
+        nested: list[str] = []
+        _models([{key: candidate[key] for key in ("components", "operation_order") if key in candidate}], nested)
+        # Candidates are fitted on the section's spectra; they need no own selector.
+        errors.extend(error.replace("models[0]", prefix, 1) for error in nested
+                      if "one of curve, curves, or match is required" not in error)
+    if len(names) != len(set(names)):
+        errors.append("compare_models.candidates names must be unique")
+    if "settings" in value:
+        _settings(value["settings"], "compare_models.settings", errors)
+    if "akaike" in value:
+        _enum(value["akaike"], {"auto", "AIC", "AICc"}, "compare_models.akaike", errors)
+    for key in ("output", "summary_output", "nested_output"):
+        if key in value and not _string(value[key]):
+            errors.append(f"compare_models.{key} must be a nonempty path")
 
 
 def _requires_batch_schema(value: Mapping[str, Any]) -> bool:
@@ -424,6 +468,8 @@ def validate_workflow_structure(value: Any) -> list[str]:
         errors.extend(validate_preprocessing(value["preprocess"]))
     if "fit" in value:
         _fit(value["fit"], errors)
+    if "compare_models" in value:
+        _compare_models(value["compare_models"], errors)
     if "export" in value:
         export = _mapping(value["export"], "export", _EXPORT_KEYS, errors)
         if export is not None:

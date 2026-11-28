@@ -16,7 +16,7 @@ from curvemole.core.export import export_bundle
 from curvemole.core.fitting import FitMode, FitPlan, FitResult, FitSettings, Fitter
 from curvemole.core.functions import formula_definition
 from curvemole.core.importers import ColumnMapping, ImportConfig, import_file
-from curvemole.core.models import Component
+from curvemole.core.models import Component, Model
 from curvemole.core.plugins import PluginManager
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry, default_registry
@@ -36,6 +36,9 @@ class WorkflowOutcome:
     outputs: list[Path]
     imported_files: list[Path] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    #: Per-spectrum model comparisons of the ``compare_models`` section.
+    comparisons: list[Any] = field(default_factory=list)
+    series_summary: Any = None
 
 
 def load_workflow(path: str | Path) -> dict[str, Any]:
@@ -90,9 +93,13 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
     # Plugins may register further functions; those can only be checked by run.
     check_functions = not workflow.get("plugins")
     known = registry.identifiers()
-    for model_index, model in enumerate(workflow.get("models", [])):
+    model_sections = [(f"models[{index}]", model) for index, model in enumerate(workflow.get("models", []))]
+    if isinstance(workflow.get("compare_models"), Mapping):
+        model_sections += [(f"compare_models.candidates[{index}]", candidate) for index, candidate
+                           in enumerate(workflow["compare_models"].get("candidates", []))]
+    for section, model in model_sections:
         for number, spec in enumerate(model.get("components", [])):
-            label = f"models[{model_index}].components[{number}]"
+            label = f"{section}.components[{number}]"
             function = spec.get("function")
             if function not in known:
                 if check_functions:
@@ -118,6 +125,8 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
                      if isinstance(spec, Mapping)]
         if isinstance(workflow.get("fit"), Mapping):
             sections.append(("fit", workflow["fit"]))
+        if isinstance(workflow.get("compare_models"), Mapping):
+            sections.append(("compare_models", workflow["compare_models"]))
         for label, spec in sections:
             references = []
             if isinstance(spec.get("curve"), str):
@@ -266,6 +275,14 @@ def run_workflow(
         project.snapshot("Workflow fit", {"plan": _plan_dict(plan), "result": result.to_dict()})
 
     outputs: list[Path] = []
+    comparisons: list[Any] = []
+    summary = None
+    compare_spec = workflow.get("compare_models")
+    if compare_spec:
+        comparisons, summary, written = _run_model_comparison(
+            project, compare_spec, curve_aliases, identities, registry, root,
+            fit_spec.get("settings", {}) if fit_spec else {})
+        outputs.extend(written)
     if project_output is not None:
         outputs.append(save_project(project, project_output))
     if "bundle" in export_spec:
@@ -277,7 +294,74 @@ def run_workflow(
             overwrite=export_spec.get("overwrite", False),
         )
         outputs.extend(summary.created + summary.updated)
-    return WorkflowOutcome(project, result, outputs, imported_files, warnings)
+    return WorkflowOutcome(project, result, outputs, imported_files, warnings,
+                           comparisons=comparisons, series_summary=summary)
+
+
+def _run_model_comparison(
+    project: Project,
+    specification: Mapping[str, Any],
+    aliases: Mapping[str, str],
+    identities: Mapping[str, str],
+    registry: FunctionRegistry,
+    root: Path,
+    fit_settings: Mapping[str, Any],
+) -> tuple[list[Any], Any, list[Path]]:
+    """Fit every candidate model on each selected spectrum and compare them.
+
+    Candidates are fitted independently on detached copies; the spectra's own
+    models (and any ``fit`` result) are left unchanged. The fitted candidates are
+    stored in ``project.model_candidates`` (replacing same-named ones) so a saved
+    project opens with the comparison ready in the GUI.
+    """
+    import copy
+
+    from curvemole.core.model_comparison import (
+        candidate_from_fit,
+        compare_project_curve,
+        project_comparison_table,
+        series_summary,
+        store_candidates,
+    )
+
+    selected = select_curve_ids(project, aliases, default_all=True, **_selectors(specification))
+    settings = FitSettings(**dict(specification.get("settings", fit_settings)))
+    fitter = Fitter(registry)
+    akaike = specification.get("akaike", "auto")
+    for curve_id in selected:
+        curve = project.dataset.curve(curve_id)
+        fitted = []
+        for index, candidate_spec in enumerate(specification["candidates"]):
+            model = Model(name=str(candidate_spec["name"]))
+            _build_components(model, candidate_spec, f"compare_models.candidates[{index}]", identities, registry)
+            work = copy.deepcopy(curve)
+            plan = FitPlan([curve_id], FitMode.INDEPENDENT, copy.deepcopy(settings))
+            result = fitter.fit(plan, {curve_id: work}, {curve_id: model})
+            if not result.success:
+                raise CurveMoleError(
+                    f"compare_models: candidate '{candidate_spec['name']}' did not converge on "
+                    f"'{curve.name}': {result.message}")
+            fitted.append(candidate_from_fit(result, work, str(candidate_spec["name"]), origin="workflow"))
+        store_candidates(project, {curve_id: fitted})
+    project.touch()
+    comparisons = [compare_project_curve(project, curve_id, akaike=akaike) for curve_id in selected]
+    summary = series_summary(project, selected, akaike=akaike)
+    written: list[Path] = []
+    if "output" in specification:
+        written.append(project_comparison_table(project, selected, akaike=akaike)
+                       .write(_resolve(root, specification["output"])))
+    if "summary_output" in specification:
+        written.append(summary.table().write(_resolve(root, specification["summary_output"])))
+    if "nested_output" in specification:
+        from curvemole.core.model_comparison import ComparisonTable
+
+        rows, columns = [], ["Spectrum"]
+        for comparison in comparisons:
+            table = comparison.nested_table()
+            columns = ["Spectrum", *table.columns]
+            rows.extend([comparison.curve_name, *row] for row in table.rows)
+        written.append(ComparisonTable(columns, rows).write(_resolve(root, specification["nested_output"])))
+    return comparisons, summary, written
 
 
 def _selectors(specification: Mapping[str, Any]) -> dict[str, Any]:
@@ -305,53 +389,64 @@ def _apply_models(
         for curve_id in targets:
             model = project.model_for(curve_id)
             model.name = model_spec.get("name", model.name)
-            for component_spec in model_spec.get("components", []):
-                component = Component.create(
-                    component_spec["function"],
-                    registry=registry,
-                    name=component_spec.get("name"),
-                    initial=component_spec.get("parameters"),
-                    metadata=component_spec.get("metadata"),
-                    operator=component_spec.get("operator", "add"),
-                )
-                unknown = set(component_spec.get("parameters", {})) - component.parameters.keys()
-                unknown |= set(component_spec.get("constraints", {})) - component.parameters.keys()
-                if unknown:
-                    raise CurveMoleError(
-                        f"models[{model_index}] function '{component.function_id}' has unknown parameter(s): "
-                        + ", ".join(sorted(unknown))
-                        + ". Available: " + ", ".join(component.parameters)
-                    )
-                component.id = component_spec.get("id", component.id)
-                component.enabled = component_spec.get("enabled", True)
-                component.is_background = component_spec.get("is_background", False)
-                for name, rules in component_spec.get("constraints", {}).items():
-                    parameter = component.parameters[name]
-                    if "minimum" in rules:
-                        parameter.minimum = float(rules["minimum"])
-                    if "maximum" in rules:
-                        parameter.maximum = float(rules["maximum"])
-                    parameter.fixed = rules.get("fixed", False)
-                    link = rules.get("link")
-                    parameter.link = re.sub(
-                        r"\$\{([^{}]+)\}",
-                        lambda match: "$" + "{" + _remap_reference(match[1], identities) + "}",
-                        link,
-                    ) if link else None
-                    parameter.link_scope = rules.get("link_scope", "relative")
-                    parameter.link_reference_scopes = list(rules.get("link_reference_scopes", []))
-                    parameter.link_relation = rules.get("link_relation", "equal")
-                    parameter.link_tolerance = float(rules.get("link_tolerance", 0.0))
-                    parameter.link_tolerance_mode = rules.get("link_tolerance_mode", "absolute")
-                    parameter.validate()
-                model.add(component)
-            if "operation_order" in model_spec:
-                order = list(model_spec["operation_order"])
-                unknown = set(order) - {component.id for component in model.components}
-                if unknown or len(order) != len(set(order)):
-                    raise CurveMoleError(f"models[{model_index}] has unknown or duplicate operation_order IDs")
-                model.operation_order = order
-            model.validate_composition()
+            _build_components(model, model_spec, f"models[{model_index}]", identities, registry)
+
+
+def _build_components(
+    model: Model,
+    model_spec: Mapping[str, Any],
+    label: str,
+    identities: Mapping[str, str],
+    registry: FunctionRegistry,
+) -> None:
+    """Append the declared components (and operation order) to ``model``."""
+    for component_spec in model_spec.get("components", []):
+        component = Component.create(
+            component_spec["function"],
+            registry=registry,
+            name=component_spec.get("name"),
+            initial=component_spec.get("parameters"),
+            metadata=component_spec.get("metadata"),
+            operator=component_spec.get("operator", "add"),
+        )
+        unknown = set(component_spec.get("parameters", {})) - component.parameters.keys()
+        unknown |= set(component_spec.get("constraints", {})) - component.parameters.keys()
+        if unknown:
+            raise CurveMoleError(
+                f"{label} function '{component.function_id}' has unknown parameter(s): "
+                + ", ".join(sorted(unknown))
+                + ". Available: " + ", ".join(component.parameters)
+            )
+        component.id = component_spec.get("id", component.id)
+        component.enabled = component_spec.get("enabled", True)
+        component.is_background = component_spec.get("is_background", False)
+        for name, rules in component_spec.get("constraints", {}).items():
+            parameter = component.parameters[name]
+            if "minimum" in rules:
+                parameter.minimum = float(rules["minimum"])
+            if "maximum" in rules:
+                parameter.maximum = float(rules["maximum"])
+            parameter.fixed = rules.get("fixed", False)
+            link = rules.get("link")
+            parameter.link = re.sub(
+                r"\$\{([^{}]+)\}",
+                lambda match: "$" + "{" + _remap_reference(match[1], identities) + "}",
+                link,
+            ) if link else None
+            parameter.link_scope = rules.get("link_scope", "relative")
+            parameter.link_reference_scopes = list(rules.get("link_reference_scopes", []))
+            parameter.link_relation = rules.get("link_relation", "equal")
+            parameter.link_tolerance = float(rules.get("link_tolerance", 0.0))
+            parameter.link_tolerance_mode = rules.get("link_tolerance_mode", "absolute")
+            parameter.validate()
+        model.add(component)
+    if "operation_order" in model_spec:
+        order = list(model_spec["operation_order"])
+        unknown = set(order) - {component.id for component in model.components}
+        if unknown or len(order) != len(set(order)):
+            raise CurveMoleError(f"{label} has unknown or duplicate operation_order IDs")
+        model.operation_order = order
+    model.validate_composition()
 
 
 def dump_workflow(project: Project, path: str | Path) -> Path:

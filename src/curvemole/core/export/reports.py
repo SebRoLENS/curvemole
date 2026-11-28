@@ -59,6 +59,7 @@ def generate_html_report(
         "<h2>Warnings</h2>",
         "<ul>" + "".join(f"<li>{_escape(item)}</li>" for item in warnings) + "</ul>" if warnings else "<p>None.</p>",
     ]
+    sections.extend(model_comparison_sections(project))
     if full:
         sections.extend(
             [
@@ -75,6 +76,43 @@ th{background:#e9f4f2}h1,h2{color:#185c5a}pre{white-space:pre-wrap;font-size:.75
 </head><body>""" + "\n".join(sections) + "</body></html>\n"
     destination.write_text(html, encoding="utf-8")
     return destination
+
+
+def model_comparison_sections(project: Project) -> list[str]:
+    """HTML for the saved model candidates: one table per spectrum plus a series summary."""
+    from curvemole.core.model_comparison import compare_project_curve, series_summary
+
+    curve_ids = [curve.id for curve in project.curves if project.model_candidates.get(curve.id)]
+    if not curve_ids:
+        return []
+
+    def table_html(table) -> str:
+        frame = table.to_dataframe()
+        return frame.to_html(index=False, border=0, na_rep="—",
+                             float_format=lambda value: f"{value:.6g}")
+
+    sections = [
+        "<h2>Model comparison</h2>",
+        "<p>Saved candidate models ranked by information criteria (lower is better). Δ values and "
+        "weights use only candidates fitted to the same data with the same likelihood; others are "
+        "listed with the reason they were not compared. Akaike support follows Burnham &amp; Anderson "
+        "(2002), BIC evidence Kass &amp; Raftery (1995). F-tests are valid only for nested models.</p>",
+    ]
+    for curve_id in curve_ids:
+        comparison = compare_project_curve(project, curve_id)
+        sections.append(f"<h3>{_escape(comparison.curve_name)}</h3>")
+        sections.append(f"<p>{_escape(comparison.interpretation())} "
+                        f"Akaike criterion: {_escape(comparison.akaike_criterion)}.</p>")
+        sections.append(table_html(comparison.table()))
+        if comparison.nested_tests:
+            sections.append("<p><strong>Nested-model F-tests</strong></p>")
+            sections.append(table_html(comparison.nested_table()))
+    if len(curve_ids) > 1:
+        summary = series_summary(project, curve_ids)
+        sections.append("<h3>Series summary</h3>")
+        sections.append(f"<p>{_escape(summary.interpretation())}</p>")
+        sections.append(table_html(summary.table()))
+    return sections
 
 
 def generate_pdf_report(
