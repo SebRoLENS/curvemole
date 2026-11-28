@@ -170,3 +170,43 @@ def apply_column_formula(curve: Curve, target: str, formula: str) -> Transformat
                                     description=f"Custom formula {target} = {formula}")
     curve.apply_transformation(transformation)
     return transformation
+
+
+def apply_filter_operation(curve: Curve, operation: str, parameters: dict[str, Any] | None = None) -> Transformation:
+    """Smoothing, derivative or normalisation recorded as a reversible transformation.
+
+    ``operation`` is ``smooth``, ``derivative`` or a ``normalize_*`` name; the
+    parameters are validated by :func:`curvemole.core.filters.normalise_parameters`.
+    """
+    from curvemole.core.filters import (
+        LINEAR_FILTER_OPERATIONS,
+        NORMALIZATION_OPERATIONS,
+        describe,
+        normalise_parameters,
+    )
+
+    if operation not in LINEAR_FILTER_OPERATIONS | NORMALIZATION_OPERATIONS:
+        raise DataValidationError(f"Unknown calculator operation: {operation}")
+    values = normalise_parameters(operation, parameters)
+    transformation = Transformation(operation, values, description=describe(operation, values))
+    curve.apply_transformation(transformation)
+    return transformation
+
+
+def apply_smoothing(curve: Curve, method: str = "savgol", **parameters: Any) -> Transformation:
+    """Smooth Y (``savgol``: window, order; ``moving_average``: window; ``gaussian``: sigma in X units)."""
+    return apply_filter_operation(curve, "smooth", {"method": method, **parameters})
+
+
+def apply_derivative(curve: Curve, order: int = 1, window: int = 11, polyorder: int = 3) -> Transformation:
+    """Savitzky-Golay first or second derivative dY/dX (also for non-uniform X)."""
+    return apply_filter_operation(curve, "derivative", {"order": order, "window": window, "polyorder": polyorder})
+
+
+def apply_normalization(curve: Curve, method: str, **parameters: Any) -> Transformation:
+    """Normalise Y with ``method`` (max, area, peak, interval_area, interval_mean, minmax, snv)."""
+    from curvemole.core.filters import NORMALIZATION_METHODS
+
+    if method not in NORMALIZATION_METHODS:
+        raise DataValidationError("Normalisation method must be one of: " + ", ".join(NORMALIZATION_METHODS) + ".")
+    return apply_filter_operation(curve, NORMALIZATION_METHODS[method], parameters)

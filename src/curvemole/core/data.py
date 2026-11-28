@@ -120,7 +120,11 @@ def _scale_interval(minus, plus, factor):
             np.where(factor < 0, minus, plus) * magnitude)
 
 
-def _normalization(x, y, operation):
+def _normalization(x, y, operation, parameters=None):
+    if operation not in {"normalize_max", "normalize_area"}:
+        from curvemole.core.filters import coefficient_normalization
+
+        return coefficient_normalization(x, y, operation, parameters or {})
     coefficients = np.zeros_like(y)
     if operation == "normalize_max":
         peak = int(np.nanargmax(np.abs(y))) if not np.all(np.isnan(y)) else 0
@@ -159,6 +163,13 @@ def _normalized_errors(minus, plus, normalized, scale, coefficients):
 
     other_minus, other_plus = _scale_interval(other_norm(low), other_norm(high), -normalized / scale)
     return np.hypot(own_minus, other_minus), np.hypot(own_plus, other_plus)
+
+
+_COEFFICIENT_NORMALIZATIONS = frozenset({
+    "normalize_max", "normalize_area", "normalize_peak", "normalize_interval_area", "normalize_interval_mean",
+})
+_AFFINE_NORMALIZATIONS = frozenset({"normalize_minmax", "normalize_snv"})
+_LINEAR_FILTERS = frozenset({"smooth", "derivative"})
 
 
 def _formula_partials(transformation, target, x, y, columns, labels, axes, sigma_x, sigma_y):
@@ -269,11 +280,22 @@ class Transformation:
                 x_new = result
             else:
                 y_new = result
-        elif op in {"normalize_max", "normalize_area"}:
-            scale, coefficients = _normalization(x_new, y_new, op)
+        elif op in _COEFFICIENT_NORMALIZATIONS:
+            scale, coefficients = _normalization(x_new, y_new, op, p)
             y_new /= scale
             if sigma_new is not None:
                 sigma_new, _ = _normalized_errors(sigma_new, sigma_new, y_new, scale, coefficients)
+        elif op in _AFFINE_NORMALIZATIONS:
+            from curvemole.core.filters import affine_normalization
+
+            y_new, sigma_new, _ = affine_normalization(y_new, op, sigma_new)
+        elif op in _LINEAR_FILTERS:
+            from curvemole.core.filters import apply_filter, filter_matrix, propagate_filter
+
+            matrix = filter_matrix(x_new, y_new, op, p)
+            y_new = apply_filter(matrix, y_new)
+            if sigma_new is not None:
+                sigma_new, _ = propagate_filter(matrix, sigma_new)
         elif op == "background_subtract":
             if self.operand is None or len(self.operand) != len(y_new):
                 raise DataValidationError("Background subtraction is missing its background array.")
@@ -785,7 +807,9 @@ class Curve:
             # Propagate a unit sigma factor, preserving original weights exactly
             # when no Y scaling occurs (no inverse/sqrt round-trip noise).
             weight_sigma = np.ones_like(weights)
-        correlated = False
+        # Derived spectra (averages of interpolated inputs, resampled data) start
+        # with errors that are already correlated between rows.
+        correlated = bool(self.metadata.get("correlated_y_errors", False))
         xy_covariance = None
         uncertain_auxiliary = set()
         rows = np.arange(len(x))
@@ -900,8 +924,42 @@ class Curve:
                                             self.column_labels, column_axes)
                 else:
                     x, y, _ = transformation.apply(x, y, None)
-            elif op in {"normalize_max", "normalize_area"}:
-                scale, coefficients = _normalization(x, y, op)
+            elif op in _LINEAR_FILTERS:
+                from curvemole.core.filters import apply_filter, filter_matrix, propagate_filter
+
+                matrix = filter_matrix(x, y, op, p)
+                y = apply_filter(matrix, y)
+                correlated = True  # Neighbouring filtered values share input rows.
+                if xy_covariance is not None:
+                    # X is unchanged and X errors are independent between rows.
+                    xy_covariance = xy_covariance * np.asarray(matrix.diagonal(), dtype=float)
+                if minus is not None:
+                    minus, plus = propagate_filter(matrix, minus, plus)
+                if sigma is not None:
+                    sigma, _ = propagate_filter(matrix, sigma)
+                if weight_sigma is not None:
+                    error = np.full_like(weights, np.nan)
+                    np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
+                    error, _ = propagate_filter(matrix, error)
+                    weight_sigma = error * np.sqrt(np.maximum(weights, 0))
+            elif op in _AFFINE_NORMALIZATIONS:
+                from curvemole.core.filters import affine_normalization
+
+                correlated = True
+                xy_covariance = None  # The shared offset and scale add off-row covariance.
+                if minus is not None:
+                    y, minus, plus = affine_normalization(y, op, minus, plus)
+                elif sigma is not None:
+                    y, sigma, _ = affine_normalization(y, op, sigma)
+                elif weight_sigma is not None:
+                    error = np.full_like(weights, np.nan)
+                    np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
+                    y, error, _ = affine_normalization(y, op, error)
+                    weight_sigma = error * np.sqrt(np.maximum(weights, 0))
+                else:
+                    y, _, _ = affine_normalization(y, op)
+            elif op in _COEFFICIENT_NORMALIZATIONS:
+                scale, coefficients = _normalization(x, y, op, p)
                 y = y / scale
                 correlated = True
                 xy_covariance = None  # Normalisation adds off-row covariance.

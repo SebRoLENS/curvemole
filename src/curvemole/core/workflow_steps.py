@@ -7,10 +7,22 @@ from collections.abc import Mapping
 from numbers import Real
 from typing import Any
 
-from curvemole.core.calculator import apply_column_formula, apply_custom_formula, apply_scalar
+from curvemole.core.calculator import (
+    apply_column_formula,
+    apply_custom_formula,
+    apply_filter_operation,
+    apply_scalar,
+)
 from curvemole.core.columns import compile_column_formula
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.expressions import SafeExpression, formula_source
+from curvemole.core.filters import (
+    LINEAR_FILTER_OPERATIONS,
+    NORMALIZATION_METHODS,
+    NORMALIZATION_OPERATIONS,
+)
+from curvemole.core.filters import normalise_parameters as normalise_filter_parameters
+from curvemole.core.preprocessing import normalise_combine_parameters, normalise_resample_parameters
 from curvemole.core.project import Project
 from curvemole.core.workflow_selection import (
     SELECTOR_KEYS,
@@ -23,12 +35,36 @@ _SCALAR_OPERATIONS = frozenset({
 })
 _NORMALIZATIONS = frozenset({"normalize_max", "normalize_area"})
 _ACTION_KEYS = frozenset({
-    "transformations", "clear_masks", "mask_intervals", "unmask_intervals", "fit_ranges", "background",
+    "transformations", "smooth", "derivative", "normalize", "clear_masks", "mask_intervals",
+    "unmask_intervals", "fit_ranges", "background", "average", "resample",
 })
 _BACKGROUND_OPTIONS = frozenset({
     "subtract", "replace", "respect_masks", "respect_fit_ranges", "fit_scale", "fit_offset",
 })
 _INTERVAL_KEYS = ("mask_intervals", "unmask_intervals", "fit_ranges")
+_FILTER_OPERATIONS = (LINEAR_FILTER_OPERATIONS | NORMALIZATION_OPERATIONS) - _NORMALIZATIONS
+
+
+def _validate_filter_step(name: str, value: Any) -> list[str]:
+    """Validate a ``smooth``, ``derivative``, ``normalize``, ``average`` or ``resample`` mapping."""
+    if not isinstance(value, Mapping):
+        return ["must be a mapping"]
+    try:
+        if name == "normalize":
+            method = value.get("method")
+            if method not in NORMALIZATION_METHODS:
+                return ["method must be one of: " + ", ".join(NORMALIZATION_METHODS)]
+            normalise_filter_parameters(NORMALIZATION_METHODS[method],
+                                        {key: item for key, item in value.items() if key != "method"})
+        elif name == "average":
+            normalise_combine_parameters(value)
+        elif name == "resample":
+            normalise_resample_parameters(value)
+        else:
+            normalise_filter_parameters(name, value)
+    except CurveMoleError as exc:
+        return [str(exc)]
+    return []
 
 
 def _finite_number(value: Any) -> bool:
@@ -55,6 +91,12 @@ def _validate_transformation(value: Any) -> list[str]:
             errors.append("y_divide requires a nonzero value")
     elif operation in _NORMALIZATIONS:
         allowed = {"operation"}
+    elif operation in _FILTER_OPERATIONS:
+        allowed = set(value)
+        try:
+            normalise_filter_parameters(operation, {key: item for key, item in value.items() if key != "operation"})
+        except CurveMoleError as exc:
+            errors.append(str(exc))
     elif operation in {"custom_formula", "column_formula"}:
         target_key = "axis" if operation == "custom_formula" else "target"
         allowed = {"operation", target_key, "formula"}
@@ -140,6 +182,9 @@ def validate_preprocessing(steps: Any) -> list[str]:
                     errors.append(f"{prefix}.{name}[{number}] must contain two finite numbers")
         if "background" in step:
             errors.extend(f"{prefix}.background: {error}" for error in _validate_background(step["background"]))
+        for name in ("smooth", "derivative", "normalize", "average", "resample"):
+            if name in step:
+                errors.extend(f"{prefix}.{name}: {error}" for error in _validate_filter_step(name, step[name]))
         if "transformations" in step:
             transformations = step["transformations"]
             if not isinstance(transformations, list):
@@ -189,8 +234,18 @@ def apply_preprocessing(
                     apply_custom_formula(curve, transformation["axis"], transformation["formula"])
                 elif operation == "column_formula":
                     apply_column_formula(curve, transformation["target"], transformation["formula"])
+                elif operation in _FILTER_OPERATIONS:
+                    apply_filter_operation(curve, operation, {key: value for key, value in transformation.items()
+                                                              if key != "operation"})
                 else:
                     apply_scalar(curve, operation, transformation.get("value"))
+            if "smooth" in step:
+                apply_filter_operation(curve, "smooth", dict(step["smooth"]))
+            if "derivative" in step:
+                apply_filter_operation(curve, "derivative", dict(step["derivative"]))
+            if "normalize" in step:
+                options = dict(step["normalize"])
+                apply_filter_operation(curve, NORMALIZATION_METHODS[options.pop("method")], options)
             if step.get("clear_masks", False):
                 for name in tuple(curve.masks):
                     curve.clear_mask(name)
@@ -204,3 +259,29 @@ def apply_preprocessing(
                 from curvemole.core.tabulated_background import apply_background_step
 
                 apply_background_step(project, [identity], step["background"])
+        if "average" in step:
+            _average_step(project, identities, step["average"])
+        if "resample" in step:
+            _resample_step(project, aliases, identities, step["resample"])
+
+
+def _average_step(project: Project, identities: list[str], options: Mapping[str, Any]) -> None:
+    """Add the combined spectrum after the last selected spectrum's series (originals untouched)."""
+    from curvemole.core.preprocessing import combine_curves
+
+    curves = [project.dataset.curve(identity) for identity in identities]
+    combined = combine_curves(curves, options)
+    project.add_curves([combined], project.dataset.series_for(curves[0].id))
+
+
+def _resample_step(project: Project, aliases: Mapping[str, str], identities: list[str],
+                   options: Mapping[str, Any]) -> None:
+    """Add one new series per source series with the spectra on a common grid."""
+    from curvemole.core.preprocessing import resample_curves
+
+    curves = [project.dataset.curve(identity) for identity in identities]
+    reference = None
+    if options.get("grid") == "reference":
+        reference = project.dataset.curve(select_curve_ids(project, aliases, curve=options["reference"])[0])
+    for series in resample_curves(curves, options, reference=reference, series_of=project.dataset.series_for):
+        project.add_series(series)
