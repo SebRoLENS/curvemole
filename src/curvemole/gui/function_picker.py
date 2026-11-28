@@ -191,7 +191,9 @@ def function_picker_items(definitions: Iterable[Any]) -> list[PickerItem]:
     return [PickerItem(definition.identifier, definition.display_name, function_category(definition),
                        function_keywords(definition), function_doc(definition), function_tooltip(definition),
                        (lambda definition=definition: preview_curve(definition)))
-            for definition in definitions]
+            for definition in definitions
+            # Functions created by other commands (the frozen automatic background) are not offered.
+            if (getattr(definition, "custom_metadata", None) or {}).get("selectable", True) is not False]
 
 
 def render_preview(curve: tuple[np.ndarray, np.ndarray] | None, size: QSize, palette: QPalette) -> QPixmap:

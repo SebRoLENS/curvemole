@@ -235,3 +235,20 @@ def test_read_only_project_disables_adding(window):
     dialog.update_preview()
     assert not dialog.apply_button.isEnabled()
     assert isinstance(dialog._editors["lam"], QLineEdit)
+
+
+def test_function_picker_offers_the_automatic_background_dialog():
+    import curvemole.gui.automatic_background  # noqa: F401
+    from curvemole.core.function_catalog import BACKGROUNDS
+    from curvemole.gui.function_picker import picker_actions
+
+    calls = []
+    item = next(item for item in picker_actions() if item.identifier == "automatic_background")
+    assert item.category == BACKGROUNDS and "shirley" in item.keywords and item.doc is not None
+
+    class Window:
+        def show_automatic_background(self):
+            calls.append(True)
+
+    item.action(Window())
+    assert calls == [True]

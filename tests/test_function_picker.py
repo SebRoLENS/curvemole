@@ -47,7 +47,8 @@ def test_groups_follow_the_category_order(app, settings):
               for i in range(picker.tree.topLevelItemCount())]
     assert groups == [category for category in CATEGORIES if category in groups]
     assert "Custom & plugins" not in groups  # no custom functions registered
-    assert len(picker.visible_identifiers()) == len(builtin_definitions())
+    selectable = [d for d in builtin_definitions() if d.custom_metadata.get("selectable", True) is not False]
+    assert len(picker.visible_identifiers()) == len(selectable)
 
 
 @pytest.mark.parametrize("query,expected,unexpected", [
@@ -132,6 +133,8 @@ def test_preview_and_help_show_the_selected_function(app, settings):
     assert "Avoid when" in picker.help.toPlainText()
     assert not picker.preview.pixmap().isNull()
     for definition in builtin_definitions():
+        if definition.custom_metadata.get("selectable", True) is False:
+            continue  # frozen automatic background: not offered by pickers
         curve = preview_curve(definition)
         assert curve is not None, definition.identifier
         if definition.identifier != "constant":
@@ -156,24 +159,25 @@ def test_registered_action_runs_its_callback_instead_of_selecting(app, settings)
     register_picker_action("Backgrounds & baselines", "auto_background", "Automatic background (ALS, SNIP, Shirley…)",
                            doc, calls.append, keywords=("als", "snip", "shirley"))
     try:
-        assert [item.identifier for item in picker_actions()] == ["auto_background"]
+        assert "auto_background" in [item.identifier for item in picker_actions()]
         combo = FunctionComboBox(action_context="context")
         for definition in builtin_definitions()[:3]:
             combo.addItem(definition.display_name, definition.identifier)
         combo.set_definitions_provider(builtin_definitions)
         items = combo.picker_items()
-        assert items[-1].identifier == "auto_background" and items[-1].is_action
-        assert len(items) == 4  # only entries present in the combo, plus the action
+        actions = [item for item in items if item.is_action]
+        assert "auto_background" in [item.identifier for item in actions]
+        assert len(items) - len(actions) == 3  # only entries present in the combo, plus actions
         combo.setCurrentIndex(1)
         combo._picker_chosen("auto_background", True)
         assert calls == ["context"]
         assert combo.currentIndex() == 1
         picker = FunctionPickerWidget(items, settings=settings)
         picker.search.setText("shirley")
-        assert picker.visible_identifiers() == ["auto_background"]
+        assert "auto_background" in picker.visible_identifiers()
     finally:
         unregister_picker_action("auto_background")
-    assert picker_actions() == []
+    assert "auto_background" not in [item.identifier for item in picker_actions()]
 
 
 @pytest.fixture

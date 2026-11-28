@@ -780,3 +780,28 @@ class AutomaticBackgroundController(QObject):
         if skipped:
             window._notify("\n".join(skipped), warning=True)
         return True
+
+
+def _register_function_picker_entry() -> None:
+    """Offer the dialog from the function pickers' Backgrounds category too."""
+    from curvemole.core.function_catalog import BACKGROUNDS
+    from curvemole.core.method_docs import MethodDoc
+    from curvemole.gui.function_picker import register_picker_action
+
+    doc = MethodDoc(
+        "Automatic background",
+        "Estimate a background with ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard "
+        "and add it to the model as a frozen, non-destructive background function.",
+        good_for=["Fluorescence and slowly curved baselines (Raman, FTIR, UV-Vis)",
+                  "Step backgrounds in XPS (Shirley, Tougaard)", "Peaky spectra in XRF and gamma (SNIP)"],
+        avoid_when=["A simple constant or linear background describes the data well enough"],
+    )
+    register_picker_action(
+        BACKGROUNDS, "automatic_background", "Automatic background (ALS, SNIP, Shirley…)", doc,
+        lambda window: window.show_automatic_background(),
+        keywords=("baseline", "als", "arpls", "airpls", "snip", "rolling ball", "shirley", "tougaard",
+                  "fluorescence", "fondo"),
+    )
+
+
+_register_function_picker_entry()
