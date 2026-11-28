@@ -46,7 +46,7 @@ def test_quick_add_selector_lists_the_complete_registry() -> None:
         str(window.quick_function_selector.itemData(index))
         for index in range(window.quick_function_selector.count())
     }
-    assert identifiers == set(window.registry.identifiers())
+    assert identifiers == {d.identifier for d in window.registry.selectable()}
     assert window.quick_peak_action.text() == "Add function"
 
     window.close()

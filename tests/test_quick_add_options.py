@@ -322,7 +322,7 @@ def test_function_details_follow_selector_copy_formula_and_keep_advanced_add(qui
     dialog = window._function_info_dialog
     assert dialog.isVisible()
     assert dialog.function_selector.currentData() == "gaussian"
-    assert {dialog.function_selector.itemData(i) for i in range(dialog.function_selector.count())} == set(window.registry.identifiers())
+    assert {dialog.function_selector.itemData(i) for i in range(dialog.function_selector.count())} == {d.identifier for d in window.registry.selectable()}
     assert "sigma" in dialog.browser.toPlainText()
     assert "FWHM" in dialog.browser.toPlainText()
     window.quick_function_selector.setCurrentIndex(window.quick_function_selector.findData("linear"))

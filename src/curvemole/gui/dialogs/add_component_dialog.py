@@ -42,7 +42,7 @@ class AddComponentDialog(QDialog):
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.function = QComboBox()
-        for definition in registry.values():
+        for definition in registry.selectable():
             self.function.addItem(definition.display_name, definition.identifier)
             self.function.setItemData(self.function.count() - 1, function_tooltip(definition),
                                       Qt.ItemDataRole.ToolTipRole)

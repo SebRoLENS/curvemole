@@ -34,6 +34,7 @@ _FORMULAS = {
     "linear": "f(x) = intercept + slope*x",
     "polynomial": "f(x) = c0 + c1*x + ... + cN*x^N",
     "cubic_spline": "f(x) = S(x), S(x_i) = y_i\nNatural cubic spline through the nodes (x_i, y_i); two nodes use linear interpolation.",
+    "tabulated_background": "f(x) = scale * b(x) + offset\nb(x) is the stored automatic background, linearly interpolated between its points.",
 }
 
 
@@ -180,7 +181,7 @@ class FunctionInfoDialog(QDialog):
 
     def set_function(self, definition):
         window = self.parentWidget()
-        definitions = window.registry.values()
+        definitions = window.registry.selectable()
         identifiers = [item.identifier for item in definitions]
         with QSignalBlocker(self.function_selector):
             if identifiers != [self.function_selector.itemData(i) for i in range(self.function_selector.count())]:
@@ -200,6 +201,7 @@ class FunctionInfoDialog(QDialog):
             bool(window.active_curve_id)
             and not window.project.read_only
             and window.add_component_action.isEnabled()
+            and definition.custom_metadata.get("selectable", True) is not False
         )
 
 

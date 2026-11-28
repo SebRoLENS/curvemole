@@ -23,7 +23,10 @@ _SCALAR_OPERATIONS = frozenset({
 })
 _NORMALIZATIONS = frozenset({"normalize_max", "normalize_area"})
 _ACTION_KEYS = frozenset({
-    "transformations", "clear_masks", "mask_intervals", "unmask_intervals", "fit_ranges",
+    "transformations", "clear_masks", "mask_intervals", "unmask_intervals", "fit_ranges", "background",
+})
+_BACKGROUND_OPTIONS = frozenset({
+    "subtract", "replace", "respect_masks", "respect_fit_ranges", "fit_scale", "fit_offset",
 })
 _INTERVAL_KEYS = ("mask_intervals", "unmask_intervals", "fit_ranges")
 
@@ -81,6 +84,27 @@ def _validate_transformation(value: Any) -> list[str]:
     return errors
 
 
+def _validate_background(value: Any) -> list[str]:
+    from curvemole.core.background_estimation import normalise_parameters
+
+    if not isinstance(value, Mapping):
+        return ["must be a mapping with at least a method"]
+    method = value.get("method")
+    if not isinstance(method, str) or not method.strip():
+        return ["method must be a background algorithm name"]
+    errors = [f"{key} must be a boolean" for key in sorted(_BACKGROUND_OPTIONS & value.keys())
+              if not isinstance(value[key], bool)]
+    if "name" in value and (not isinstance(value["name"], str) or not value["name"].strip()):
+        errors.append("name must be a non-empty string")
+    parameters = {key: item for key, item in value.items()
+                  if key not in _BACKGROUND_OPTIONS | {"method", "name"}}
+    try:
+        normalise_parameters(method, parameters)
+    except CurveMoleError as exc:
+        errors.append(str(exc))
+    return errors
+
+
 def validate_preprocessing(steps: Any) -> list[str]:
     """Validate all stage shapes and safe formula syntax before changing data.
 
@@ -114,6 +138,8 @@ def validate_preprocessing(steps: Any) -> list[str]:
                 if (not isinstance(pair, (list, tuple)) or len(pair) != 2
                         or not all(_finite_number(item) for item in pair)):
                     errors.append(f"{prefix}.{name}[{number}] must contain two finite numbers")
+        if "background" in step:
+            errors.extend(f"{prefix}.background: {error}" for error in _validate_background(step["background"]))
         if "transformations" in step:
             transformations = step["transformations"]
             if not isinstance(transformations, list):
@@ -133,8 +159,10 @@ def apply_preprocessing(
     """Apply steps before model construction and fitting, preserving originals.
 
     Each step applies transformations in order, clears all named masks if
-    requested, masks intervals, unmasks intervals, then replaces fit ranges.
-    Intervals therefore refer to the transformed X coordinate. Shape and selector
+    requested, masks intervals, unmasks intervals, replaces fit ranges and
+    finally estimates an automatic ``background`` (a tabulated model component,
+    optionally subtracted), so masks and fit ranges of the same step already
+    apply to it. Intervals therefore refer to the transformed X coordinate. Shape and selector
     failures precede any mutation; a later data-dependent failure can leave prior
     in-memory edits. The workflow runner saves no output before these stages.
     """
@@ -172,3 +200,7 @@ def apply_preprocessing(
                 curve.unmask_interval(lower, upper)
             if "fit_ranges" in step:
                 curve.fit_ranges = [tuple(sorted(map(float, pair))) for pair in step["fit_ranges"]]
+            if "background" in step:
+                from curvemole.core.tabulated_background import apply_background_step
+
+                apply_background_step(project, [identity], step["background"])

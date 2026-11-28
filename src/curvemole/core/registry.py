@@ -94,6 +94,15 @@ class FunctionRegistry:
     def identifiers(self) -> tuple[str, ...]:
         return tuple(self._definitions)
 
+    def selectable(self) -> tuple[FunctionDefinition, ...]:
+        """Definitions a function picker should offer.
+
+        Functions created by other commands (for example the tabulated automatic
+        background) set ``custom_metadata["selectable"] = False``.
+        """
+        return tuple(definition for definition in self._definitions.values()
+                     if definition.custom_metadata.get("selectable", True) is not False)
+
     def extend(self, definitions: Iterable[FunctionDefinition]) -> None:
         for definition in definitions:
             self.register(definition)

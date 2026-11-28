@@ -169,7 +169,7 @@ def _refresh_quick_function_selector(
     selector.blockSignals(True)
     try:
         selector.clear()
-        for definition in window.registry.values():
+        for definition in window.registry.selectable():
             selector.addItem(definition.display_name, definition.identifier)
             selector.setItemData(selector.count() - 1, function_tooltip(definition), Qt.ItemDataRole.ToolTipRole)
         index = selector.findData(wanted)
@@ -234,7 +234,7 @@ def _selected_quick_function(window: MainWindow) -> str:
             return remembered
         except Exception:
             pass
-    definitions = window.registry.values()
+    definitions = window.registry.selectable()
     if definitions:
         return definitions[0].identifier
     raise ValueError(window.tr("No function is available in the current registry."))

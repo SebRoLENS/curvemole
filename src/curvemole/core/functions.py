@@ -265,6 +265,17 @@ def _spline(x: np.ndarray, p: Mapping[str, float], metadata: Mapping[str, Any]) 
 
 
 def builtin_definitions() -> tuple[FunctionDefinition, ...]:
+    return _core_definitions() + _automatic_definitions()
+
+
+def _automatic_definitions() -> tuple[FunctionDefinition, ...]:
+    # Frozen automatic backgrounds (not offered by function pickers).
+    from curvemole.core.tabulated_background import tabulated_definition
+
+    return (tabulated_definition(),)
+
+
+def _core_definitions() -> tuple[FunctionDefinition, ...]:
     area = ParameterSpec("area", 1.0)
     center = ParameterSpec("center", 0.0)
     sigma = ParameterSpec("sigma", 1.0, _POSITIVE)
