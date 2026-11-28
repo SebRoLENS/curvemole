@@ -243,3 +243,47 @@ def test_bundle_and_html_report_include_mcmc(tmp_path):
     assert any(name.endswith("_trace.png") for name in files)
     html = generate_html_report(project, tmp_path / "report.html").read_text(encoding="utf-8")
     assert "Bayesian MCMC posterior summary" in html
+
+
+@pytest.mark.parametrize("method", ["effective_variance", "odr"])
+def test_x_uncertainty_posterior_includes_the_effective_variance_normalisation(method):
+    """With sigma_x, sigma_eff depends on the slope: the posterior needs -sum(log sigma_eff)."""
+    sigma_y, sigma_x, n = 0.2, 0.6, 8
+    rng = np.random.default_rng(7)
+    true_x = np.linspace(0, 4, n)
+    x = true_x + rng.normal(0, sigma_x, n)
+    y = 1 + 2 * true_x + rng.normal(0, sigma_y, n)
+    curve = Curve("xy", x, y, sigma_y=np.full(n, sigma_y), sigma_x=np.full(n, sigma_x))
+    model = Model()
+    model.add(Component.create("linear"))
+    fit = Fitter().fit_single(curve, model, FitSettings(x_uncertainty=method))
+    assert fit.success
+    # Exact marginal posterior of the slope on a grid (flat priors). For a straight
+    # line the effective-variance likelihood is exact, and Full ODR marginalised
+    # over the x shifts gives the same likelihood.
+    a, b = np.meshgrid(np.linspace(-6, 8, 701), np.linspace(0.3, 5, 701), indexing="ij")
+    variance = sigma_y**2 + b**2 * sigma_x**2
+    chi_square = sum((yi - a - b * xi) ** 2 for xi, yi in zip(x, y, strict=True)) / variance
+    moments = {}
+    for label, log_likelihood in (("with", -0.5 * chi_square - 0.5 * n * np.log(variance)),
+                                  ("without", -0.5 * chi_square)):
+        weights = np.exp(log_likelihood - log_likelihood.max()).sum(axis=0)
+        weights /= weights.sum()
+        mean = float(weights @ b[0])
+        moments[label] = mean, float(np.sqrt(weights @ (b[0] - mean) ** 2))
+    result = run_mcmc(fit, FitPlan([curve.id], settings=fit.settings), [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=3000, seed=1))
+    slope = result.samples[:, 1]
+    mean, width = moments["with"]
+    assert abs(moments["without"][0] - mean) > width  # the term matters for these data
+    assert slope.mean() == pytest.approx(mean, abs=0.1 * width)
+    assert slope.std() == pytest.approx(width, rel=0.1)
+    assert abs(slope.mean() - mean) < 0.2 * abs(slope.mean() - moments["without"][0])
+    assert result.configuration["x_uncertainty_likelihood"].startswith(method)
+
+
+def test_likelihood_without_x_uncertainty_has_no_normalisation_term():
+    curve, model, fit, plan = _line()
+    result = run_mcmc(fit, plan, [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=100, check_interval=50, seed=1))
+    assert result.configuration["x_uncertainty_likelihood"] is None

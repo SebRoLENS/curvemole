@@ -4274,7 +4274,10 @@ free-parameter vector, so links and constraints are respected.
   `log L = -chi2 / 2`. When the noise level is not known (no calibrated errors, or
   "Estimate scale from residuals") a common noise scale factor `s` is sampled too,
   with `log L = -chi2 / (2 s^2) - N log s` and a Jeffreys prior on `s`. **Noise
-  scale** can force either behaviour.
+  scale** can force either behaviour. With X uncertainties (effective variance, or
+  Full ODR marginalised over the x shifts) `sigma_eff` depends on the model slope,
+  so the likelihood also contains the normalisation `-sum(log sigma_eff)`; it is
+  independent of `s`, so it is consistent with the sampled noise scale.
 - **Priors**: uniform within the parameter bounds (flat and improper where a bound
   is infinite; set bounds for poorly constrained parameters). **Gaussian priors…**
   adds an optional normal prior per parameter, for example `center = 520.5 ± 0.3`

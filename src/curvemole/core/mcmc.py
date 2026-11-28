@@ -8,6 +8,10 @@ Gaussian in the same weighted residuals the least-squares fit minimises:
 * otherwise a common noise scale factor ``s`` is sampled as well, with a
   Jeffreys prior (uniform in ``log s``): ``log L = -chi2 / (2 s^2) - N log s``.
 
+With X uncertainties (effective variance, or Full ODR marginalised over the
+x shifts) ``sigma_eff^2 = sigma_y^2 + (df/dx)^2 sigma_x^2`` depends on the
+parameters, so ``-sum(log(sigma_eff / sigma_y))`` is added in both cases.
+
 Priors are uniform within the parameter bounds (improper and flat where a
 bound is infinite), optionally multiplied by Gaussian priors on chosen
 parameters. Convergence is judged from the integrated autocorrelation time
@@ -155,10 +159,43 @@ class _Posterior:
         self.priors = [(path, prior.mean, prior.sigma) for path, prior in priors.items()]
         self.sample_noise = sample_noise
         self.observations = sum(len(data[0]) for data in problem._data.values())
+        # With X uncertainties (effective variance, or Full ODR marginalised over the
+        # x shifts) sigma_eff depends on the model slope, so the Gaussian normalisation
+        # -sum(log sigma_eff) is no longer constant and must enter the likelihood.
+        self.x_normalisation = bool(getattr(problem, "_sigma_x", None))
 
     def chi_square(self, vector: np.ndarray) -> float:
         residual = self.problem.residual(np.asarray(vector, dtype=float), report=False)
         return float(np.dot(residual, residual))
+
+    def chi_square_and_x_normalisation(self, vector: np.ndarray) -> tuple[float, float]:
+        """chi2 as in ``problem.residual`` and ``-sum(log(sigma_eff / sigma_y))``.
+
+        Mirrors :meth:`_Problem.residual`; the second term is the part of the
+        log-normalisation that varies with the parameters (zero for points
+        without X uncertainty), so known Y scales stay out of it.
+        """
+        from curvemole.core.fitting import weighted_residual
+
+        problem = self.problem
+        problem.cancellation.raise_if_cancelled()
+        values = problem.values(np.asarray(vector, dtype=float))
+        chi_square = 0.0
+        normalisation = 0.0
+        for curve in problem.curves:
+            _, observed, point_scale, indices = problem._data[curve.id]
+            fitted = problem.models[curve.id].evaluate_for_curve(
+                curve, indices, values=values, registry=problem.registry)
+            if not np.all(np.isfinite(fitted)):
+                raise FitError(f"Model for curve '{curve.name}' returned non-finite values.")
+            point_scale = problem._point_scale(curve, fitted, indices, point_scale)
+            if curve.id in problem._sigma_x:
+                effective = problem._effective_point_scale(curve, indices, values, point_scale)
+                normalisation += float(np.sum(np.log(effective / point_scale)))
+                point_scale = effective
+            residual = weighted_residual(fitted - observed, point_scale, problem.objective_weight(curve))
+            chi_square += float(np.dot(residual, residual))
+        return chi_square, normalisation
 
     def __call__(self, theta: np.ndarray) -> float:
         theta = np.asarray(theta, dtype=float)
@@ -166,8 +203,10 @@ class _Posterior:
         if not np.all(np.isfinite(theta)) or np.any(vector < self.lower) or np.any(vector > self.upper):
             return -math.inf
         try:
-            chi_square = self.chi_square(vector)
-            log_prior = 0.0
+            if self.x_normalisation:
+                chi_square, log_prior = self.chi_square_and_x_normalisation(vector)
+            else:
+                chi_square, log_prior = self.chi_square(vector), 0.0
             if self.priors:
                 values = self.problem.values(vector)
                 for path, mean, sigma in self.priors:
@@ -523,6 +562,9 @@ def run_mcmc(
         "median": medians, "hpd_intervals": {path: list(value) for path, value in hpd.items()},
         "derived": derived,
         "noise_scale_sampled": sample_noise, "noise_scale": noise_summary,
+        "x_uncertainty_likelihood": (
+            f"{plan.settings.x_uncertainty}: effective variance with -sum(log sigma_eff) normalisation"
+            if posterior.x_normalisation else None),
         "priors": {path: {"mean": prior.mean, "sigma": prior.sigma} for path, prior in settings.priors.items()},
         "uniform_prior_coordinates": "solver" if problem.coordinates is not None else "physical",
         "convergence_history": history, "warnings": warnings,
