@@ -210,3 +210,28 @@ def apply_normalization(curve: Curve, method: str, **parameters: Any) -> Transfo
     if method not in NORMALIZATION_METHODS:
         raise DataValidationError("Normalisation method must be one of: " + ", ".join(NORMALIZATION_METHODS) + ".")
     return apply_filter_operation(curve, NORMALIZATION_METHODS[method], parameters)
+
+
+def apply_calculator_request(curve: Curve, request: dict[str, Any], operand: Curve | None = None) -> None:
+    """Apply one desktop-calculator request (as emitted by the calculator panel) to ``curve``.
+
+    Shared by Apply and the live preview, so both always compute the same result.
+    Operations that create new spectra are not handled here.
+    """
+    from curvemole.core.calculator_catalog import FILTER_IDENTIFIERS, core_request
+
+    operation = request.get("operation", "")
+    if request.get("restore"):
+        curve.restore_original()
+    elif operand is not None:
+        apply_curve_operation(curve, operand, operation, interpolation=request.get("interpolation", "linear"),
+                              extrapolate=bool(request.get("extrapolate", False)))
+    elif operation == "custom_formula":
+        apply_custom_formula(curve, request.get("formula_axis", "x"), request.get("formula", ""))
+    elif operation == "column_formula":
+        apply_column_formula(curve, request.get("column_target", "y"), request.get("formula", ""))
+    elif operation in FILTER_IDENTIFIERS:
+        name, parameters = core_request(operation, request.get("parameters"))
+        apply_filter_operation(curve, name, parameters)
+    else:
+        apply_scalar(curve, operation, request.get("value"))

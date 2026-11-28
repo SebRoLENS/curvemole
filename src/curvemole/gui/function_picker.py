@@ -319,9 +319,12 @@ class FunctionPickerWidget(QWidget):
 
     def __init__(self, items: Sequence[PickerItem] = (), *, settings: Any = None,
                  prefix: str = SettingKey.FUNCTION_PICKER, current: str | None = None,
-                 parent: QWidget | None = None) -> None:
+                 parent: QWidget | None = None, category_order: Sequence[str] | None = None,
+                 search_placeholder: str | None = None) -> None:
         super().__init__(parent)
         self.setObjectName("function_picker")
+        #: Category display order; ``None`` uses the fit-function categories.
+        self.category_order = tuple(category_order) if category_order is not None else None
         self.preferences = PickerPreferences(settings if settings is not None else settings_for(parent), prefix)
         self._items: dict[str, PickerItem] = {}
         self._collapsed: set[str] = set()
@@ -331,7 +334,8 @@ class FunctionPickerWidget(QWidget):
         header = QHBoxLayout()
         self.search = QLineEdit(self)
         self.search.setObjectName("function_picker_search")
-        self.search.setPlaceholderText(self.tr("Search functions (name, keyword, technique, e.g. xps, decay)…"))
+        self.search.setPlaceholderText(search_placeholder or self.tr(
+            "Search functions (name, keyword, technique, e.g. xps, decay)…"))
         self.search.setClearButtonEnabled(True)
         self.search.setAccessibleName(self.tr("Search functions"))
         self.search.textChanged.connect(self._rebuild)
@@ -393,8 +397,9 @@ class FunctionPickerWidget(QWidget):
         return list(self._items.values())
 
     def _category_order(self) -> list[str]:
-        extra = sorted({item.category for item in self._items.values()} - set(CATEGORIES))
-        return [*CATEGORIES, *extra]
+        base = CATEGORIES if self.category_order is None else self.category_order
+        extra = sorted({item.category for item in self._items.values()} - set(base))
+        return [*base, *extra]
 
     def _leaf(self, parent: QTreeWidgetItem, item: PickerItem, *, hidden: bool = False) -> QTreeWidgetItem:
         label = item.label
@@ -641,14 +646,16 @@ class FunctionPickerPopup(QFrame):
     chosen = Signal(str, bool)  # identifier, activated (Enter / double click)
 
     def __init__(self, items: Sequence[PickerItem], *, parent: QWidget, prefix: str = SettingKey.FUNCTION_PICKER,
-                 current: str | None = None, settings: Any = None) -> None:
+                 current: str | None = None, settings: Any = None, category_order: Sequence[str] | None = None,
+                 search_placeholder: str | None = None) -> None:
         super().__init__(parent, Qt.WindowType.Popup)
         self.setObjectName("function_picker_popup")
         self.setFrameShape(QFrame.Shape.StyledPanel)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.picker = FunctionPickerWidget(items, settings=settings if settings is not None else settings_for(parent),
-                                           prefix=prefix, current=current, parent=self)
+                                           prefix=prefix, current=current, parent=self,
+                                           category_order=category_order, search_placeholder=search_placeholder)
         self.picker.set_current(current)
         layout.addWidget(self.picker)
         self.picker.itemChosen.connect(lambda identifier: self._finish(identifier, False))
@@ -692,6 +699,8 @@ class FunctionComboBox(QComboBox):
         self.prefix = prefix
         self.scope = scope
         self.action_context = action_context
+        self.category_order: Sequence[str] | None = None
+        self.search_placeholder: str | None = None
         self._items_provider: Callable[[], Sequence[PickerItem]] | None = None
         self.popup: FunctionPickerPopup | None = None
         self.setMaxVisibleItems(20)
@@ -719,7 +728,9 @@ class FunctionComboBox(QComboBox):
             self.popup.deleteLater()
         current = self.currentData()
         self.popup = FunctionPickerPopup(self.picker_items(), parent=self, prefix=self.prefix,
-                                         current=str(current) if current else None)
+                                         current=str(current) if current else None,
+                                         category_order=self.category_order,
+                                         search_placeholder=self.search_placeholder)
         self.popup.chosen.connect(self._picker_chosen)
         self.popup.show_below(self)
 

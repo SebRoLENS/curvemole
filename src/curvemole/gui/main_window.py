@@ -68,12 +68,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import getCppPointer
 
-from curvemole.core.calculator import (
-    apply_column_formula,
-    apply_curve_operation,
-    apply_custom_formula,
-    apply_scalar,
-)
+from curvemole.core.calculator import apply_calculator_request
 from curvemole.core.data import Curve, CurveState, Series
 from curvemole.core.errors import ConstraintError
 from curvemole.core.export import export_bundle, export_function_parameters
@@ -913,6 +908,9 @@ class MainWindow(QMainWindow):
         from curvemole.gui.automatic_background import AutomaticBackgroundController
         self.automatic_background = AutomaticBackgroundController(self)
         self.automatic_background.install()
+        from curvemole.gui.calculator_controller import CalculatorController
+        self.calculator_controller = CalculatorController(self)
+        self.calculator_controller.install()
         from curvemole.gui.action_shortcuts import install_action_shortcuts
         install_action_shortcuts(self)
         from curvemole.gui.calculator_equation_library import CalculatorEquationLibrary
@@ -3049,6 +3047,14 @@ class MainWindow(QMainWindow):
     def apply_calculator(self, request: dict[str, Any]) -> None:
         if not self._ensure_editable():
             return
+        from curvemole.core.calculator_catalog import MODIFIES
+        from curvemole.core.calculator_catalog import operation as calculator_operation
+
+        entry = calculator_operation(str(request.get("operation", "")))
+        if entry is not None and entry.effect != MODIFIES and not request.get("restore"):
+            # Background opens its dialog; averages and resampling create new data.
+            self.calculator_controller.run(request)
+            return
         targets = self._calculator_targets(request.get("scope", 0))
         if not targets:
             return
@@ -3062,22 +3068,11 @@ class MainWindow(QMainWindow):
         try:
             operation = request.get("operation", "")
             operand = (self.project.dataset.curve(request["operand_curve_id"])
-                       if str(operation).startswith("curve_") else None)
+                       if str(operation).startswith("curve_") and not request.get("restore") else None)
             for original in targets:
                 curve = copy.deepcopy(original)
                 try:
-                    if request.get("restore"):
-                        curve.restore_original()
-                    elif operand is not None:
-                        apply_curve_operation(curve, operand, operation,
-                                              interpolation=request["interpolation"],
-                                              extrapolate=request["extrapolate"])
-                    elif operation == "custom_formula":
-                        apply_custom_formula(curve, request.get("formula_axis", "x"), request.get("formula", ""))
-                    elif operation == "column_formula":
-                        apply_column_formula(curve, request.get("column_target", "y"), request.get("formula", ""))
-                    else:
-                        apply_scalar(curve, operation, request.get("value"))
+                    apply_calculator_request(curve, request, operand)
                 except Exception as exc:
                     raise ValueError(f"{original.name}: {exc}") from exc
                 after[curve.id] = snapshot(curve)

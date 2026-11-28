@@ -1,10 +1,16 @@
-"""CalculatorPanel."""
+"""CalculatorPanel: the spectrum calculator (1. Spectra -> 2. Operation -> 3. Result).
+
+The operation is chosen in a categorised, searchable picker (the same widget as
+the function picker, with its own favourites/recents). The panel is a view: it
+emits requests; the main window and its ``CalculatorController`` apply them,
+draw the live preview and open the Automatic background dialog.
+"""
 
 from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import QEvent, Qt, Signal
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -19,15 +25,26 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
+    QSpinBox,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
+from curvemole.core import calculator_catalog as catalog
 from curvemole.core.calculator_equations import normalize_equation
 from curvemole.core.columns import calculator_column_axes
 from curvemole.core.project import Project
+from curvemole.gui.app_settings import SettingKey
 from curvemole.gui.calculator_columns import ColumnSelector, choose_column
+from curvemole.gui.function_picker import FunctionComboBox, PickerItem
+from curvemole.gui.method_help import MethodHelpPane
+
+_SMOOTHING = {"smooth_savgol", "smooth_moving_average", "smooth_gaussian", "derivative_1", "derivative_2"}
+_SAVGOL = {"smooth_savgol", "derivative_1", "derivative_2"}
+_INTERVAL = {"normalize_interval_area", "normalize_interval_mean"}
+_COMBINE = {"combine_average", "combine_sum"}
+_SCALAR = {"y_add", "y_subtract", "y_multiply", "y_divide", "x_add", "x_multiply"}
 
 
 class _CalculatorValue(QDoubleSpinBox):
@@ -41,6 +58,11 @@ class CalculatorPanel(QWidget):
     applyRequested = Signal(dict)
     saveFormulaRequested = Signal(dict)
     equationLibraryRequested = Signal()
+    #: The current request, to draw its result dashed over the plot (debounced).
+    previewRequested = Signal(dict)
+    previewCleared = Signal()
+    #: Open the Automatic background dialog for this scope (the window resolves the spectra).
+    backgroundRequested = Signal(object)
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -62,7 +84,7 @@ class CalculatorPanel(QWidget):
         scroll.setWidget(content)
         layout.addWidget(scroll, 1)
 
-        self.targets_group = QGroupBox(self.tr("1. Spectra to modify"))
+        self.targets_group = QGroupBox(self.tr("1. Spectra"))
         target_layout = QVBoxLayout(self.targets_group)
         self.scope = QComboBox()
         # Keep legacy numeric scopes for active/chooser; selected is explicit,
@@ -81,29 +103,81 @@ class CalculatorPanel(QWidget):
         form = self.operation_form = QFormLayout(self.operation_group)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
         form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
-        self.operation = QComboBox()
-        for label, identifier in (
-            (self.tr("Custom formulas"), "column_formula"),
-            (self.tr("Add to y"), "y_add"),
-            (self.tr("Subtract from y"), "y_subtract"),
-            (self.tr("Multiply y"), "y_multiply"),
-            (self.tr("Divide y"), "y_divide"),
-            (self.tr("Shift x"), "x_add"),
-            (self.tr("Scale x"), "x_multiply"),
-            (self.tr("Normalise by maximum"), "normalize_max"),
-            (self.tr("Normalise by area"), "normalize_area"),
-            (self.tr("Add another curve"), "curve_add"),
-            (self.tr("Subtract another curve"), "curve_subtract"),
-            (self.tr("Multiply by another curve"), "curve_multiply"),
-            (self.tr("Divide by another curve"), "curve_divide"),
-        ):
-            self.operation.addItem(label, identifier)
+        self.operation = FunctionComboBox(prefix=SettingKey.CALCULATOR_PICKER, scope="calculator",
+                                          action_context=self)
+        self.operation.setObjectName("calculator_operation")
+        self.operation.category_order = catalog.CATEGORIES
+        self.operation.search_placeholder = self.tr(
+            "Search operations (e.g. smooth, derivative, normalise, average, blank)…")
+        self.operation.setToolTip(self.tr("Click to search the operations by name, keyword or category."))
+        # The combo keeps the QComboBox API; its drop-down is the categorised, searchable picker.
+        for entry in self._ordered_operations():
+            self.operation.addItem(self._operation_label(entry), entry.identifier)
+            self.operation.setItemData(self.operation.count() - 1, self.tr(entry.doc.summary),
+                                       Qt.ItemDataRole.ToolTipRole)
+        self.operation.set_items_provider(self._picker_items)
+        self.operation.pickerChosen.connect(self._picker_chosen)
         self.operation.setCurrentIndex(self.operation.findData("y_multiply"))
         self._style_formula_entries()
+        self.help = MethodHelpPane()
+        self.help.setObjectName("calculator_help")
+        self.help.setMinimumHeight(140)
+        self.help.setMaximumHeight(260)
+        self.smoothing_warning = QLabel(self.tr(
+            "Smoothing broadens peaks and biases fitted widths and chi-square. Fit the raw data; use "
+            "smoothing mainly for display and peak finding."))
+        self.smoothing_warning.setObjectName("calculator_smoothing_warning")
+        self.smoothing_warning.setWordWrap(True)
+        self.dialog_help = QLabel(self.tr(
+            "Apply opens the Automatic background dialog for the spectra chosen in step 1."))
+        self.dialog_help.setWordWrap(True)
         self.value = _CalculatorValue()
         self.value.setDecimals(12)
         self.value.setRange(-1e100, 1e100)
         self.value.setValue(1.0)
+        self.norm_x = _CalculatorValue()
+        self.norm_half_width = _CalculatorValue()
+        self.interval_lower = _CalculatorValue()
+        self.interval_upper = _CalculatorValue()
+        for widget in (self.norm_x, self.norm_half_width, self.interval_lower, self.interval_upper):
+            widget.setDecimals(9)
+            widget.setRange(-1e100, 1e100)
+        self.norm_half_width.setMinimum(0.0)
+        self.interval_upper.setValue(1.0)
+        self.smooth_window = QSpinBox()
+        self.smooth_window.setRange(3, 100001)
+        self.smooth_window.setSingleStep(2)
+        self.smooth_window.setValue(11)
+        self.polyorder = QSpinBox()
+        self.polyorder.setRange(0, 12)
+        self.polyorder.setValue(3)
+        self.gaussian_sigma = _CalculatorValue()
+        self.gaussian_sigma.setDecimals(9)
+        self.gaussian_sigma.setRange(1e-12, 1e100)
+        self.gaussian_sigma.setValue(1.0)
+        self.combine_weighting = QComboBox()
+        self.combine_weighting.addItem(self.tr("Plain mean"), "mean")
+        self.combine_weighting.addItem(self.tr("Weighted by 1/σ²"), "weighted")
+        self.combine_uncertainty = QComboBox()
+        for label, key in ((self.tr("Automatic"), "auto"), (self.tr("Propagate the input errors"), "propagate"),
+                           (self.tr("Standard error from the scatter"), "scatter"), (self.tr("None"), "none")):
+            self.combine_uncertainty.addItem(label, key)
+        self.grid_source = QComboBox()
+        self.grid_source.addItem(self.tr("Common X range of the spectra"), "common")
+        self.grid_source.addItem(self.tr("X values of a reference spectrum"), "reference")
+        self.grid_step = QComboBox()
+        for label, key in ((self.tr("Median data spacing"), "median"), (self.tr("Finest data spacing"), "min"),
+                           (self.tr("Custom step"), "custom")):
+            self.grid_step.addItem(label, key)
+        self.grid_custom_step = _CalculatorValue()
+        self.grid_custom_step.setDecimals(9)
+        self.grid_custom_step.setRange(1e-12, 1e100)
+        self.grid_custom_step.setValue(1.0)
+        self.grid_reference = QComboBox()
+        self.resample_method = QComboBox()
+        for label, key in ((self.tr("Linear"), "linear"), (self.tr("PCHIP (shape-preserving)"), "pchip"),
+                           (self.tr("Cubic spline"), "cubic")):
+            self.resample_method.addItem(label, key)
         self.column_target = ColumnSelector()
         self.column_insert = QPushButton(self.tr("Insert column…"))
         self.column_insert.clicked.connect(self._insert_column)
@@ -166,7 +240,24 @@ class CalculatorPanel(QWidget):
         self.restore_button.clicked.connect(
             lambda: self.applyRequested.emit({"restore": True, "scope": self.scope.currentData()}))
         form.addRow(self.operation)
+        form.addRow(self.help)
+        form.addRow(self.smoothing_warning)
+        form.addRow(self.dialog_help)
         form.addRow(self.tr("Value"), self.value)
+        form.addRow(self.tr("X position"), self.norm_x)
+        form.addRow(self.tr("Half-width"), self.norm_half_width)
+        form.addRow(self.tr("From"), self.interval_lower)
+        form.addRow(self.tr("To"), self.interval_upper)
+        form.addRow(self.tr("Window (points)"), self.smooth_window)
+        form.addRow(self.tr("Polynomial order"), self.polyorder)
+        form.addRow(self.tr("Sigma (X units)"), self.gaussian_sigma)
+        form.addRow(self.tr("Average"), self.combine_weighting)
+        form.addRow(self.tr("Uncertainty"), self.combine_uncertainty)
+        form.addRow(self.tr("Grid"), self.grid_source)
+        form.addRow(self.tr("Step"), self.grid_step)
+        form.addRow(self.tr("Custom step"), self.grid_custom_step)
+        form.addRow(self.tr("Reference spectrum"), self.grid_reference)
+        form.addRow(self.tr("Interpolation method"), self.resample_method)
         form.addRow(self.tr("Write result to"), self.column_target)
         form.addRow(self.destination_help)
         self.formula_row = QWidget()
@@ -191,15 +282,33 @@ class CalculatorPanel(QWidget):
         self.result_targets = QLabel()
         self.result_targets.setWordWrap(True)
         result_layout.addWidget(self.result_targets)
-        history_help = QLabel(self.tr("Original data are kept. Operations can be undone."))
-        history_help.setWordWrap(True)
-        result_layout.addWidget(history_help)
+        self.effect_label = QLabel()
+        self.effect_label.setObjectName("calculator_effect")
+        self.effect_label.setWordWrap(True)
+        effect_font = self.effect_label.font()
+        effect_font.setBold(True)
+        self.effect_label.setFont(effect_font)
+        result_layout.addWidget(self.effect_label)
+        self.preview_toggle = QCheckBox(self.tr("Preview the result on the plot (dashed)"))
+        self.preview_toggle.setObjectName("calculator_preview_toggle")
+        self.preview_toggle.setChecked(True)
+        self.preview_toggle.setToolTip(self.tr(
+            "Draw the result as a dashed line over the plot before applying. Nothing changes until Apply."))
+        result_layout.addWidget(self.preview_toggle)
+        self.preview_status = QLabel()
+        self.preview_status.setWordWrap(True)
+        self.preview_status.setTextFormat(Qt.TextFormat.PlainText)
+        result_layout.addWidget(self.preview_status)
         sections.addWidget(self.result_group)
         sections.addStretch(1)
         footer = QHBoxLayout()
         footer.addWidget(self.restore_button)
         footer.addWidget(self.apply_button, 1)
         layout.addLayout(footer)
+        self._preview_timer = QTimer(self)
+        self._preview_timer.setSingleShot(True)
+        self._preview_timer.setInterval(200)
+        self._preview_timer.timeout.connect(self._emit_preview)
         self.formula.textChanged.connect(self._update_formula_summary)
         self.column_target.currentIndexChanged.connect(self._update_formula_summary)
         self.value.valueChanged.connect(self._update_formula_summary)
@@ -208,8 +317,51 @@ class CalculatorPanel(QWidget):
         self.operation.currentIndexChanged.connect(self._update_enabled)
         self.saved_formula.currentIndexChanged.connect(self._load_saved_formula)
         self.save_formula_button.clicked.connect(self._save_formula)
+        for widget in (self.value, self.norm_x, self.norm_half_width, self.interval_lower, self.interval_upper,
+                       self.smooth_window, self.polyorder, self.gaussian_sigma, self.grid_custom_step):
+            widget.valueChanged.connect(self.schedule_preview)
+        for widget in (self.combine_weighting, self.combine_uncertainty, self.resample_method, self.grid_source,
+                       self.grid_step, self.grid_reference, self.operand, self.interpolation, self.column_target,
+                       self.scope):
+            widget.currentIndexChanged.connect(self.schedule_preview)
+        for widget in (self.grid_source, self.grid_step, self.combine_weighting):
+            widget.currentIndexChanged.connect(self._update_enabled)
+        self.extrapolate.toggled.connect(self.schedule_preview)
+        self.formula.textChanged.connect(self.schedule_preview)
+        self.preview_toggle.toggled.connect(self.schedule_preview)
         self._update_enabled()
         self._update_scope_summary()
+
+    # -- operation catalogue ---------------------------------------------
+
+    @staticmethod
+    def _ordered_operations() -> list[catalog.CalculatorOperation]:
+        order = {category: index for index, category in enumerate(catalog.CATEGORIES)}
+        return sorted(catalog.OPERATIONS, key=lambda entry: order[entry.category])
+
+    def _operation_label(self, entry: catalog.CalculatorOperation) -> str:
+        return self.tr(entry.label)
+
+    def _picker_items(self) -> list[PickerItem]:
+        return [PickerItem(entry.identifier, self._operation_label(entry), entry.category,
+                           (*entry.keywords, entry.category), entry.doc, self.tr(entry.doc.summary))
+                for entry in self._ordered_operations()]
+
+    def current_entry(self) -> catalog.CalculatorOperation | None:
+        return catalog.operation(str(self.operation.currentData()))
+
+    def select_operation(self, identifier: str) -> bool:
+        index = self.operation.findData(identifier)
+        if index >= 0:
+            self.operation.setCurrentIndex(index)
+        return index >= 0
+
+    def _picker_chosen(self, identifier: str) -> None:
+        # Choosing "Automatic background…" in the picker opens the dialog right away.
+        if identifier == "automatic_background":
+            self.backgroundRequested.emit(self.scope.currentData())
+
+    # -- scope -------------------------------------------------------------
 
     def _toggle_saved_formulas(self, expanded: bool) -> None:
         self.operation_form.setRowVisible(
@@ -227,36 +379,69 @@ class CalculatorPanel(QWidget):
         self.scope.setItemText(self.scope.findData("selected"),
                                self.tr("Selected spectra ({count})").format(count=self._selected_count))
         self._update_scope_summary()
+        self.schedule_preview()
+
+    def _target_count(self) -> int | None:
+        scope = self.scope.currentData()
+        if scope == "selected":
+            return self._selected_count
+        if scope == 1:
+            return None
+        return int(self._has_active)
 
     def _update_scope_summary(self, *_: Any) -> None:
         scope = self.scope.currentData()
+        count = self._target_count()
         if scope == "selected":
-            count = self._selected_count
             help_text = (self.tr("Uses the highlighted rows in the spectrum list, including selected series.")
                          if count else self.tr("No spectra selected. Highlight rows in the spectrum list first."))
         elif scope == 1:
-            count = None
             help_text = self.tr("A separate selection window opens when you apply or restore.")
         else:
-            count = int(self._has_active)
             help_text = (self.tr("Active spectrum: {name}").format(name=self._active_name)
                          if count else self.tr("No active spectrum."))
         self.scope_help.setText(help_text)
+        entry = self.current_entry()
+        effect = entry.effect if entry is not None else catalog.MODIFIES
         if count is None:
             result = self.tr("Choose spectra in the separate selection window.")
+        else:
+            result = self.tr("Uses %n spectrum(s).", "", count)
+        if effect == catalog.OPENS_DIALOG:
+            apply_text = self.tr("Open Automatic background…")
+        elif effect == catalog.NEW_SPECTRUM:
+            apply_text = (self.tr("Choose spectra and create…") if count is None
+                          else self.tr("Create a new spectrum from %n spectrum(s)", "", count))
+        elif effect == catalog.NEW_SERIES:
+            apply_text = (self.tr("Choose spectra and create…") if count is None
+                          else self.tr("Create a resampled series from %n spectrum(s)", "", count))
+        elif count is None:
             apply_text = self.tr("Choose spectra and apply…")
         elif count == 1:
-            result = self.tr("Applies to 1 spectrum.")
             apply_text = self.tr("Apply to 1 spectrum")
         else:
-            result = self.tr("Applies to {count} spectra.").format(count=count)
             apply_text = self.tr("Apply to {count} spectra").format(count=count)
+        if count is not None and effect == catalog.MODIFIES:
+            result = (self.tr("Applies to 1 spectrum.") if count == 1
+                      else self.tr("Applies to {count} spectra.").format(count=count))
         self.result_targets.setText(result)
         self.apply_button.setText(apply_text)
         enabled = self._has_curves if count is None else count > 0
+        if effect == catalog.NEW_SPECTRUM and count is not None and count < 2:
+            enabled = False
+            self.result_targets.setText(self.tr("Choose at least two spectra to combine (selected spectra or "
+                                                "the separate selection window)."))
         self.apply_button.setEnabled(enabled)
-        self.restore_button.setEnabled(enabled)
+        self.restore_button.setEnabled(self._has_curves if count is None else count > 0)
         self.restore_button.setToolTip(self.tr("Restore original data for this scope. Undo remains available."))
+        self.effect_label.setText({
+            catalog.MODIFIES: self.tr("Modifies the chosen spectra. The step is added to their history: it can be "
+                                      "undone and the original data are kept."),
+            catalog.NEW_SPECTRUM: self.tr("Creates a new spectrum; the chosen spectra are not changed."),
+            catalog.NEW_SERIES: self.tr("Creates a new series “… (resampled)”; the chosen spectra are not changed."),
+            catalog.OPENS_DIALOG: self.tr("Opens the Automatic background dialog; nothing changes until you add a "
+                                          "background there."),
+        }[effect])
 
     def _style_formula_entries(self) -> None:
         colour = QColor("#66C7A8") if self.palette().window().color().lightness() < 128 else QColor("#087F6C")
@@ -329,16 +514,17 @@ class CalculatorPanel(QWidget):
         index = next((i for i in range(self.saved_formula.count()) if self.saved_formula.itemData(i) == current_formula), 0)
         self.saved_formula.setCurrentIndex(index)
         self.saved_formula.blockSignals(False)
-        current = self.operand.currentData()
-        self.operand.clear()
-        if project:
-            for curve in project.curves:
-                self.operand.addItem(curve.name, curve.id)
-        index = self.operand.findData(current)
-        self.operand.setCurrentIndex(max(0, index))
+        for combo in (self.operand, self.grid_reference):
+            current = combo.currentData()
+            combo.blockSignals(True)
+            combo.clear()
+            if project:
+                for curve in project.curves:
+                    combo.addItem(curve.name, curve.id)
+            combo.setCurrentIndex(max(0, combo.findData(current)))
+            combo.blockSignals(False)
         self.set_selection_context(project, active_id, selected_ids)
         self._update_formula_summary()
-
 
     def _update_formula_summary(self, *_: Any) -> None:
         operation = self.operation.currentData()
@@ -347,15 +533,15 @@ class CalculatorPanel(QWidget):
             destination = self.column_target.currentText()
             text = (f"{destination} ← {formula}" if formula and destination
                     else self.tr("Enter a formula to see where its result will be written."))
-        elif operation in {"normalize_max", "normalize_area"}:
-            text = self.operation.currentText()
         elif str(operation).startswith("curve_"):
             text = self.operation.currentText() + " — " + self.operand.currentText()
-        else:
+        elif operation in _SCALAR:
             axis = "X" if str(operation).startswith("x_") else "Y"
             symbol = {"y_add": "+", "y_subtract": "−", "y_multiply": "×", "y_divide": "÷",
                       "x_add": "+", "x_multiply": "×"}.get(operation, "")
             text = f"{axis} ← {axis} {symbol} {self.value.cleanText()}"
+        else:
+            text = self.operation.currentText()
         self.formula_summary.setText(text)
 
     def set_equation_library(self, equations, directory, failures=()) -> None:
@@ -418,21 +604,101 @@ class CalculatorPanel(QWidget):
         self.saveFormulaRequested.emit({"name": name, "formula": formula,
                                         "mode": "column_formula", "target": target})
 
-    def _update_enabled(self) -> None:
+    # -- parameters ----------------------------------------------------------
+
+    def _parameter_widgets(self) -> dict[Any, str]:
+        """Widget -> MethodDoc parameter name, for tooltips."""
+        operation = self.operation.currentData()
+        return {
+            self.value: "Value", self.norm_x: "X position", self.norm_half_width: "Half-width",
+            self.interval_lower: "From", self.interval_upper: "To",
+            self.smooth_window: "Window", self.polyorder: "Polynomial order", self.gaussian_sigma: "Sigma",
+            self.combine_weighting: "Average", self.combine_uncertainty: "Uncertainty",
+            self.grid_source: "Grid", self.grid_step: "Step", self.grid_custom_step: "Step",
+            self.grid_reference: "Grid",
+            self.resample_method: "Method" if operation == "resample" else "Interpolation",
+            self.operand: "Operand spectrum", self.interpolation: "Interpolation",
+            self.extrapolate: "Allow extrapolation", self.column_target: "Write result to",
+            self.formula: "Formula",
+        }
+
+    def operation_parameters(self) -> dict[str, Any]:
+        """Parameters of the current operation in the core's spelling."""
+        operation = self.operation.currentData()
+        window = self.smooth_window.value() | 1  # windows are odd
+        if operation == "normalize_peak":
+            return {"x": self.norm_x.value(), "half_width": self.norm_half_width.value()}
+        if operation in _INTERVAL:
+            return {"lower": self.interval_lower.value(), "upper": self.interval_upper.value()}
+        if operation == "smooth_savgol":
+            return {"window": window, "order": self.polyorder.value()}
+        if operation == "smooth_moving_average":
+            return {"window": window}
+        if operation == "smooth_gaussian":
+            return {"sigma": self.gaussian_sigma.value()}
+        if operation in {"derivative_1", "derivative_2"}:
+            return {"window": window, "polyorder": self.polyorder.value()}
+        if operation in _COMBINE:
+            return {"method": "sum" if operation == "combine_sum" else self.combine_weighting.currentData(),
+                    "uncertainty": self.combine_uncertainty.currentData(),
+                    "interpolation": self.resample_method.currentData()}
+        if operation == "resample":
+            parameters: dict[str, Any] = {"grid": self.grid_source.currentData(),
+                                          "method": self.resample_method.currentData()}
+            if parameters["grid"] == "reference":
+                parameters["reference"] = self.grid_reference.currentData() or ""
+            else:
+                step = self.grid_step.currentData()
+                parameters["step"] = self.grid_custom_step.value() if step == "custom" else step
+            return parameters
+        return {}
+
+    def request(self) -> dict[str, Any]:
+        return {
+            "operation": self.operation.currentData(),
+            "value": self.value.value(),
+            "column_target": self.column_target.currentData(),
+            "formula": self.formula.text(),
+            "scope": self.scope.currentData(),
+            "operand_curve_id": self.operand.currentData(),
+            "interpolation": self.interpolation.currentText(),
+            "extrapolate": self.extrapolate.isChecked(),
+            "parameters": self.operation_parameters(),
+        }
+
+    def _update_enabled(self, *_: Any) -> None:
         self._style_formula_entries()
         operation = self.operation.currentData()
+        entry = self.current_entry()
         curve_operation = str(operation).startswith("curve_")
-        scalar = operation not in {"normalize_max", "normalize_area"} and not curve_operation
         custom = operation == "column_formula"
+        scalar = operation in _SCALAR
+        resample = operation == "resample"
+        reference_grid = resample and self.grid_source.currentData() == "reference"
         form = self.operation_form
         form.labelForField(self.value).setText({
             "y_multiply": self.tr("Multiply by"), "x_multiply": self.tr("Multiply by"),
             "y_divide": self.tr("Divide by"), "x_add": self.tr("Shift by"),
         }.get(operation, self.tr("Value")))
+        form.labelForField(self.resample_method).setText(
+            self.tr("Interpolation method") if resample else self.tr("Interpolation (only when X values differ)"))
         for widget, visible in (
+            (self.smoothing_warning, operation in _SMOOTHING),
+            (self.dialog_help, operation == "automatic_background"),
+            (self.norm_x, operation == "normalize_peak"), (self.norm_half_width, operation == "normalize_peak"),
+            (self.interval_lower, operation in _INTERVAL), (self.interval_upper, operation in _INTERVAL),
+            (self.smooth_window, operation in _SAVGOL or operation == "smooth_moving_average"),
+            (self.polyorder, operation in _SAVGOL),
+            (self.gaussian_sigma, operation == "smooth_gaussian"),
+            (self.combine_weighting, operation == "combine_average"),
+            (self.combine_uncertainty, operation in _COMBINE),
+            (self.grid_source, resample), (self.grid_step, resample and not reference_grid),
+            (self.grid_custom_step, resample and not reference_grid and self.grid_step.currentData() == "custom"),
+            (self.grid_reference, reference_grid),
+            (self.resample_method, resample or operation in _COMBINE),
             (self.formula_hint, custom), (self.formula_row, custom),
             (self.column_help, custom), (self.destination_help, custom), (self.insert_help, custom),
-            (self.column_target, custom), (self.value, scalar and not custom),
+            (self.column_target, custom), (self.value, scalar),
             (self.formula_actions, custom),
             (self.saved_formulas_body, custom and self.saved_formulas_toggle.isChecked()),
             (self.operand, curve_operation), (self.interpolation, curve_operation),
@@ -444,25 +710,55 @@ class CalculatorPanel(QWidget):
         self.save_formula_button.setEnabled(custom)
         self.formula.setEnabled(custom)
         self.formula.setPlaceholderText(self.tr("e.g. c2 / c3**2, x*y, sqrt(c5)"))
-        self.value.setEnabled(scalar and not custom)
+        self.value.setEnabled(scalar)
         for widget in (self.operand, self.interpolation, self.extrapolate):
             widget.setEnabled(curve_operation)
+        self.polyorder.setMinimum({"derivative_1": 1, "derivative_2": 2}.get(operation, 0))
+        doc = entry.doc if entry is not None else None
+        self.help.show_doc(doc)
+        for widget, name in self._parameter_widgets().items():
+            widget.setToolTip(doc.parameter_tooltip(name) if doc is not None else "")
         self._update_formula_summary()
+        self._update_scope_summary()
+        self.schedule_preview()
+
+    # -- preview -------------------------------------------------------------
+
+    def schedule_preview(self, *_: Any) -> None:
+        if hasattr(self, "_preview_timer"):
+            self._preview_timer.start()
+
+    def _emit_preview(self) -> None:
+        entry = self.current_entry()
+        if (not self.preview_toggle.isChecked() or entry is None or entry.effect == catalog.OPENS_DIALOG
+                or (self.operation.currentData() == "column_formula" and not self.formula.text().strip())):
+            self.set_preview_status("")
+            self.previewCleared.emit()
+            return
+        self.previewRequested.emit(self.request())
+
+    def set_preview_status(self, text: str) -> None:
+        self.preview_status.setText(text)
+
+    def hideEvent(self, event) -> None:  # noqa: N802 - Qt API
+        self._preview_timer.stop()
+        self.previewCleared.emit()
+        super().hideEvent(event)
+
+    def showEvent(self, event) -> None:  # noqa: N802 - Qt API
+        super().showEvent(event)
+        self.schedule_preview()
+
+    # -- apply ---------------------------------------------------------------
 
     def _apply(self) -> None:
-        if self.operation.currentData() == "column_formula" and self.column_target.currentData() is None:
+        operation = self.operation.currentData()
+        if operation == "column_formula" and self.column_target.currentData() is None:
             QMessageBox.warning(self, self.tr("Data Calculator"), self.tr("Choose a destination column."))
             return
-        self.applyRequested.emit(
-            {
-                "operation": self.operation.currentData(),
-                "value": self.value.value(),
-                "column_target": self.column_target.currentData(),
-                "formula": self.formula.text(),
-                "scope": self.scope.currentData(),
-                "operand_curve_id": self.operand.currentData(),
-                "interpolation": self.interpolation.currentText(),
-                "extrapolate": self.extrapolate.isChecked(),
-            }
-        )
-
+        if operation == "automatic_background":
+            self.backgroundRequested.emit(self.scope.currentData())
+            return
+        self._preview_timer.stop()
+        self.previewCleared.emit()
+        self.applyRequested.emit(self.request())

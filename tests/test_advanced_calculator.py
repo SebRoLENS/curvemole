@@ -110,7 +110,7 @@ def test_picker_and_saved_advanced_formula(tmp_path):
     panel.saved_formula.setCurrentIndex(1)
     assert panel.operation.currentData() == "column_formula"
     assert panel.column_target.currentData() == "c2"
-    assert panel.operation.itemData(0, Qt.ItemDataRole.ForegroundRole).isValid()
+    assert panel.operation.itemData(panel.operation.findData("column_formula"), Qt.ItemDataRole.ForegroundRole).isValid()
     assert panel.column_target.findData("c3") >= 0
     picker.deleteLater()
     panel.deleteLater()

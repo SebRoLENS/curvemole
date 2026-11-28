@@ -31,6 +31,8 @@ class SettingKey:
     #: Prefix of the function picker's favourites, recent, hidden and
     #: hidden_categories lists (JSON); other pickers use their own prefix.
     FUNCTION_PICKER = "function_picker"
+    #: Same lists for the spectrum calculator's operation picker.
+    CALCULATOR_PICKER = "calculator_picker"
     MODEL_REORDER_RULES = "model/reorder_rules"
     SPECTRUM_EXPORT_DIRECTORY = "spectrum_export_directory"
     FOLDER_IMPORT_PATH = "folder_import/path"
