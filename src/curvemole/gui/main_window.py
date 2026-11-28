@@ -861,6 +861,8 @@ class MainWindow(QMainWindow):
         self.session = ProjectSession(self)
         from curvemole.gui.model_edit_controller import ModelEditController
         self.model_edit = ModelEditController(self)
+        from curvemole.gui.model_comparison_controller import ModelComparisonController
+        self.model_comparison = ModelComparisonController(self)
         from curvemole.gui.uncertainty_controller import UncertaintyController
         self.uncertainty_controller = UncertaintyController(self)
         self.undo_stack = QUndoStack(self)
@@ -1772,6 +1774,9 @@ class MainWindow(QMainWindow):
         controller = getattr(self, "fit_controller", None)
         if controller is not None:
             controller.sync()
+        comparison = getattr(self, "model_comparison", None)
+        if comparison is not None:
+            comparison.refresh()
 
     def new_project(self) -> None:
         return self.session.new_project()

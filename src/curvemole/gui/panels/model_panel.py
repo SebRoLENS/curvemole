@@ -101,6 +101,9 @@ class ModelPanel(QWidget):
     reorderRequested = Signal()
     reorderRulesRequested = Signal()
     copyParameterRequested = Signal()
+    saveCandidateRequested = Signal()
+    compareModelsRequested = Signal()
+    candidateHintDismissed = Signal()
 
     def __init__(self, registry: FunctionRegistry, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -166,6 +169,7 @@ class ModelPanel(QWidget):
         self.copy_fit_next_button.clicked.connect(self.copyFitNextRequested)
         buttons.addWidget(self.copy_fit_next_button)
         single_layout.addLayout(buttons)
+        self._build_candidate_controls(single_layout)
         self.background_group = QGroupBox(self.tr("No functions selected"))
         background_layout = QVBoxLayout(self.background_group)
         self.background_toggle = BackgroundSwitch(self.tr("Mark as background"))
@@ -347,6 +351,52 @@ class ModelPanel(QWidget):
             action.setEnabled(self.project is not None and not self.project.read_only)
             action.triggered.connect(lambda checked=False: self.descriptionRequested.emit(*ref))
             menu.exec(self.components.viewport().mapToGlobal(position))
+
+    def _build_candidate_controls(self, layout: QVBoxLayout) -> None:
+        """Save-as-candidate and Compare buttons plus the gentle "save the previous fit" hint."""
+        buttons = QHBoxLayout()
+        buttons.addStretch(1)
+        self.save_candidate_button = QPushButton(self.tr("Save as candidate…"))
+        self.save_candidate_button.setToolTip(self.tr(
+            "Save the fitted model of this spectrum, with its fit statistics, as a named candidate "
+            "to compare alternative models (AIC, BIC, F-test)."))
+        self.save_candidate_button.clicked.connect(self.saveCandidateRequested)
+        buttons.addWidget(self.save_candidate_button)
+        self.compare_models_button = QPushButton(self.tr("Compare models…"))
+        self.compare_models_button.setToolTip(self.tr("Open the model comparison of this spectrum."))
+        self.compare_models_button.clicked.connect(self.compareModelsRequested)
+        buttons.addWidget(self.compare_models_button)
+        layout.addLayout(buttons)
+        self.candidate_hint = QWidget()
+        self.candidate_hint.setObjectName("candidate_hint")
+        hint_layout = QHBoxLayout(self.candidate_hint)
+        hint_layout.setContentsMargins(6, 4, 6, 4)
+        self.candidate_hint_label = QLabel()
+        self.candidate_hint_label.setWordWrap(True)
+        hint_layout.addWidget(self.candidate_hint_label, 1)
+        self.candidate_hint_save = QPushButton(self.tr("Save previous fit…"))
+        self.candidate_hint_save.clicked.connect(self.saveCandidateRequested)
+        hint_layout.addWidget(self.candidate_hint_save)
+        dismiss = QToolButton()
+        dismiss.setText("✕")
+        dismiss.setToolTip(self.tr("Hide this suggestion"))
+        dismiss.setAccessibleName(self.tr("Hide the save-candidate suggestion"))
+        dismiss.clicked.connect(self.candidateHintDismissed)
+        hint_layout.addWidget(dismiss)
+        self.candidate_hint.setStyleSheet(
+            "QWidget#candidate_hint { border: 1px solid palette(highlight); border-radius: 5px; }")
+        self.candidate_hint.setVisible(False)
+        layout.addWidget(self.candidate_hint)
+
+    def set_candidate_hint(self, text: str | None) -> None:
+        """Show (or hide, with None) the suggestion to keep the previous fit as a candidate."""
+        self.candidate_hint_label.setText(text or "")
+        self.candidate_hint.setVisible(bool(text))
+
+    def set_candidate_actions(self, *, can_save: bool, has_candidates: bool) -> None:
+        self.save_candidate_button.setEnabled(can_save)
+        self.compare_models_button.setText(
+            self.tr("Compare models…") if not has_candidates else self.tr("Compare models (saved)…"))
 
     def set_context(
         self,

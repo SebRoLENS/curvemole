@@ -34,6 +34,7 @@ from curvemole.gui.panels.calculator_panel import (
 )
 from curvemole.gui.panels.diagnostics_panel import DiagnosticsPanel  # noqa: F401
 from curvemole.gui.panels.function_builder_panel import FunctionBuilderPanel  # noqa: F401
+from curvemole.gui.panels.model_comparison_panel import ModelComparisonPanel  # noqa: F401
 from curvemole.gui.panels.model_panel import (
     FunctionList,  # noqa: F401
     ModelPanel,  # noqa: F401
