@@ -1,7 +1,7 @@
 """Uncertainty analyses for the main window.
 
-UncertaintyController runs and records Monte Carlo, bootstrap, block bootstrap
-and profile-likelihood analyses (including background-uncertainty treatments),
+UncertaintyController runs and records Monte Carlo, bootstrap, block bootstrap,
+profile-likelihood and Bayesian MCMC analyses (including background-uncertainty treatments),
 stores their reports per spectrum and method, deletes them, and keeps the
 displayed method in sync between the Model panel and the Uncertainty Analysis
 tool. MainWindow keeps delegating methods with the historical names.
@@ -265,7 +265,8 @@ class UncertaintyController(QObject):
 
         def operation(progress: Callable[[float | None, str], None], publish=None) -> Any:
             completed = []
-            if method not in {"profile_likelihood", "covariance"} and workers > 1 and len(unique_jobs) > 1:
+            if (method not in {"profile_likelihood", "covariance", "mcmc"}
+                    and workers > 1 and len(unique_jobs) > 1):
                 batch = [prepare_inputs(baseline, plan) for _, baseline, plan, _ in unique_jobs]
                 results = analyzer.resampling_batch(
                     method, batch, replicates=replicates, option=option, adaptive=adaptive,
@@ -292,6 +293,10 @@ class UncertaintyController(QObject):
                                for p in baseline.parameters.values()):
                         raise FitError(" ".join(baseline.warnings) or "No parameter confidence intervals are available.")
                     result = baseline
+                elif method == "mcmc":
+                    result = analyzer.mcmc(
+                        baseline, plan, curves, analysis_models, settings=option,
+                        workers=workers, cancellation=cancellation, progress=step)
                 elif method == "profile_likelihood":
                     if not option:
                         raise RuntimeError("Choose a profile parameter.")

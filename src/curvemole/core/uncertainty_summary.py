@@ -15,7 +15,7 @@ from curvemole.core.background_uncertainty import (
 METHOD_LABELS = {
     "covariance": "Fit covariance", "parametric_monte_carlo": "Parametric Monte Carlo",
     "residual_bootstrap": "Residual bootstrap", "block_bootstrap": "Block bootstrap",
-    "profile_likelihood": "Profile likelihood",
+    "profile_likelihood": "Profile likelihood", "mcmc": "Bayesian MCMC",
 }
 
 
@@ -115,7 +115,19 @@ def summarize(project, baseline, analysis, method):
                     flag(2, "Rank-deficient/underdetermined covariance cannot establish identifiability.")
             if baseline.get("settings", {}).get("loss", "linear") != "linear":
                 flag(1, "Robust-loss covariance is approximate; compare with resampling.")
-        if method not in {"covariance", "profile_likelihood"}:
+        if not fixed and method == "mcmc":
+            configuration = analysis.get("configuration", {})
+            if not configuration.get("converged", False):
+                flag(1, "The MCMC chain is shorter than the requested multiple of the autocorrelation time; "
+                        "the posterior may not have converged.")
+            effective = configuration.get("effective_samples", {}).get(path)
+            if effective is not None and effective < 100:
+                flag(1, f"Only about {effective:.0f} effective posterior samples; credible-interval endpoints "
+                        "may be unstable.")
+            if configuration.get("priors", {}).get(path):
+                prior = configuration["priors"][path]
+                reasons.append(f"Gaussian prior {prior['mean']:.6g} ± {prior['sigma']:.6g} was applied.")
+        if method not in {"covariance", "profile_likelihood", "mcmc"}:
             completed = analysis.get("completed", 0)
             if completed < 20:
                 flag(2, "Too few successful replicates for a reliable percentile interval (<20).")

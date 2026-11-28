@@ -1,0 +1,566 @@
+"""Bayesian posterior sampling of fit parameters with an affine-invariant MCMC (emcee).
+
+The sampler explores the free-parameter vector of the fitter, so parameter
+links and constraints are respected exactly as in a fit. The likelihood is
+Gaussian in the same weighted residuals the least-squares fit minimises:
+
+* with a known noise scale (calibrated Y errors), ``log L = -chi2 / 2``;
+* otherwise a common noise scale factor ``s`` is sampled as well, with a
+  Jeffreys prior (uniform in ``log s``): ``log L = -chi2 / (2 s^2) - N log s``.
+
+Priors are uniform within the parameter bounds (improper and flat where a
+bound is infinite), optionally multiplied by Gaussian priors on chosen
+parameters. Convergence is judged from the integrated autocorrelation time
+``tau`` (Goodman & Weare 2010; Foreman-Mackey et al. 2013): by default the run
+stops once the chain is longer than 50 tau and the tau estimate is stable;
+burn-in (2 tau) and thinning (tau / 2) are chosen automatically.
+
+The result is a :class:`~curvemole.core.uncertainty.ResamplingResult` with
+``method == "mcmc"``: posterior samples of the free parameters, equal-tailed
+credible intervals, and in ``configuration`` the posterior medians, highest
+posterior density (HPD) intervals, derived quantities (area, FWHM, ...),
+convergence diagnostics and a thinned trace for plots.
+"""
+
+from __future__ import annotations
+
+import copy
+import math
+import multiprocessing
+import os
+import time
+from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ProcessPoolExecutor
+from dataclasses import asdict, dataclass, field
+from typing import Any
+
+import numpy as np
+
+from curvemole.core.errors import (
+    ConstraintError,
+    DataValidationError,
+    ExpressionError,
+    FitCancelled,
+    FitError,
+)
+
+MCMC_METHOD = "mcmc"
+_EVALUATION_ERRORS = (FitError, ConstraintError, DataValidationError, ExpressionError,
+                      ValueError, ArithmeticError, np.linalg.LinAlgError)
+_LOG_SCALE_LIMIT = 50.0
+_TRACE_STEPS = 400
+_DERIVED_SAMPLES = 4000
+# Mean log-posterior cost above which a process pool pays for its messaging.
+PARALLEL_EVALUATION_SECONDS = 1e-3
+
+
+@dataclass(frozen=True, slots=True)
+class GaussianPrior:
+    """Normal prior ``mean ± sigma`` on one parameter, in its physical units."""
+
+    mean: float
+    sigma: float
+
+    def validate(self, path: str) -> None:
+        if not (math.isfinite(self.mean) and math.isfinite(self.sigma) and self.sigma > 0):
+            raise FitError(f"The Gaussian prior on {path} needs a finite mean and a positive width.")
+
+
+@dataclass(slots=True)
+class McmcSettings:
+    """Controls of a posterior sampling run (all have automatic defaults)."""
+
+    walkers: int = 0                 # 0: max(32, 2 x dimensions + 2)
+    max_steps: int = 10_000
+    check_interval: int = 500
+    stop_when_converged: bool = True
+    tau_factor: float = 50.0
+    tau_tolerance: float = 0.01
+    burn_in: int = 0                 # 0: automatic, 2 x maximum tau
+    thin: int = 0                    # 0: automatic, half the minimum tau
+    seed: int | None = None          # None: the fit's seed
+    initial_spread: float = 0.1      # walker ball, in standard errors
+    noise_scale: str = "auto"        # auto, known or sample
+    priors: dict[str, GaussianPrior] = field(default_factory=dict)
+
+    def validate(self) -> None:
+        for name, minimum in (("max_steps", 10), ("check_interval", 10)):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+                raise FitError(f"MCMC {name} must be an integer of at least {minimum}.")
+        for name in ("walkers", "burn_in", "thin"):
+            value = getattr(self, name)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise FitError(f"MCMC {name} must be a nonnegative integer (0 means automatic).")
+        if self.walkers and self.walkers % 2:
+            raise FitError("The number of MCMC walkers must be even.")
+        if self.burn_in and self.burn_in >= self.max_steps:
+            raise FitError("MCMC burn-in must be shorter than the chain.")
+        if not (math.isfinite(self.tau_factor) and self.tau_factor >= 1):
+            raise FitError("The autocorrelation-time factor must be at least 1.")
+        if not (math.isfinite(self.tau_tolerance) and 0 < self.tau_tolerance < 1):
+            raise FitError("The autocorrelation-time tolerance must be between 0 and 1.")
+        if not (math.isfinite(self.initial_spread) and self.initial_spread > 0):
+            raise FitError("The initial walker spread must be positive.")
+        if self.seed is not None and (isinstance(self.seed, bool) or not isinstance(self.seed, int)
+                                      or not 0 <= self.seed <= 2**32 - 1):
+            raise FitError("MCMC seed must be an integer between 0 and 4294967295.")
+        if self.noise_scale not in {"auto", "known", "sample"}:
+            raise FitError("MCMC noise scale must be auto, known or sample.")
+        for path, prior in self.priors.items():
+            prior.validate(path)
+
+    def to_dict(self) -> dict[str, Any]:
+        result = asdict(self)
+        result["priors"] = {path: {"mean": prior.mean, "sigma": prior.sigma}
+                            for path, prior in self.priors.items()}
+        return result
+
+    @classmethod
+    def from_dict(cls, value: Mapping[str, Any] | None) -> McmcSettings:
+        value = dict(value or {})
+        known = {name for name in cls.__dataclass_fields__}
+        priors = {str(path): GaussianPrior(float(item["mean"]), float(item["sigma"]))
+                  for path, item in dict(value.pop("priors", {}) or {}).items()}
+        return cls(**{key: item for key, item in value.items() if key in known}, priors=priors)
+
+
+def equal_tailed_interval(samples: np.ndarray, level: float) -> tuple[float, float]:
+    alpha = (1 - level) / 2
+    low, high = np.quantile(np.asarray(samples, dtype=float), [alpha, 1 - alpha])
+    return float(low), float(high)
+
+
+def hpd_interval(samples: np.ndarray, level: float) -> tuple[float, float]:
+    """Shortest interval containing ``level`` of the samples (unimodal posteriors)."""
+    ordered = np.sort(np.asarray(samples, dtype=float))
+    count = len(ordered)
+    if count == 0:
+        return math.nan, math.nan
+    inside = max(1, min(count, int(math.ceil(level * count))))
+    if inside >= count:
+        return float(ordered[0]), float(ordered[-1])
+    widths = ordered[inside - 1:] - ordered[:count - inside + 1]
+    start = int(np.argmin(widths))
+    return float(ordered[start]), float(ordered[start + inside - 1])
+
+
+class _Posterior:
+    """Log-posterior of the solver vector (plus log noise scale when sampled)."""
+
+    def __init__(self, problem, priors: Mapping[str, GaussianPrior], sample_noise: bool) -> None:
+        self.problem = problem
+        self.lower, self.upper = (np.asarray(side, dtype=float) for side in problem.bounds)
+        self.size = len(problem.free_paths)
+        self.priors = [(path, prior.mean, prior.sigma) for path, prior in priors.items()]
+        self.sample_noise = sample_noise
+        self.observations = sum(len(data[0]) for data in problem._data.values())
+
+    def chi_square(self, vector: np.ndarray) -> float:
+        residual = self.problem.residual(np.asarray(vector, dtype=float), report=False)
+        return float(np.dot(residual, residual))
+
+    def __call__(self, theta: np.ndarray) -> float:
+        theta = np.asarray(theta, dtype=float)
+        vector = theta[:self.size]
+        if not np.all(np.isfinite(theta)) or np.any(vector < self.lower) or np.any(vector > self.upper):
+            return -math.inf
+        try:
+            chi_square = self.chi_square(vector)
+            log_prior = 0.0
+            if self.priors:
+                values = self.problem.values(vector)
+                for path, mean, sigma in self.priors:
+                    log_prior -= 0.5 * ((values[path] - mean) / sigma) ** 2
+        except FitCancelled:
+            raise
+        except _EVALUATION_ERRORS:
+            return -math.inf
+        if not math.isfinite(chi_square):
+            return -math.inf
+        if self.sample_noise:
+            log_scale = theta[self.size]
+            if abs(log_scale) > _LOG_SCALE_LIMIT:
+                return -math.inf
+            return log_prior - 0.5 * chi_square * math.exp(-2 * log_scale) - self.observations * log_scale
+        return log_prior - 0.5 * chi_square
+
+
+_WORKER_POSTERIOR: _Posterior | None = None
+
+
+def _init_mcmc_worker(stop, formulas, curves, models, plan, priors, sample_noise):
+    from curvemole.core import fitting
+
+    global _WORKER_POSTERIOR
+    fitting._init_fit_process(stop, formulas)
+    problem = fitting._Problem(curves, models, plan, fitting._FIT_WORKER_REGISTRY,
+                               fitting._ProcessCancellationToken(fitting._FIT_STOP_EVENT), None)
+    _WORKER_POSTERIOR = _Posterior(problem, priors, sample_noise)
+
+
+def _worker_log_posterior(theta):
+    assert _WORKER_POSTERIOR is not None
+    return _WORKER_POSTERIOR(theta)
+
+
+class _ProcessMap:
+    """The ``pool.map`` emcee needs, evaluating whole walker groups in chunks."""
+
+    def __init__(self, executor: ProcessPoolExecutor, workers: int) -> None:
+        self.executor = executor
+        self.workers = workers
+
+    def map(self, _function, iterable):
+        items = [np.asarray(item, dtype=float) for item in iterable]
+        chunk = max(1, math.ceil(len(items) / self.workers))
+        return list(self.executor.map(_worker_log_posterior, items, chunksize=chunk))
+
+
+def _validate_inputs(baseline, plan, curves) -> None:
+    if set(plan.curve_ids) != set(baseline.curve_outputs):
+        raise FitError("The MCMC plan must include exactly the baseline spectra.")
+    if plan.settings.loss != "linear":
+        raise FitError("Bayesian MCMC uses a Gaussian likelihood and does not support robust loss. "
+                       "Refit with linear loss or use bootstrap.")
+    if plan.equal_contribution or any(plan.spectrum_weights.get(cid, 1.0) != 1.0 for cid in plan.curve_ids):
+        raise FitError("Bayesian MCMC requires a likelihood without arbitrary spectrum weights or "
+                       "equal-contribution scaling.")
+    for cid in plan.curve_ids:
+        curve = curves[cid]
+        if curve.has_correlated_y_errors:
+            raise FitError(f"Bayesian MCMC for '{curve.name}' requires a model for the correlated errors "
+                           "introduced by preprocessing.")
+        output = baseline.curve_outputs[cid]
+        if not output.statistics.get("likelihood_supported", 1) and not (
+                plan.settings.use_data_errors and curve.current_error_y_minus is not None):
+            raise FitError(f"Bayesian MCMC for '{curve.name}' requires Gaussian errors or calibrated "
+                           "inverse-variance weights.")
+
+
+def _noise_is_known(settings: McmcSettings, baseline, plan, curves) -> bool:
+    from curvemole.core.fitting import absolute_noise_scale
+
+    if settings.noise_scale != "auto":
+        return settings.noise_scale == "known"
+    outputs = baseline.curve_outputs
+    return all(bool(outputs[cid].statistics.get(
+        "noise_scale_known", absolute_noise_scale(plan.settings, [curves[cid]]))) for cid in plan.curve_ids)
+
+
+def _initial_walkers(posterior, centre, spread, walkers, sample_noise, log_scale, rng):
+    size = len(centre)
+    lower, upper = posterior.lower, posterior.upper
+    dimensions = size + int(sample_noise)
+    start = np.empty((walkers, dimensions))
+    for walker in range(walkers):
+        for attempt in range(100):
+            shrink = 0.5 ** (attempt // 10)
+            vector = centre + shrink * spread * rng.normal(size=size)
+            vector = np.where(vector < lower, 2 * lower - vector, vector)
+            vector = np.where(vector > upper, 2 * upper - vector, vector)
+            vector = np.clip(vector, lower, upper)
+            theta = np.concatenate([vector, [log_scale + 0.01 * shrink * rng.normal()]]) if sample_noise else vector
+            if math.isfinite(posterior(theta)):
+                start[walker] = theta
+                break
+        else:
+            raise FitError("Could not place the MCMC walkers around the best fit: the posterior is not "
+                           "finite there. Check bounds, constraints and priors.")
+    return start
+
+
+def _autocorrelation(chain: np.ndarray) -> np.ndarray:
+    import emcee
+
+    try:
+        return np.asarray(emcee.autocorr.integrated_time(chain, quiet=True, tol=0), dtype=float)
+    except Exception:  # noqa: BLE001 - a degenerate chain has no defined autocorrelation
+        return np.full(chain.shape[-1], math.inf)
+
+
+def run_mcmc(
+    baseline: Any, plan: Any, curves: Mapping[str, Any] | Sequence[Any], models: Mapping[str, Any],
+    *, settings: McmcSettings | None = None, registry: Any = None, fitter: Any = None,
+    workers: int = 1, cancellation: Any = None,
+    progress: Callable[[float | None, str], None] | None = None,
+) -> Any:
+    """Sample the posterior of the free parameters of a successful fit ``baseline``."""
+    import emcee
+
+    from curvemole.core.fitting import CancellationToken, Fitter, _Problem
+    from curvemole.core.parameters import resolve_parameter_values
+    from curvemole.core.process_pool import managed_process_pool
+    from curvemole.core.uncertainty import (
+        ResamplingResult,
+        _baseline_output,
+        _check_model_at_baseline,
+    )
+    from curvemole.core.worker_functions import worker_formula_specs
+
+    settings = copy.deepcopy(settings or McmcSettings())
+    settings.validate()
+    if not isinstance(workers, int) or isinstance(workers, bool) or workers < 1:
+        raise FitError("Worker process count must be a positive integer.")
+    fitter = fitter or Fitter(registry)
+    registry = fitter.registry
+    token = cancellation or CancellationToken()
+    curves = curves if isinstance(curves, Mapping) else {curve.id: curve for curve in curves}
+    if not baseline.success:
+        raise FitError("Bayesian MCMC requires a successful baseline fit.")
+    _validate_inputs(baseline, plan, curves)
+    level = plan.settings.confidence_level
+    analysis_models = {cid: models[cid].clone() for cid in plan.curve_ids}
+    resolved = resolve_parameter_values({path: parameter for cid, model in analysis_models.items()
+                                         for path, parameter in model.parameter_map(cid).items()})
+    for cid in plan.curve_ids:
+        output = _baseline_output(baseline, curves[cid], plan.settings)
+        _check_model_at_baseline(baseline, curves[cid], analysis_models[cid], resolved, registry, output)
+    analysis_curves = [copy.deepcopy(curves[cid]) for cid in plan.curve_ids]
+    analysis_plan = copy.deepcopy(plan)
+    analysis_plan.settings.workers = 1
+    problem = _Problem(analysis_curves, analysis_models, analysis_plan, registry, token, None)
+    if list(problem.free_paths) != list(baseline.free_parameter_paths):
+        raise FitError("The free parameters have changed since the baseline fit. Refit before analysis.")
+    for path in settings.priors:
+        if path not in problem.parameters:
+            raise FitError(f"A Gaussian prior refers to an unknown or inactive parameter: {path}")
+        if problem.parameters[path].fixed:
+            raise FitError(f"A Gaussian prior on the fixed parameter {path} has no effect; remove it.")
+    sample_noise = not _noise_is_known(settings, baseline, plan, curves)
+    posterior = _Posterior(problem, settings.priors, sample_noise)
+    centre = np.clip(problem.initial, posterior.lower, posterior.upper)
+    size = len(centre)
+    dimensions = size + int(sample_noise)
+    walkers = settings.walkers or max(32, 2 * dimensions + 2)
+    walkers += walkers % 2
+    if walkers < 2 * dimensions:
+        raise FitError(f"MCMC needs at least {2 * dimensions} walkers for {dimensions} sampled dimensions.")
+    seed = plan.settings.seed if settings.seed is None else settings.seed
+    rng = np.random.default_rng(seed)
+    errors = np.asarray([baseline.parameters[path].standard_error or math.nan for path in problem.free_paths],
+                        dtype=float)
+    fallback = 1e-3 * np.asarray(problem.scales, dtype=float)
+    if problem.coordinates is not None:
+        errors = fallback
+    spread = settings.initial_spread * np.where(np.isfinite(errors) & (errors > 0), errors, fallback)
+    chi_square = posterior.chi_square(centre)
+    dof = posterior.observations - size
+    log_scale = 0.5 * math.log(chi_square / dof) if sample_noise and dof > 0 and chi_square > 0 else 0.0
+    start = _initial_walkers(posterior, centre, spread, walkers, sample_noise, log_scale, rng)
+
+    # Choose serial or process-parallel evaluation from the measured cost.
+    began = time.perf_counter()
+    for theta in start[:8]:
+        posterior(theta)
+    cost = (time.perf_counter() - began) / min(8, len(start))
+    formulas = worker_formula_specs(registry, analysis_models, plan.curve_ids)
+    parallel = (workers > 1 and cost >= PARALLEL_EVALUATION_SECONDS and formulas is not None
+                and type(fitter) is Fitter)
+    workers_used = min(workers, walkers // 2, os.cpu_count() or 1) if parallel else 1
+
+    def sample(pool) -> tuple[Any, int, list[dict[str, Any]], bool]:
+        sampler = emcee.EnsembleSampler(walkers, dimensions, _worker_log_posterior if pool else posterior,
+                                        pool=pool)
+        sampler.random_state = np.random.RandomState(seed).get_state()
+        history: list[dict[str, Any]] = []
+        previous = None
+        stopped_converged = False
+        steps = 0
+        for _state in sampler.sample(start, iterations=settings.max_steps):
+            token.raise_if_cancelled()
+            steps += 1
+            if steps % settings.check_interval and steps != settings.max_steps:
+                if progress and steps % 50 == 0:
+                    progress(steps / settings.max_steps, f"MCMC: step {steps}/{settings.max_steps}")
+                continue
+            tau = _autocorrelation(sampler.get_chain())
+            largest = float(np.max(tau))
+            long_enough = math.isfinite(largest) and steps >= settings.tau_factor * largest
+            stable = (previous is not None and math.isfinite(largest)
+                      and bool(np.all(np.abs(previous - tau) <= settings.tau_tolerance * tau)))
+            history.append({"steps": steps, "max_tau": largest if math.isfinite(largest) else None,
+                            "long_enough": long_enough, "stable": stable})
+            previous = tau
+            if progress:
+                tau_text = f"{largest:.3g}" if math.isfinite(largest) else "undetermined"
+                progress(steps / settings.max_steps,
+                         f"MCMC: step {steps}/{settings.max_steps}, autocorrelation time {tau_text}")
+            if settings.stop_when_converged and long_enough and stable:
+                stopped_converged = True
+                break
+        return sampler, steps, history, stopped_converged
+
+    if parallel:
+        context = multiprocessing.get_context("spawn")
+        stop = context.Event()
+        with managed_process_pool(ProcessPoolExecutor(
+            max_workers=workers_used, mp_context=context, initializer=_init_mcmc_worker,
+            initargs=(stop, formulas, analysis_curves, analysis_models, analysis_plan,
+                      settings.priors, sample_noise),
+        )) as executor:
+            try:
+                sampler, steps, history, stopped_converged = sample(_ProcessMap(executor, workers_used))
+            except FitCancelled:
+                stop.set()
+                raise
+    else:
+        sampler, steps, history, stopped_converged = sample(None)
+    token.raise_if_cancelled()
+    if progress:
+        progress(1.0, "MCMC: summarising the posterior")
+
+    chain = sampler.get_chain()
+    tau = _autocorrelation(chain)
+    largest = float(np.max(tau))
+    finite_tau = math.isfinite(largest) and largest > 0
+    warnings: list[str] = []
+    burn_in = settings.burn_in or (int(math.ceil(2 * largest)) if finite_tau else steps // 2)
+    if burn_in >= steps:
+        burn_in = steps // 2
+        warnings.append("The automatic burn-in exceeded the chain length; half of the chain was discarded.")
+    thin = settings.thin or (max(1, int(0.5 * float(np.min(tau)))) if finite_tau else 1)
+    converged = finite_tau and steps >= settings.tau_factor * largest
+    if not converged:
+        warnings.append(
+            f"The MCMC chain has not converged: {steps} steps is shorter than {settings.tau_factor:g} times "
+            "the autocorrelation time"
+            + (f" ({settings.tau_factor * largest:.0f} steps)." if finite_tau else " (undetermined).")
+            + " Increase the maximum number of steps before interpreting the intervals.")
+    acceptance = np.asarray(sampler.acceptance_fraction, dtype=float)
+    mean_acceptance = float(np.mean(acceptance))
+    if mean_acceptance < 0.15:
+        warnings.append(f"The mean acceptance fraction {mean_acceptance:.2f} is below 0.15: the walkers "
+                        "move rarely, so the sampler may be stuck or very inefficient.")
+    elif mean_acceptance > 0.9:
+        warnings.append(f"The mean acceptance fraction {mean_acceptance:.2f} is above 0.9: the posterior "
+                        "may be flat (improper) in some direction. Add bounds or priors.")
+    flat = sampler.get_chain(discard=burn_in, thin=thin, flat=True)
+    if not len(flat):
+        raise FitError("No posterior samples remained after burn-in and thinning.")
+
+    def physical(vector: np.ndarray) -> dict[str, float]:
+        return problem.values(np.asarray(vector[:size], dtype=float))
+
+    if problem.coordinates is None:
+        samples = np.asarray(flat[:, :size], dtype=float)
+    else:
+        samples = np.asarray([[physical(row)[path] for path in problem.free_paths] for row in flat])
+    paths = list(problem.free_paths)
+    intervals = {path: equal_tailed_interval(samples[:, index], level) for index, path in enumerate(paths)}
+    hpd = {path: hpd_interval(samples[:, index], level) for index, path in enumerate(paths)}
+    medians = {path: float(np.median(samples[:, index])) for index, path in enumerate(paths)}
+    effective = {path: float((steps - burn_in) * walkers / tau[index]) if math.isfinite(tau[index]) else None
+                 for index, path in enumerate(paths)}
+    noise_summary = None
+    if sample_noise:
+        scale_samples = np.exp(flat[:, size])
+        noise_summary = {"median": float(np.median(scale_samples)),
+                         "interval": list(equal_tailed_interval(scale_samples, level)),
+                         "hpd": list(hpd_interval(scale_samples, level)),
+                         "autocorrelation_time": float(tau[size]) if math.isfinite(tau[size]) else None}
+
+    # Derived quantities (area, FWHM, ...) of every enabled component, per sample.
+    stride = max(1, math.ceil(len(flat) / _DERIVED_SAMPLES))
+    derived_samples: dict[str, list[float]] = {}
+    derived_labels: dict[str, list[str]] = {}
+    try:
+        for row in flat[::stride]:
+            token.raise_if_cancelled()
+            values = physical(row)
+            for cid in plan.curve_ids:
+                model = analysis_models[cid]
+                try:
+                    quantities = model.derived_quantities(curve_id=cid, values=values, registry=registry)
+                except _EVALUATION_ERRORS:
+                    continue
+                for component in model.components:
+                    if not component.enabled:
+                        continue
+                    for name, value in quantities.get(component.id, {}).items():
+                        key = f"{cid}.{component.id}.{name}"
+                        derived_labels.setdefault(key, [component.name, name])
+                        derived_samples.setdefault(key, []).append(math.nan if value is None else float(value))
+    finally:
+        problem.values(centre, commit=True)
+    derived = {}
+    for key, values in derived_samples.items():
+        array = np.asarray(values, dtype=float)
+        array = array[np.isfinite(array)]
+        if len(array) < 2:
+            continue
+        derived[key] = {"function": derived_labels[key][0], "quantity": derived_labels[key][1],
+                        "median": float(np.median(array)),
+                        "interval": list(equal_tailed_interval(array, level)),
+                        "hpd": list(hpd_interval(array, level)), "samples": len(array)}
+
+    trace_stride = max(1, math.ceil(steps / _TRACE_STEPS))
+    trace = np.asarray(chain[::trace_stride], dtype=float)
+    if problem.coordinates is not None:
+        converted = np.empty_like(trace)
+        for step_index in range(trace.shape[0]):
+            for walker in range(trace.shape[1]):
+                values = physical(trace[step_index, walker])
+                converted[step_index, walker, :size] = [values[path] for path in paths]
+        if sample_noise:
+            converted[..., size] = trace[..., size]
+        trace = converted
+        problem.values(centre, commit=True)
+    if sample_noise:
+        trace[..., size] = np.exp(trace[..., size])
+    configuration = {
+        "fit_settings": asdict(plan.settings),
+        "mcmc_settings": settings.to_dict(),
+        "walkers": walkers, "steps": steps, "burn_in": burn_in, "thin": thin,
+        "dimensions": dimensions, "converged": bool(converged),
+        "stopped_on_convergence": stopped_converged,
+        "autocorrelation_time": {path: (float(tau[index]) if math.isfinite(tau[index]) else None)
+                                 for index, path in enumerate(paths)},
+        "max_autocorrelation_time": largest if finite_tau else None,
+        "effective_samples": effective,
+        "acceptance_fraction": {"mean": mean_acceptance, "min": float(np.min(acceptance)),
+                                "max": float(np.max(acceptance))},
+        "median": medians, "hpd_intervals": {path: list(value) for path, value in hpd.items()},
+        "derived": derived,
+        "noise_scale_sampled": sample_noise, "noise_scale": noise_summary,
+        "priors": {path: {"mean": prior.mean, "sigma": prior.sigma} for path, prior in settings.priors.items()},
+        "uniform_prior_coordinates": "solver" if problem.coordinates is not None else "physical",
+        "convergence_history": history, "warnings": warnings,
+        "workers_used": workers_used, "seconds_per_evaluation": cost,
+        "trace": trace, "trace_stride": trace_stride,
+        "trace_labels": paths + (["noise_scale"] if sample_noise else []),
+    }
+    from curvemole.core.provenance import analysis_record
+
+    provenance = analysis_record(MCMC_METHOD, baseline, plan, curves, models, registry,
+                                 seed=seed, workers=workers, mcmc_settings=settings.to_dict())
+    return ResamplingResult(
+        method=MCMC_METHOD, requested=walkers * settings.max_steps, completed=len(samples), failed=0,
+        seed=seed, parameter_paths=paths, samples=samples, intervals=intervals,
+        confidence_level=level, configuration=configuration, provenance=provenance)
+
+
+def mcmc_summary(analysis: Mapping[str, Any] | Any) -> list[dict[str, Any]]:
+    """Rows of posterior summaries (parameters, noise scale, derived values) for tables."""
+    analysis = analysis.to_dict(include_samples=False) if hasattr(analysis, "to_dict") else analysis
+    configuration = analysis.get("configuration", {})
+    rows = []
+    for path in analysis.get("parameter_paths", []):
+        interval = analysis.get("intervals", {}).get(path, (None, None))
+        hpd = configuration.get("hpd_intervals", {}).get(path, (None, None))
+        rows.append({"kind": "parameter", "path": path, "median": configuration.get("median", {}).get(path),
+                     "lower": interval[0], "upper": interval[1], "hpd_lower": hpd[0], "hpd_upper": hpd[1],
+                     "autocorrelation_time": configuration.get("autocorrelation_time", {}).get(path),
+                     "effective_samples": configuration.get("effective_samples", {}).get(path)})
+    noise = configuration.get("noise_scale")
+    if noise:
+        rows.append({"kind": "noise scale factor", "path": "noise_scale", "median": noise["median"],
+                     "lower": noise["interval"][0], "upper": noise["interval"][1],
+                     "hpd_lower": noise["hpd"][0], "hpd_upper": noise["hpd"][1],
+                     "autocorrelation_time": noise.get("autocorrelation_time"), "effective_samples": None})
+    for key, item in configuration.get("derived", {}).items():
+        rows.append({"kind": "derived", "path": key, "median": item["median"],
+                     "lower": item["interval"][0], "upper": item["interval"][1],
+                     "hpd_lower": item["hpd"][0], "hpd_upper": item["hpd"][1],
+                     "autocorrelation_time": None, "effective_samples": None})
+    return rows

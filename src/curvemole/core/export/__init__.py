@@ -56,6 +56,7 @@ from curvemole.core.export.tables import (
     export_function_parameters,  # noqa: F401
     export_parameter_covariances,  # noqa: F401
     fit_settings_dataframe,  # noqa: F401
+    mcmc_dataframe,  # noqa: F401
     parameter_dataframe,  # noqa: F401
     tidy_dataframe,  # noqa: F401
     uncertainty_dataframe,  # noqa: F401

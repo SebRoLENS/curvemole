@@ -25,6 +25,8 @@ class ResultKey:
     UNCERTAINTY_FAILURES_BY_CURVE = "uncertainty_failures_by_curve"
     UNCERTAINTY_DISPLAY_METHOD = "uncertainty_display_method"
     LAST_SEQUENTIAL_PAUSE_MESSAGE = "last_sequential_pause_message"
+    # Bayesian MCMC controls and Gaussian priors last used in this project (McmcSettings.to_dict()).
+    MCMC_SETTINGS = "mcmc_settings"
     # Project-wide maps from before per-curve reports; still written for older readers.
     LEGACY_UNCERTAINTY_REPORTS = "uncertainty_reports"
     LEGACY_UNCERTAINTY = "uncertainty"
@@ -94,6 +96,18 @@ class ResultsStore:
     @uncertainty_display_method.setter
     def uncertainty_display_method(self, value: str | None) -> None:
         self.results[ResultKey.UNCERTAINTY_DISPLAY_METHOD] = value
+
+    @property
+    def mcmc_settings(self) -> dict[str, Any] | None:
+        value = self.results.get(ResultKey.MCMC_SETTINGS)
+        return value if isinstance(value, dict) else None
+
+    @mcmc_settings.setter
+    def mcmc_settings(self, value: dict[str, Any] | None) -> None:
+        if value is None:
+            self.results.pop(ResultKey.MCMC_SETTINGS, None)
+        else:
+            self.results[ResultKey.MCMC_SETTINGS] = value
 
     def uncertainty_report(self, curve_id: str, method: str) -> Any:
         return self.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {}).get(curve_id, {}).get(method)

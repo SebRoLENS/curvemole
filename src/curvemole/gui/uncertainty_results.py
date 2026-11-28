@@ -122,7 +122,9 @@ class UncertaintyResults(QWidget):
         text = f"{METHOD_LABELS[self.method]} · {confidence:.1%} confidence"
         configuration = analysis.get("configuration", {})
         adaptive = configuration.get("adaptive")
-        if "completed" in analysis:
+        if self.method == "mcmc":
+            text += self._mcmc_summary(analysis, configuration)
+        elif "completed" in analysis:
             if adaptive:
                 text += (f" · {analysis['completed']} successful · {adaptive['attempted']}/"
                          f"{adaptive['maximum_attempts']} attempts · {analysis['failed']} failed")
@@ -188,7 +190,45 @@ class UncertaintyResults(QWidget):
                    f"(fraction of interval width); stable checks: {check['stable_checks']}"
                    for check in adaptive["history"]
                ) + "\n" if adaptive else "")
+            + self._mcmc_details(analysis)
             + "\n".join(f"{r['path']}: ({r['lower']}, {r['upper']})" for r in rows))
+
+    def _mcmc_summary(self, analysis, configuration) -> str:
+        tau = configuration.get("max_autocorrelation_time")
+        acceptance = configuration.get("acceptance_fraction", {}).get("mean")
+        text = self.tr(" · {samples} posterior samples · {walkers} walkers × {steps} steps").format(
+            samples=analysis.get("completed", 0), walkers=configuration.get("walkers", "?"),
+            steps=configuration.get("steps", "?"))
+        if tau is not None:
+            text += self.tr(" · autocorrelation time {tau:.3g}").format(tau=tau)
+        if acceptance is not None:
+            text += self.tr(" · acceptance {fraction:.2f}").format(fraction=acceptance)
+        text += (self.tr(" · Converged") if configuration.get("converged")
+                 else self.tr(" · NOT converged: increase the number of steps"))
+        return text
+
+    def _mcmc_details(self, analysis) -> str:
+        if self.method != "mcmc":
+            return ""
+        from curvemole.core.mcmc import mcmc_summary
+
+        configuration = analysis.get("configuration", {})
+        lines = [self.tr("Burn-in: {burn_in} steps; thinning: every {thin} steps; noise scale sampled: {noise}")
+                 .format(burn_in=configuration.get("burn_in"), thin=configuration.get("thin"),
+                         noise=configuration.get("noise_scale_sampled"))]
+        for warning in configuration.get("warnings", []):
+            lines.append(warning)
+        lines.append(self.tr("Posterior median [equal-tailed] [HPD]:"))
+        for row in mcmc_summary(analysis):
+            if row["kind"] != "noise scale factor" and self.curve_id and not row["path"].startswith(self.curve_id + "."):
+                continue
+            name = row["path"]
+            if row["kind"] == "derived":
+                derived = configuration.get("derived", {}).get(row["path"], {})
+                name = f"{derived.get('function', '')} {derived.get('quantity', '')}".strip()
+            lines.append(f"{name}: {row['median']:.8g} [{row['lower']:.8g}, {row['upper']:.8g}] "
+                         f"[{row['hpd_lower']:.8g}, {row['hpd_upper']:.8g}]")
+        return "\n".join(lines) + "\n"
 
     def _cell_clicked(self, row: int, column: int) -> None:
         if column != 4 or row not in getattr(self, "_assessment_rows", {}):

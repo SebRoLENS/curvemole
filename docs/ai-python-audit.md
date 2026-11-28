@@ -812,6 +812,9 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `powell_xtol`, `powell_ftol` | `1e-4`, `1e-4` | Positive Powell tolerances |
 | `lbfgsb_ftol`, `lbfgsb_gtol` | `2.220446049250313e-9`, `1e-5` | Positive L-BFGS-B tolerances |
 | `lbfgsb_maxls`, `lbfgsb_maxcor` | `20`, `10` | Positive line-search/history limits |
+| `ms_starts`, `ms_search_scale`, `ms_cluster_tolerance` | `32`, `1.0`, `0.01` | Multi-start count (>= 2), search interval value ± k × scale for unbounded parameters, distinct-minimum tolerance (0-1) |
+| `bh_iterations`, `bh_temperature`, `bh_stepsize` | `50`, `1.0`, `0.1` | Basin-hopping jumps, temperature in residual-variance units, step fraction (0-1] |
+| `da_maxiter`, `da_maxfun`, `da_initial_temp` | `200`, `20000`, `5230.0` | Dual-annealing iterations, evaluations, initial temperature (0.01-50000] |
 
 Auto local method selects TRF with bounds or robust loss, otherwise LM. Explicit
 LM requires an unbounded ordinary least-squares problem; peak widths are bounded

@@ -936,7 +936,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 
 | Setting | Default | Meaning/accepted values |
 | --- | --- | --- |
-| `solver` | `local` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `nelder_mead`, `powell`, `lbfgsb`, or an enabled registered plugin solver ID |
+| `solver` | `local` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `multistart`, `basinhopping`, `dual_annealing`, `nelder_mead`, `powell`, `lbfgsb`, or an enabled registered plugin solver ID |
 | `local_method` | `auto` | `auto`, `trf`, `dogbox`, `lm`; local solve/refinement method |
 | `loss` | `linear` | `linear`, `soft_l1`, `huber`, `cauchy` |
 | `f_scale` | `1.0` | Finite positive robust-loss residual scale |
@@ -971,6 +971,15 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `lbfgsb_gtol` | `0.00001` | Finite positive L-BFGS-B gradient tolerance |
 | `lbfgsb_maxls` | `20` | Positive integer maximum line-search steps |
 | `lbfgsb_maxcor` | `10` | Positive integer stored correction pairs |
+| `ms_starts` | `32` | Integer >= 2; multi-start local fits including the current values |
+| `ms_search_scale` | `1.0` | Positive; unbounded parameters are searched within value ± k × parameter scale |
+| `ms_cluster_tolerance` | `0.01` | Between 0 and 1; fraction of the search interval for distinct minima |
+| `bh_iterations` | `50` | Positive integer basin-hopping jumps |
+| `bh_temperature` | `1.0` | Positive basin-hopping temperature in residual-variance units |
+| `bh_stepsize` | `0.1` | Basin-hopping jump fraction of the search interval, in (0, 1] |
+| `da_maxiter` | `200` | Positive integer dual-annealing iterations |
+| `da_maxfun` | `20000` | Positive integer dual-annealing evaluations |
+| `da_initial_temp` | `5230.0` | Dual-annealing initial temperature in (0.01, 50000] |
 
 `local` with `auto` chooses an appropriate least-squares method. Explicit LM
 (`solver: lm` or `local_method: lm`) is incompatible with bounds and robust loss.

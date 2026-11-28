@@ -485,7 +485,7 @@ def export_parameter_covariances(
                 write_matrix(paths, matrix_from_value(covariance), "fit", "covariance",
                              "Global fit" if global_key is not None else curve.name)
         method = selected_method(project, curve.id)
-        if method not in {"parametric_monte_carlo", "residual_bootstrap", "block_bootstrap"}:
+        if method not in {"parametric_monte_carlo", "residual_bootstrap", "block_bootstrap", "mcmc"}:
             continue
         if (key, method) in seen:
             continue
@@ -553,6 +553,51 @@ def uncertainty_dataframe(project: Project) -> pd.DataFrame:
         rows.extend(row for row in summarize(project, record["baseline"], record["analysis"], method)
                     if method not in by_curve.get(row["path"].split(".", 1)[0], {}))
     return pd.DataFrame(rows)
+
+
+def mcmc_dataframe(project: Project) -> pd.DataFrame:
+    """Posterior medians, equal-tailed and HPD credible intervals of every MCMC analysis."""
+    import pandas as pd
+
+    from curvemole.core.mcmc import mcmc_summary
+    from curvemole.core.uncertainty_summary import parameter_label
+
+    columns = ["spectrum", "function", "quantity", "kind", "path", "median", "lower", "upper",
+               "hpd_lower", "hpd_upper", "confidence_level", "autocorrelation_time", "effective_samples",
+               "converged", "walkers", "steps", "burn_in", "thin", "priors"]
+    rows = []
+    seen = set()
+    for curve_id, reports in project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {}).items():
+        record = reports.get("mcmc")
+        if not record:
+            continue
+        analysis = record["analysis"]
+        analysis = analysis.to_dict(include_samples=False) if hasattr(analysis, "to_dict") else analysis
+        configuration = analysis.get("configuration", {})
+        for row in mcmc_summary(analysis):
+            if row["kind"] != "noise scale factor" and not row["path"].startswith(curve_id + "."):
+                continue
+            key = (curve_id if row["kind"] == "noise scale factor" else "", row["path"], id(record))
+            if key in seen:
+                continue
+            seen.add(key)
+            if row["kind"] == "derived":
+                derived = configuration.get("derived", {}).get(row["path"], {})
+                spectrum = parameter_label(project, row["path"])[0]
+                function, quantity = derived.get("function", ""), derived.get("quantity", "")
+            elif row["kind"] == "parameter":
+                spectrum, function, quantity = parameter_label(project, row["path"])
+            else:
+                spectrum = next((curve.name for curve in project.curves if curve.id == curve_id), curve_id)
+                function, quantity = "", "noise scale factor"
+            rows.append({**row, "spectrum": spectrum, "function": function, "quantity": quantity,
+                         "confidence_level": analysis.get("confidence_level"),
+                         "converged": configuration.get("converged"), "walkers": configuration.get("walkers"),
+                         "steps": configuration.get("steps"), "burn_in": configuration.get("burn_in"),
+                         "thin": configuration.get("thin"),
+                         "priors": json.dumps(configuration.get("priors", {}).get(row["path"]))
+                         if configuration.get("priors", {}).get(row["path"]) else ""})
+    return pd.DataFrame(rows, columns=columns)
 
 
 def value_with_error(value: float, error: float | None) -> str:

@@ -3601,6 +3601,42 @@ The local refinement uses the physical model bounds, and the fit record lists
 the search and refinement bounds separately. A population search is usually much
 slower than a well-initialized local fit.
 
+### 10.6.1 Multi-start, basin-hopping and dual annealing
+
+Three further global searches restart the local least-squares solver itself, so
+bounds, equality links and inequality links are respected at every step. As with
+Differential Evolution, the best point is finally refined by the local solver,
+which provides the covariance and statistics. The help pane under **Algorithm**
+explains each method; the advanced options show only its parameters.
+
+- **Multi-start local least squares** runs a local fit from the current values and
+  from `ms_starts - 1` points of a scrambled Sobol sequence inside the search box,
+  and keeps the best. With **CPU processes** above 1 the starts run in parallel
+  (built-in functions and custom formulas). Parameters without finite bounds are
+  searched within the current value ± `ms_search_scale` × the parameter scale
+  (x span for positions, |value| otherwise).
+- **Basin-hopping** alternates random jumps (a fraction `bh_stepsize` of each search
+  interval) with local fits and accepts new minima with the Metropolis rule. The
+  temperature `bh_temperature` is in units of the residual variance at the first
+  minimum.
+- **Dual annealing** performs generalised simulated annealing inside the search box
+  with local least-squares searches (`da_maxiter`, `da_maxfun`, `da_initial_temp`).
+
+All three are reproducible with **Random seed** and can be cancelled.
+
+**Distinct minima.** Multi-start (and basin-hopping) group the solutions they find:
+two solutions are the same minimum when every parameter differs by less than
+`ms_cluster_tolerance` of its search interval. **Fit > Distinct minima of the last
+fit…** lists each minimum with its chi-square, the difference from the best one,
+the number of starts that reached it and the parameter values. When a clearly
+different minimum fits as well as the best one, with its chi-square difference, divided
+by the residual variance if the noise level was estimated, is below the chi-square
+quantile of the confidence level for one degree of freedom (3.84 at 95 %), the fit
+reports a warning: the data cannot decide between the solutions (for example two
+peaks exchanging roles). Select a row and **Apply selected minimum** to load its
+parameter values; Undo restores the previous ones. Refit with a local solver to
+update errors and statistics.
+
 ### 10.7 Cancellation and failed fits
 
 Use **Fit > Cancel running task** to request cancellation. The request is checked
@@ -4132,6 +4168,57 @@ Profile and resampling outputs also retain their baseline identity and actual
 analysis configuration. Historical results created before this feature have no
 reconstructible original state. Keep original data and scripts: hashes identify
 inputs but do not store a separate copy of every historical dataset.
+
+### 12.6 Bayesian MCMC
+
+**Bayesian MCMC** samples the posterior distribution of the free parameters with
+the affine-invariant ensemble sampler of emcee. Walkers start in a small ball
+around the best fit (scaled by the standard errors) and move in the fit's
+free-parameter vector, so links and constraints are respected.
+
+- **Likelihood**: Gaussian in the weighted residuals of the fit,
+  `log L = -chi2 / 2`. When the noise level is not known (no calibrated errors, or
+  "Estimate scale from residuals") a common noise scale factor `s` is sampled too,
+  with `log L = -chi2 / (2 s^2) - N log s` and a Jeffreys prior on `s`. **Noise
+  scale** can force either behaviour.
+- **Priors**: uniform within the parameter bounds (flat and improper where a bound
+  is infinite; set bounds for poorly constrained parameters). **Gaussian priors…**
+  adds an optional normal prior per parameter, for example `center = 520.5 ± 0.3`
+  from a calibration. Priors are saved with the project and recorded in each result.
+- **Convergence**: every few hundred steps the integrated autocorrelation time `tau`
+  is estimated. With **Stop when the chain has converged** the run ends once the
+  chain is longer than 50 `tau` and the estimate changed by less than 1 %; burn-in
+  (2 `tau`) and thinning (`tau / 2`) are automatic unless set. The result warns when
+  the chain is shorter than 50 `tau`, and when the acceptance fraction is below 0.15
+  or above 0.9.
+- **Results**: posterior medians with equal-tailed credible intervals (shown in the
+  table, used for the displayed analysis errors) and highest-posterior-density (HPD)
+  intervals (technical details), also for derived values such as area and FWHM and
+  for the noise scale factor. **Corner plot** and **Trace plot** show pairwise
+  posterior histograms and the walker paths with the burn-in shaded.
+- **Exports**: `uncertainty/mcmc_summary.csv`, corner and trace PNGs under
+  `uncertainty/mcmc/`, the parameter assessments table and the HTML report.
+
+Evaluation is serial for inexpensive models; when one model evaluation takes more
+than about a millisecond, walkers are evaluated in parallel processes.
+MCMC requires linear loss and no arbitrary spectrum weights.
+
+### 12.7 Choosing an uncertainty method
+
+| Method | Assumes | Cost | Use when | Avoid when |
+| --- | --- | --- | --- | --- |
+| Fit covariance | Locally linear model, Gaussian errors | None (from the fit) | Well-determined parameters, quick checks | Strong non-linearity, parameters at bounds, asymmetric errors |
+| Parametric Monte Carlo | Calibrated Y errors | One refit per replicate | Known errors, non-linear models | Errors unknown or only relative |
+| Residual / block bootstrap | Residuals representative of the noise (block: short-range correlation) | One refit per replicate | Unknown noise; correlated residuals (block) | Few points; fragmented data (block) |
+| Profile likelihood | Gaussian errors, one parameter at a time | One refit per grid point | Asymmetric interval of one key parameter | Many parameters; parameters linked across spectra |
+| Bayesian MCMC | Gaussian likelihood, stated priors | Tens of thousands of model evaluations, no refits | Correlated or asymmetric uncertainties of all parameters and derived values; prior knowledge | Robust loss; unbounded, poorly constrained parameters without priors |
+
+Covariance and profile intervals are frequentist confidence intervals; bootstrap
+and Monte Carlo approximate their sampling distribution by refitting; MCMC gives
+Bayesian credible intervals, which coincide with the covariance intervals for a
+linear model with flat priors and known errors. When the methods disagree markedly,
+the model is probably non-linear in the relevant parameters or poorly constrained;
+inspect the corner plot and the distinct minima of a multi-start fit.
 
 ## 13. Projects, saving, and recovery
 
@@ -6222,7 +6309,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 
 | Field | Default | Meaning/choices |
 | --- | --- | --- |
-| `solver` | `"local"` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `nelder_mead`, `powell`, `lbfgsb`; loaded solver extensions may add IDs |
+| `solver` | `"local"` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `multistart`, `basinhopping`, `dual_annealing`, `nelder_mead`, `powell`, `lbfgsb`; loaded solver extensions may add IDs |
 | `local_method` | `"auto"` | `auto`, `trf`, `dogbox`, `lm`; local/DE refinement |
 | `loss` | `"linear"` | `linear`, `soft_l1`, `huber`, `cauchy` |
 | `f_scale` | `1.0` | Positive robust-loss residual scale |
@@ -6247,11 +6334,21 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `powell_xtol`, `powell_ftol` | `1e-4`, `1e-4` | Positive Powell tolerances |
 | `lbfgsb_ftol`, `lbfgsb_gtol` | `2.220446049250313e-9`, `1e-5` | Positive L-BFGS-B tolerances |
 | `lbfgsb_maxls`, `lbfgsb_maxcor` | `20`, `10` | Positive line-search/history limits |
+| `ms_starts` | `32` | Multi-start local fits (at least 2), including the current values |
+| `ms_search_scale` | `1.0` | Search interval of parameters without finite bounds: value ± k × parameter scale (multi-start, basin-hopping, dual annealing) |
+| `ms_cluster_tolerance` | `0.01` | Fraction of each search interval below which solutions are the same minimum |
+| `bh_iterations`, `bh_temperature`, `bh_stepsize` | `50`, `1.0`, `0.1` | Basin-hopping jumps, temperature in residual-variance units, jump fraction of the search interval (0-1] |
+| `da_maxiter`, `da_maxfun`, `da_initial_temp` | `200`, `20000`, `5230.0` | Dual-annealing iterations, evaluations, initial temperature (0.01-50000] |
 
 Auto local method selects TRF with bounds or robust loss, otherwise LM. Explicit
 LM requires an unbounded ordinary least-squares problem; peak widths are bounded
 by default. Differential evolution performs a finite search followed by local
-refinement. Static finite bounds override automatic search percentages. Simplex
+refinement. Static finite bounds override automatic search percentages.
+`multistart`, `basinhopping` and `dual_annealing` restart the local least-squares
+solver (respecting bounds and links) and then refine the best point; multi-start
+uses `workers` processes. `curvemole.core.global_search.distinct_minima(result)`
+returns the clustered minima (chi-square, difference, start count, parameters,
+`ambiguous`) recorded in `result.provenance["executions"]`. Simplex
 dimensions must match active free parameters; dynamic coordinates need care.
 
 Y standard deviations scale residuals by `1/sigma_y`. A directly constructed
@@ -6437,6 +6534,19 @@ for jobs `(baseline, plan, curves_mapping, models_mapping)`. Method IDs:
 `monte_carlo`, `residual_bootstrap`, `block_bootstrap`; option supplies block
 length. Batch callbacks are `progress(completed_job_count)` and
 `on_result(job_index, result)`; other uncertainty progress uses `(fraction,text)`.
+
+`UncertaintyAnalyzer().mcmc(baseline, plan, curves, models, *, settings=None, workers=1,
+cancellation=None, progress=None)` samples the Bayesian posterior with emcee
+(`curvemole.core.mcmc.run_mcmc`). `McmcSettings(walkers=0, max_steps=10000,
+check_interval=500, stop_when_converged=True, tau_factor=50.0, tau_tolerance=0.01,
+burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={})`
+uses 0 for automatic values; `priors` maps parameter paths to
+`GaussianPrior(mean, sigma)`. The result is a `ResamplingResult` with
+`method == "mcmc"`, equal-tailed `intervals`, and `configuration` holding
+`median`, `hpd_intervals`, `derived`, `noise_scale`, `autocorrelation_time`,
+`converged`, `warnings` and a thinned `trace`. Linear loss and unit spectrum
+weights are required. `mcmc_summary(result)` gives table rows;
+`curvemole.core.mcmc_plots.export_mcmc_figures` writes corner and trace PNGs.
 
 #### 14.1 Uncertainty after background subtraction
 
@@ -7687,7 +7797,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 
 | Setting | Default | Meaning/accepted values |
 | --- | --- | --- |
-| `solver` | `local` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `nelder_mead`, `powell`, `lbfgsb`, or an enabled registered plugin solver ID |
+| `solver` | `local` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `multistart`, `basinhopping`, `dual_annealing`, `nelder_mead`, `powell`, `lbfgsb`, or an enabled registered plugin solver ID |
 | `local_method` | `auto` | `auto`, `trf`, `dogbox`, `lm`; local solve/refinement method |
 | `loss` | `linear` | `linear`, `soft_l1`, `huber`, `cauchy` |
 | `f_scale` | `1.0` | Finite positive robust-loss residual scale |
@@ -7722,6 +7832,15 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `lbfgsb_gtol` | `0.00001` | Finite positive L-BFGS-B gradient tolerance |
 | `lbfgsb_maxls` | `20` | Positive integer maximum line-search steps |
 | `lbfgsb_maxcor` | `10` | Positive integer stored correction pairs |
+| `ms_starts` | `32` | Integer >= 2; multi-start local fits including the current values |
+| `ms_search_scale` | `1.0` | Positive; unbounded parameters are searched within value ± k × parameter scale |
+| `ms_cluster_tolerance` | `0.01` | Between 0 and 1; fraction of the search interval for distinct minima |
+| `bh_iterations` | `50` | Positive integer basin-hopping jumps |
+| `bh_temperature` | `1.0` | Positive basin-hopping temperature in residual-variance units |
+| `bh_stepsize` | `0.1` | Basin-hopping jump fraction of the search interval, in (0, 1] |
+| `da_maxiter` | `200` | Positive integer dual-annealing iterations |
+| `da_maxfun` | `20000` | Positive integer dual-annealing evaluations |
+| `da_initial_temp` | `5230.0` | Dual-annealing initial temperature in (0.01, 50000] |
 
 `local` with `auto` chooses an appropriate least-squares method. Explicit LM
 (`solver: lm` or `local_method: lm`) is incompatible with bounds and robust loss.

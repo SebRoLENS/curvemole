@@ -39,7 +39,7 @@ from curvemole.core.export.common import (
     _sha256,
     _spectrum_export_names,
 )
-from curvemole.core.export.figures import export_figure
+from curvemole.core.export.figures import _export_figure, _release_export_figure, export_figure
 from curvemole.core.export.reports import generate_html_report, generate_pdf_report
 from curvemole.core.export.tables import (
     _write_labeled_matrix,
@@ -48,6 +48,7 @@ from curvemole.core.export.tables import (
     export_function_parameters,
     export_parameter_covariances,
     fit_settings_dataframe,
+    mcmc_dataframe,
     parameter_dataframe,
     uncertainty_dataframe,
     wide_dataframe,
@@ -359,6 +360,18 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
                                   project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE)):
         export_dataframe(uncertainty_dataframe(project), root / "uncertainty" / "parameter_assessments.csv",
                          delimiter=delimiter)
+    if selection.uncertainty and _has_mcmc(project):
+        export_dataframe(mcmc_dataframe(project), root / "uncertainty" / "mcmc_summary.csv", delimiter=delimiter)
+        from curvemole.core.mcmc_plots import draw_corner, draw_trace
+
+        for relative, kind, analysis, labels in _mcmc_figure_jobs(project, stems):
+            figure = _export_figure(figsize=(8, 8) if kind == "corner" else (8, 6), constrained_layout=True)
+            try:
+                (draw_corner if kind == "corner" else draw_trace)(figure, analysis, labels=labels)
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                figure.savefig(root / relative, dpi=150)
+            finally:
+                _release_export_figure(figure)
 
     if selection.diagnostics and result:
         for curve_id, output in result.curve_outputs.items():
@@ -472,6 +485,9 @@ def _bundle_paths(
     if selection.uncertainty and (project.results.get(ResultKey.LEGACY_UNCERTAINTY_REPORTS) or
                                   project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE)):
         paths.append("uncertainty/parameter_assessments.csv")
+    if selection.uncertainty and _has_mcmc(project):
+        paths.append("uncertainty/mcmc_summary.csv")
+        paths.extend(relative for relative, *_ in _mcmc_figure_jobs(project, stems))
     if selection.diagnostics and result:
         paths.extend(
             f"diagnostics/{curve_id}_autocorrelation.csv"
@@ -523,6 +539,39 @@ def _bundle_curve_index(
     ])
 
 
+def _has_mcmc(project: Project) -> bool:
+    return any("mcmc" in reports for reports in
+               project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {}).values())
+
+
+def _mcmc_figure_jobs(project: Project, stems: dict[str, str]) -> list[tuple[str, str, Any, dict[str, str]]]:
+    """Corner and trace plots that the stored MCMC results can draw, one set per spectrum."""
+    import numpy as np
+
+    from curvemole.core.uncertainty_summary import parameter_label
+
+    jobs = []
+    analyses = project.results.get(ResultKey.UNCERTAINTY_BY_CURVE, {})
+    for curve in project.curves:
+        if "mcmc" not in project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {}).get(curve.id, {}):
+            continue
+        analysis = analyses.get(curve.id, {}).get("mcmc")
+        if analysis is None:
+            continue
+        paths = analysis.parameter_paths if hasattr(analysis, "parameter_paths") else analysis.get("parameter_paths", [])
+        samples = analysis.samples if hasattr(analysis, "samples") else analysis.get("samples")
+        configuration = (analysis.configuration if hasattr(analysis, "configuration")
+                         else analysis.get("configuration", {}))
+        labels = {path: " ".join(parameter_label(project, path)[1:]) for path in paths}
+        array = np.asarray(samples if samples is not None else [], dtype=float)
+        if array.ndim == 2 and len(array) >= 2 and array.shape[1] == len(paths):
+            jobs.append((f"uncertainty/mcmc/{stems[curve.id]}_corner.png", "corner", analysis, labels))
+        trace = configuration.get("trace")
+        if trace is not None and np.asarray(trace).ndim == 3 and np.asarray(trace).size:
+            jobs.append((f"uncertainty/mcmc/{stems[curve.id]}_trace.png", "trace", analysis, labels))
+    return jobs
+
+
 def _bundle_file_description(relative: str) -> str:
     descriptions = {
         "fit_results.csv": "Current parameter values, units, bounds and links, with recorded fit errors. One row per parameter.",
@@ -543,11 +592,16 @@ def _bundle_file_description(relative: str) -> str:
         "uncertainty/covariance.csv": "Last-fit parameter covariance matrix, including relationships across jointly fitted spectra.",
         "uncertainty/correlation.csv": "Last-fit parameter correlation matrix, labeled by parameter path.",
         "uncertainty/parameter_assessments.csv": "Recorded uncertainty estimates, methods, bounds and diagnostic information for parameters.",
+        "uncertainty/mcmc_summary.csv": "Bayesian MCMC posterior medians with equal-tailed and highest-posterior-density credible intervals, derived values, autocorrelation times and convergence.",
     }
     if relative in descriptions:
         return descriptions[relative]
     if relative.startswith("figures/") and Path(relative).stem == "current_view":
         return "Snapshot of the visible plot when Export was pressed, redrawn with Matplotlib using the captured traces and view settings."
+    if relative.startswith("uncertainty/mcmc/"):
+        return ("Bayesian MCMC corner plot: posterior histograms and pairwise correlations of the free parameters."
+                if relative.endswith("_corner.png") else
+                "Bayesian MCMC trace plot: walker positions per step; the shaded region is the discarded burn-in.")
     if relative.startswith("spectra/"):
         return "Quick-export spectrum tables with data, errors, current model, components and residuals; source extensions and delimiters are retained."
     if relative.startswith("data/"):

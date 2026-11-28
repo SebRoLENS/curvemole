@@ -10,6 +10,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
+    QHBoxLayout,
     QLabel,
     QLayout,
     QLineEdit,
@@ -20,9 +21,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from curvemole.core.fit_method_docs import UNCERTAINTY_DOCS, uncertainty_doc
+from curvemole.core.mcmc import GaussianPrior, McmcSettings
 from curvemole.core.project import Project
 from curvemole.core.results_store import ResultKey
 from curvemole.core.uncertainty import DEFAULT_BLOCK_BOOTSTRAP_REPLICATES, AdaptiveReplicateSettings
+from curvemole.gui.method_help import MethodHelpPane
 
 
 class UncertaintyPanel(QWidget):
@@ -48,7 +52,11 @@ class UncertaintyPanel(QWidget):
         self.method.addItem(self.tr("Residual bootstrap"), "residual_bootstrap")
         self.method.addItem(self.tr("Block bootstrap"), "block_bootstrap")
         self.method.addItem(self.tr("Profile likelihood"), "profile_likelihood")
+        self.method.addItem(self.tr("Bayesian MCMC"), "mcmc")
         self.method.setCurrentIndex(1)
+        self.method_help = MethodHelpPane()
+        self.method_help.setMaximumHeight(170)
+        self._build_mcmc_controls()
         self.scope = QComboBox()
         self.scope.addItem(self.tr("Active spectrum"), "active")
         self.scope.addItem(self.tr("Selected spectra"), "selected")
@@ -137,6 +145,7 @@ class UncertaintyPanel(QWidget):
         self.delete_button.clicked.connect(lambda: self.deleteRequested.emit(self.method.currentData()))
         self._busy = False
         layout.addRow(self.tr("Method"), self.method)
+        layout.addRow(self.method_help)
         layout.addRow(self.tr("Run on"), self.scope)
         layout.addRow(self.tr("Replicate mode"), self.replica_mode)
         layout.addRow(self.fixed_warning)
@@ -154,6 +163,15 @@ class UncertaintyPanel(QWidget):
         layout.addRow(self.tr("Profile grid points"), self.profile_points)
         layout.addRow(self.tr("Profile lower limit"), self.profile_lower)
         layout.addRow(self.tr("Profile upper limit"), self.profile_upper)
+        layout.addRow(self.tr("MCMC walkers"), self.mcmc_walkers)
+        layout.addRow(self.tr("Maximum steps per walker"), self.mcmc_steps)
+        layout.addRow(self.mcmc_stop)
+        layout.addRow(self.tr("Burn-in steps"), self.mcmc_burn_in)
+        layout.addRow(self.tr("Thinning"), self.mcmc_thin)
+        layout.addRow(self.tr("Random seed"), self.mcmc_seed)
+        layout.addRow(self.tr("Noise scale"), self.mcmc_noise)
+        layout.addRow(self.tr("Gaussian priors"), self.mcmc_priors_row)
+        layout.addRow(self.mcmc_plots_row)
         layout.addRow(self.tr("Confidence level"), self.confidence)
         layout.addRow(run)
         layout.addRow(self.delete_button)
@@ -162,7 +180,157 @@ class UncertaintyPanel(QWidget):
         self.replica_mode.currentIndexChanged.connect(self._update_controls)
         self._update_controls()
 
+    def _build_mcmc_controls(self) -> None:
+        doc = UNCERTAINTY_DOCS["mcmc"]
+        defaults = McmcSettings()
+        self.mcmc_walkers = QSpinBox()
+        self.mcmc_walkers.setRange(0, 100_000)
+        self.mcmc_walkers.setSingleStep(2)
+        self.mcmc_walkers.setSpecialValueText(self.tr("Automatic"))
+        self.mcmc_walkers.setValue(defaults.walkers)
+        self.mcmc_walkers.setToolTip(doc.parameter_tooltip("walkers"))
+        self.mcmc_steps = QSpinBox()
+        self.mcmc_steps.setRange(100, 10_000_000)
+        self.mcmc_steps.setSingleStep(1000)
+        self.mcmc_steps.setValue(defaults.max_steps)
+        self.mcmc_steps.setToolTip(doc.parameter_tooltip("max_steps"))
+        self.mcmc_stop = QCheckBox(self.tr("Stop when the chain has converged (50 autocorrelation times)"))
+        self.mcmc_stop.setChecked(defaults.stop_when_converged)
+        self.mcmc_burn_in = QSpinBox()
+        self.mcmc_burn_in.setRange(0, 10_000_000)
+        self.mcmc_burn_in.setSpecialValueText(self.tr("Automatic"))
+        self.mcmc_burn_in.setToolTip(doc.parameter_tooltip("burn_in"))
+        self.mcmc_thin = QSpinBox()
+        self.mcmc_thin.setRange(0, 1_000_000)
+        self.mcmc_thin.setSpecialValueText(self.tr("Automatic"))
+        self.mcmc_thin.setToolTip(doc.parameter_tooltip("thin"))
+        self.mcmc_seed = QSpinBox()
+        self.mcmc_seed.setRange(-1, 2_147_483_647)
+        self.mcmc_seed.setSpecialValueText(self.tr("Fit seed"))
+        self.mcmc_seed.setValue(-1)
+        self.mcmc_seed.setToolTip(doc.parameter_tooltip("seed"))
+        self.mcmc_noise = QComboBox()
+        self.mcmc_noise.addItem(self.tr("Automatic from the fit"), "auto")
+        self.mcmc_noise.addItem(self.tr("Known (calibrated errors)"), "known")
+        self.mcmc_noise.addItem(self.tr("Sample a noise scale factor"), "sample")
+        self.mcmc_noise.setToolTip(self.tr(
+            "Automatic samples a common noise scale factor when the fit estimated the noise level from "
+            "its residuals, and uses the errors as given when they are calibrated."))
+        self.mcmc_priors: dict[str, GaussianPrior] = {}
+        self._mcmc_project_id: int | None = None
+        self.mcmc_priors_row = QWidget()
+        priors_layout = QHBoxLayout(self.mcmc_priors_row)
+        priors_layout.setContentsMargins(0, 0, 0, 0)
+        self.mcmc_priors_label = QLabel()
+        self.mcmc_priors_label.setWordWrap(True)
+        self.mcmc_priors_button = QPushButton(self.tr("Edit…"))
+        self.mcmc_priors_button.setToolTip(doc.parameter_tooltip("priors"))
+        self.mcmc_priors_button.clicked.connect(self.edit_priors)
+        priors_layout.addWidget(self.mcmc_priors_label, 1)
+        priors_layout.addWidget(self.mcmc_priors_button)
+        self.mcmc_plots_row = QWidget()
+        plots_layout = QHBoxLayout(self.mcmc_plots_row)
+        plots_layout.setContentsMargins(0, 0, 0, 0)
+        self.corner_button = QPushButton(self.tr("Corner plot"))
+        self.trace_button = QPushButton(self.tr("Trace plot"))
+        self.corner_button.clicked.connect(lambda: self.show_mcmc_plot("corner"))
+        self.trace_button.clicked.connect(lambda: self.show_mcmc_plot("trace"))
+        plots_layout.addWidget(self.corner_button)
+        plots_layout.addWidget(self.trace_button)
+        self._update_priors_label()
+
+    def _update_priors_label(self) -> None:
+        count = len(self.mcmc_priors)
+        self.mcmc_priors_label.setText(
+            self.tr("Uniform within bounds") if not count
+            else self.tr("%n Gaussian prior(s)", "", count))
+
+    def mcmc_settings(self) -> McmcSettings:
+        return McmcSettings(
+            walkers=self.mcmc_walkers.value() + self.mcmc_walkers.value() % 2,
+            max_steps=self.mcmc_steps.value(),
+            check_interval=min(500, max(10, self.mcmc_steps.value() // 10)),
+            stop_when_converged=self.mcmc_stop.isChecked(),
+            burn_in=self.mcmc_burn_in.value(), thin=self.mcmc_thin.value(),
+            seed=None if self.mcmc_seed.value() < 0 else self.mcmc_seed.value(),
+            noise_scale=self.mcmc_noise.currentData(), priors=dict(self.mcmc_priors))
+
+    def load_mcmc_settings(self, settings: McmcSettings) -> None:
+        self.mcmc_walkers.setValue(settings.walkers)
+        self.mcmc_steps.setValue(settings.max_steps)
+        self.mcmc_stop.setChecked(settings.stop_when_converged)
+        self.mcmc_burn_in.setValue(settings.burn_in)
+        self.mcmc_thin.setValue(settings.thin)
+        self.mcmc_seed.setValue(-1 if settings.seed is None else settings.seed)
+        self.mcmc_noise.setCurrentIndex(max(0, self.mcmc_noise.findData(settings.noise_scale)))
+        self.mcmc_priors = dict(settings.priors)
+        self._update_priors_label()
+
+    def _store_mcmc_settings(self) -> None:
+        project = self.results.project
+        if project is not None and not project.read_only:
+            settings = self.mcmc_settings().to_dict()
+            if project.results_store.mcmc_settings != settings:
+                project.results_store.mcmc_settings = settings
+                project.touch()
+
+    def edit_priors(self) -> None:
+        from curvemole.gui.dialogs.mcmc_dialogs import GaussianPriorsDialog
+        from curvemole.gui.windowing import transient_widget
+
+        project, curve_id = self.results.project, self.results.curve_id
+        parameters = []
+        if project is not None and curve_id:
+            model = project.model_for(curve_id)
+            for component in model.components:
+                if not component.enabled:
+                    continue
+                for name, parameter in component.parameters.items():
+                    if parameter.fixed:
+                        continue
+                    path = model.parameter_path(curve_id, component.id, name)
+                    parameters.append((path, f"{component.name} · {name}", parameter.value,
+                                       parameter.standard_error))
+        with transient_widget(GaussianPriorsDialog(parameters, self.mcmc_priors, self)) as dialog:
+            if not dialog.exec():
+                return
+            self.mcmc_priors = dialog.priors()
+        self._update_priors_label()
+        self._store_mcmc_settings()
+
+    def show_mcmc_plot(self, kind: str) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        from curvemole.core.mcmc_plots import render_png
+        from curvemole.core.uncertainty_summary import parameter_label
+        from curvemole.gui.dialogs.mcmc_dialogs import McmcPlotDialog
+        from curvemole.gui.windowing import transient_widget
+
+        project, curve_id = self.results.project, self.results.curve_id
+        analysis = (project.results.get(ResultKey.UNCERTAINTY_BY_CURVE, {}).get(curve_id, {}).get("mcmc")
+                    if project is not None and curve_id else None)
+        title = self.tr("MCMC corner plot") if kind == "corner" else self.tr("MCMC trace plot")
+        if analysis is None:
+            QMessageBox.information(self, title, self.tr("Run a Bayesian MCMC analysis of this spectrum first."))
+            return
+        paths = (analysis.parameter_paths if hasattr(analysis, "parameter_paths")
+                 else analysis.get("parameter_paths", []))
+        labels = {path: " · ".join(parameter_label(project, path)[1:]) for path in paths}
+        try:
+            png = render_png(kind, analysis, labels=labels)
+        except ValueError as exc:
+            QMessageBox.information(self, title, str(exc))
+            return
+        with transient_widget(McmcPlotDialog(title, png, self)) as dialog:
+            dialog.exec()
+
     def set_parameters(self, project: Project, curve_id: str | None) -> None:
+        if id(project) != self._mcmc_project_id:
+            self._mcmc_project_id = id(project)
+            try:
+                self.load_mcmc_settings(McmcSettings.from_dict(project.results_store.mcmc_settings))
+            except (TypeError, ValueError, KeyError):
+                self.load_mcmc_settings(McmcSettings())
         self.results.set_project(project, curve_id)
         self._update_delete_button()
         current = self.parameter.currentData()
@@ -188,7 +356,9 @@ class UncertaintyPanel(QWidget):
         if not self._replicates_edited:
             with QSignalBlocker(self.replicates):
                 self.replicates.setValue(DEFAULT_BLOCK_BOOTSTRAP_REPLICATES if method == "block_bootstrap" else 200)
-        resampling = method not in {"profile_likelihood", "covariance"}
+        self.method_help.show_doc(uncertainty_doc(method))
+        mcmc = method == "mcmc"
+        resampling = method not in {"profile_likelihood", "covariance", "mcmc"}
         adaptive = resampling and self.replica_mode.currentData() == "adaptive"
         self.replica_mode.setEnabled(resampling)
         self.replicates.setEnabled(resampling and not adaptive)
@@ -218,6 +388,9 @@ class UncertaintyPanel(QWidget):
             (self.profile_lower, method == "profile_likelihood"),
             (self.profile_upper, method == "profile_likelihood"),
             (self.confidence, method != "covariance"),
+            (self.mcmc_walkers, mcmc), (self.mcmc_steps, mcmc), (self.mcmc_stop, mcmc),
+            (self.mcmc_burn_in, mcmc), (self.mcmc_thin, mcmc), (self.mcmc_seed, mcmc),
+            (self.mcmc_noise, mcmc), (self.mcmc_priors_row, mcmc), (self.mcmc_plots_row, mcmc),
         ):
             self.form.setRowVisible(widget, visible)
         self.results.show_method(method)
@@ -239,7 +412,7 @@ class UncertaintyPanel(QWidget):
         self.delete_button.setEnabled(bool(available) and not project.read_only and not self._busy)
 
     def adaptive_settings(self) -> AdaptiveReplicateSettings | None:
-        if (self.method.currentData() in {"profile_likelihood", "covariance"}
+        if (self.method.currentData() in {"profile_likelihood", "covariance", "mcmc"}
                 or self.replica_mode.currentData() != "adaptive"):
             return None
         return AdaptiveReplicateSettings(
@@ -252,7 +425,9 @@ class UncertaintyPanel(QWidget):
 
     def _run(self) -> None:
         method = self.method.currentData()
-        option = (
+        if method == "mcmc":
+            self._store_mcmc_settings()
+        option = self.mcmc_settings() if method == "mcmc" else (
             self.parameter.currentData()
             if method == "profile_likelihood"
             else None

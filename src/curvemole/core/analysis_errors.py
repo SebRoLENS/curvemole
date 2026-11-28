@@ -13,6 +13,7 @@ DISPLAY_METHODS = {
     "residual_bootstrap": "Residual bootstrap",
     "block_bootstrap": "Block bootstrap",
     "profile_likelihood": "Profile likelihood",
+    "mcmc": "Bayesian MCMC",
 }
 
 

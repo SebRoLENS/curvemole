@@ -747,7 +747,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 
 | Field | Default | Meaning/choices |
 | --- | --- | --- |
-| `solver` | `"local"` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `nelder_mead`, `powell`, `lbfgsb`; loaded solver extensions may add IDs |
+| `solver` | `"local"` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `multistart`, `basinhopping`, `dual_annealing`, `nelder_mead`, `powell`, `lbfgsb`; loaded solver extensions may add IDs |
 | `local_method` | `"auto"` | `auto`, `trf`, `dogbox`, `lm`; local/DE refinement |
 | `loss` | `"linear"` | `linear`, `soft_l1`, `huber`, `cauchy` |
 | `f_scale` | `1.0` | Positive robust-loss residual scale |
@@ -772,11 +772,21 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `powell_xtol`, `powell_ftol` | `1e-4`, `1e-4` | Positive Powell tolerances |
 | `lbfgsb_ftol`, `lbfgsb_gtol` | `2.220446049250313e-9`, `1e-5` | Positive L-BFGS-B tolerances |
 | `lbfgsb_maxls`, `lbfgsb_maxcor` | `20`, `10` | Positive line-search/history limits |
+| `ms_starts` | `32` | Multi-start local fits (at least 2), including the current values |
+| `ms_search_scale` | `1.0` | Search interval of parameters without finite bounds: value ± k × parameter scale (multi-start, basin-hopping, dual annealing) |
+| `ms_cluster_tolerance` | `0.01` | Fraction of each search interval below which solutions are the same minimum |
+| `bh_iterations`, `bh_temperature`, `bh_stepsize` | `50`, `1.0`, `0.1` | Basin-hopping jumps, temperature in residual-variance units, jump fraction of the search interval (0-1] |
+| `da_maxiter`, `da_maxfun`, `da_initial_temp` | `200`, `20000`, `5230.0` | Dual-annealing iterations, evaluations, initial temperature (0.01-50000] |
 
 Auto local method selects TRF with bounds or robust loss, otherwise LM. Explicit
 LM requires an unbounded ordinary least-squares problem; peak widths are bounded
 by default. Differential evolution performs a finite search followed by local
-refinement. Static finite bounds override automatic search percentages. Simplex
+refinement. Static finite bounds override automatic search percentages.
+`multistart`, `basinhopping` and `dual_annealing` restart the local least-squares
+solver (respecting bounds and links) and then refine the best point; multi-start
+uses `workers` processes. `curvemole.core.global_search.distinct_minima(result)`
+returns the clustered minima (chi-square, difference, start count, parameters,
+`ambiguous`) recorded in `result.provenance["executions"]`. Simplex
 dimensions must match active free parameters; dynamic coordinates need care.
 
 Y standard deviations scale residuals by `1/sigma_y`. A directly constructed
@@ -962,6 +972,19 @@ for jobs `(baseline, plan, curves_mapping, models_mapping)`. Method IDs:
 `monte_carlo`, `residual_bootstrap`, `block_bootstrap`; option supplies block
 length. Batch callbacks are `progress(completed_job_count)` and
 `on_result(job_index, result)`; other uncertainty progress uses `(fraction,text)`.
+
+`UncertaintyAnalyzer().mcmc(baseline, plan, curves, models, *, settings=None, workers=1,
+cancellation=None, progress=None)` samples the Bayesian posterior with emcee
+(`curvemole.core.mcmc.run_mcmc`). `McmcSettings(walkers=0, max_steps=10000,
+check_interval=500, stop_when_converged=True, tau_factor=50.0, tau_tolerance=0.01,
+burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={})`
+uses 0 for automatic values; `priors` maps parameter paths to
+`GaussianPrior(mean, sigma)`. The result is a `ResamplingResult` with
+`method == "mcmc"`, equal-tailed `intervals`, and `configuration` holding
+`median`, `hpd_intervals`, `derived`, `noise_scale`, `autocorrelation_time`,
+`converged`, `warnings` and a thinned `trace`. Linear loss and unit spectrum
+weights are required. `mcmc_summary(result)` gives table rows;
+`curvemole.core.mcmc_plots.export_mcmc_figures` writes corner and trace PNGs.
 
 ### 14.1 Uncertainty after background subtraction
 

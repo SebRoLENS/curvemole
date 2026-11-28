@@ -60,6 +60,16 @@ def generate_html_report(
         "<ul>" + "".join(f"<li>{_escape(item)}</li>" for item in warnings) + "</ul>" if warnings else "<p>None.</p>",
     ]
     sections.extend(model_comparison_sections(project))
+    from curvemole.core.export.tables import mcmc_dataframe
+
+    posterior = mcmc_dataframe(project)
+    if len(posterior):
+        sections.extend([
+            "<h2>Bayesian MCMC posterior summary</h2>",
+            "<p>Posterior medians with equal-tailed and highest-posterior-density (HPD) credible intervals. "
+            "Check the convergence column before interpreting the intervals.</p>",
+            posterior.to_html(index=False, border=0, float_format=lambda value: f"{value:.8g}"),
+        ])
     if full:
         sections.extend(
             [

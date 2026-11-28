@@ -31,6 +31,8 @@ def uncertainty_warning(project, curve_id, method):
         warnings.append(f"Adaptive limit reached ({attempts}/{maximum} attempts): "
                         "confidence intervals did not reach the required stability. "
                         "The recorded intervals are retained, but stability has not been established.")
+    if report and analysis.get("method") == "mcmc":
+        warnings.extend(analysis.get("configuration", {}).get("warnings", []))
     failed = analysis.get("failed", 0)
     if failed:
         completed = analysis.get("completed", 0)

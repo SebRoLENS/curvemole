@@ -29,6 +29,7 @@ from curvemole.core.expressions import SafeExpression
 from curvemole.core.extensions import with_owner_extensions
 from curvemole.core.fit_records import fit_model_matches
 from curvemole.core.fitting import (
+    GLOBAL_SEARCH_SOLVERS,
     CancellationToken,
     FitMode,
     FitPlan,
@@ -560,7 +561,7 @@ def _resample_trial_body(
     try:
         trial_fitter = (Fitter(fitter.registry, _compute_inference=False) if type(fitter) is Fitter else fitter)
         trial_plan = copy.deepcopy(plan)
-        if trial_plan.settings.solver == "differential_evolution":
+        if trial_plan.settings.solver in {"differential_evolution", *GLOBAL_SEARCH_SOLVERS}:
             trial_plan.settings.seed = seed % 2**32
         result = trial_fitter.fit(trial_plan, trial_curves, trial_models, cancellation=cancellation,
                                   **({"_record_provenance": False} if type(fitter) is Fitter else {}))
@@ -999,6 +1000,25 @@ class UncertaintyAnalyzer:
         return ProfileResult(parameter_path, grid, delta, confidence_level, interval, failed,
                              regions, list(dict.fromkeys(warnings)), provenance)
 
+    @with_owner_extensions
+    def mcmc(
+        self,
+        baseline: FitResult,
+        plan: FitPlan,
+        curves: Mapping[str, Curve] | Sequence[Curve],
+        models: Mapping[str, Model],
+        *,
+        settings: Any = None,
+        workers: int = 1,
+        cancellation: CancellationToken | None = None,
+        progress: Callable[[float | None, str], None] | None = None,
+    ) -> ResamplingResult:
+        """Bayesian posterior sampling with emcee; see :mod:`curvemole.core.mcmc`."""
+        from curvemole.core.mcmc import run_mcmc
+
+        return run_mcmc(baseline, plan, curves, models, settings=settings, fitter=self.fitter,
+                        workers=workers, cancellation=cancellation, progress=progress)
+
     def _resample(
         self,
         method: str,
@@ -1070,7 +1090,8 @@ class UncertaintyAnalyzer:
         settings.workers = 1
         extra_configuration["refit_search"] = (
             "bounded global search with local refinement"
-            if settings.solver == "differential_evolution" else "baseline-initialized search"
+            if settings.solver in {"differential_evolution", *GLOBAL_SEARCH_SOLVERS}
+            else "baseline-initialized search"
         )
         trial_plan = copy.deepcopy(plan)
         trial_plan.settings = settings
