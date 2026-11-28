@@ -117,6 +117,9 @@ class FitPlanDialog(QDialog):
         solver_choices = (
             ("Local least squares (automatic)", "local", "Default: fast local fit. Selects a suitable method for the model, constraints and loss."),
             ("Differential Evolution + local refinement", "differential_evolution", "Global population search, then local fit. Useful when starting values are uncertain; slower."),
+            ("Multi-start local least squares", "multistart", "Local fits from many starting points; reports distinct minima and warns about ambiguous solutions. Runs in parallel with several CPU processes."),
+            ("Basin-hopping + local least squares", "basinhopping", "Random jumps between basins, each followed by a local least-squares fit."),
+            ("Dual annealing + local least squares", "dual_annealing", "Generalised simulated annealing in a finite search box, with local least-squares searches."),
             ("Trust Region Reflective (TRF)", "trf", "Local least squares with parameter bounds and robust losses; good general choice."),
             ("Dogbox", "dogbox", "Local least squares with bounds; can suit a small number of parameters."),
             ("Levenberg–Marquardt (LM)", "lm", "Fast local least squares; requires no parameter bounds and linear loss."),
@@ -133,6 +136,9 @@ class FitPlanDialog(QDialog):
             self.solver.addItem(entry.label, entry.identifier)
             self.solver.setItemData(self.solver.count() - 1, contribution_tooltip(entry),
                                     Qt.ItemDataRole.ToolTipRole)
+        from curvemole.gui.method_help import MethodHelpPane
+        self.solver_help = MethodHelpPane()
+        self.solver_help.setMaximumHeight(150)
         self.solver.currentIndexChanged.connect(self._update_solver_options)
         self.solver.setCurrentIndex(max(0, self.solver.findData(settings.solver)))
         self.de_bounds = QWidget()
@@ -178,6 +184,7 @@ class FitPlanDialog(QDialog):
         self.confidence.setValue(settings.confidence_level * 100)
         self.solver_form = advanced
         advanced.addRow(self.tr("Algorithm"), self.solver)
+        advanced.addRow(self.solver_help)
         advanced.addRow(self.tr("Automatic search limits"), self.de_bounds)
         advanced.addRow(self.tr("Loss"), self.loss)
         self.f_scale = QLineEdit(str(settings.f_scale))
@@ -193,7 +200,7 @@ class FitPlanDialog(QDialog):
         self.workers.setRange(1, max(1, os.cpu_count() or 1))
         self.workers.setValue(min(settings.workers, self.workers.maximum()))
         self.workers.setToolTip(self.tr(
-            "Run independent fits of multiple spectra in separate CPU processes. "
+            "Run independent fits of multiple spectra, or the starts of a multi-start search, in separate CPU processes. "
             "Built-in functions and custom formulas support this. "
             "Sequential and global fits remain single-process. Plugins with custom "
             "functions or solvers use the single-process path."))
@@ -259,6 +266,9 @@ class FitPlanDialog(QDialog):
 
     def _update_solver_options(self, index: int) -> None:
         self.solver.setToolTip(self.solver.itemData(index, Qt.ItemDataRole.ToolTipRole) or "")
+        if hasattr(self, "solver_help"):
+            from curvemole.core.fit_method_docs import solver_doc
+            self.solver_help.show_doc(solver_doc(self.solver.currentData()))
         if hasattr(self, "solver_form"):
             self.solver_form.setRowVisible(self.de_bounds, self.solver.currentData() == "differential_evolution")
         if hasattr(self, "solver_options"):

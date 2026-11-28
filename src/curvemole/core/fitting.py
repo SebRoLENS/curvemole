@@ -41,6 +41,8 @@ from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.core.worker_functions import registry_from_worker_formulas, worker_formula_specs
 
 ProgressCallback = Callable[[float | None, str], None]
+# Global searches that restart the local least-squares solver (core.global_search).
+GLOBAL_SEARCH_SOLVERS = ("multistart", "basinhopping", "dual_annealing")
 CurveResultCallback = Callable[[str, "FitResult"], None]
 
 
@@ -101,6 +103,16 @@ class FitSettings:
     # How imported sigma_x enters the fit: "ignore", "effective_variance" or
     # "odr" (see core.x_uncertainty). Curves without sigma_x are unaffected.
     x_uncertainty: str = "effective_variance"
+    # Global optimisers that restart the local least-squares solver (#120).
+    ms_starts: int = 32
+    ms_search_scale: float = 1.0
+    ms_cluster_tolerance: float = 0.01
+    bh_iterations: int = 50
+    bh_temperature: float = 1.0
+    bh_stepsize: float = 0.1
+    da_maxiter: int = 200
+    da_maxfun: int = 20000
+    da_initial_temp: float = 5230.0
 
     def validate(self) -> None:
         from curvemole.core.extensions import current_extensions
@@ -113,7 +125,7 @@ class FitSettings:
         if self.absolute_sigma is not None and not isinstance(self.absolute_sigma, bool):
             raise FitError("Absolute noise scale must be a boolean or automatic.")
         if self.solver not in {"local", "differential_evolution", "trf", "dogbox", "lm",
-                               "nelder_mead", "powell", "lbfgsb"} and not any(
+                               "nelder_mead", "powell", "lbfgsb", *GLOBAL_SEARCH_SOLVERS} and not any(
                 entry.identifier == self.solver for entry in extensions.values("fit_solvers")):
             raise FitError(f"Unknown solver: {self.solver}")
         if self.local_method not in {"auto", "trf", "dogbox", "lm"}:
@@ -167,6 +179,8 @@ class FitSettings:
                 raise FitError("Initial simplex must be a numeric matrix.") from exc
             if simplex.ndim != 2 or simplex.shape[0] != simplex.shape[1] + 1 or not np.all(np.isfinite(simplex)):
                 raise FitError("Initial simplex must be a finite (N+1) by N matrix.")
+        from curvemole.core.global_search import validate_global_search_settings
+        validate_global_search_settings(self)
 
 
 
@@ -1025,6 +1039,10 @@ class Fitter:
             )
             cancellation.raise_if_cancelled()
             initial = differential.x * scales
+        elif settings.solver in GLOBAL_SEARCH_SOLVERS:
+            from curvemole.core.global_search import global_search
+            initial = global_search(self, problem, settings, initial, scales, residual_unit,
+                                    execution, cancellation, progress)
         execution['solver_bounds'] = [
             [float(bound) if math.isfinite(bound) else None for bound in side]
             for side in (lower, upper)
@@ -1035,7 +1053,8 @@ class Fitter:
                        if entry.identifier == settings.solver), None)
         if problem.odr and (custom is not None or settings.solver in {"nelder_mead", "powell", "lbfgsb"}):
             raise FitError("Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or "
-                           "Differential Evolution); use effective variance with this algorithm.")
+                           "a global search such as Differential Evolution or multi-start); use effective variance "
+                           "with this algorithm.")
         if custom is not None:
             from types import SimpleNamespace
             request = SimpleNamespace(residual=problem.residual,
@@ -1192,6 +1211,7 @@ class Fitter:
             warnings.append("The fit has no positive residual degrees of freedom.")
         if not least_squares.success:
             warnings.append(f"Solver did not converge: {least_squares.message}")
+        warnings.extend(execution.get("global_search", {}).get("warnings", []))
         result = FitResult(
             success=bool(least_squares.success),
             mode=plan.mode,

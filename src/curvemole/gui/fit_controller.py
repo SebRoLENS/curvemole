@@ -621,6 +621,12 @@ class FitController(QObject):
             window.plot_workspace.auto_range()
         if result.paused_curve_id:
             window.show_sequential_pause_reason()
+        elif result.success and any(
+                execution.get("global_search", {}).get("warnings")
+                for execution in result.provenance.get("executions", []) or []):
+            window._notify(window.tr(
+                "Fit completed, but the global search found clearly different solutions of similar quality. "
+                "Open Fit > Distinct minima of the last fit to inspect them."), warning=True)
         elif result.success:
             window._notify(self._completion_message(result))
         else:

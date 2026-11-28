@@ -7,7 +7,11 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QWid
 
 from curvemole.core.fitting import FitSettings
 
-LS = {"local", "trf", "dogbox", "lm", "differential_evolution"}
+MS = {"multistart"}
+BH = {"basinhopping"}
+DA = {"dual_annealing"}
+GLOBAL = MS | BH | DA
+LS = {"local", "trf", "dogbox", "lm", "differential_evolution"} | GLOBAL
 DE = {"differential_evolution"}
 NM = {"nelder_mead"}
 POWELL = {"powell"}
@@ -15,7 +19,7 @@ LB = {"lbfgsb"}
 
 # Scientific notation avoids rounding small convergence tolerances to zero.
 FIELDS = (
-    ("local_method", "Local method", {"local", "differential_evolution"}, "auto, trf, dogbox or lm; DE uses this for local refinement."),
+    ("local_method", "Local method", {"local", "differential_evolution"} | GLOBAL, "auto, trf, dogbox or lm; global searches use this for local refinement."),
     ("ftol", "Objective tolerance (ftol)", LS, "Relative least-squares objective convergence tolerance."),
     ("xtol", "Step tolerance (xtol)", LS, "Relative parameter-step convergence tolerance."),
     ("gtol", "Gradient tolerance (gtol)", LS, "Least-squares gradient convergence tolerance."),
@@ -27,7 +31,16 @@ FIELDS = (
     ("de_recombination", "DE recombination", DE, "Crossover probability between 0 and 1."),
     ("de_tol", "DE relative tolerance", DE, "Relative population-energy convergence tolerance."),
     ("de_atol", "DE absolute tolerance", DE, "Absolute population-energy convergence tolerance."),
-    ("seed", "Random seed", DE, "Fixed seed makes the global search reproducible."),
+    ("seed", "Random seed", DE | GLOBAL, "Fixed seed makes the global search reproducible."),
+    ("ms_starts", "Number of starts", MS, "Local fits from the current values and a Sobol sequence."),
+    ("ms_search_scale", "Search scale (k)", GLOBAL, "Parameters without finite bounds are searched within the current value ± k × parameter scale."),
+    ("ms_cluster_tolerance", "Distinct-minimum tolerance", MS | BH, "Fraction of each search interval below which two solutions count as the same minimum."),
+    ("bh_iterations", "Basin-hopping jumps", BH, "Random jumps, each followed by a local fit."),
+    ("bh_temperature", "Basin-hopping temperature", BH, "Acceptance temperature in units of the residual variance."),
+    ("bh_stepsize", "Basin-hopping step size", BH, "Jump size as a fraction of the search interval."),
+    ("da_maxiter", "Annealing iterations", DA, "Maximum global annealing iterations."),
+    ("da_maxfun", "Annealing evaluations", DA, "Maximum objective evaluations of the annealing phase."),
+    ("da_initial_temp", "Initial temperature", DA, "Higher values explore more widely (0.01 to 50000)."),
     ("minimize_maxiter", "Maximum iterations", NM | POWELL | LB, "0 keeps the algorithm's automatic iteration limit; the evaluation limit still applies."),
     ("nm_xatol", "Parameter tolerance (xatol)", NM, "Absolute simplex parameter convergence tolerance."),
     ("nm_fatol", "Objective tolerance (fatol)", NM, "Absolute simplex objective convergence tolerance."),
@@ -40,7 +53,8 @@ FIELDS = (
     ("lbfgsb_maxls", "Line-search steps", LB, "Maximum line-search steps per iteration."),
     ("lbfgsb_maxcor", "Correction history", LB, "Number of limited-memory Hessian corrections."),
 )
-INT_FIELDS = {"de_maxiter", "de_popsize", "seed", "minimize_maxiter", "lbfgsb_maxls", "lbfgsb_maxcor"}
+INT_FIELDS = {"de_maxiter", "de_popsize", "seed", "minimize_maxiter", "lbfgsb_maxls", "lbfgsb_maxcor",
+              "ms_starts", "bh_iterations", "da_maxiter", "da_maxfun"}
 
 
 class SolverOptions(QWidget):
@@ -76,9 +90,14 @@ class SolverOptions(QWidget):
                 widget.setText(str(value))
 
     def set_solver(self, solver):
+        from curvemole.core.fit_method_docs import solver_doc
+
         self.solver = solver
-        for name, _, solvers, _ in FIELDS:
+        doc = solver_doc(solver)
+        for name, _, solvers, tip in FIELDS:
             self.form.setRowVisible(self.fields[name], solver in solvers)
+            documented = doc.parameter_tooltip(name) if doc is not None else ""
+            self.fields[name].setToolTip(self.tr(tip) + ("\n" + documented if documented else ""))
 
     def apply(self, settings):
         for name, label, solvers, _ in FIELDS:

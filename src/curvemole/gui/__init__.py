@@ -65,6 +65,9 @@ from curvemole.gui import quick_function_library as _quick_function_library  # n
 # and residuals while preserving the original source extension.
 from curvemole.gui import spectrum_export_ui as _spectrum_export_ui  # noqa: F401,E402
 
+# Inspect and apply the distinct minima of a multi-start or basin-hopping fit.
+from curvemole.gui import distinct_minima_ui as _distinct_minima_ui  # noqa: F401,E402
+
 # Replace the implicit QUndoStack action with an explicit, directly tested action
 # and make background Undo visibly restore the original spectrum even if the
 # visual-only background preview was left enabled.

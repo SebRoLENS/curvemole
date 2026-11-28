@@ -47,12 +47,12 @@ _SELECTORS = {
 _SETTING_BOOLEANS = {"absolute_sigma", "nm_adaptive", "use_data_errors"}
 _SETTING_INTEGERS = {
     "max_nfev", "seed", "workers", "de_maxiter", "de_popsize", "minimize_maxiter",
-    "lbfgsb_maxls", "lbfgsb_maxcor",
+    "lbfgsb_maxls", "lbfgsb_maxcor", "ms_starts", "bh_iterations", "da_maxiter", "da_maxfun",
 }
 _SETTING_STRINGS = {"solver", "local_method", "loss", "x_uncertainty"}
 _BUILTIN_SOLVERS = {
     "local", "trf", "dogbox", "lm", "differential_evolution", "nelder_mead", "powell",
-    "lbfgsb",
+    "lbfgsb", "multistart", "basinhopping", "dual_annealing",
 }
 
 
