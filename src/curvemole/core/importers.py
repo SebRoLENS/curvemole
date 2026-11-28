@@ -240,7 +240,9 @@ def detect_config(path: str | Path, *, table: str | None = None, format: str | N
 def _detect_text_config(source: Path) -> ImportConfig:
     with source.open("rb") as stream:
         if b"\x00" in stream.read(4096):
-            raise DataValidationError("Incomplete or unsupported binary spectrum; use SPE 2.x or X/Y text.")
+            raise DataValidationError(
+                f"'{source.name}' is a binary file in an unrecognised or incomplete format. "
+                "See the supported formats in the manual (Importing data), or export X/Y text.")
     indexed_lines = []
     comments: dict[int, str] = {}
     numeric_count = 0

@@ -524,7 +524,7 @@ def read_xye(path: Path, config: Any = None) -> FormatResult:
 
 register(FormatReader(
     key="xrdml", label="PANalytical XRDML", category="XRD", extensions=(".xrdml",),
-    sniff=sniff_xrdml, read=read_xrdml, versions="XRDML 1.0–2.x (start/end and listed positions; several scans)",
+    sniff=sniff_xrdml, read=read_xrdml, versions="XRDML 1.0-2.x (start/end and listed positions; several scans)",
     metadata_fields="wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time",
     provenance="documented", priority=20,
 ))

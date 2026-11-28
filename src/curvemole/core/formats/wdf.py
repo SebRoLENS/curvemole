@@ -152,7 +152,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 READER = register(FormatReader(
     key="wdf", label="Renishaw WiRE WDF", category="Raman", extensions=(".wdf",),
-    sniff=sniff, read=read, versions="WiRE 2–5 WDF1 files: single spectra and series (maps: not supported)",
+    sniff=sniff, read=read, versions="WiRE 2-5 WDF1 files: single spectra and series (maps: not supported)",
     metadata_fields="title, user, application version, start/end time, accumulations, laser wavelength, per-spectrum origins",
     provenance="reverse-engineered", priority=10,
 ))

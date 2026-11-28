@@ -850,7 +850,7 @@ from the instrument software and please report it with a sample file.
 
 | Format | Category | Extensions | Versions | Metadata read | Specification |
 | --- | --- | --- | --- | --- | --- |
-| Bruker OPUS | FTIR | `.0`, `.1`, … (any numeric suffix) | OPUS binary (block directory format, OPUS 5–8) | date, time, sample, instrument, detector, source, beamsplitter, resolution, scans, laser | reverse-engineered |
+| Bruker OPUS | FTIR | `.0`, `.1`, … (any numeric suffix) | OPUS binary (block directory format, OPUS 5-8) | date, time, sample, instrument, detector, source, beamsplitter, resolution, scans, laser | reverse-engineered |
 | PerkinElmer SP | FTIR | `.sp` | PEPE block format (Spectrum, IR and UV/Vis software) | description, name/alias, axis labels | reverse-engineered |
 | Thermo Nicolet OMNIC | FTIR | `.spa`, `.spg` | OMNIC .spa (single) and .spg (group) directory format | title, acquisition date, scans, background scans, history, X/Y unit codes | reverse-engineered |
 | Thermo/Galactic SPC | FTIR | `.spc` | new format LSB/MSB (0x4B/0x4C) incl. multifile and XYXY; old format (0x4D) | date, resolution, source instrument, comment, method, experiment type, log block entries | documented |
@@ -859,11 +859,11 @@ from the instrument software and please report it with a sample file.
 | JCAMP-DX | Generic | `.jdx`, `.dx`, `.jcamp`, `.jcm` | 4.24, 5.0x (XYDATA, XYPOINTS, PEAK TABLE, BLOCKS) | title, date, time, owner, origin, spectrometer, data type, resolution, all LDRs | documented |
 | MATLAB MAT-file | Generic | `.mat` | v4, v5/v6/v7 (SciPy), v7.3 (HDF5) | MAT-file header; struct fields are flattened to dotted names | documented |
 | NetCDF / ANDI | Generic | `.cdf`, `.nc`, `.netcdf` | classic NetCDF (CDF-1, CDF-2); ANDI chromatography (ASTM E1947) and ANDI-MS (ASTM E2077) TIC; NetCDF-4 via HDF5 | global attributes (date, sample, operator, detector, title) | documented |
-| NumPy array | Generic | `.npy`, `.npz` | .npy 1.0–3.0, .npz archives (pickles refused) | array and structured-field names | documented |
-| Andor SIF | Raman | `.sif` | recognised only | — | reverse-engineered; recognised only |
+| NumPy array | Generic | `.npy`, `.npz` | .npy 1.0-3.0, .npz archives (pickles refused) | array and structured-field names | documented |
+| Andor SIF | Raman | `.sif` | recognised only | - | reverse-engineered; recognised only |
 | Horiba LabSpec text | Raman | `.txt` | LabSpec 5/6 text exports (single spectra, series and maps as rows); binary .l6s/.ngs not supported | acquisition time, accumulations, laser, grating, objective, hole, detector, instrument, date, title | reverse-engineered |
 | Princeton Instruments SPE | Raman | `.spe` | WinSpec SPE 2.x, LightField SPE 3.0 (calibrated 1-D, one ROI) | wavelength calibration and detector grid (existing importer) | documented |
-| Renishaw WiRE WDF | Raman | `.wdf` | WiRE 2–5 WDF1 files: single spectra and series (maps: not supported) | title, user, application version, start/end time, accumulations, laser wavelength, per-spectrum origins | reverse-engineered |
+| Renishaw WiRE WDF | Raman | `.wdf` | WiRE 2-5 WDF1 files: single spectra and series (maps: not supported) | title, user, application version, start/end time, accumulations, laser wavelength, per-spectrum origins | reverse-engineered |
 | WITec Graph ASCII | Raman | `.txt` | WITec Project/Suite "Graph ASCII" export ([Header] … [Data]) | graph name, sample, start date/time, integration time, accumulations, excitation wavelength, all header keys | reverse-engineered |
 | Agilent Cary CSV | UV-Vis/fluorescence | `.csv` | Cary WinUV/UV Workstation CSV (paired columns + method trailer) | sample names, collection time, instrument, method, scan rate, SBW, averaging time | reverse-engineered |
 | Edinburgh Instruments FLS text | UV-Vis/fluorescence | `.txt`, `.csv` | F900/Fluoracle text/CSV exports (Labels/Type/XAxis/YAxis header) | labels, scan type, start/stop/step, fixed/offset, repeats, dwell time, corrections | reverse-engineered |
@@ -876,7 +876,7 @@ from the instrument software and please report it with a sample file.
 | Bruker RAW | XRD | `.raw` | v1 (RAW ), v2 (RAW2), v3 (RAW1.01); v4 (RAW4.00) recognised but not supported | date, time, user, site, sample, comment, anode, wavelengths, time per step | reverse-engineered |
 | Fit2D CHI | XRD | `.chi` | Fit2D/pyFAI .chi (4 header lines) | title, axis labels | documented |
 | GSAS powder data | XRD | `.gsa`, `.gss`, `.fxye`, `.gsas` | BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees) | title, bank, style; uncertainties (ESD, or √counts for STD) | documented |
-| PANalytical XRDML | XRD | `.xrdml` | XRDML 1.0–2.x (start/end and listed positions; several scans) | wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time | documented |
+| PANalytical XRDML | XRD | `.xrdml` | XRDML 1.0-2.x (start/end and listed positions; several scans) | wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time | documented |
 | Rigaku RAS | XRD | `.ras` | RAS text (several scans); intensity × attenuation factor | sample, comment, operator, start time, target, wavelengths, goniometer, scan axis/speed | reverse-engineered |
 | Rigaku RASX | XRD | `.rasx` | SmartLab Studio II .rasx (zip with Profile text + XML) | sample, start time, target, wavelength, operator | reverse-engineered |
 | XYE powder data | XRD | `.xye` | three columns: 2θ, intensity, standard uncertainty | uncertainties (third column) | documented |

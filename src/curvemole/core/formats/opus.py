@@ -146,7 +146,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
 READER = register(FormatReader(
     key="opus", label="Bruker OPUS", category="FTIR",
     extensions=tuple(f".{index}" for index in range(10)),
-    sniff=sniff, read=read, versions="OPUS binary (block directory format, OPUS 5–8)",
+    sniff=sniff, read=read, versions="OPUS binary (block directory format, OPUS 5-8)",
     metadata_fields="date, time, sample, instrument, detector, source, beamsplitter, resolution, scans, laser",
     provenance="reverse-engineered", priority=10,
     notes="Processed spectra (AB), single-channel and interferogram blocks; first = processed spectrum.",

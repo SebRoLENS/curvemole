@@ -241,7 +241,7 @@ register(FormatReader(
 ))
 register(FormatReader(
     key="numpy", label="NumPy array", category="Generic", extensions=(".npy", ".npz"),
-    sniff=sniff_npy, read=read_npy, versions=".npy 1.0–3.0, .npz archives (pickles refused)",
+    sniff=sniff_npy, read=read_npy, versions=".npy 1.0-3.0, .npz archives (pickles refused)",
     metadata_fields="array and structured-field names",
     provenance="documented", priority=35, list_tables=list_npy,
 ))
