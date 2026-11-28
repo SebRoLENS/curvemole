@@ -341,7 +341,7 @@ Older projects need re-importing to obtain columns they did not originally store
 In Advanced, **Write result to** selects the column that will receive the result.
 **Insert into formula** only selects a reference: press **Insert** to add it at the
 cursor. The live arrow summary shows the destination and expression together.
-**Spectra to modify** controls which spectra receive the calculation.
+**1. Spectra** controls which spectra receive the calculation.
 
 
 ## Plot appearance

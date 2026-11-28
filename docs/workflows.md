@@ -591,19 +591,59 @@ any deliberately existing target-local functions (see W10).
 
 Each `preprocess` entry permits selectors plus the following operations. Steps run
 in listed order after imports and before model construction. Within a step, the
-order is transformations, clearing masks, masking intervals, unmasking intervals,
-assigning fit ranges, then estimating the `background`. Intervals therefore refer
-to the transformed X axis, and the masks and fit ranges of the same step already
-apply to the background estimate.
+order is transformations, `smooth`, `derivative`, `normalize`, clearing masks,
+masking intervals, unmasking intervals, assigning fit ranges, estimating the
+`background`, then `average` and `resample` (which create new spectra from the
+curves selected by the step). Intervals therefore refer to the transformed X axis,
+and the masks and fit ranges of the same step already apply to the background
+estimate.
 
 | Key | Contract |
 | --- | --- |
-| `transformations` | Ordered list of supported scalar or formula operations |
+| `transformations` | Ordered list of supported scalar, formula, filter or normalisation operations |
+| `smooth` | Mapping; reversible smoothing (see below) |
+| `derivative` | Mapping; reversible Savitzky-Golay derivative |
+| `normalize` | Mapping with `method`; reversible normalisation |
 | `clear_masks` | Boolean; true clears existing named masks on selected curves |
 | `mask_intervals` | List of finite `[lower, upper]` pairs; inclusive masks |
 | `unmask_intervals` | List of finite pairs; clear matching active-mask exclusions |
 | `fit_ranges` | List of finite pairs; replaces the fitting-interval union |
 | `background` | Mapping with `method` and algorithm parameters; adds an automatic background function |
+| `average` | Mapping; adds one new spectrum combining the selected curves |
+| `resample` | Mapping; adds new series with the selected curves on a common grid |
+
+The pre-processing keys use exactly the desktop Spectrum calculator's operations
+(manual, section 7.5):
+
+| Key | Fields (defaults) |
+| --- | --- |
+| `smooth` | `method: savgol` with `window` (11, odd) and `order` (3, < window); `method: moving_average` with `window` (5, odd); `method: gaussian` with `sigma` (1.0, X units) |
+| `derivative` | `order` (1 or 2), `window` (11, odd), `polyorder` (3; at least `order`, below `window`) |
+| `normalize` | `method`: `max`, `area`, `minmax`, `snv`; `peak` with `x` and optional `half_width` (0: value at `x`; >0: largest \|y\| within ±half_width); `interval_area` or `interval_mean` with `lower` and `upper` |
+| `average` | `method`: `mean` (default), `weighted` (1/σ², needs Y errors) or `sum`; `uncertainty`: `auto` (default), `propagate`, `scatter`, `none`; `interpolation` when X differ: `linear` (default), `pchip`, `cubic`; optional `name` |
+| `resample` | `grid`: `common` (default) with `step` `median` (default), `min` or a positive number, or `reference` with `reference` (a curve selector); `method`: `linear` (default), `pchip`, `cubic`; optional `name` for the new series |
+
+The same filters and normalisations can also be listed in `transformations` as
+`{operation: smooth, method: savgol, window: 11, order: 3}`, `{operation:
+derivative, order: 1, ...}` or `{operation: normalize_snv}` (`normalize_peak`,
+`normalize_interval_area`, `normalize_interval_mean`, `normalize_minmax`,
+`normalize_snv` with the fields above). Smoothing and derivatives propagate Y
+uncertainties exactly and mark them as correlated; fit raw data when you need
+unbiased widths and χ². `average` adds its spectrum (default name “Average of N
+spectra”) to the series of the first selected curve; `resample` adds a series
+“<series> (resampled)” per source series. Select the created spectra in later
+steps or models with `match` on their names, for example `match: "Average*"`.
+
+```yaml
+preprocess:
+  - curves: all
+    smooth: {method: savgol, window: 11, order: 3}
+    normalize: {method: snv}
+  - match: "scan_*"
+    average: {method: weighted, uncertainty: propagate, name: "Mean scan"}
+  - curves: all
+    resample: {grid: common, step: median, method: pchip}
+```
 
 Scalar transformation `operation` values are `y_add`, `y_subtract`, `y_multiply`,
 `y_divide`, `x_add`, `x_multiply`, `normalize_max`, `normalize_area`. The first six

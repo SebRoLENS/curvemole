@@ -1162,17 +1162,35 @@ Open Fit… to use another fitting mode.
 
 ### 7.5 Data Calculator
 
-Open **Data > Data Calculator**. The following scalar operations are available:
+Open **Data > Data Calculator** (the Spectrum calculator). It is organised in three
+steps: **1. Spectra** (active, selected or chosen spectra), **2. Operation** and
+**3. Result**. Click the operation box to open a categorised, searchable picker
+(type e.g. `smooth`, `derivative`, `snv`, `blank`). It has its own Favourites
+(star) and five most recently used operations, separate from the function picker.
+A help pane below explains the selected operation (what it does, good for, avoid
+when, parameters with typical values); every parameter has a tooltip.
 
-- add to or subtract from y;
-- multiply or divide y;
-- shift x;
-- scale x;
-- normalize y by maximum absolute value;
-- normalize y by signed integrated area.
+| Category | Operations | Effect |
+| --- | --- | --- |
+| Arithmetic | add/subtract/multiply/divide y, shift x, scale x | modifies the spectra |
+| Between spectra | add/subtract/multiply/divide by another spectrum (7.6) | modifies the spectra |
+| Normalisation | maximum, area, value or peak at x, area or mean of an x interval, min-max [0, 1], SNV | modifies the spectra |
+| Smoothing & derivatives | Savitzky-Golay, moving average, Gaussian filter, first and second derivative | modifies the spectra |
+| Combine spectra | average (plain or 1/σ² weighted), sum | creates a new spectrum |
+| Grid | resample onto a common grid | creates a new series “… (resampled)” |
+| Background | Automatic background… | opens the Automatic background dialog (8.11) |
+| Formulas | custom formulas and the saved formula library | modifies the spectra |
 
-Every calculator operation (including restoring data) offers **Active curve** or
-**Choose multiple spectra...**. The picker initially shows the active series;
+**3. Result** states whether Apply modifies the chosen spectra (the step is added
+to their history; it can be undone and the original data are kept) or creates new
+spectra or a new series (the originals are untouched; Undo removes the new data).
+With **Preview the result on the plot (dashed)** checked, the result of the current
+settings is drawn as a dashed line over the plot before Apply (up to eight spectra;
+nothing changes until Apply). Problems, such as a window longer than the spectrum,
+are reported below the preview.
+
+Every calculator operation (including restoring data) offers **Active curve**,
+**Selected spectra** or **Choose multiple spectra...**. The picker initially shows the active series;
 **All series** shows every spectrum grouped under colored series headings. Use
 checkboxes or Select all shown. Hidden spectra are excluded. Cancel changes nothing.
 A batch is checked in full before any spectrum is modified; one Undo restores the
@@ -1185,6 +1203,294 @@ reports point estimates from its residual objective, while covariance, Gaussian
 information criteria and uncertainty analyses requiring the data noise model are
 unavailable on the normalized data. Dividing by zero and normalizing a zero or
 invalid signal are rejected.
+
+#### More normalisations
+
+All of them use every finite point, including masked ones, and propagate the Y
+uncertainties at first order (exactly for symmetric errors); the result has
+correlated errors. Min-max and SNV also subtract a data-dependent offset; the rows
+that define the scale (minimum and maximum, or the reference point) get zero error.
+
+##### Normalise to a value or peak at x
+
+Divides Y by its value at a chosen X (linear interpolation) or, with a half-width, by the largest |Y| within ±half-width of that X (a reference peak).
+
+**Good for**
+
+- Internal-standard or reference-band normalisation (e.g. a solvent or substrate line)
+
+**Avoid when**
+
+- The reference position is noisy or near zero
+
+**Parameters**
+
+- `X position`: Where Y is read.
+- `Half-width`: 0 reads Y at the X position; a positive value searches for the largest |Y| within ±half-width (in X units). (typical: about one peak width, or 0)
+
+##### Normalise to the area of an X interval
+
+Divides Y by its trapezoidal area between two X limits.
+
+**Good for**
+
+- Normalising to a reference band integrated over a range
+
+**Avoid when**
+
+- The interval contains few points
+
+**Parameters**
+
+- `From`: Lower X limit.
+- `To`: Upper X limit.
+
+##### Normalise to the mean of an X interval
+
+Divides Y by the mean of the points between two X limits.
+
+**Good for**
+
+- Normalising to a flat plateau or edge step (e.g. absorption edge post-edge)
+
+**Parameters**
+
+- `From`: Lower X limit.
+- `To`: Upper X limit.
+
+##### Min-max normalisation to [0, 1]
+
+Shifts and scales Y so that its minimum becomes 0 and its maximum 1.
+
+**Good for**
+
+- Display and comparison of shapes
+
+**Avoid when**
+
+- Spikes or outliers define the minimum or maximum
+- Quantitative intensities or fits of absolute amplitudes
+
+##### Standard normal variate (SNV)
+
+Subtracts the mean of Y and divides by its standard deviation, so every spectrum has mean 0 and standard deviation 1.
+
+**Good for**
+
+- Chemometrics: removing multiplicative scatter and intensity differences before comparison
+
+**Avoid when**
+
+- Peak fitting of physical amplitudes
+- Spectra dominated by a few strong peaks
+
+
+#### Smoothing and derivatives
+
+Savitzky-Golay smoothing and derivatives fit a local least-squares polynomial
+around every point, using the actual X values, so they are correct for
+non-uniform and unsorted X (on a uniform grid they equal SciPy's
+`savgol_filter` with `mode="interp"`, including the edges). The moving average
+shrinks its window symmetrically at the edges; the Gaussian filter uses a sigma
+in X units, truncated at 4 sigma and renormalised at the edges. Rows with a
+non-finite X or Y are left out. All are linear filters: Y uncertainties
+(symmetric, asymmetric or inverse-variance weights) are propagated exactly, and
+the results are marked as having **correlated** Y errors, because neighbouring
+points now share the same measurements. Fits of such data report point estimates,
+but covariance-based uncertainties and information criteria are not offered.
+
+> **Fit raw data.** Smoothing broadens peaks and biases fitted widths, areas and
+> chi-square. Use it mainly for display and peak finding; fit the original data.
+
+#### Combining spectra and resampling
+
+Averages and sums create a new spectrum, added to the series of the first chosen
+spectrum (choose at least two spectra with **Selected spectra** or the selection
+window). If the X values differ, every spectrum is interpolated without
+extrapolation onto the X values of the first spectrum inside the common range,
+and the propagated errors are marked as correlated. A plain mean propagates
+`sqrt(sum sigma_i^2) / n`; the 1/σ² weighted mean gives `1 / sqrt(sum 1/sigma_i^2)`;
+**Standard error from the scatter** uses the spread of the spectra (`s / sqrt(n)`,
+weighted for the weighted mean, `s * sqrt(n)` for the sum). **Automatic**
+propagates when every spectrum has Y errors, otherwise uses the scatter.
+
+Resampling creates a new series “<series> (resampled)” for every series of the
+chosen spectra, all on one grid: the common X range with the median or finest data
+spacing or a custom step, or the X values of a reference spectrum (points outside a
+spectrum's own range stay empty). There is no X crop: use masks or fit ranges to
+restrict fits. The new spectra record their origin (operation, parameters, source
+spectra, time and CurveMole version) in their metadata.
+
+##### Savitzky-Golay smoothing
+
+Replaces every point by a local least-squares polynomial fitted to its neighbours. Preserves peak heights and positions better than a moving average; works for non-uniform X.
+
+**Good for**
+
+- Display of noisy spectra
+- Peak finding
+- Before taking derivatives
+
+**Avoid when**
+
+- You will fit the smoothed data (fit the raw data instead)
+- The window is wider than the narrowest peak
+
+**Parameters**
+
+- `Window`: Number of neighbouring points in each local polynomial fit (odd). (typical: 5-21 points, below the FWHM of the narrowest peak in points)
+- `Polynomial order`: Degree of the local polynomial; higher keeps peaks sharper but smooths less. (typical: 2-4)
+
+**Notes**
+
+- Smoothing broadens peaks and biases fitted widths, areas and chi-square, because neighbouring points are no longer independent. Fit the raw data; use smoothing mainly for display and peak finding.
+
+##### Moving average
+
+Replaces every point by the mean of a symmetric window of neighbours (the window shrinks at the edges).
+
+**Good for**
+
+- Quick noise reduction for display
+
+**Avoid when**
+
+- Peaks narrower than the window
+- Fitting the result
+
+**Parameters**
+
+- `Window`: Number of points averaged (odd). (typical: 3-9 points)
+
+**Notes**
+
+- Smoothing broadens peaks and biases fitted widths, areas and chi-square, because neighbouring points are no longer independent. Fit the raw data; use smoothing mainly for display and peak finding.
+
+##### Gaussian filter
+
+Convolves Y with a Gaussian of width sigma in X units (truncated at 4 sigma and renormalised at the edges); works for non-uniform X.
+
+**Good for**
+
+- Smooth, artefact-free noise reduction for display
+
+**Avoid when**
+
+- Fitting the result
+- Sigma comparable to peak widths
+
+**Parameters**
+
+- `Sigma`: Standard deviation of the Gaussian kernel, in X units. (typical: 1-3 data spacings, well below the peak widths)
+
+**Notes**
+
+- Smoothing broadens peaks and biases fitted widths, areas and chi-square, because neighbouring points are no longer independent. Fit the raw data; use smoothing mainly for display and peak finding.
+
+##### First derivative (Savitzky-Golay)
+
+dY/dX from a local least-squares polynomial (Savitzky-Golay); also correct for non-uniform X.
+
+**Good for**
+
+- Locating edges and inflection points
+- Removing constant offsets
+- Peak finding (zero crossings)
+
+**Avoid when**
+
+- Very noisy data with a small window
+- Fitting amplitudes of the original peaks
+
+**Parameters**
+
+- `Window`: Number of neighbouring points in each local polynomial fit (odd). (typical: 7-25 points)
+- `Polynomial order`: Degree of the local polynomial; higher keeps peaks sharper but smooths less. (typical: 2-4 (at least 1))
+
+**Notes**
+
+- Derivatives amplify noise; increase the window rather than smoothing twice.
+
+##### Second derivative (Savitzky-Golay)
+
+d²Y/dX² from a local least-squares polynomial; overlapping peaks appear as separate minima.
+
+**Good for**
+
+- Resolving overlapping bands
+- Removing linear backgrounds
+
+**Avoid when**
+
+- Noisy data with a small window
+
+**Parameters**
+
+- `Window`: Number of neighbouring points in each local polynomial fit (odd). (typical: 9-31 points)
+- `Polynomial order`: Degree of the local polynomial; higher keeps peaks sharper but smooths less. (typical: 3-4 (at least 2))
+
+**Notes**
+
+- Second derivatives amplify noise strongly; use a wide window.
+
+
+##### Average spectra (new spectrum)
+
+Creates a new spectrum with the point-by-point average of the chosen spectra; the originals are untouched. Spectra with different X are interpolated onto the X of the first spectrum within the common range.
+
+**Good for**
+
+- Averaging repeated acquisitions
+- Improving signal-to-noise before fitting
+
+**Avoid when**
+
+- The spectra are shifted or differently calibrated in X
+
+**Parameters**
+
+- `Average`: Plain mean, or weighted by 1/sigma² (needs Y uncertainties). (typical: plain; weighted when the noise levels differ)
+- `Uncertainty`: Propagate the input errors, standard error of the mean from the scatter of the spectra, none, or automatic (propagate when all spectra have errors). (typical: automatic)
+- `Interpolation`: Used only when the X values differ: linear, PCHIP or cubic.
+
+##### Sum spectra (new spectrum)
+
+Creates a new spectrum with the point-by-point sum of the chosen spectra; the originals are untouched.
+
+**Good for**
+
+- Adding repeated acquisitions to keep counts
+- Summing detector segments
+
+**Parameters**
+
+- `Uncertainty`: Propagate the input errors, from the scatter, none, or automatic.
+- `Interpolation`: Used only when the X values differ.
+
+##### Resample onto a common grid (new series)
+
+Creates a new series “… (resampled)” with every chosen spectrum interpolated onto the same X grid; the originals are untouched.
+
+**Good for**
+
+- Chemometrics, maps and difference spectra that need identical X values
+- Comparing spectra measured with different steps
+
+**Avoid when**
+
+- Fitting - fit the original data (interpolated points are correlated)
+- A step much finer than the data (it adds no information)
+
+**Parameters**
+
+- `Grid`: Common X range of the spectra with a uniform step, or the X values of a reference spectrum.
+- `Step`: Median or finest data spacing, or a custom step in X units. (typical: median)
+- `Method`: Linear (safe), PCHIP (shape-preserving, no overshoot) or cubic spline (smooth, may overshoot). (typical: linear or PCHIP)
+
+**Notes**
+
+- Y errors are propagated exactly for linear and cubic interpolation and approximately for PCHIP; they are marked as correlated.
+
 
 #### Custom formulas
 
@@ -1204,7 +1510,7 @@ Apply will write the result.
 codes, axis markers and original names. Click a result, or use the arrow keys and
 Enter, to insert its code at the formula cursor. Inserting a reference does not
 change the destination. A live summary such as `c2 (Y) <- c2 / c3**2` makes the
-direction explicit. **Spectra to modify** separately chooses the target spectra.
+direction explicit. **1. Spectra** separately chooses the target spectra.
 
 For a file with Energy, Counts and Monitor columns, plotting c1 against c2:
 
@@ -7003,6 +7309,7 @@ certification or scientific validation of AI-generated analysis.
 <!-- END PYTHON SCRIPTING REFERENCE -->
 
 <!-- BEGIN YAML WORKFLOW REFERENCE (docs/workflows.md) -->
+
 ## Appendix G. YAML workflow reference
 
 **Stable API baseline: CurveMole 1.4.2.**
@@ -7596,19 +7903,59 @@ any deliberately existing target-local functions (see W10).
 
 Each `preprocess` entry permits selectors plus the following operations. Steps run
 in listed order after imports and before model construction. Within a step, the
-order is transformations, clearing masks, masking intervals, unmasking intervals,
-assigning fit ranges, then estimating the `background`. Intervals therefore refer
-to the transformed X axis, and the masks and fit ranges of the same step already
-apply to the background estimate.
+order is transformations, `smooth`, `derivative`, `normalize`, clearing masks,
+masking intervals, unmasking intervals, assigning fit ranges, estimating the
+`background`, then `average` and `resample` (which create new spectra from the
+curves selected by the step). Intervals therefore refer to the transformed X axis,
+and the masks and fit ranges of the same step already apply to the background
+estimate.
 
 | Key | Contract |
 | --- | --- |
-| `transformations` | Ordered list of supported scalar or formula operations |
+| `transformations` | Ordered list of supported scalar, formula, filter or normalisation operations |
+| `smooth` | Mapping; reversible smoothing (see below) |
+| `derivative` | Mapping; reversible Savitzky-Golay derivative |
+| `normalize` | Mapping with `method`; reversible normalisation |
 | `clear_masks` | Boolean; true clears existing named masks on selected curves |
 | `mask_intervals` | List of finite `[lower, upper]` pairs; inclusive masks |
 | `unmask_intervals` | List of finite pairs; clear matching active-mask exclusions |
 | `fit_ranges` | List of finite pairs; replaces the fitting-interval union |
 | `background` | Mapping with `method` and algorithm parameters; adds an automatic background function |
+| `average` | Mapping; adds one new spectrum combining the selected curves |
+| `resample` | Mapping; adds new series with the selected curves on a common grid |
+
+The pre-processing keys use exactly the desktop Spectrum calculator's operations
+(manual, section 7.5):
+
+| Key | Fields (defaults) |
+| --- | --- |
+| `smooth` | `method: savgol` with `window` (11, odd) and `order` (3, < window); `method: moving_average` with `window` (5, odd); `method: gaussian` with `sigma` (1.0, X units) |
+| `derivative` | `order` (1 or 2), `window` (11, odd), `polyorder` (3; at least `order`, below `window`) |
+| `normalize` | `method`: `max`, `area`, `minmax`, `snv`; `peak` with `x` and optional `half_width` (0: value at `x`; >0: largest \|y\| within ±half_width); `interval_area` or `interval_mean` with `lower` and `upper` |
+| `average` | `method`: `mean` (default), `weighted` (1/σ², needs Y errors) or `sum`; `uncertainty`: `auto` (default), `propagate`, `scatter`, `none`; `interpolation` when X differ: `linear` (default), `pchip`, `cubic`; optional `name` |
+| `resample` | `grid`: `common` (default) with `step` `median` (default), `min` or a positive number, or `reference` with `reference` (a curve selector); `method`: `linear` (default), `pchip`, `cubic`; optional `name` for the new series |
+
+The same filters and normalisations can also be listed in `transformations` as
+`{operation: smooth, method: savgol, window: 11, order: 3}`, `{operation:
+derivative, order: 1, ...}` or `{operation: normalize_snv}` (`normalize_peak`,
+`normalize_interval_area`, `normalize_interval_mean`, `normalize_minmax`,
+`normalize_snv` with the fields above). Smoothing and derivatives propagate Y
+uncertainties exactly and mark them as correlated; fit raw data when you need
+unbiased widths and χ². `average` adds its spectrum (default name “Average of N
+spectra”) to the series of the first selected curve; `resample` adds a series
+“<series> (resampled)” per source series. Select the created spectra in later
+steps or models with `match` on their names, for example `match: "Average*"`.
+
+```yaml
+preprocess:
+  - curves: all
+    smooth: {method: savgol, window: 11, order: 3}
+    normalize: {method: snv}
+  - match: "scan_*"
+    average: {method: weighted, uncertainty: propagate, name: "Mean scan"}
+  - curves: all
+    resample: {grid: common, step: median, method: pchip}
+```
 
 Scalar transformation `operation` values are `y_add`, `y_subtract`, `y_multiply`,
 `y_divide`, `x_add`, `x_multiply`, `normalize_max`, `normalize_area`. The first six
@@ -8141,6 +8488,7 @@ models, units, error interpretation and overwrite behaviour; then validate and
 run on a small representative dataset. Record the actual version, YAML, input
 data and output with the result. For another CurveMole version, obtain matching
 audits before asking the AI to adapt a workflow.
+
 <!-- END YAML WORKFLOW REFERENCE -->
 
 ## Appendix H. Using the automation audits with an AI

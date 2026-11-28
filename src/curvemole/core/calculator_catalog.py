@@ -68,7 +68,7 @@ OPERATIONS: tuple[CalculatorOperation, ...] = (
     CalculatorOperation("y_add", "Add to y", ARITHMETIC, _doc(
         "Add to y", "Adds a constant to every Y value; uncertainties are unchanged.",
         ["Removing a known constant offset", "Aligning baselines for display"],
-        ["The offset varies along X — use a background instead"], _VALUE), keywords=("offset", "plus")),
+        ["The offset varies along X - use a background instead"], _VALUE), keywords=("offset", "plus")),
     CalculatorOperation("y_subtract", "Subtract from y", ARITHMETIC, _doc(
         "Subtract from y", "Subtracts a constant from every Y value; uncertainties are unchanged.",
         ["Removing a dark level or constant offset"], ["The offset varies along X"], _VALUE),
@@ -208,7 +208,7 @@ OPERATIONS: tuple[CalculatorOperation, ...] = (
         "spectrum interpolated onto the same X grid; the originals are untouched.",
         ["Chemometrics, maps and difference spectra that need identical X values",
          "Comparing spectra measured with different steps"],
-        ["Fitting — fit the original data (interpolated points are correlated)",
+        ["Fitting - fit the original data (interpolated points are correlated)",
          "A step much finer than the data (it adds no information)"],
         {"Grid": "Common X range of the spectra with a uniform step, or the X values of a reference spectrum.",
          "Step": "Median or finest data spacing, or a custom step in X units.",
