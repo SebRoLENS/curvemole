@@ -98,12 +98,18 @@ class FitSettings:
     lbfgsb_maxls: int = 20
     lbfgsb_maxcor: int = 10
     use_data_errors: bool = True
+    # How imported sigma_x enters the fit: "ignore", "effective_variance" or
+    # "odr" (see core.x_uncertainty). Curves without sigma_x are unaffected.
+    x_uncertainty: str = "effective_variance"
 
     def validate(self) -> None:
         from curvemole.core.extensions import current_extensions
         extensions = current_extensions()
         if not isinstance(self.use_data_errors, bool):
             raise FitError("Use data errors must be a boolean.")
+        from curvemole.core.x_uncertainty import X_UNCERTAINTY_METHODS
+        if self.x_uncertainty not in X_UNCERTAINTY_METHODS:
+            raise FitError(f"Unknown X uncertainty method: {self.x_uncertainty}")
         if self.absolute_sigma is not None and not isinstance(self.absolute_sigma, bool):
             raise FitError("Absolute noise scale must be a boolean or automatic.")
         if self.solver not in {"local", "differential_evolution", "trf", "dogbox", "lm",
@@ -291,7 +297,9 @@ class FitResult:
 
     @classmethod
     def from_dict(cls, value: Mapping[str, Any]) -> FitResult:
-        settings = FitSettings(**dict(value.get("settings", {})))
+        from curvemole.core.x_uncertainty import LEGACY_X_UNCERTAINTY
+        # Results saved before sigma_x could enter the fit never used it.
+        settings = FitSettings(**{"x_uncertainty": LEGACY_X_UNCERTAINTY, **dict(value.get("settings", {}))})
         parameters = {
             path: ParameterEstimate(**_decode_estimate(estimate))
             for path, estimate in value.get("parameters", {}).items()
@@ -441,6 +449,10 @@ class _Problem:
                     raise FitError(f"Duplicate parameter path: {path}")
                 self.parameters[path] = parameter
             self._data[curve.id] = curve.fit_arrays(use_data_errors=plan.settings.use_data_errors)
+        from curvemole.core.x_uncertainty import prepare_x_errors
+        self._sigma_x, self.x_warnings, self.odr = prepare_x_errors(
+            self.curves, models, self._data, plan.settings)
+        self.x_shifts: dict[str, np.ndarray] | None = None
         # Only enabled model parameters and their transitive link dependencies
         # affect the objective. Disabled independent components must not add DOF.
         from curvemole.core.expressions import SafeExpression
@@ -552,6 +564,8 @@ class _Problem:
             if not np.all(np.isfinite(fitted)):
                 raise FitError(f"Model for curve '{curve.name}' returned non-finite values.")
             point_scale = self._point_scale(curve, fitted, indices, point_scale)
+            if curve.id in self._sigma_x:
+                point_scale = self._effective_point_scale(curve, indices, values, point_scale, component_cache)
             residuals.append(weighted_residual(fitted - observed, point_scale, self.objective_weight(curve)))
         from curvemole.core.live_fit_progress import LIVE_REFRESH_EVERY
         if report and self.progress and (self.evaluations % LIVE_REFRESH_EVERY == 0
@@ -586,6 +600,13 @@ class _Problem:
         finally:
             self.values(vector)
 
+    def _effective_point_scale(self, curve, indices, values, point_scale, component_cache=None):
+        """1/sigma_eff with the slope of the current model (effective variance)."""
+        from curvemole.core.x_uncertainty import effective_point_scale, model_slope
+        slope = model_slope(self.models[curve.id], curve, indices, values, self.registry,
+                            component_cache=component_cache)
+        return effective_point_scale(point_scale, slope, self._sigma_x[curve.id])
+
     def _point_scale(self, curve, fitted, indices, point_scale):
         if curve.current_error_y_minus is not None:
             return curve.residual_scale(
@@ -608,7 +629,13 @@ class _Problem:
             )
             residual = observed - fitted
             point_scale = self._point_scale(curve, fitted, indices, point_scale)
-            weighted = weighted_residual(residual, point_scale, self.objective_weight(curve))
+            x_statistics = {}
+            if curve.id in self._sigma_x:
+                from curvemole.core.x_uncertainty import x_error_terms
+                weighted, point_scale, x_statistics = x_error_terms(
+                    self, curve, values, observed, fitted, point_scale)
+            else:
+                weighted = weighted_residual(residual, point_scale, self.objective_weight(curve))
             rss = float(np.dot(residual, residual))
             tss = float(np.dot(observed - np.mean(observed), observed - np.mean(observed)))
             result[curve.id] = CurveFitOutput(
@@ -636,6 +663,7 @@ class _Problem:
                     "RSS": rss,
                     "RMSE": math.sqrt(rss / len(observed)),
                     "R_squared": 1 - rss / tss if tss > 0 else None,
+                    **x_statistics,
                 },
             )
         return result
@@ -747,8 +775,13 @@ class Fitter:
             plan_type = SequentialFitPlan
         else:
             plan_type = FitPlan
+        from curvemole.core.x_uncertainty import LEGACY_X_UNCERTAINTY, sigma_x_digest
+        for cid, digest in record.get("x_error_hashes", {}).items():
+            if sigma_x_digest(available[cid]) != digest:
+                raise FitError(f"Cannot replay: X uncertainties changed for {cid}.")
+        settings = FitSettings(**{"x_uncertainty": LEGACY_X_UNCERTAINTY, **saved['settings']})
         plan = plan_type(list(saved['curve_ids']), FitMode(saved['mode']),
-                       FitSettings(**saved['settings']), dict(saved['spectrum_weights']),
+                       settings, dict(saved['spectrum_weights']),
                        saved['equal_contribution'], **record.get('sequential_options', {}))
         return self.fit(plan, available, models, **kwargs)
 
@@ -926,6 +959,8 @@ class Fitter:
                 not curve.has_y_errors and curve.current_weights is None for curve in curves)
             residual_unit = max(characteristic_scale(data[1]) for data in problem._data.values()) if unweighted else 1.0
             execution['residual_unit'] = residual_unit
+            if problem._sigma_x:
+                execution['x_uncertainty'] = settings.x_uncertainty
             least_squares, covariance_jacobian = self._solve(
                 problem, settings, initial, scales, residual_unit, execution, cancellation, progress)
         except FitCancelled:
@@ -998,6 +1033,9 @@ class Fitter:
         extensions = current_extensions()
         custom = next((entry for entry in extensions.values("fit_solvers")
                        if entry.identifier == settings.solver), None)
+        if problem.odr and (custom is not None or settings.solver in {"nelder_mead", "powell", "lbfgsb"}):
+            raise FitError("Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or "
+                           "Differential Evolution); use effective variance with this algorithm.")
         if custom is not None:
             from types import SimpleNamespace
             request = SimpleNamespace(residual=problem.residual,
@@ -1045,6 +1083,12 @@ class Fitter:
                 success=minimised.success, status=minimised.status,
                 message=minimised.message,
             )
+        elif problem.odr:
+            from curvemole.core.x_uncertainty import odr_method, solve_odr
+            method = odr_method(settings, lower, upper)
+            least_squares = solve_odr(problem, settings, initial, scales, method, execution,
+                                      compute_jacobian=self._compute_inference)
+            method = execution["resolved_method"]
         else:
             method = (settings.solver if settings.solver in {"trf", "dogbox", "lm"}
                       else _select_method(settings, lower, upper))
@@ -1095,7 +1139,7 @@ class Fitter:
         settings = plan.settings
         values = problem.values(least_squares.x, commit=True)
         outputs = problem.outputs(values)
-        warnings: list[str] = []
+        warnings: list[str] = list(problem.x_warnings)
         weights = [problem.objective_weight(curve) for curve in curves]
         objective_weights = (None if all(weight == 1.0 for weight in weights) else
                              np.repeat(weights, [len(problem._data[c.id][0]) for c in curves]))
@@ -1496,6 +1540,13 @@ def _global_statistics(
         "AICc": None,
         "BIC": None,
     }
+    x_methods = {item.statistics["x_uncertainty_method"] for item in outputs.values()
+                 if item.statistics.get("x_uncertainty_method")}
+    if x_methods:
+        # Record how sigma_x entered chi-square and the likelihood below.
+        result["x_uncertainty_method"] = ", ".join(sorted(x_methods))
+        result["x_uncertainty_points"] = sum(int(item.statistics.get("x_uncertainty_points", 0))
+                                             for item in outputs.values())
     supported = all(item.statistics.get("likelihood_supported", int(np.array_equal(
         item.residual, item.weighted_residual))) for item in outputs.values())
     if infer and loss == "linear" and n > 0 and supported:

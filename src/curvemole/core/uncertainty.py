@@ -260,6 +260,11 @@ def _baseline_output(baseline, curve, settings):
     if (not np.array_equal(indices, output.indices) or not np.array_equal(x, output.x)
             or not np.array_equal(observed, output.observed)):
         raise FitError(f"The fitted rows or data have changed for '{curve.name}'. Refit before analysis.")
+    x_hashes = baseline.provenance.get("x_error_hashes")
+    if x_hashes is not None and curve.id in x_hashes:
+        from curvemole.core.x_uncertainty import sigma_x_digest
+        if sigma_x_digest(curve) != x_hashes[curve.id]:
+            raise FitError(f"The X uncertainties have changed for '{curve.name}'. Refit before analysis.")
     digest = baseline.provenance.get("input_hashes", {}).get(curve.id)
     if digest is not None and not curve.matches_fit_input_hash(
             digest, baseline.provenance.get("schema_version", 1)):
@@ -339,6 +344,11 @@ def parametric_noise_scale(baseline, plan, curves):
             continue
         minus, plus = (np.asarray(side, dtype=float)[output.indices] for side in scales)
         normalised = residual / np.where(residual >= 0, minus, plus)
+        if output.statistics.get("x_uncertainty_method"):
+            # The fit standardised residuals by sigma_eff, including sigma_x.
+            weight = plan.spectrum_weights.get(cid, 1.0)
+            weight = weight / len(residual) if plan.equal_contribution else weight
+            normalised = np.asarray(output.weighted_residual, dtype=float) / math.sqrt(weight)
         sums[cid] = float(np.sum(normalised ** 2))
         counts[cid] = len(residual)
     if not sums:
@@ -352,6 +362,39 @@ def parametric_noise_scale(baseline, plan, curves):
         return dict.fromkeys(sums, value)
     return {cid: factor(sums[cid], counts[cid], sum(1 for path in paths if path.startswith(f"{cid}.")))
             for cid in sums}
+
+
+def _x_error_resampling(plan, curve, model, values, registry, indices, scales):
+    """Resample sigma_x when the fit used it.
+
+    Returns ``(standardising_sides, noise_sides, x_noise)``. Residuals are
+    standardised by sigma_eff = hypot(sigma_y, f' sigma_x); simulated data then
+    get Y noise from sigma_y and Gaussian X noise from sigma_x, which together
+    reproduce sigma_eff without counting the X scatter twice. Convolution models
+    need their regular grid, so their X scatter is simulated in Y as f' sigma_x.
+    """
+    from curvemole.core.x_uncertainty import fit_sigma_x, has_convolution, model_slope
+    sigma = None if scales is None else fit_sigma_x(curve, indices, plan.settings)
+    if sigma is None:
+        return scales, scales, None
+    slope = model_slope(model, curve, indices, values, registry)
+    spread = np.zeros(len(curve.x))
+    spread[indices] = np.abs(slope) * sigma
+    effective = tuple(np.hypot(np.asarray(side, dtype=float), spread) for side in scales)
+    if has_convolution(model):
+        return effective, effective, None
+    x_noise = np.zeros(len(curve.x))
+    x_noise[indices] = sigma
+    return effective, scales, x_noise
+
+
+def _x_resampling_description(plan, curve, baseline):
+    """How X uncertainties enter the replicas (recorded with the analysis)."""
+    output = baseline.curve_outputs.get(curve.id)
+    if output is None or not output.statistics.get("x_uncertainty_method"):
+        return None
+    return {"method": plan.settings.x_uncertainty,
+            "resampling": "Gaussian sigma_x perturbation of x with sigma_y noise in y"}
 
 
 def _prepare_resampling(baseline, plan, curves, models, fitter, *, method="residual_bootstrap"):
@@ -381,9 +424,13 @@ def _prepare_resampling(baseline, plan, curves, models, fitter, *, method="resid
         if scales is not None and any(np.any(~np.isfinite(side[output.indices]) |
                                               (side[output.indices] <= 0)) for side in scales):
             raise FitError(f"Resampling requires finite positive Y errors on fitted rows for '{curve.name}'.")
+        standardising, scales, x_noise = _x_error_resampling(
+            plan, curve, models[cid], resolved, fitter.registry, output.indices, scales)
+        if x_noise is not None and cid in noise_scale:
+            x_noise = x_noise * noise_scale[cid]
         residual = np.asarray(output.residual)
         if scales is not None and method != "parametric_monte_carlo":
-            minus, plus = scales
+            minus, plus = standardising
             # Stored residuals are observed minus fitted. A positive residual
             # puts the fitted value on the lower side of the measurement.
             residual = residual / np.where(residual >= 0, minus[output.indices], plus[output.indices])
@@ -392,7 +439,7 @@ def _prepare_resampling(baseline, plan, curves, models, fitter, *, method="resid
         segments = contiguous_residual_segments(rows, output.x)
         centred = (residual - np.mean(residual)) * inflation.get(cid, 1.0)
         prepared[cid] = (full_fit, scales, centred, ImmutableColumns(curve.columns),
-                         segments, detector_grid)
+                         segments, detector_grid, x_noise)
     return prepared
 
 
@@ -461,7 +508,7 @@ def _resample_trial_body(
         trial.column_axes = dict(curve.column_axes)
         trial.column_labels = dict(curve.column_labels)
         output = baseline.curve_outputs[curve_id]
-        full_fit, scales, residual, columns, segments, _ = prepared[curve_id]
+        full_fit, scales, residual, columns, segments, _, x_noise = prepared[curve_id]
         if method == "parametric_monte_carlo":
             minus, plus = scales
             synthetic = full_fit.copy()
@@ -485,7 +532,13 @@ def _resample_trial_body(
                     minus[output.indices], plus[output.indices])
             synthetic = full_fit.copy()
             synthetic[output.indices] += sampled
-        trial.original_x = curve.x
+        trial_x = curve.x
+        if x_noise is not None:
+            # The fit used sigma_x: observed abscissae scatter around the design too.
+            trial_x = np.array(curve.x, dtype=float, copy=True)
+            perturbed = x_noise > 0
+            trial_x[perturbed] += rng.normal(size=int(np.count_nonzero(perturbed))) * x_noise[perturbed]
+        trial.original_x = trial_x
         trial.original_y = synthetic
         trial.sigma_x = curve.current_sigma_x
         trial.sigma_y = (None if curve.current_sigma_y is None
@@ -992,6 +1045,7 @@ class UncertaintyAnalyzer:
                           and curves[curve_id].weights_are_inverse_variance else "empirical residuals"),
                 "input_confidence_level": (curves[curve_id].error_confidence_level
                     if curves[curve_id].current_error_y_minus is not None else None),
+                "x_errors": _x_resampling_description(plan, curves[curve_id], baseline),
             } for curve_id in plan.curve_ids},
             "residual_inflation": (residual_inflation(baseline, plan.curve_ids)
                                    if method != "parametric_monte_carlo" else None),

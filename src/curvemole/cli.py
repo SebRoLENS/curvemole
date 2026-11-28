@@ -119,6 +119,12 @@ def _add_fit_arguments(parser: argparse.ArgumentParser, *, multiple: bool = Fals
                         help="background function (default: constant)")
     parser.add_argument("--sigma-y", metavar="COLUMN",
                         help="column of Y standard uncertainties used as fit weights")
+    parser.add_argument("--sigma-x", metavar="COLUMN",
+                        help="column of X standard uncertainties (used with --sigma-y)")
+    parser.add_argument("--x-uncertainty", choices=["ignore", "effective_variance", "odr"],
+                        default="effective_variance",
+                        help="how --sigma-x enters the fit: ignore, effective_variance (default) "
+                             "or odr (full orthogonal-distance regression)")
     parser.add_argument("--loss", choices=["linear", "soft_l1", "huber", "cauchy"], default="linear",
                         help="residual loss (default: linear least squares)")
     parser.add_argument("--global-search", action="store_true",
@@ -271,11 +277,13 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
     x_column = _column_value(args.x)
     y_column = _column_value(args.y)
     sigma_column = None if args.sigma_y is None else _column_value(args.sigma_y)
+    sigma_x_column = None if getattr(args, "sigma_x", None) is None else _column_value(args.sigma_x)
     warnings: list[str] = []
     width_name = ("sigma" if args.function in {"gaussian", "voigt"}
                   else "gamma" if args.function == "lorentzian" else "fwhm")
     for input_path in inputs:
-        curves = import_file(input_path, ColumnMapping(x=x_column, y=[y_column], sigma_y=sigma_column))
+        curves = import_file(input_path, ColumnMapping(x=x_column, y=[y_column], sigma_y=sigma_column,
+                                                       sigma_x=sigma_x_column))
         for curve in curves:
             project.add_curve(curve)
             model = project.model_for(curve.id)
@@ -304,6 +312,7 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
     settings = FitSettings(
         solver="differential_evolution" if args.global_search else "local",
         loss=args.loss,
+        x_uncertainty=getattr(args, "x_uncertainty", "effective_variance"),
     )
     mode = FitMode(getattr(args, "mode", "independent"))
     plan = FitPlan([curve.id for curve in project.curves], mode, settings)

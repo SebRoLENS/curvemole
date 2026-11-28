@@ -49,7 +49,7 @@ _SETTING_INTEGERS = {
     "max_nfev", "seed", "workers", "de_maxiter", "de_popsize", "minimize_maxiter",
     "lbfgsb_maxls", "lbfgsb_maxcor",
 }
-_SETTING_STRINGS = {"solver", "local_method", "loss"}
+_SETTING_STRINGS = {"solver", "local_method", "loss", "x_uncertainty"}
 _BUILTIN_SOLVERS = {
     "local", "trf", "dogbox", "lm", "differential_evolution", "nelder_mead", "powell",
     "lbfgsb",

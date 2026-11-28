@@ -144,7 +144,7 @@ def fit_record(plan, curves, models, registry):
     solver = next((entry for entry in extensions.values('fit_solvers')
                    if entry.identifier == plan.settings.solver), None)
     selected = {cid: models[cid] for cid in plan.curve_ids if cid in models}
-    return {'schema_version': 2, 'kind': 'fit',
+    record = {'schema_version': 2, 'kind': 'fit',
             'function_identity_version': 2,
             'plan': {'curve_ids': list(plan.curve_ids), 'mode': plan.mode.value,
                      'settings': asdict(plan.settings),
@@ -160,6 +160,11 @@ def fit_record(plan, curves, models, registry):
                 'identifier': solver.identifier, 'owner': solver.owner,
                 'source_sha256': solver.source_sha256},
             'environment': environment_record()}
+    if getattr(plan.settings, 'x_uncertainty', 'ignore') != 'ignore':
+        # sigma_x is then a fit input, but is outside the historical input hash.
+        from curvemole.core.x_uncertainty import sigma_x_digest
+        record['x_error_hashes'] = {curve.id: sigma_x_digest(curve) for curve in curves}
+    return record
 
 
 def select_fit_record(record, curve_id):
@@ -182,6 +187,8 @@ def select_fit_record(record, curve_id):
     result['functions'] = {key: value for key, value in result['functions'].items() if key in identifiers}
     result['sequential_options'] = {}
     result['input_hashes'] = {curve_id: record['input_hashes'][curve_id]}
+    if 'x_error_hashes' in record:
+        result['x_error_hashes'] = {curve_id: record['x_error_hashes'].get(curve_id)}
     result['executions'] = copy.deepcopy([value for value in record.get('executions', [])
                                          if curve_id in value.get('curve_ids', [])])
     return result
