@@ -1,0 +1,339 @@
+"""HDF5 files with NeXus conventions (documented; read with h5py).
+
+NeXus ``NXdata`` groups are interpreted automatically through their
+``signal``/``axes``/``AXISNAME_indices`` attributes (and the older
+``signal=1``/``axes="x:y"`` dataset attributes). Any other numeric dataset is
+offered as a table: 2-D datasets directly, 1-D datasets grouped per HDF5
+group and length so that the user can choose X and Y.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from curvemole.core.formats.base import (
+    FormatError,
+    FormatReader,
+    FormatResult,
+    Spectrum,
+    TableNotFoundError,
+    check_size,
+    check_spectra,
+)
+from curvemole.core.formats.containers import MAX_COLUMNS
+from curvemole.core.formats.registry import register
+
+SIGNATURE = b"\x89HDF\r\n\x1a\n"
+MAX_DATASETS = 5000
+
+
+def has_signature(head: bytes) -> bool:
+    offset = 0
+    while offset < len(head):
+        if head[offset:offset + 8] == SIGNATURE:
+            return True
+        offset = 512 if offset == 0 else offset * 2
+    return False
+
+
+def sniff(head: bytes, path: Path) -> bool:
+    return has_signature(head)
+
+
+def _h5py():
+    try:
+        import h5py
+    except ImportError as exc:  # pragma: no cover - dependency is required
+        raise FormatError("Reading HDF5/NeXus files requires the 'h5py' package.") from exc
+    return h5py
+
+
+def text(value: Any) -> str:
+    if isinstance(value, np.ndarray):
+        if value.size == 0:
+            return ""
+        value = value.reshape(-1)[0] if value.size == 1 else ", ".join(text(item) for item in value.reshape(-1)[:16])
+    if isinstance(value, (bytes, np.bytes_)):
+        return bytes(value).decode("utf-8", errors="replace").strip("\x00 ")
+    return str(value).strip()
+
+
+def _strings(value: Any) -> list[str]:
+    if value is None:
+        return []
+    if isinstance(value, np.ndarray):
+        return [text(item) for item in value.reshape(-1)]
+    raw = text(value)
+    for separator in (":", ","):
+        if separator in raw:
+            return [item.strip() for item in raw.split(separator)]
+    return [raw] if raw else []
+
+
+def _nx_class(obj: Any) -> str:
+    return text(obj.attrs.get("NX_class", ""))
+
+
+def _scalar(dataset: Any) -> Any:
+    try:
+        value = dataset[()]
+    except Exception:  # noqa: BLE001 - unreadable metadata is skipped
+        return None
+    if isinstance(value, np.ndarray):
+        if value.size == 1:
+            value = value.reshape(-1)[0]
+        elif value.dtype.kind in "SUO":
+            return text(value)
+        else:
+            return None
+    if isinstance(value, (bytes, np.bytes_, str)):
+        return text(value)
+    if isinstance(value, (np.integer, np.floating, int, float)):
+        return value.item() if hasattr(value, "item") else value
+    return None
+
+
+def _units(dataset: Any) -> str:
+    return text(dataset.attrs.get("units", ""))
+
+
+def _long_name(name: str, dataset: Any) -> str:
+    return text(dataset.attrs.get("long_name", "")) or name
+
+
+def _nxdata_groups(handle: Any) -> list[str]:
+    groups: list[str] = []
+    h5py = _h5py()
+
+    def visit(name: str, obj: Any) -> None:
+        if isinstance(obj, h5py.Group) and _nx_class(obj) == "NXdata" and len(groups) < 500:
+            groups.append("/" + name)
+    handle.visititems(visit)
+    return groups
+
+
+def _default_nxdata(handle: Any, groups: list[str]) -> str | None:
+    try:
+        entry = text(handle.attrs.get("default", ""))
+        if entry and entry in handle:
+            data = text(handle[entry].attrs.get("default", ""))
+            path = f"/{entry}/{data}".replace("//", "/")
+            if data and path in groups:
+                return path
+    except (KeyError, TypeError, ValueError):
+        pass
+    return groups[0] if groups else None
+
+
+def _generic_tables(handle: Any) -> dict[str, tuple[str, list[str]]]:
+    h5py = _h5py()
+    tables: dict[str, tuple[str, list[str]]] = {}
+    vectors: dict[tuple[str, int], list[str]] = {}
+    count = 0
+
+    def visit(name: str, obj: Any) -> None:
+        nonlocal count
+        if not isinstance(obj, h5py.Dataset) or name.startswith("#refs#"):
+            return
+        count += 1
+        if count > MAX_DATASETS or obj.dtype.kind not in "biufc":
+            return
+        shape = tuple(size for size in obj.shape if size != 1)
+        if len(shape) == 1 and shape[0] >= 2:
+            parent = name.rsplit("/", 1)[0] if "/" in name else ""
+            vectors.setdefault((parent, shape[0]), []).append(name)
+        elif len(shape) == 2 and max(shape) >= 2 and min(shape) <= MAX_COLUMNS:
+            tables["/" + name] = ("2d", [name])
+    handle.visititems(visit)
+    for (parent, length), names in vectors.items():
+        if len(names) == 1:
+            tables["/" + names[0]] = ("vectors", names)
+        else:
+            tables[f"/{parent} ({length}-point datasets)".replace("//", "/")] = ("vectors", names[:MAX_COLUMNS])
+    return tables
+
+
+def _list(handle: Any) -> tuple[list[str], dict[str, tuple[str, list[str]]], list[str]]:
+    groups = _nxdata_groups(handle)
+    generic = _generic_tables(handle)
+    names = [f"NXdata {group}" for group in groups] + list(generic)
+    return names, generic, groups
+
+
+def list_tables(path: Path) -> list[str]:
+    with _h5py().File(path, "r") as handle:
+        return _list(handle)[0]
+
+
+def _entry_metadata(handle: Any, group_path: str) -> dict[str, Any]:
+    metadata: dict[str, Any] = {}
+    for key in ("file_name", "file_time", "creator", "NeXus_version", "HDF5_Version"):
+        if key in handle.attrs:
+            metadata[key] = text(handle.attrs[key])
+    parts = [part for part in group_path.split("/") if part]
+    entry = handle[parts[0]] if parts and parts[0] in handle else None
+    if entry is None or not hasattr(entry, "items"):
+        return metadata
+    fields = {"title": "title", "start_time": "date", "end_time": "end_time",
+              "experiment_identifier": "experiment", "definition": "definition"}
+    for key, name in fields.items():
+        if key in entry and hasattr(entry[key], "shape"):
+            metadata[name] = _scalar(entry[key])
+    for _, child in entry.items():
+        if not hasattr(child, "items"):
+            continue
+        kind = _nx_class(child)
+        if kind == "NXinstrument":
+            if "name" in child:
+                metadata["instrument"] = _scalar(child["name"])
+            for _, item in child.items():
+                if hasattr(item, "items") and _nx_class(item) == "NXsource":
+                    for key in ("name", "probe", "type"):
+                        if key in item:
+                            metadata[f"source_{key}"] = _scalar(item[key])
+                if hasattr(item, "items") and _nx_class(item) == "NXmonochromator" and "wavelength" in item:
+                    metadata["wavelength"] = _scalar(item["wavelength"])
+                    metadata["wavelength_unit"] = _units(item["wavelength"])
+        elif kind == "NXsample":
+            for key in ("name", "chemical_formula", "temperature"):
+                if key in child and hasattr(child[key], "shape"):
+                    metadata["sample" if key == "name" else key] = _scalar(child[key])
+            if "temperature" in child and hasattr(child["temperature"], "shape"):
+                metadata["temperature_unit"] = _units(child["temperature"])
+        elif kind == "NXuser" and "name" in child:
+            metadata["operator"] = _scalar(child["name"])
+    return metadata
+
+
+def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
+    group = handle[group_path]
+    signal_name = text(group.attrs.get("signal", ""))
+    if not signal_name:
+        for name, item in group.items():
+            if hasattr(item, "shape") and text(item.attrs.get("signal", "")) in {"1", "1.0"}:
+                signal_name = name
+                break
+    if not signal_name or signal_name not in group:
+        raise FormatError(f"NeXus group {group_path} declares no signal dataset.")
+    signal = group[signal_name]
+    shape = tuple(signal.shape)
+    if len(shape) not in (1, 2):
+        raise FormatError(f"NeXus signal {group_path}/{signal_name} is {len(shape)}-D; only 1-D and 2-D are supported.")
+    check_size(int(np.prod(shape)))
+    data = np.asarray(signal[()], dtype=float)
+    axes = _strings(group.attrs.get("axes")) or _strings(signal.attrs.get("axes"))
+    rank = len(shape)
+    axis_for: dict[int, str] = {}
+    for position, name in enumerate(axes[:rank]):
+        if name and name != "." and name in group:
+            axis_for[position] = name
+    for name in group:
+        indices = group.attrs.get(f"{name}_indices")
+        if indices is not None:
+            dims = np.atleast_1d(np.asarray(indices)).astype(int)
+            if len(dims) == 1:
+                axis_for.setdefault(int(dims[0]) % rank, name)
+    last = rank - 1
+    points = shape[last]
+    if last in axis_for:
+        axis_data = group[axis_for[last]]
+        x = np.asarray(axis_data[()], dtype=float).reshape(-1)
+        if len(x) == points + 1:  # histogram bin edges
+            x = (x[:-1] + x[1:]) / 2
+        x_label, x_unit = _long_name(axis_for[last], axis_data), _units(axis_data)
+    else:
+        x, x_label, x_unit = np.arange(points, dtype=float), "Index", ""
+    if len(x) != points:
+        raise FormatError(f"NeXus axis '{axis_for.get(last)}' does not match the signal length.")
+    errors = None
+    for name in (f"{signal_name}_errors", "errors"):
+        if name in group and tuple(group[name].shape) == shape:
+            errors = np.asarray(group[name][()], dtype=float)
+            break
+    y_label, y_unit = _long_name(signal_name, signal), _units(signal)
+    if rank == 1:
+        return [Spectrum(x, data, name=y_label, sigma=errors, x_label=x_label, x_unit=x_unit,
+                         y_label=y_label, y_unit=y_unit)]
+    check_spectra(shape[0])
+    outer = None
+    if 0 in axis_for:
+        outer_data = group[axis_for[0]]
+        outer = np.asarray(outer_data[()], dtype=float).reshape(-1)
+        outer_label = _long_name(axis_for[0], outer_data)
+        outer_unit = _units(outer_data)
+    spectra = []
+    for row in range(shape[0]):
+        if outer is not None and len(outer) == shape[0]:
+            name = f"{outer_label} = {outer[row]:g}{(' ' + outer_unit) if outer_unit else ''}"
+        else:
+            name = f"{y_label} {row + 1}"
+        spectra.append(Spectrum(x, data[row], name=name, sigma=None if errors is None else errors[row],
+                                x_label=x_label, x_unit=x_unit, y_label=y_label, y_unit=y_unit,
+                                metadata={"row": row}))
+    return spectra
+
+
+def _generic_frame(handle: Any, kind: str, names: list[str]):
+    import pandas as pd
+
+    columns: dict[str, np.ndarray] = {}
+    if kind == "2d":
+        values = np.squeeze(np.asarray(handle[names[0]][()]))
+        if values.dtype.kind == "c":
+            values = values.real
+        if values.ndim == 1:
+            values = values[:, None]
+        if values.shape[0] < values.shape[1]:
+            values = values.T
+        check_size(values.size)
+        base = names[0].rsplit("/", 1)[-1]
+        for index in range(values.shape[1]):
+            columns[f"{base}[{index}]"] = values[:, index].astype(float)
+    else:
+        for name in names:
+            values = np.asarray(handle[name][()]).reshape(-1)
+            if values.dtype.kind == "c":
+                values = values.real
+            columns[name.rsplit("/", 1)[-1] if len(names) > 1 else name] = values.astype(float)
+        check_size(sum(len(values) for values in columns.values()))
+    if len(columns) == 1:
+        (name, values), = columns.items()
+        columns = {"Index": np.arange(len(values), dtype=float), name: values}
+    return pd.DataFrame(columns)
+
+
+def read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> FormatResult:
+    names, generic, groups = _list(handle)
+    if not names:
+        raise FormatError("The file contains no NeXus NXdata group and no numeric datasets.")
+    if table is None:
+        default = _default_nxdata(handle, groups)
+        table = f"NXdata {default}" if default else names[0]
+    if table not in names:
+        raise TableNotFoundError(f"The file has no dataset or NXdata group '{table}'. Available: {', '.join(names[:20])}.")
+    if table.startswith("NXdata "):
+        group = table[len("NXdata "):]
+        metadata = _entry_metadata(handle, group)
+        metadata["nxdata"] = group
+        return FormatResult(_nxdata_spectra(handle, group), metadata=metadata, tables=names, table=table)
+    kind, datasets = generic[table]
+    metadata = {key: text(handle.attrs[key]) for key in list(handle.attrs)[:50]
+                if not matlab and np.asarray(handle.attrs[key]).size <= 16}
+    metadata["dataset"] = table
+    return FormatResult(frame=_generic_frame(handle, kind, datasets), metadata=metadata, tables=names, table=table)
+
+
+def read(path: Path, config: Any = None) -> FormatResult:
+    with _h5py().File(path, "r") as handle:
+        return read_handle(handle, getattr(config, "table", None))
+
+
+READER = register(FormatReader(
+    key="hdf5", label="HDF5 / NeXus", category="Generic", extensions=(".h5", ".hdf5", ".hdf", ".nxs", ".nx5", ".he5"),
+    sniff=sniff, read=read, versions="HDF5 (any); NeXus NXdata signal/axes conventions (old and new)",
+    metadata_fields="NXentry title/start time, instrument, source, sample, temperature, wavelength, file attributes",
+    provenance="documented", priority=40, list_tables=list_tables,
+))

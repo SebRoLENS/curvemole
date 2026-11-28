@@ -2147,7 +2147,7 @@ class MainWindow(QMainWindow):
         from PySide6.QtWidgets import QCheckBox, QGridLayout
 
         with transient_widget(QFileDialog(self, self.tr("Export function parameters"), str(suggested),
-                             self.tr("CSV files (*.csv)"))) as dialog:
+                             self.tr("CSV files (*.csv);;Excel workbook (*.xlsx)"))) as dialog:
             dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
             dialog.setDefaultSuffix("csv")
             dialog.setOption(QFileDialog.Option.DontUseNativeDialog, True)
@@ -2162,6 +2162,8 @@ class MainWindow(QMainWindow):
             if dialog.exec() != dialog.DialogCode.Accepted:
                 return
             selected = dialog.selectedFiles()[0]
+            if "*.xlsx" in dialog.selectedNameFilter() and not selected.lower().endswith(".xlsx"):
+                selected = str(Path(selected).with_suffix(".xlsx"))
             try:
                 destination = export_function_parameters(
                     self.project, selected, include_covariance=covariance.isChecked())

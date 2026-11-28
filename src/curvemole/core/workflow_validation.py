@@ -164,6 +164,14 @@ def _imports(value: Any, errors: list[str]) -> None:
                 for name in ("decimal", "encoding"):
                     if name in config and not _string(config[name]):
                         errors.append(f"{prefix}.config.{name} must be a nonempty string")
+                for name in ("table", "format"):
+                    if name in config and config[name] is not None and not _string(config[name]):
+                        errors.append(f"{prefix}.config.{name} must be a nonempty string or null")
+                if _string(config.get("format")) and config["format"] != "text":
+                    from curvemole.core.formats import readers
+
+                    if config["format"] not in {reader.key for reader in readers()}:
+                        errors.append(f"{prefix}.config.format '{config['format']}' is not a known file format")
                 if "delimiter" in config and config["delimiter"] is not None and (
                     not isinstance(config["delimiter"], str) or not config["delimiter"]
                 ):

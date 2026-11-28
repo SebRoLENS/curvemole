@@ -136,6 +136,16 @@ class SpectrumMappingEditor(QWidget):
             self._add_row(ColumnMapping(x=0, y=[1]))
             self._changed()
 
+    def set_spectra(self, spectra):
+        """Show explicit spectra (e.g. those identified by a file-format reader)."""
+        self._updating = True
+        self.structure.setCurrentIndex(self.structure.findData("custom"))
+        self.table.setRowCount(0)
+        for spectrum in spectra:
+            self._add_row(spectrum)
+        self._updating = False
+        self._changed()
+
     def _structure_changed(self, *_):
         mode = self.structure.currentData()
         self.pattern_controls.setVisible(mode == "repeated")

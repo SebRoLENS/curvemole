@@ -74,6 +74,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     inspect = subparsers.add_parser("inspect", help="Inspect a project or data file")
     inspect.add_argument("path", type=Path, help="project (.fitproj) or data file")
+    _add_format_arguments(inspect)
     inspect.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
 
     validate = subparsers.add_parser("validate", help="Validate a project, model, or workflow")
@@ -96,7 +97,24 @@ def build_parser() -> argparse.ArgumentParser:
     function_sub = functions.add_subparsers(dest="functions_command", required=True)
     function_list = function_sub.add_parser("list", help="List available functions")
     function_list.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
+
+    formats = subparsers.add_parser("formats", help="List the supported data file formats")
+    formats.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
     return parser
+
+
+def _add_format_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--table", help="sheet, dataset or block inside a multi-table file")
+    parser.add_argument("--format", dest="file_format", metavar="KEY",
+                        help="force a reader (see 'curvemole formats'), or 'text' for a plain table")
+
+
+def _import_config(args: argparse.Namespace, path: Path):
+    from curvemole.core.importers import detect_config
+
+    if getattr(args, "table", None) is None and getattr(args, "file_format", None) is None:
+        return None
+    return detect_config(path, table=args.table, format=args.file_format)
 
 
 def _add_fit_arguments(parser: argparse.ArgumentParser, *, multiple: bool = False) -> None:
@@ -104,6 +122,7 @@ def _add_fit_arguments(parser: argparse.ArgumentParser, *, multiple: bool = Fals
                         help="data files" if multiple else "data file")
     parser.add_argument("--x", required=True, help="x column name or zero-based index")
     parser.add_argument("--y", required=True, help="y column name or zero-based index")
+    _add_format_arguments(parser)
     parser.add_argument(
         "--function",
         choices=["gaussian", "lorentzian", "voigt", "pseudo_voigt"],
@@ -184,6 +203,16 @@ def _dispatch(args: argparse.Namespace) -> Any:
         from curvemole.desktop import main as gui_main
 
         return {"exit_code": gui_main([])}
+    if args.command == "formats":
+        from curvemole.core.formats import readers
+
+        return [
+            {"key": reader.key, "name": reader.label, "category": reader.category,
+             "extensions": list(reader.extensions), "versions": reader.versions,
+             "metadata": reader.metadata_fields, "specification": reader.provenance,
+             "supported": reader.supported}
+            for reader in readers()
+        ]
     if args.command == "functions":
         return [
             {
@@ -239,16 +268,22 @@ def _dispatch(args: argparse.Namespace) -> Any:
                 "models": len(project.models),
                 "read_only": project.read_only,
             }
-        inspection = inspect_file(args.path)
+        inspection = inspect_file(args.path, _import_config(args, args.path))
         return {
             "format": "data",
+            "file_format": inspection.format_key or "text",
+            "file_format_name": inspection.format or "Text table",
+            "tables": inspection.tables,
+            "table": inspection.config.table,
             "columns": inspection.columns,
             "config": {
                 "delimiter": inspection.config.delimiter,
                 "decimal": inspection.config.decimal,
                 "header": inspection.config.header,
             },
-            "preview": inspection.preview.to_dict(orient="records"),
+            "metadata": inspection.metadata,
+            "preview": inspection.preview.astype(object).where(inspection.preview.notna(), None)
+            .to_dict(orient="records"),
         }
     if args.command == "compare-models":
         return _compare_models(args)
@@ -283,7 +318,8 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
                   else "gamma" if args.function == "lorentzian" else "fwhm")
     for input_path in inputs:
         curves = import_file(input_path, ColumnMapping(x=x_column, y=[y_column], sigma_y=sigma_column,
-                                                       sigma_x=sigma_x_column))
+                                                       sigma_x=sigma_x_column),
+                             _import_config(args, input_path))
         for curve in curves:
             project.add_curve(curve)
             model = project.model_for(curve.id)

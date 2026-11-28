@@ -65,16 +65,15 @@ def prepare_file(path, signature, x_column, y_column, entry, settings, cancellat
             cancellation.raise_if_cancelled()
             hasher.update(chunk)
     digest = hasher.hexdigest()
-    from curvemole.core.spe import is_spe
+    from curvemole.core.importers import default_mapping, inspect_file
 
-    if is_spe(path):
-        from curvemole.core.importers import inspect_file
-
-        inspection = inspect_file(path, rows=1)
-        mapping = ColumnMapping(x=0, y=list(range(1, len(inspection.columns))))
-        curves = import_file(path, mapping, inspection.config)
+    inspection = inspect_file(path, rows=1)
+    if inspection.default_mapping is not None or inspection.format_key == "spe":
+        # Instrument formats know their spectra; SPE keeps all frames.
+        mapping, config = default_mapping(path, inspection.config)
+        curves = import_file(path, mapping, config)
     else:
-        curves = import_file(path, ColumnMapping(x=x_column, y=[y_column]))
+        curves = import_file(path, ColumnMapping(x=x_column, y=[y_column]), inspection.config)
     acquisition = Project("Automatic import")
     series = Series(path.name, curves)
     acquisition.add_series(series)

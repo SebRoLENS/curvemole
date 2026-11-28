@@ -40,6 +40,29 @@ def _smoke_graphic_exports(project, directory, *, registry=None) -> None:
         raise RuntimeError("Frozen PDF export produced no output")
 
 
+def _smoke_file_formats(directory) -> None:
+    """Excel, HDF5 and MATLAB support rely on optional compiled modules in frozen apps."""
+    from pathlib import Path
+
+    from curvemole.core.export.xlsx import write_table_xlsx
+    from curvemole.core.importers import ColumnMapping, import_file, inspect_file
+
+    directory = Path(directory)
+    x = np.linspace(1.0, 2.0, 5)
+    workbook = write_table_xlsx(directory / "packaging.xlsx", [[a, b] for a, b in zip(x, x ** 2, strict=False)],
+                                ["x", "y"], units={"x": "nm"})
+    import h5py
+    from scipy.io import savemat
+
+    with h5py.File(directory / "packaging.h5", "w") as handle:
+        handle["spectrum"] = np.column_stack([x, x ** 2])
+    savemat(directory / "packaging.mat", {"spectrum": np.column_stack([x, x ** 2])})
+    for path in (workbook, directory / "packaging.h5", directory / "packaging.mat"):
+        inspection = inspect_file(path)
+        curve = import_file(path, ColumnMapping(x=0, y=[1]), inspection.config)[0]
+        np.testing.assert_allclose(curve.y, x ** 2)
+
+
 def _smoke_desktop_forwarding(instance) -> None:
     """Exercise the installed entry point, not just source-level Qt sockets."""
     import subprocess
@@ -126,3 +149,4 @@ def run_packaging_smoke(*, instance=None) -> None:
     project.results[ResultKey.LAST_FIT] = result
     with tempfile.TemporaryDirectory(prefix="curvemole-packaging-exports-") as directory:
         _smoke_graphic_exports(project, directory, registry=registry)
+        _smoke_file_formats(directory)

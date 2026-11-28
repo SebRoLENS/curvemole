@@ -415,16 +415,28 @@ def export_function_parameters(
 
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    with destination.open("w", encoding="utf-8-sig", newline="") as stream:
-        writer = csv.writer(stream)
-        writer.writerow(["Spectrum", *(function for function, _ in columns.values()),
-                         *(["Analysis"] if include_analysis else [])])
-        writer.writerow(["", *(parameter for _, parameter in columns.values()),
-                         *(["method"] if include_analysis else [])])
-        for curve, cells in zip(project.curves, values, strict=True):
-            method = selected_method(project, curve.id) if include_analysis else None
-            writer.writerow([curve.name, *(cells.get(key, "") for key in columns),
-                             *([DISPLAY_METHODS.get(method, "")] if include_analysis else [])])
+    body = []
+    for curve, cells in zip(project.curves, values, strict=True):
+        method = selected_method(project, curve.id) if include_analysis else None
+        body.append([curve.name, *(cells.get(key, "") for key in columns),
+                     *([DISPLAY_METHODS.get(method, "")] if include_analysis else [])])
+    if destination.suffix.casefold() == ".xlsx":
+        from curvemole.core.export.xlsx import write_table_xlsx
+
+        # One header row: "function: parameter"; numbers stay numeric.
+        header = ["Spectrum", *(f"{function}: {parameter}" for function, parameter in columns.values()),
+                  *(["Analysis method"] if include_analysis else [])]
+        numeric = [[row[0], *(float(cell) if cell != "" else None for cell in row[1:1 + len(columns)]),
+                    *row[1 + len(columns):]] for row in body]
+        write_table_xlsx(destination, numeric, header, sheet="Function parameters")
+    else:
+        with destination.open("w", encoding="utf-8-sig", newline="") as stream:
+            writer = csv.writer(stream)
+            writer.writerow(["Spectrum", *(function for function, _ in columns.values()),
+                             *(["Analysis"] if include_analysis else [])])
+            writer.writerow(["", *(parameter for _, parameter in columns.values()),
+                             *(["method"] if include_analysis else [])])
+            writer.writerows(body)
     if include_covariance:
         export_parameter_covariances(project, destination)
     return destination
@@ -609,7 +621,12 @@ def value_with_error(value: float, error: float | None) -> str:
 
 
 def export_dataframe(frame: pd.DataFrame, path: str | Path, *, delimiter: str = ",") -> Path:
+    """Write a table as delimited text, or as an Excel workbook for '.xlsx' paths."""
     destination = Path(path)
+    if destination.suffix.casefold() == ".xlsx":
+        from curvemole.core.export.xlsx import write_table_xlsx
+
+        return write_table_xlsx(destination, frame)
     destination.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(destination, sep=delimiter, index=False, encoding="utf-8", lineterminator="\n")
     return destination

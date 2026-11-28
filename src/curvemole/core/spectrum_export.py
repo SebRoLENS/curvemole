@@ -33,6 +33,8 @@ class SpectrumExportOptions:
     include_components: bool = True
     include_total_fit: bool = True
     include_residual: bool = True
+    #: "source" (the imported file's text layout), "csv" or "xlsx".
+    file_format: str = "source"
 
 
 def spectrum_export_dataframe(
@@ -165,7 +167,8 @@ def export_spectra(
     used_names: set[str] = set()
     destinations = []
     for curve_id in curve_ids:
-        filename = _deduplicate_filename(spectrum_export_filename(context[0][curve_id]), used_names)
+        filename = _deduplicate_filename(
+            spectrum_export_filename(context[0][curve_id], options.file_format), used_names)
         used_names.add(filename.casefold())
         destination = root / filename
         if destination.is_symlink():
@@ -188,8 +191,13 @@ def export_spectra(
             descriptor, name = tempfile.mkstemp(prefix=".curvemole-export-", dir=root)
             temporary = Path(name)
             staged.append((temporary, destination))
+            if options.file_format == "xlsx":
+                os.close(descriptor)
+                _write_spectrum_workbook(curve, frame, temporary)
+                continue
+            delimiter = "," if options.file_format == "csv" else _source_delimiter(curve)
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as stream:
-                frame.to_csv(stream, sep=_source_delimiter(curve), index=False,
+                frame.to_csv(stream, sep=delimiter, index=False,
                              lineterminator="\n", float_format="%.17g")
                 stream.flush()
                 os.fsync(stream.fileno())
@@ -223,15 +231,37 @@ def export_spectra(
     return created
 
 
-def spectrum_export_filename(curve: Curve) -> str:
-    """Return '<spectrum>_curvemole.<original extension>'."""
-    suffix = _source_suffix(curve) or ".txt"
+def _write_spectrum_workbook(curve: Curve, frame: pd.DataFrame, path: Path) -> None:
+    from curvemole.core.export.xlsx import write_workbook
+
+    imported = curve.metadata.get("import", {}) if isinstance(curve.metadata, dict) else {}
+    instrument = curve.metadata.get("instrument", {}) if isinstance(curve.metadata, dict) else {}
+    details = [{"item": "spectrum", "value": curve.name}, {"item": "source", "value": curve.source or ""},
+               {"item": "x", "value": curve.x_label, "unit": curve.x_unit},
+               {"item": "y", "value": curve.y_label, "unit": curve.y_unit},
+               {"item": "format", "value": imported.get("format", "text") if isinstance(imported, dict) else ""}]
+    if isinstance(instrument, dict):
+        details += [{"item": f"instrument.{key}", "value": value} for key, value in instrument.items()
+                    if not isinstance(value, (dict, list))]
+    write_workbook(path, {"Data": frame, "Provenance": details},
+                   columns={"Provenance": ["item", "value", "unit"]})
+
+
+def spectrum_export_filename(curve: Curve, file_format: str = "source") -> str:
+    """Return '<spectrum>_curvemole.<extension>' (the original text extension by default)."""
+    if file_format not in {"source", "csv", "xlsx"}:
+        raise CurveMoleError(f"Unknown spectrum export format '{file_format}'.")
+    suffix = {"csv": ".csv", "xlsx": ".xlsx"}.get(file_format) or _source_suffix(curve) or ".txt"
     safe_name = re.sub(r"[\\/:*?\"<>|]+", "_", curve.name).strip().rstrip(".")
     safe_name = safe_name or "spectrum"
     return f"{safe_name}_curvemole{suffix}"
 
 
 def _source_suffix(curve: Curve) -> str:
+    imported = curve.metadata.get("import", {}) if isinstance(curve.metadata, dict) else {}
+    if isinstance(imported, dict) and imported.get("format_key") not in (None, "spe"):
+        # Instrument/binary formats: the export is a text table, not that format.
+        return ".csv" if imported.get("format_key") in {"cary", "excel"} else ".txt"
     if curve.source:
         suffix = Path(curve.source).suffix
         if suffix:

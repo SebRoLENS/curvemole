@@ -1,4 +1,10 @@
-"""Previewable import of one-dimensional text and delimited data files."""
+"""Previewable import of one-dimensional data files.
+
+Text and delimited tables are parsed here; instrument and container formats
+(JCAMP-DX, Excel, HDF5/NeXus, OPUS, SPC, WDF, XRDML, VAMAS, ...) are read by
+the reader registry in :mod:`curvemole.core.formats` and then mapped through
+the same column-mapping machinery.
+"""
 
 from __future__ import annotations
 
@@ -22,6 +28,9 @@ from curvemole.core.errors import DataValidationError
 # determined from file contents rather than the filename suffix.
 SUPPORTED_EXTENSIONS = {".txt", ".dat", ".csv", ".tsv", ".xy", ".spe"}
 
+#: ``ImportConfig.format`` value that forces the plain text-table parser.
+TEXT_FORMAT = "text"
+
 
 class ImportColumnError(DataValidationError):
     """A column selected in the mapping is absent from the parsed file."""
@@ -35,6 +44,11 @@ class ImportConfig:
     header: bool | None = None
     encoding: str = "utf-8-sig"
     skip_rows: int = 0
+    #: Sheet, dataset or block inside a multi-table file (None: the default one).
+    table: str | None = None
+    #: Reader key from :mod:`curvemole.core.formats`, ``"text"`` to force the
+    #: plain table parser, or None to detect the format from the file contents.
+    format: str | None = None
 
 
 @dataclass(slots=True)
@@ -143,6 +157,13 @@ class FileInspection:
     columns: list[str]
     preview: pd.DataFrame
     warnings: list[str]
+    #: Detected instrument/container format (None for plain text tables).
+    format: str | None = None
+    format_key: str | None = None
+    tables: list[str] = field(default_factory=list)
+    metadata: dict = field(default_factory=dict)
+    #: Mapping suggested by the format (its spectra and uncertainties), if any.
+    default_mapping: ColumnMapping | None = None
 
 
 def inspect_file(
@@ -156,20 +177,67 @@ def inspect_file(
         raise DataValidationError(f"Input file does not exist: {source}")
     selected = config or detect_config(source)
     frame, warnings = _read_frame(source, selected, nrows=rows)
+    info = frame.attrs.get("format") or {}
+    if frame.attrs.get("sample_grid") == "spe_detector" and not info:
+        info = {"key": "spe", "label": "Princeton Instruments SPE"}
     return FileInspection(
         source,
         selected,
         [str(value) for value in frame.columns],
         frame,
         warnings,
+        format=info.get("label"),
+        format_key=info.get("key"),
+        tables=list(info.get("tables", [])),
+        metadata=dict(info.get("metadata", {})),
+        default_mapping=format_default_mapping(frame),
     )
 
 
-def detect_config(path: str | Path) -> ImportConfig:
+def format_default_mapping(frame: pd.DataFrame) -> ColumnMapping | None:
+    """The spectra (and uncertainties) a format reader identified, as a mapping."""
+    info = frame.attrs.get("format") or {}
+    spectra = info.get("spectra") or []
+    mappings = [ColumnMapping(x=item["x"], y=[item["y"]], sigma_y=item.get("sigma")) for item in spectra
+                if item.get("x") in frame.columns and item.get("y") in frame.columns]
+    if not mappings:
+        return None
+    if len(mappings) == 1:
+        return mappings[0]
+    return ColumnMapping(spectra=mappings)
+
+
+def default_mapping(path: str | Path, config: ImportConfig | None = None) -> tuple[ColumnMapping, ImportConfig]:
+    """Mapping for unattended imports: every spectrum of a format, else columns 1 and 2.
+
+    Princeton SPE files keep their established behaviour (all frames on the
+    shared wavelength axis).
+    """
+    inspection = inspect_file(path, config, rows=2)
+    if inspection.default_mapping is not None:
+        return inspection.default_mapping, inspection.config
+    if inspection.format_key == "spe":
+        return ColumnMapping(x=0, y=list(range(1, len(inspection.columns)))), inspection.config
+    return ColumnMapping(x=0, y=[1]), inspection.config
+
+
+def detect_config(path: str | Path, *, table: str | None = None, format: str | None = None) -> ImportConfig:
     source = Path(path)
-    from curvemole.core.spe import is_spe
-    if is_spe(source):
-        return ImportConfig(header=True)
+    if format != TEXT_FORMAT:
+        from curvemole.core.spe import is_spe
+        if format in (None, "spe") and is_spe(source):
+            return ImportConfig(header=True, format=format)
+        from curvemole.core.formats import get_reader, sniff_format
+        reader = get_reader(format) if format not in (None, "spe") else sniff_format(source)
+        if reader is not None:
+            overrides = reader.configure(source, table) if reader.configure is not None else {}
+            return ImportConfig(**{"header": True, "table": table, **overrides, "format": format})
+    config = _detect_text_config(source)
+    config.format = TEXT_FORMAT if format == TEXT_FORMAT else None
+    return config
+
+
+def _detect_text_config(source: Path) -> ImportConfig:
     with source.open("rb") as stream:
         if b"\x00" in stream.read(4096):
             raise DataValidationError("Incomplete or unsupported binary spectrum; use SPE 2.x or X/Y text.")
@@ -318,6 +386,9 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                        for i, name in enumerate(frame.columns, 1)}
     rejected: dict[str, np.ndarray] = {}
     numeric_columns = ImmutableColumns(numeric_columns)
+    format_info = frame.attrs.get("format") or {}
+    format_spectra = {item["y"]: item for item in format_info.get("spectra", [])}
+    padded = bool(frame.attrs.get("padded"))
     labels = {f"c{i}": str(name) for i, name in enumerate(frame.columns, 1)}
     column_keys = {name: f"c{i}" for i, name in enumerate(frame.columns, 1)}
     def numeric(column):
@@ -344,6 +415,13 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             frame.attrs.get("sample_grid") if x_name == "Wavelength [nm]" and y_name != x_name else None
         )
         curve_warnings = list(warnings)
+        spectrum_info = format_spectra.get(y_name)
+        kept_rows = None
+        if padded:
+            # Readers pad shorter spectra to a common table length.
+            keep = np.isfinite(x) | np.isfinite(y)
+            if not keep.all():
+                kept_rows = np.flatnonzero(keep)
         non_numeric: dict[str, int] = {}
         used = [x_column, y_column] + [getattr(spectrum, name) for name in (
             "sigma_x", "sigma_y", "weights", "variance", "inverse_variance",
@@ -359,23 +437,43 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                     f"{len(rows)} non-numeric value(s) in column '{name}' were treated as missing "
                     f"and excluded (data row(s) {shown})."
                 )
+        error_y_plus = numeric(spectrum.error_y_plus)
+        error_y_minus = numeric(spectrum.error_y_minus)
+        curve_columns = numeric_columns
+        if kept_rows is not None:
+            def cut(values, rows=kept_rows):
+                return None if values is None else values[rows]
+            x, y, sigma_x, sigma_y, weights = cut(x), cut(y), cut(sigma_x), cut(sigma_y), cut(weights)
+            error_y_plus, error_y_minus = cut(error_y_plus), cut(error_y_minus)
+            curve_columns = ImmutableColumns({key: values[kept_rows] for key, values in numeric_columns.items()})
+        x_label, y_label, x_unit, y_unit = str(x_name), str(y_name), "", ""
+        instrument = None
+        if spectrum_info is not None:
+            y_label, y_unit = spectrum_info.get("y_label") or y_label, spectrum_info.get("y_unit", "")
+            if spectrum_info.get("x") == x_name:
+                x_label, x_unit = spectrum_info.get("x_label") or x_label, spectrum_info.get("x_unit", "")
+            instrument = {**format_info.get("metadata", {}), **spectrum_info.get("metadata", {})}
+        elif format_info:
+            instrument = dict(format_info.get("metadata", {}))
         curve = Curve(
             name=(str(y_name) if selected.header else f"Y — column {frame.columns.get_loc(y_name) + 1}")
             if mapping.as_separated_files or mapping.spectra else source.stem,
             original_x=x,
             original_y=y,
-            original_columns=numeric_columns,
+            original_columns=curve_columns,
             column_labels=labels,
             column_axes={"x": column_keys[x_name], "y": column_keys[y_name]},
             sigma_x=sigma_x,
             sigma_y=sigma_y,
-            error_y_plus=numeric(spectrum.error_y_plus),
-            error_y_minus=numeric(spectrum.error_y_minus),
+            error_y_plus=error_y_plus,
+            error_y_minus=error_y_minus,
             error_confidence_level=spectrum.error_confidence_level,
             weights=weights,
             weights_are_inverse_variance=spectrum.weights is None,
-            x_label=str(x_name),
-            y_label=str(y_name),
+            x_label=x_label,
+            y_label=y_label,
+            x_unit=x_unit,
+            y_unit=y_unit,
             source=str(source.resolve()),
             metadata={
                 "import": {
@@ -400,7 +498,11 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                     "as_separated_files": mapping.as_separated_files or bool(mapping.spectra),
                     "warnings": curve_warnings,
                     **({"non_numeric_values": non_numeric} if non_numeric else {}),
-                }
+                    **({"format": format_info.get("label"), "format_key": format_info.get("key"),
+                        "format_provenance": format_info.get("provenance")} if format_info else {}),
+                    **({"table": format_info["table"]} if format_info.get("table") is not None else {}),
+                },
+                **({"instrument": instrument} if instrument else {}),
             },
         )
         curves.append(curve)
@@ -446,10 +548,17 @@ def _read_frame(
 ) -> tuple[pd.DataFrame, list[str]]:
     import pandas as pd
 
-    from curvemole.core.spe import is_spe, read_spe_frame
-    if is_spe(path):
-        frame = read_spe_frame(path, nrows=nrows)
-        return (frame if nrows is None else frame.head(nrows)), []
+    if config.format != TEXT_FORMAT:
+        from curvemole.core.spe import is_spe, read_spe_frame
+        if config.format in (None, "spe") and is_spe(path):
+            frame = read_spe_frame(path, nrows=nrows)
+            return (frame if nrows is None else frame.head(nrows)), []
+        from curvemole.core.formats import get_reader, read_format, result_frame, sniff_format
+        reader = get_reader(config.format) if config.format not in (None, "spe") else sniff_format(path)
+        if reader is not None:
+            result = read_format(path, config, reader)
+            frame = result_frame(result, reader, path)
+            return (frame if nrows is None else frame.head(nrows)), list(result.warnings)
     from tempfile import SpooledTemporaryFile
 
     comments = 0
@@ -540,6 +649,9 @@ def _column_name(frame: pd.DataFrame, column: str | int | None) -> str:
 
 def _numeric(series: pd.Series, decimal: str) -> np.ndarray:
     import pandas as pd
+
+    if pd.api.types.is_numeric_dtype(series.dtype) and not pd.api.types.is_bool_dtype(series.dtype):
+        return series.to_numpy(dtype=float, na_value=np.nan)
 
     values = series.astype(str).str.strip()
     if decimal == ",":

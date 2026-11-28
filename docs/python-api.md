@@ -112,12 +112,22 @@ Import the following from `curvemole.core.importers`:
 
 | Callable | Return/purpose |
 | --- | --- |
-| `detect_config(path)` | `ImportConfig`; infer numeric text layout or supported SPE format |
+| `detect_config(path, *, table=None, format=None)` | `ImportConfig`; infer the text layout, or detect an instrument/container format from the file contents (`format="text"` forces the text parser, a reader key forces that reader; `table` picks a sheet/dataset) |
 | `inspect_file(path, config=None, *, rows=30)` | `FileInspection(path, config, columns, preview, warnings)`; preview is a pandas DataFrame |
 | `import_file(path, mapping, config=None)` | `list[Curve]`, including multiple Y columns or X/Y pairs |
 | `import_many(paths, mapping, *, config=None, series_name="Imported series")` | `Series` of curves in input order |
 | `ImportPreview(path, config).curves(mapping)` | `list[Curve]`; parse once for repeated preview mappings |
 | `repeated_spectrum_mappings(...)` | `list[ColumnMapping]` for repeated positional groups |
+| `default_mapping(path, config=None)` | `(ColumnMapping, ImportConfig)`: every spectrum a format reader identified (with uncertainties), else columns 1 and 2 |
+
+`FileInspection` also reports `format`/`format_key` (None for text tables),
+`tables` (sheets, datasets or blocks), file-level `metadata` and the reader's
+suggested `default_mapping`. Curves read from instrument formats carry
+`metadata["instrument"]` (date, exposure, laser wavelength, grating, temperature,
+instrument, …) and the format name in `metadata["import"]["format"]`.
+`curvemole.core.formats` exposes the reader registry: `readers()`,
+`sniff_format(path)`, `read_format(path, config)` (returns `FormatResult` with
+`Spectrum` objects) and `register(FormatReader(...))` for additional formats.
 
 `repeated_spectrum_mappings(column_count, *, y_per_x=1, error_kind="none",
 first_column=0)` accepts the column count and returns repeated positional mappings.
@@ -1163,7 +1173,10 @@ Import from `curvemole.core.export`:
 | `analysis_dataframes(project, *, registry=None)` | `(observations, components, curves)` DataFrames; identity `(curve_id, point_index)` |
 | `parameter_dataframe(project, result=None, *, registry=None)` | Parameter/derived-value DataFrame |
 | `fit_settings_dataframe(result)`, `uncertainty_dataframe(project)` | Settings/recorded uncertainty DataFrames |
-| `export_dataframe(frame, path, *, delimiter=",")` | `Path` to numeric table |
+| `export_dataframe(frame, path, *, delimiter=",")` | `Path` to numeric table (Excel workbook when the path ends in `.xlsx`) |
+| `xlsx.write_table_xlsx(path, rows, columns=None, *, sheet="Data", units=None)` | `Path`; one table (DataFrame, mappings or sequences) as an Excel sheet with `name (unit)` headers |
+| `xlsx.write_workbook(path, sheets, *, units=None, columns=None)` | `Path`; several named tables as sheets; reproducible bytes, text never evaluated as formulas |
+| `xlsx.export_results_workbook(project, path, *, result=None)` | `Path`; Data, Components, Parameters, Fit statistics, Curves and Provenance sheets |
 | `export_function_parameters(project, path, *, include_covariance=False)` | `Path`; one row per spectrum with parameter/error columns |
 | `export_parameter_covariances(project, parameter_path)` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records |
 | `value_with_error(value, error)` | Formatted value/error string |

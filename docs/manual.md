@@ -796,6 +796,100 @@ CurveMole detects common delimiters:
 It also proposes decimal point or decimal comma and whether the first data row is a
 header. Always inspect the preview before accepting the mapping.
 
+#### Instrument and data-container formats
+
+Besides text tables, CurveMole reads the instrument and container formats below.
+The format is **recognised from the file contents** (magic bytes, characteristic
+headers or archive members), never from the extension alone: a renamed OPUS file
+or a JCAMP-DX file saved as `.csv` is still read correctly, and an ordinary
+two-column text file is never mistaken for an instrument format. The file chooser
+offers a *Supported data files* filter plus one filter per category and format.
+
+What happens after detection:
+
+- **Spectra are identified automatically.** The column mapping dialog opens with
+  the spectra already selected (all blocks, subfiles, scans or regions as separate
+  spectra; uncertainties as `sigma_y` when the file stores them). You can still
+  change every choice. Spectra with different X grids get their own X column.
+- **Axis labels and units** come from the file (for example *Wavenumber (cm⁻¹)*,
+  *2θ (°)*, *Binding energy (eV)*).
+- **Instrument metadata** (date, exposure/integration time, accumulations, laser
+  wavelength, grating, temperature, instrument, sample, operator, …) is stored in
+  each curve under `metadata["instrument"]`; the import details keep the format
+  name and whether its specification is public. Metadata is saved in projects
+  and written to the Provenance sheet of Excel exports.
+- **Several tables in one file** (Excel sheets, HDF5 datasets, MATLAB/NumPy/NetCDF
+  variables) are offered in the **Sheet / dataset** chooser of the mapping dialog.
+  NeXus `NXdata` groups are interpreted automatically through their `signal`,
+  `axes` and `AXISNAME_indices` attributes (2-D signals become one spectrum per
+  row, `*_errors` datasets become `sigma_y`). For generic HDF5 files every numeric
+  2-D dataset, and every group of equally long 1-D datasets, is a table whose
+  columns you map like a text file. Excel sheets use exactly the same header and
+  ignored-rows controls as text files.
+- **Text-based instrument exports** (JCAMP-DX, LabSpec, WITec, Ocean Optics, Cary,
+  FLS, RAS, GSAS, XYE, CHI, VAMAS) can still be parsed as an ordinary table with
+  **Read as plain text table**.
+- **Corrupted, truncated or unsupported files** stop with a message naming the file
+  and the problem (for example *the file appears to be corrupted, truncated or of
+  an unsupported version*); nothing is imported partially.
+- **XPS energy scale.** For VAMAS XPS/UPS blocks recorded in kinetic energy the
+  default X is the binding energy BE = hν − KE − φ (source energy and analyser work
+  function from the block); the kinetic-energy column remains available. SPECS
+  Prodigy XML files are converted the same way.
+- In YAML workflows and the CLI, `config.table` selects the sheet/dataset and
+  `config.format` forces a reader (or `"text"`); `curvemole formats` lists all
+  readers and `curvemole inspect FILE` shows the detected format, tables and
+  metadata.
+
+"Documented" means the reader follows a public specification (JCAMP-DX, SPC,
+XRDML schema, ISO 14976 VAMAS, HDF5/NeXus, NetCDF, Office Open XML, MATLAB, NumPy,
+GSAS). "Reverse-engineered" formats have no published specification: their
+readers were written from independent descriptions of the layout and tested on
+synthetic files built to that layout. If such a file is misread, export it as text
+from the instrument software and please report it with a sample file.
+
+| Format | Category | Extensions | Versions | Metadata read | Specification |
+| --- | --- | --- | --- | --- | --- |
+| Bruker OPUS | FTIR | `.0`, `.1`, … (any numeric suffix) | OPUS binary (block directory format, OPUS 5–8) | date, time, sample, instrument, detector, source, beamsplitter, resolution, scans, laser | reverse-engineered |
+| PerkinElmer SP | FTIR | `.sp` | PEPE block format (Spectrum, IR and UV/Vis software) | description, name/alias, axis labels | reverse-engineered |
+| Thermo Nicolet OMNIC | FTIR | `.spa`, `.spg` | OMNIC .spa (single) and .spg (group) directory format | title, acquisition date, scans, background scans, history, X/Y unit codes | reverse-engineered |
+| Thermo/Galactic SPC | FTIR | `.spc` | new format LSB/MSB (0x4B/0x4C) incl. multifile and XYXY; old format (0x4D) | date, resolution, source instrument, comment, method, experiment type, log block entries | documented |
+| Excel workbook | Generic | `.xlsx`, `.xlsm` | Office Open XML (Excel 2007 and later) | sheet name; columns are chosen like text files | documented |
+| HDF5 / NeXus | Generic | `.h5`, `.hdf5`, `.hdf`, `.nxs`, `.nx5`, `.he5` | HDF5 (any); NeXus NXdata signal/axes conventions (old and new) | NXentry title/start time, instrument, source, sample, temperature, wavelength, file attributes | documented |
+| JCAMP-DX | Generic | `.jdx`, `.dx`, `.jcamp`, `.jcm` | 4.24, 5.0x (XYDATA, XYPOINTS, PEAK TABLE, BLOCKS) | title, date, time, owner, origin, spectrometer, data type, resolution, all LDRs | documented |
+| MATLAB MAT-file | Generic | `.mat` | v4, v5/v6/v7 (SciPy), v7.3 (HDF5) | MAT-file header; struct fields are flattened to dotted names | documented |
+| NetCDF / ANDI | Generic | `.cdf`, `.nc`, `.netcdf` | classic NetCDF (CDF-1, CDF-2); ANDI chromatography (ASTM E1947) and ANDI-MS (ASTM E2077) TIC; NetCDF-4 via HDF5 | global attributes (date, sample, operator, detector, title) | documented |
+| NumPy array | Generic | `.npy`, `.npz` | .npy 1.0–3.0, .npz archives (pickles refused) | array and structured-field names | documented |
+| Andor SIF | Raman | `.sif` | recognised only | — | reverse-engineered; recognised only |
+| Horiba LabSpec text | Raman | `.txt` | LabSpec 5/6 text exports (single spectra, series and maps as rows); binary .l6s/.ngs not supported | acquisition time, accumulations, laser, grating, objective, hole, detector, instrument, date, title | reverse-engineered |
+| Princeton Instruments SPE | Raman | `.spe` | WinSpec SPE 2.x, LightField SPE 3.0 (calibrated 1-D, one ROI) | wavelength calibration and detector grid (existing importer) | documented |
+| Renishaw WiRE WDF | Raman | `.wdf` | WiRE 2–5 WDF1 files: single spectra and series (maps: not supported) | title, user, application version, start/end time, accumulations, laser wavelength, per-spectrum origins | reverse-engineered |
+| WITec Graph ASCII | Raman | `.txt` | WITec Project/Suite "Graph ASCII" export ([Header] … [Data]) | graph name, sample, start date/time, integration time, accumulations, excitation wavelength, all header keys | reverse-engineered |
+| Agilent Cary CSV | UV-Vis/fluorescence | `.csv` | Cary WinUV/UV Workstation CSV (paired columns + method trailer) | sample names, collection time, instrument, method, scan rate, SBW, averaging time | reverse-engineered |
+| Edinburgh Instruments FLS text | UV-Vis/fluorescence | `.txt`, `.csv` | F900/Fluoracle text/CSV exports (Labels/Type/XAxis/YAxis header) | labels, scan type, start/stop/step, fixed/offset, repeats, dwell time, corrections | reverse-engineered |
+| JASCO JWS | UV-Vis/fluorescence | `.jws` | Spectra Manager 1.x/2.x .jws (OLE2); one to four channels | channel count, stream list (axis units are not stored in a documented form) | reverse-engineered |
+| Ocean Optics ProcSpec | UV-Vis/fluorescence | `.procspec` | OceanView/SpectraSuite .ProcSpec (zip + XML) | serial number, integration time, scans to average, boxcar, dark/reference spectra | reverse-engineered |
+| Ocean Optics text | UV-Vis/fluorescence | `.txt` | SpectraSuite and OceanView text exports | date, user, spectrometer, integration time, scans to average, boxcar, corrections | reverse-engineered |
+| SPECS Prodigy XML | XPS | `.xml` | SpecsLab Prodigy XML export; single-channel or channel-summed counts only | region name, excitation and pass energy, dwell time, scan mode, scan count | reverse-engineered |
+| VAMAS (ISO 14976) | XPS | `.vms`, `.vamas`, `.npl` | ISO 14976 1988 format; REGULAR scans, any number of blocks and corresponding variables | institution, instrument, operator, sample, technique, date, source energy, pass energy, work function, species/transition, dwell time, scans | documented |
+| Bruker BRML | XRD | `.brml` | DIFFRAC.SUITE .brml (zip + RawData XML) | wavelengths, start time, time per step | reverse-engineered |
+| Bruker RAW | XRD | `.raw` | v1 (RAW ), v2 (RAW2), v3 (RAW1.01); v4 (RAW4.00) recognised but not supported | date, time, user, site, sample, comment, anode, wavelengths, time per step | reverse-engineered |
+| Fit2D CHI | XRD | `.chi` | Fit2D/pyFAI .chi (4 header lines) | title, axis labels | documented |
+| GSAS powder data | XRD | `.gsa`, `.gss`, `.fxye`, `.gsas` | BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees) | title, bank, style; uncertainties (ESD, or √counts for STD) | documented |
+| PANalytical XRDML | XRD | `.xrdml` | XRDML 1.0–2.x (start/end and listed positions; several scans) | wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time | documented |
+| Rigaku RAS | XRD | `.ras` | RAS text (several scans); intensity × attenuation factor | sample, comment, operator, start time, target, wavelengths, goniometer, scan axis/speed | reverse-engineered |
+| Rigaku RASX | XRD | `.rasx` | SmartLab Studio II .rasx (zip with Profile text + XML) | sample, start time, target, wavelength, operator | reverse-engineered |
+| XYE powder data | XRD | `.xye` | three columns: 2θ, intensity, standard uncertainty | uncertainties (third column) | documented |
+
+Deliberately not supported: Andor SIF (recognised; export ASCII XY from Solis),
+Horiba binary `.l6s`/`.ngs` (export LabSpec text), Renishaw WDF **maps** (single
+spectra and series are read), Bruker RAW version 4 (save as `.brml` or text),
+JCAMP-DX NTUPLES (NMR/MS), GSAS time-of-flight banks, NetCDF CDF-5, and raw
+multi-channeltron counts in SPECS Prodigy XML (export VAMAS from Prodigy). JASCO
+`.jws` files store no documented axis description: CurveMole locates the X axis
+from the data and labels it as wavelength (nm) only when the range is typical of
+UV-Vis-NIR, so check the X unit after import.
+
 ### 6.2 Comments, blank lines, and encoding
 
 Blank lines are ignored. Lines whose first non-space character is `#`, `;`, `%`, or
@@ -4360,6 +4454,20 @@ The other save modes remain available:
 - **Update existing CurveMole-owned files after confirmation** to update files that
   CurveMole can verify as belonging to the current project export.
 
+#### Excel workbook
+
+**Excel workbook (XLSX)** in the *Data tables* group writes `workbook.xlsx` with
+the sheets **Data** (one row per point: x, y, total model, residual, background,
+errors, weights and mask flags), **Components** (every evaluated function),
+**Parameters** (values, standard errors, confidence intervals, bounds and links),
+**Fit statistics** (per-spectrum and global statistics of the recorded fit),
+**Curves** (names, sources, axis labels and units) and **Provenance** (CurveMole
+version, RRID/DOI, fit provenance, source file and format, and the instrument
+metadata of every spectrum). Units appear in the column headers as `name (unit)`
+when all spectra share them; numbers stay numeric cells and text is never
+interpreted as a formula. Identical content always produces an identical file, so
+updating an export reports an unchanged workbook as unchanged.
+
 ### 14.2 Detailed fit-results file
 
 `fit_results.csv` associates each spectrum with its model functions and parameters.
@@ -4541,6 +4649,12 @@ The original delimiter is retained when practical, otherwise the output is
 tab-delimited. Headers describe axis labels, units, functions, background state, total
 fit, and residuals, and never contain whitespace so they remain safe for whitespace
 parsers. An unknown original extension is preserved.
+**File format** chooses the layout: *Same as the imported text file* (default),
+*CSV (comma-separated)* or *Excel workbook (XLSX)* (one workbook per spectrum with a
+Data sheet and a Provenance sheet holding axis units, source and instrument
+metadata). Spectra imported from binary or instrument formats (OPUS, SPC, WDF,
+JCAMP-DX, …) are written as `.txt` tables rather than with the instrument's
+extension.
 
 ### 14.9 Quick export: function parameters
 
@@ -4555,6 +4669,9 @@ the method. **Also export covariance matrices** optionally writes the labelled
 sibling matrices described in Section 12. The complete bundle includes available
 parameter covariance exports alongside its full constraints and reproducibility
 record.
+Choose the **Excel workbook (*.xlsx)** filter in the save dialog to write the same
+table as an Excel sheet with a single header row (`function: parameter`) and
+numeric cells.
 
 ### 14.10 Quick export: current plot view
 
@@ -5674,12 +5791,22 @@ Import the following from `curvemole.core.importers`:
 
 | Callable | Return/purpose |
 | --- | --- |
-| `detect_config(path)` | `ImportConfig`; infer numeric text layout or supported SPE format |
+| `detect_config(path, *, table=None, format=None)` | `ImportConfig`; infer the text layout, or detect an instrument/container format from the file contents (`format="text"` forces the text parser, a reader key forces that reader; `table` picks a sheet/dataset) |
 | `inspect_file(path, config=None, *, rows=30)` | `FileInspection(path, config, columns, preview, warnings)`; preview is a pandas DataFrame |
 | `import_file(path, mapping, config=None)` | `list[Curve]`, including multiple Y columns or X/Y pairs |
 | `import_many(paths, mapping, *, config=None, series_name="Imported series")` | `Series` of curves in input order |
 | `ImportPreview(path, config).curves(mapping)` | `list[Curve]`; parse once for repeated preview mappings |
 | `repeated_spectrum_mappings(...)` | `list[ColumnMapping]` for repeated positional groups |
+| `default_mapping(path, config=None)` | `(ColumnMapping, ImportConfig)`: every spectrum a format reader identified (with uncertainties), else columns 1 and 2 |
+
+`FileInspection` also reports `format`/`format_key` (None for text tables),
+`tables` (sheets, datasets or blocks), file-level `metadata` and the reader's
+suggested `default_mapping`. Curves read from instrument formats carry
+`metadata["instrument"]` (date, exposure, laser wavelength, grating, temperature,
+instrument, …) and the format name in `metadata["import"]["format"]`.
+`curvemole.core.formats` exposes the reader registry: `readers()`,
+`sniff_format(path)`, `read_format(path, config)` (returns `FormatResult` with
+`Spectrum` objects) and `register(FormatReader(...))` for additional formats.
 
 `repeated_spectrum_mappings(column_count, *, y_per_x=1, error_kind="none",
 first_column=0)` accepts the column count and returns repeated positional mappings.
@@ -6725,7 +6852,10 @@ Import from `curvemole.core.export`:
 | `analysis_dataframes(project, *, registry=None)` | `(observations, components, curves)` DataFrames; identity `(curve_id, point_index)` |
 | `parameter_dataframe(project, result=None, *, registry=None)` | Parameter/derived-value DataFrame |
 | `fit_settings_dataframe(result)`, `uncertainty_dataframe(project)` | Settings/recorded uncertainty DataFrames |
-| `export_dataframe(frame, path, *, delimiter=",")` | `Path` to numeric table |
+| `export_dataframe(frame, path, *, delimiter=",")` | `Path` to numeric table (Excel workbook when the path ends in `.xlsx`) |
+| `xlsx.write_table_xlsx(path, rows, columns=None, *, sheet="Data", units=None)` | `Path`; one table (DataFrame, mappings or sequences) as an Excel sheet with `name (unit)` headers |
+| `xlsx.write_workbook(path, sheets, *, units=None, columns=None)` | `Path`; several named tables as sheets; reproducible bytes, text never evaluated as formulas |
+| `xlsx.export_results_workbook(project, path, *, result=None)` | `Path`; Data, Components, Parameters, Fit statistics, Curves and Provenance sheets |
 | `export_function_parameters(project, path, *, include_covariance=False)` | `Path`; one row per spectrum with parameter/error columns |
 | `export_parameter_covariances(project, parameter_path)` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records |
 | `value_with_error(value, error)` | Formatted value/error string |
@@ -7268,6 +7398,8 @@ does not accidentally import previously exported numeric tables.
 | `header` | `null` | `true` means first retained row supplies column names; `false`/`null` means no header when config is explicit. Must be a boolean or null |
 | `encoding` | `utf-8-sig` | Text encoding; decoding replaces invalid characters |
 | `skip_rows` | `0` | Number of physical leading rows to skip before comments/blank filtering |
+| `table` | `null` | Sheet (Excel), dataset/NeXus group (HDF5, MATLAB, NumPy, NetCDF) to read; `null` uses the default one. `curvemole inspect FILE` lists them |
+| `format` | `null` | File format: `null` detects it from the contents; a reader key from `curvemole formats` forces that reader; `"text"` forces the plain text-table parser |
 
 Omitting `config` performs delimiter, decimal, header and leading-row detection.
 Supplying `config: {}` constructs the defaults above, including whitespace and no

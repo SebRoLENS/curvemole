@@ -26,9 +26,8 @@ class _ReadPreview(QRunnable):
 
     def run(self):
         try:
-            with open(self.path, "rb") as source:
-                if b"\0" in source.read(4096):
-                    raise ValueError("This file is not a text table.")
+            # Text tables and every registered instrument format; unknown
+            # binary files raise a readable error from detect_config.
             cache = ImportPreview(self.path, detect_config(self.path))
             # Convert once off the GUI thread; changing axes only redraws arrays.
             columns = [(_numeric(cache.frame[name], cache.config.decimal), str(name))
@@ -38,6 +37,21 @@ class _ReadPreview(QRunnable):
             self.signals.ready.emit(self.generation, self.path, None, str(exc))
 
 
+def import_name_filters(widget) -> list[str]:
+    """File-chooser filters built from the format registry."""
+    from curvemole.core.formats import file_dialog_filters
+
+    filters = [widget.tr("All readable data (*)"),
+               widget.tr("Common XY/text data (*.txt *.dat *.csv *.tsv *.xy)")]
+    for index, (label, patterns) in enumerate(file_dialog_filters()):
+        joined = " ".join(patterns)
+        if index == 0:
+            filters.append(widget.tr("Supported data files ({patterns})").format(patterns=joined))
+        else:
+            filters.append(f"{label} ({joined})")
+    return filters
+
+
 class ImportFileDialog(QFileDialog):
     def __init__(self, parent=None):
         from curvemole.gui.garbage_collection import ensure_gui_garbage_collection
@@ -45,8 +59,7 @@ class ImportFileDialog(QFileDialog):
         super().__init__(parent, self.tr("Import one-dimensional curves"))
         self.setOption(QFileDialog.Option.DontUseNativeDialog, True)
         self.setFileMode(QFileDialog.FileMode.ExistingFiles)
-        self.setNameFilters([self.tr("All readable data (*)"),
-                             self.tr("Common XY/text data (*.txt *.dat *.csv *.tsv *.xy)")])
+        self.setNameFilters(import_name_filters(self))
         self.resize(960, 760)
         self.column_choices = {}
         self._generation = 0

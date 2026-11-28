@@ -128,3 +128,11 @@ def test_build_preserves_sibling_artifacts_when_freezing_fails(tmp_path, monkeyp
     with pytest.raises(subprocess.CalledProcessError):
         runpy.run_path(str(script))["main"]()
     assert all(path.read_bytes() == b"existing output" for path in sentinels)
+
+
+def test_packaging_smoke_reads_excel_hdf5_and_matlab(tmp_path) -> None:
+    from curvemole.gui.packaging_smoke import _smoke_file_formats
+
+    _smoke_file_formats(tmp_path)
+    spec = (ROOT / "packaging" / "curvemole.spec").read_text(encoding="utf-8")
+    assert '"openpyxl"' in spec and '"h5py"' in spec

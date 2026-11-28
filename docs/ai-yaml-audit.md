@@ -449,6 +449,8 @@ does not accidentally import previously exported numeric tables.
 | `header` | `null` | `true` means first retained row supplies column names; `false`/`null` means no header when config is explicit. Must be a boolean or null |
 | `encoding` | `utf-8-sig` | Text encoding; decoding replaces invalid characters |
 | `skip_rows` | `0` | Number of physical leading rows to skip before comments/blank filtering |
+| `table` | `null` | Sheet (Excel), dataset/NeXus group (HDF5, MATLAB, NumPy, NetCDF) to read; `null` uses the default one. `curvemole inspect FILE` lists them |
+| `format` | `null` | File format: `null` detects it from the contents; a reader key from `curvemole formats` forces that reader; `"text"` forces the plain text-table parser |
 
 Omitting `config` performs delimiter, decimal, header and leading-row detection.
 Supplying `config: {}` constructs the defaults above, including whitespace and no

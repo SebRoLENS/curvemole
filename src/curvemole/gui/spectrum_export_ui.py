@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QCheckBox,
+    QComboBox,
     QDialog,
     QDialogButtonBox,
     QFileDialog,
@@ -120,6 +121,19 @@ class SpectrumExportDialog(QDialog):
             fit_layout.addWidget(widget)
         layout.addWidget(fit_box)
 
+        format_row = QHBoxLayout()
+        format_row.addWidget(QLabel(self.tr("File format:")))
+        self.file_format = QComboBox()
+        self.file_format.setObjectName("spectrum_export_format")
+        self.file_format.addItem(self.tr("Same as the imported text file"), "source")
+        self.file_format.addItem(self.tr("CSV (comma-separated)"), "csv")
+        self.file_format.addItem(self.tr("Excel workbook (XLSX)"), "xlsx")
+        self.file_format.setToolTip(self.tr(
+            "XLSX writes one workbook per spectrum with a Data sheet and a Provenance sheet "
+            "(axis units, source file and instrument metadata)."))
+        format_row.addWidget(self.file_format, 1)
+        layout.addLayout(format_row)
+
         note = QLabel(
             self.tr(
                 "Each output is named <spectrum>_curvemole.<original extension>. "
@@ -152,6 +166,7 @@ class SpectrumExportDialog(QDialog):
             include_components=self.include_components.isChecked(),
             include_total_fit=self.include_total_fit.isChecked(),
             include_residual=self.include_residual.isChecked(),
+            file_format=self.file_format.currentData(),
         )
 
     def _source_directory(self, curve_id: str | None) -> str:

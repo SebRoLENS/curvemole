@@ -127,6 +127,10 @@ class ExportBundleDialog(QDialog):
         self.function_parameters = QCheckBox(self.tr("Function parameter matrix (quick export)"))
         self.parameter_covariances = QCheckBox(self.tr("Parameter covariance matrices"))
         self.current_view = QCheckBox(self.tr("Current view (PNG, SVG, PDF)"))
+        self.workbook = QCheckBox(self.tr("Excel workbook (XLSX)"))
+        self.workbook.setToolTip(self.tr(
+            "workbook.xlsx: data and model, components, parameters with uncertainties, "
+            "fit statistics and provenance, with units in the column headers."))
 
         self.main_plot_png.setToolTip(self.tr("Separate PNG figures in figures/png/."))
         self.main_plot_svg.setToolTip(self.tr("Separate SVG figures in figures/svg/."))
@@ -145,7 +149,7 @@ class ExportBundleDialog(QDialog):
                 self.main_plot_png, self.main_plot_svg, self.pdf_summary, self.current_view,
             ]),
             ("export_data", self.tr("Data tables"), [
-                self.spectra, self.wide_tables,
+                self.spectra, self.wide_tables, self.workbook,
             ]),
             ("export_parameters", self.tr("Fit parameters and uncertainty"), [
                 self.function_parameters, self.fit_results, self.fit_settings,
@@ -203,6 +207,7 @@ class ExportBundleDialog(QDialog):
             function_parameters=self.function_parameters.isChecked(),
             parameter_covariances=self.parameter_covariances.isChecked(),
             current_view=self.current_view.isChecked(),
+            workbook=self.workbook.isChecked(),
             fit_results=self.fit_results.isChecked(),
             fit_settings=self.fit_settings.isChecked(),
             wide_tables=self.wide_tables.isChecked(),

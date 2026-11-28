@@ -57,6 +57,7 @@ class BundleExportSelection:
     function_parameters: bool = True
     parameter_covariances: bool = True
     current_view: bool = True
+    workbook: bool = True
 
     @classmethod
     def none(cls, **enabled: bool) -> BundleExportSelection:

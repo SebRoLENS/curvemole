@@ -30,7 +30,13 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from curvemole.core.importers import ColumnMapping, ImportConfig, inspect_file
+from curvemole.core.importers import (
+    TEXT_FORMAT,
+    ColumnMapping,
+    ImportConfig,
+    detect_config,
+    inspect_file,
+)
 from curvemole.gui.dialogs._shared import (
     _name_accept,
     _set_list_checked,
@@ -51,6 +57,10 @@ class ImportMappingDialog(QDialog):
         self.setWindowTitle(self.tr("Import data — column mapping"))
         self.resize(900, 610)
         self.inspection = inspect_file(self.path)
+        from curvemole.core.formats import get_reader
+
+        self._detected_reader = get_reader(self.inspection.format_key) if self.inspection.format_key else None
+        self._base_format = None if self.inspection.config.format == TEXT_FORMAT else self.inspection.config.format
         layout = QVBoxLayout(self)
         title = QLabel(f"<b>{self.path.name}</b>")
         layout.addWidget(title)
@@ -69,9 +79,35 @@ class ImportMappingDialog(QDialog):
         self.destination_series.currentIndexChanged.connect(self._update_series_destination)
         layout.addLayout(series_row)
 
+        self.format_box = QGroupBox(self.tr("File format"))
+        format_layout = QHBoxLayout(self.format_box)
+        self.format_label = QLabel()
+        self.format_label.setTextFormat(Qt.TextFormat.PlainText)
+        format_layout.addWidget(self.format_label)
+        self.table_label = QLabel(self.tr("Sheet / dataset:"))
+        format_layout.addWidget(self.table_label)
+        self.table = QComboBox()
+        self.table.setObjectName("import_table")
+        self.table.setToolTip(self.tr(
+            "Choose the worksheet, dataset, NeXus group or data block to import from this file."))
+        format_layout.addWidget(self.table, 1)
+        self.plain_text = QCheckBox(self.tr("Read as plain text table"))
+        self.plain_text.setToolTip(self.tr(
+            "Ignore the recognised instrument format and parse the file as a generic text table."))
+        format_layout.addWidget(self.plain_text)
+        format_layout.addStretch(1)
+        from curvemole.gui.method_help import MethodHelpPane
+
+        self.format_help = MethodHelpPane(self.format_box)
+        self.format_help.setMaximumHeight(120)
+        format_layout.addWidget(self.format_help, 2)
+        layout.addWidget(self.format_box)
+
         settings = QGroupBox(self.tr("Parsing"))
+        self.settings_box = settings
         settings_layout = QHBoxLayout(settings)
-        settings_layout.addWidget(QLabel(self.tr("Delimiter:")))
+        self.delimiter_label = QLabel(self.tr("Delimiter:"))
+        settings_layout.addWidget(self.delimiter_label)
         self.delimiter = QComboBox()
         self.delimiter.addItem(self.tr("Whitespace"), None)
         self.delimiter.addItem(self.tr("Comma"), ",")
@@ -81,7 +117,8 @@ class ImportMappingDialog(QDialog):
         selected = self.delimiter.findData(self.inspection.config.delimiter)
         self.delimiter.setCurrentIndex(max(0, selected))
         settings_layout.addWidget(self.delimiter)
-        settings_layout.addWidget(QLabel(self.tr("Decimal:")))
+        self.decimal_label = QLabel(self.tr("Decimal:"))
+        settings_layout.addWidget(self.decimal_label)
         self.decimal = QComboBox()
         self.decimal.addItems([".", ","])
         self.decimal.setCurrentText(self.inspection.config.decimal)
@@ -89,7 +126,8 @@ class ImportMappingDialog(QDialog):
         self.header = QCheckBox(self.tr("First data row is a header"))
         self.header.setChecked(bool(self.inspection.config.header))
         settings_layout.addWidget(self.header)
-        settings_layout.addWidget(QLabel(self.tr("Ignore first rows:")))
+        self.skip_rows_label = QLabel(self.tr("Ignore first rows:"))
+        settings_layout.addWidget(self.skip_rows_label)
         self.skip_rows = QSpinBox()
         self.skip_rows.setRange(0, 1_000_000)
         self.skip_rows.setValue(int(self.inspection.config.skip_rows))
@@ -202,18 +240,131 @@ class ImportMappingDialog(QDialog):
         self.buttons.rejected.connect(self.reject)
         layout.addWidget(self.buttons)
         self._populate()
+        self._update_format_controls()
+        self.table.currentIndexChanged.connect(self._table_changed)
+        self.plain_text.toggled.connect(self._plain_text_changed)
+        self.apply_default_mapping(self.inspection.default_mapping)
         from curvemole.gui.import_preview import SpectrumImportPreview
         self.spectrum_preview = SpectrumImportPreview(self)
         layout.insertWidget(layout.indexOf(self.preview) + 1, self.spectrum_preview)
         self.resize(900, 760)
 
     def config(self) -> ImportConfig:
+        table = self.table.currentData() if self.table.count() else self.inspection.config.table
         return ImportConfig(
             delimiter=self.delimiter.currentData(),
             decimal=self.decimal.currentText(),
             header=self.header.isChecked(),
             skip_rows=self.skip_rows.value(),
+            table=None if self.plain_text.isChecked() else table,
+            format=TEXT_FORMAT if self.plain_text.isChecked() else self._base_format,
         )
+
+    def _reader(self):
+        from curvemole.core.formats import get_reader
+
+        key = self.inspection.format_key
+        return get_reader(key) if key else None
+
+    def _update_format_controls(self) -> None:
+        """Show the detected format; hide text-only parsing options for binary formats."""
+        reader = self._reader()
+        detected = self._detected_reader
+        forced_text = self.plain_text.isChecked()
+        self.format_box.setVisible(detected is not None)
+        if detected is not None:
+            provenance = (self.tr("documented format") if detected.provenance == "documented"
+                          else self.tr("reverse-engineered format"))
+            self.format_label.setText(self.tr("Detected: {format} ({provenance})").format(
+                format=detected.label, provenance=provenance))
+            doc = detected.doc()
+            self.format_help.show_doc(doc)
+            self.table.setToolTip(doc.parameter_tooltip("table"))
+            self.plain_text.setToolTip(doc.parameter_tooltip("plain_text"))
+        self.plain_text.setVisible(detected is not None and detected.text)
+        tables = [] if forced_text else list(self.inspection.tables)
+        self.table.blockSignals(True)
+        self.table.clear()
+        for name in tables:
+            self.table.addItem(name, name)
+        current = self.inspection.config.table or (self.inspection.tables[0] if tables else None)
+        self.table.setCurrentIndex(max(0, self.table.findData(current)))
+        self.table.blockSignals(False)
+        self.table.setVisible(len(tables) > 1)
+        self.table_label.setVisible(len(tables) > 1)
+        text_like = reader is None
+        tabular = reader is not None and reader.tabular
+        for widget in (self.delimiter, self.delimiter_label, self.decimal, self.decimal_label):
+            widget.setVisible(text_like)
+        for widget in (self.header, self.skip_rows, self.skip_rows_label):
+            widget.setVisible(text_like or tabular)
+        self.settings_box.setVisible(text_like or tabular)
+
+    def _apply_config_widgets(self, config: ImportConfig) -> None:
+        for widget in (self.delimiter, self.decimal, self.header, self.skip_rows):
+            widget.blockSignals(True)
+        self.delimiter.setCurrentIndex(max(0, self.delimiter.findData(config.delimiter)))
+        self.decimal.setCurrentText(config.decimal)
+        self.header.setChecked(bool(config.header))
+        self.skip_rows.setValue(int(config.skip_rows))
+        for widget in (self.delimiter, self.decimal, self.header, self.skip_rows):
+            widget.blockSignals(False)
+
+    def _table_changed(self, *_: Any) -> None:
+        try:
+            config = detect_config(self.path, table=self.table.currentData(), format=self._base_format)
+        except Exception as exc:
+            QMessageBox.warning(self, self.tr("Import preview"), str(exc))
+            return
+        self._apply_config_widgets(config)
+        self.inspection.config = config
+        self._reload()
+        self.apply_default_mapping(self.inspection.default_mapping)
+
+    def _plain_text_changed(self, checked: bool) -> None:
+        try:
+            config = detect_config(self.path, format=TEXT_FORMAT if checked else self._base_format)
+        except Exception as exc:
+            QMessageBox.warning(self, self.tr("Import preview"), str(exc))
+            self.plain_text.blockSignals(True)
+            self.plain_text.setChecked(not checked)
+            self.plain_text.blockSignals(False)
+            return
+        self._apply_config_widgets(config)
+        self._reload()
+        self._update_format_controls()
+        self.apply_default_mapping(self.inspection.default_mapping)
+
+    def apply_default_mapping(self, mapping: ColumnMapping | None) -> None:
+        """Preselect the spectra and uncertainties identified by a format reader."""
+        if mapping is None:
+            return
+        columns = self.inspection.columns
+
+        def index(column):
+            return column if isinstance(column, int) else columns.index(column)
+
+        try:
+            if mapping.spectra:
+                spectra = [ColumnMapping(x=index(item.x), y=[index(item.y[0])],
+                                         sigma_y=None if item.sigma_y is None else index(item.sigma_y))
+                           for item in mapping.spectra]
+                self.separated_files.setChecked(True)
+                self.spectra_editor.set_spectra(spectra)
+                return
+            self.separated_files.setChecked(False)
+            self.x_column.setCurrentIndex(index(mapping.x))
+            y = index(mapping.y[0])
+            for row in range(self.y_columns.count()):
+                self.y_columns.item(row).setCheckState(
+                    Qt.CheckState.Checked if row == y else Qt.CheckState.Unchecked)
+            if mapping.sigma_y is not None:
+                self.asymmetric_error.setChecked(False)
+                self.uncertainty_kind.setCurrentText("sigma_y")
+                self.uncertainty_column.setCurrentIndex(max(0, self.uncertainty_column.findData(
+                    columns[index(mapping.sigma_y)])))
+        except (ValueError, IndexError):
+            return
 
     def mapping(self) -> ColumnMapping:
         if self.separated_files.isChecked() and len(self.inspection.columns) > 2:

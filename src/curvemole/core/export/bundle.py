@@ -258,6 +258,11 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     if selection.fit_settings and result is not None:
         export_dataframe(fit_settings_dataframe(result), root / "fit_settings.csv", delimiter=delimiter)
 
+    if selection.workbook and project.curves:
+        from curvemole.core.export.xlsx import export_results_workbook
+
+        export_results_workbook(project, root / "workbook.xlsx", result=result, registry=registry)
+
     if selection.wide_tables:
         for curve in project.curves:
             frame = wide_dataframe(
@@ -449,6 +454,8 @@ def _bundle_paths(
             paths.append("function_parameters_covariance/index.csv")
     if selection.fit_results:
         paths.append("fit_results.csv")
+    if selection.workbook and project.curves:
+        paths.append("workbook.xlsx")
     if selection.fit_settings and result is not None:
         paths.append("fit_settings.csv")
     if selection.wide_tables:
@@ -575,6 +582,7 @@ def _mcmc_figure_jobs(project: Project, stems: dict[str, str]) -> list[tuple[str
 def _bundle_file_description(relative: str) -> str:
     descriptions = {
         "fit_results.csv": "Current parameter values, units, bounds and links, with recorded fit errors. One row per parameter.",
+        "workbook.xlsx": "Excel workbook: data and model, components, parameters with uncertainties, fit statistics, curves and provenance (units in the headers).",
         "fit_settings.csv": "Solver and loss settings recorded for the last fit.",
         "function_parameters.csv": "Quick-export parameter table: one row per spectrum, with function and parameter names in two header rows.",
         "index.csv": "Look up each spectrum's name, source, axis units and exported filenames using its stable ID.",
@@ -653,7 +661,7 @@ def _bundle_readme_inventory(paths: list[str]) -> list[tuple[str, list[tuple[str
         elif relative.startswith(("spectra/", "data/")):
             category = "Data tables"
             family = "spectra/*" if relative.startswith("spectra/") else "data/*_wide.csv"
-        elif relative in {"fit_results.csv", "fit_settings.csv", "function_parameters.csv"} or relative.startswith(("function_parameters_covariance/", "uncertainty/", "diagnostics/")):
+        elif relative in {"fit_results.csv", "fit_settings.csv", "function_parameters.csv", "workbook.xlsx"} or relative.startswith(("function_parameters_covariance/", "uncertainty/", "diagnostics/")):
             category = "Fit parameters and uncertainty"
             if relative.startswith("diagnostics/"):
                 family = "diagnostics/*_autocorrelation.csv"
