@@ -541,6 +541,8 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                 ui_state=dict(metadata.get("ui_state", {})),
                 export_config=dict(metadata.get("export_config", {})),
                 notebook=LaboratoryNotebook.from_dict(metadata.get("notebook", {})),
+                model_candidates=_load_model_candidates(metadata.get("model_candidates", {}), curve_values,
+                                                        partial_recovery=partial_recovery, failures=failures),
                 created_at=str(metadata.get("created_at", datetime.now(UTC).isoformat())),
                 modified_at=str(metadata.get("modified_at", datetime.now(UTC).isoformat())),
                 application_version=str(metadata.get("application_version", "unknown")),
@@ -950,6 +952,20 @@ def _load_results(value: Any) -> Any:
             value[index] = _load_results(value[index])
         return value
     return value
+
+
+def _load_model_candidates(value, curve_values, *, partial_recovery=False, failures=None):
+    """Saved model candidates (schema 5+); older projects have none."""
+    from curvemole.core.model_comparison import load_candidates
+
+    try:
+        return load_candidates(value, curve_values)
+    except (KeyError, TypeError, ValueError, AttributeError) as exc:
+        if not partial_recovery:
+            raise ProjectFormatError(f"Invalid model candidates: {exc}") from exc
+        if failures is not None:
+            failures.append(f"Model candidates could not be recovered: {exc}")
+        return {}
 
 
 def math_is_nan(value: float) -> bool:

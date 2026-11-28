@@ -18,6 +18,7 @@ from curvemole.core.serialization import (
     validate_project_archive,
 )
 from curvemole.core.uncertainty import ResamplingResult
+from curvemole.version import PROJECT_SCHEMA_VERSION
 
 
 def sample_project():
@@ -44,7 +45,7 @@ def test_results_are_binary_and_history_is_streamed_without_expanding_records(tm
     assert all(isinstance(record, bytes) for record in project.fit_history._entries)
     with zipfile.ZipFile(destination) as archive:
         manifest = json.loads(archive.read("manifest.json"))
-        assert manifest["schema_version"] == 4
+        assert manifest["schema_version"] == PROJECT_SCHEMA_VERSION
         # Runtime and initial-state provenance add bounded metadata to each fit.
         assert archive.getinfo("manifest.json").file_size < 25_000
         assert manifest["project"]["results"]["last_fit"]["provenance"]["schema_version"] == 2

@@ -44,6 +44,10 @@ class Project:
     dirty: bool = False
     revision: int = 0
     notebook: LaboratoryNotebook = field(default_factory=LaboratoryNotebook)
+    # Saved alternative models per spectrum (core.model_comparison.ModelCandidate).
+    # Candidates of removed spectra stay in memory so Undo can bring them back;
+    # they are not written to the project file.
+    model_candidates: dict[str, list[Any]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         if not isinstance(self.fit_history, CompactHistory):
@@ -421,6 +425,7 @@ class Project:
 
     def to_metadata(self) -> dict[str, Any]:
         self.notebook.sync(self)
+        present = {curve.id for curve in self.curves}
         return {
             "id": self.id,
             "name": self.name,
@@ -445,4 +450,9 @@ class Project:
             "ui_state": self.ui_state,
             "export_config": self.export_config,
             "notebook": self.notebook.to_dict(),
+            "model_candidates": {
+                curve_id: [candidate.to_dict() for candidate in candidates]
+                for curve_id, candidates in self.model_candidates.items()
+                if candidates and curve_id in present
+            },
         }
