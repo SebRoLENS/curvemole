@@ -71,7 +71,8 @@ class SceneRenderer(QObject):
         for label in pool:
             label.setVisible(False)
         workspace._label_pool = pool
-        retained = {item for _, item in previous.values()} | set(pool)
+        retained = ({item for _, item in previous.values()} | set(pool)
+                    | set(getattr(workspace, "persistent_items", ())))
         for plot in (workspace.plot, workspace.residual_plot):
             for item in tuple(plot.items):
                 if item not in retained:

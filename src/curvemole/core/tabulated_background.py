@@ -217,6 +217,14 @@ def add_automatic_background(project, curve_id: str, method: str, parameters: Ma
     component = make_component(curve, method, parameters, respect_masks=respect_masks,
                                respect_fit_ranges=respect_fit_ranges, fit_scale=fit_scale,
                                fit_offset=fit_offset, registry=registry)
+    return install_component(model, curve, component, replace=replace)
+
+
+def install_component(model, curve, component, *, replace: bool = True):
+    """Add ``component`` to ``model``, or copy it into a replaceable automatic background.
+
+    Returns the component that is now part of ``model``.
+    """
     if replace:
         for existing in model.components:
             if is_automatic(existing) and component_status(curve, existing) != "subtracted":

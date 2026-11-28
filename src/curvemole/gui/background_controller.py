@@ -576,9 +576,13 @@ class BackgroundController(QObject):
             "their data before that subtraction. Other transformations are preserved."))
         # QAction.triggered passes a "checked" flag; never forward it as curve_ids.
         window.revert_background_action.triggered.connect(lambda _checked=False: window.revert_backgrounds())
-        data_menu = find_menu(window, "Data")
-        if data_menu is not None:
-            data_menu.insertAction(window.calculator_action, window.revert_background_action)
+        background_menu = getattr(window, "background_menu", None)
+        if background_menu is not None:
+            background_menu.addAction(window.revert_background_action)
+        else:
+            data_menu = find_menu(window, "Data")
+            if data_menu is not None:
+                data_menu.insertAction(window.calculator_action, window.revert_background_action)
         view_menu = find_menu(window, "View")
         if view_menu is not None:
             view_menu.insertAction(window.reset_layout_action, window.background_subtracted_view_action)

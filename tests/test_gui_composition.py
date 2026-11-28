@@ -67,7 +67,8 @@ def test_building_blocks_do_not_import_the_window_or_its_extensions():
     building_blocks = ["plot", "plot_placement", "plot_scene", "plot_view_state", "panels", "dialogs",
                        "render_controller", "data_point_editor", "edit_function_points",
                        "background_display", "point_initialisation", "model_selection", "updates",
-                       "updates_windows", "update_platform", "model_edit_controller", "icons"]
+                       "updates_windows", "update_platform", "model_edit_controller", "icons",
+                       "automatic_background", "background_controller"]
     forbidden = {"curvemole.gui.main_window", "curvemole.gui.background_navigation",
                  "curvemole.gui.manual_points", "curvemole.gui.manual_points_live",
                  "curvemole.gui.model_multiselect", "curvemole.gui.windows_update_fix"}
@@ -110,7 +111,8 @@ def test_background_commands_are_native_window_methods():
     output = _run("""
         from curvemole.gui.main_window import MainWindow
         print(sorted({getattr(MainWindow, name).__module__ for name in
-                      ("subtract_background", "subtract_all_backgrounds", "revert_backgrounds")}))
+                      ("subtract_background", "subtract_all_backgrounds", "revert_backgrounds",
+                       "show_automatic_background")}))
     """)
     assert output.strip() == "['curvemole.gui.main_window']"
 

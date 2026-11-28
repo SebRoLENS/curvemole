@@ -222,6 +222,7 @@ class CurveTree(RowDragMixin, QTreeWidget):
     newSeriesRequested = Signal()
     curvesMoveRequested = Signal(object, str)
     curvesReorderRequested = Signal(object, int)
+    backgroundEstimateRequested = Signal(object)
     seriesMergeRequested = Signal(object, str)
     rowMoveRequested = Signal(object, object, bool)
 
@@ -680,6 +681,11 @@ class CurveTree(RowDragMixin, QTreeWidget):
                     lambda checked=False, ids=list(selected_ids): self.curvesReorderRequested.emit(ids, 1)
                 )
                 menu.addSeparator()
+                estimate_action = menu.addAction(self.tr("Estimate background…"))
+                estimate_action.setEnabled(not project.read_only)
+                estimate_action.triggered.connect(
+                    lambda checked=False, ids=list(selected_ids): self.backgroundEstimateRequested.emit(ids)
+                )
                 colour_action = menu.addAction(self.tr("Choose spectrum colour…"))
                 colour_action.triggered.connect(
                     lambda checked=False, curve_id=curve_id: self.curveColourRequested.emit(curve_id)
@@ -904,6 +910,9 @@ class MainWindow(QMainWindow):
         from curvemole.gui.background_controller import BackgroundController
         self.background_controller = BackgroundController(self)
         self.background_controller.install_actions()
+        from curvemole.gui.automatic_background import AutomaticBackgroundController
+        self.automatic_background = AutomaticBackgroundController(self)
+        self.automatic_background.install()
         from curvemole.gui.action_shortcuts import install_action_shortcuts
         install_action_shortcuts(self)
         from curvemole.gui.calculator_equation_library import CalculatorEquationLibrary
@@ -973,6 +982,13 @@ class MainWindow(QMainWindow):
 
     def revert_backgrounds(self, curve_ids: list[str] | None = None) -> None:
         self.background_controller.revert(curve_ids)
+
+    def show_automatic_background(self, curve_ids: list[str] | None = None) -> None:
+        """Open the Automatic background dialog for ``curve_ids`` (default: selection/active).
+
+        The single entry point for menus, toolbar, context menus and other dialogs.
+        """
+        self.automatic_background.show(curve_ids)
 
     # Model-function edits; component_id may be the panel's batch marker.
     def _set_component(self, component_id: str) -> None:
@@ -1428,6 +1444,11 @@ class MainWindow(QMainWindow):
             self.tr("Subtract background…\nSubtract selected model functions that are marked as background.")
         )
         self.subtract_background_action.triggered.connect(self.subtract_background)
+        self.automatic_background_action = QAction(self.tr("Automatic background…"), self)
+        self.automatic_background_action.setToolTip(self.tr(
+            "Automatic background…\nEstimate the background with ALS, arPLS, airPLS, SNIP, rolling ball, "
+            "Shirley or Tougaard and add it as a model function marked as background."))
+        self.automatic_background_action.triggered.connect(lambda _checked=False: self.show_automatic_background())
 
         self.fit_action = QAction(self.tr("Fit…"), self)
         self.fit_action.setIcon(_resource_icon("fit.svg"))
@@ -1532,13 +1553,11 @@ class MainWindow(QMainWindow):
         # Each command lives in one menu; the toolbar may repeat it.
         data_menu = menu.addMenu(self.tr("&Data"))
         self.data_menu = data_menu
-        data_menu.addActions(
-            [
-                self.edit_data_points_action,
-                self.subtract_background_action,
-                self.calculator_action,
-            ]
-        )
+        data_menu.addAction(self.edit_data_points_action)
+        # Automatic estimation, subtraction and revert (added by the background controller).
+        self.background_menu = data_menu.addMenu(self.tr("Background"))
+        self.background_menu.addActions([self.automatic_background_action, self.subtract_background_action])
+        data_menu.addAction(self.calculator_action)
         data_menu.addSeparator()
         data_menu.addActions([self.plot_workspace.mask_action, self.mask_tolerance_action])
 
@@ -1664,6 +1683,7 @@ class MainWindow(QMainWindow):
         self.curve_tree.seriesDescriptionRequested.connect(self.describe_series)
         self.curve_tree.curveDescriptionRequested.connect(self.describe_spectrum)
         self.curve_tree.curveColourRequested.connect(self.choose_curve_colour)
+        self.curve_tree.backgroundEstimateRequested.connect(self.show_automatic_background)
         self.curve_tree.seriesPaletteRequested.connect(self.apply_series_palette)
         self.curve_tree.curvesPaletteRequested.connect(self.apply_selected_palette)
         self.curve_tree.newSeriesRequested.connect(self.create_series)

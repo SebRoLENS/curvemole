@@ -485,6 +485,9 @@ class PlotWorkspace(QWidget):
         self.view_box.placement_editor = self.placement_editor
         layout.insertWidget(layout.indexOf(self.graphics), self.point_editor)
         self._plugin_plot_sessions = {}
+        # Overlay items owned by tools (for example the automatic-background preview)
+        # that scene refreshes keep in the plot.
+        self.persistent_items: set = set()
         self.view_box.plugin_marker_callback = self._plugin_marker_clicked
 
     def _plugin_marker_clicked(self, scene_position):
