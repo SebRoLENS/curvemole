@@ -428,8 +428,9 @@ names are `Column 1`, `Column 2`, etc., while integer positions remain zero-base
 Choose at most one Y-error representation from `sigma_y`, `weights`, `variance`,
 `inverse_variance`, or the paired asymmetric interval fields. Both asymmetric
 fields can select the same column for symmetric intervals. `sigma_x` may coexist
-with a Y-error representation, but the fit is a Y-residual least-squares fit;
-importing `sigma_x` does not enable orthogonal-distance regression. `weights`
+with a Y-error representation; `fit.settings.x_uncertainty` chooses whether it is
+ignored, combined as an effective variance (default) or fitted by full
+orthogonal-distance regression. `weights`
 values multiply residuals directly; `inverse_variance` values multiply residuals
 by their square root. `sigma_y` divides residuals by its standard deviation;
 asymmetric confidence intervals are converted to Gaussian tail scales using
@@ -938,6 +939,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `confidence_level` | `0.95` | Parameter interval confidence, strictly between 0 and 1 |
 | `absolute_sigma` | `null` | Auto-select absolute covariance scaling from imported Y-error availability; explicit true/false overrides when data errors are used |
 | `use_data_errors` | `true` | Boolean: use imported errors/weights; false forces residual-scaled covariance |
+| `x_uncertainty` | `effective_variance` | How imported `sigma_x` enters the fit: `ignore`, `effective_variance` (sigma_eff² = sigma_y² + (f′ sigma_x)²) or `odr` (full orthogonal-distance regression with one fitted X shift per point). Only spectra that have `sigma_x` and Y errors (or inverse-variance weights) are affected; see the manual's "X uncertainties" section |
 | `de_maxiter` | `400` | Positive integer DE generation limit |
 | `de_popsize` | `15` | Positive integer DE population multiplier |
 | `de_lower_percent` | `50.0` | Finite positive percentage for automatic lower search limits |

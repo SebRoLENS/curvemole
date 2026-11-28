@@ -22,7 +22,9 @@ curvemole run workflow.yml --json
 `fit` and `fit-series` initialise peaks from the automatic suggestions. Use
 `--peaks N` to fit the N most prominent peaks (a warning reports additional
 candidates), and `--sigma-y COLUMN` to weight the fit with Y standard
-uncertainties. The text output lists parameters as `spectrum / function / parameter:
+uncertainties. `--sigma-x COLUMN` adds X standard uncertainties, which enter the fit
+as chosen with `--x-uncertainty` (`effective_variance`, the default, `odr` for full
+orthogonal-distance regression, or `ignore`); they need `--sigma-y`. The text output lists parameters as `spectrum / function / parameter:
 value ± standard error`; `--json` adds the same readable `label` to every parameter.
 
 Compare the model candidates saved in a project (see the manual, "Comparing

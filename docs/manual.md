@@ -875,7 +875,7 @@ Optional columns are:
 
 Only one of `sigma_y`, confidence-interval errors, generic weight, variance, or inverse variance can be selected
 for a given spectrum. Variance is converted to `sigma_y` by square root. `sigma_x` is
-stored in the project but is not used by the version 1.4.2 optimizer.
+used by the fit as described in section 10.4.2 (X uncertainties).
 
 For confidence intervals, choose **Y error (confidence interval)** and one symmetric
 half-width column, or check **Asymmetric error** and select **Y error +** and
@@ -3435,6 +3435,127 @@ Nelder-Mead and Powell tolerances default to `1e-4`; L-BFGS-B uses
 `ftol=2.220446049250313e-9`, `gtol=1e-5`, 20 line-search steps and 10 corrections.
 These are starting configurations, not guarantees for every dataset.
 
+### 10.4.2 X uncertainties (sigma_x)
+
+When a spectrum has X standard uncertainties (`sigma_x`) and Y uncertainties (or
+inverse-variance weights), the fit can use both. Choose **X uncertainties** in the
+Fit dialog (advanced solver settings) or set `x_uncertainty` in `FitSettings`, YAML
+workflows (`fit.settings.x_uncertainty`) or the CLI (`--x-uncertainty`):
+
+| Choice | Setting | What the fit minimises |
+| --- | --- | --- |
+| Ignore | `ignore` | sum of ((y − f(x)) / sigma_y)²; sigma_x is only plotted and exported |
+| Effective variance (default) | `effective_variance` | sum of (y − f(x))² / (sigma_y² + (f′(x) sigma_x)²), with the slope f′ of the current model |
+| Full ODR | `odr` | sum of ((y − f(x + δ)) / sigma_y)² + (δ / sigma_x)², fitting one X shift δ per point |
+
+Effective variance is the default for every fit of spectra that have sigma_x,
+including fits of existing projects when they are re-run; stored results are not
+changed and still state that they ignored sigma_x. Spectra without sigma_x (or with
+sigma_x = 0) give exactly the same fit as before. The choice is greyed out when no
+selected spectrum has sigma_x. When sigma_x was used, the status bar says so and
+the recorded statistics contain `x_uncertainty_method` and `x_uncertainty_points`.
+
+**Effective variance.** The slope f′ is evaluated by central differences of the model
+in x at every residual evaluation, so the weights follow the parameters and the
+numerical Jacobian differentiates them consistently. This is the first-order
+(linearised) orthogonal-distance objective: for a straight line it is the exact
+maximum-likelihood/ODR solution, and it works with every algorithm, bound, link,
+mask, spectrum weight, robust loss and global fit. It assumes the model is close to
+linear over ±sigma_x. CurveMole warns ("Full ODR is more accurate") when the
+neglected second-order term ½|f″| sigma_x² exceeds sigma_eff somewhere; the
+statistic `x_nonlinearity` reports its largest value.
+
+**Full ODR.** The shifts δ are extra least-squares variables. Each shift only touches
+its own two residual rows, so the Jacobian is sparse; problems with more than about
+four million Jacobian entries use SciPy's iterative (LSMR) trust-region steps and
+remain practical for many thousands of points. Bounds, parameter links and global
+fits are kept (unlike `scipy.odr`, which is also deprecated since SciPy 1.17 and
+scheduled for removal in 1.19). The parameter covariance is the parameter block of
+the full inverse normal matrix, so it is marginalised over the shifts. Full ODR needs
+a least-squares algorithm (automatic, TRF, Dogbox, LM, or Differential Evolution,
+whose global search uses the effective-variance objective before the ODR polish) and
+the linear loss, and it is unavailable for models with convolution components. Even
+exact ODR has an O(sigma_x²) bias for strongly curved models with very large
+sigma_x; it is still much smaller than ignoring or linearising the X errors.
+
+**Statistics and uncertainties.** Chi-square, reduced chi-square, the likelihood, AIC
+and BIC use sigma_eff (for ODR at x + δ, where the residual of each point combines its
+Y and X terms). They count only the model parameters, not the shifts, so they remain
+comparable between methods. Covariance-based errors include sigma_x. Parametric Monte
+Carlo and residual/block bootstrap replicas perturb x with Gaussian sigma_x noise and
+draw Y noise from sigma_y (bootstrap residuals are standardised by sigma_eff), so the
+X scatter is neither ignored nor counted twice. Convolution models keep their x grid
+and simulate the X scatter in Y as f′ sigma_x.
+
+Use effective variance when sigma_x is small compared with peak widths and other
+curvature scales; use Full ODR when sigma_x is large or peaks are narrow. sigma_x
+needs Y uncertainties or inverse-variance weights: without them X and Y errors have
+no common scale, and the fit ignores sigma_x with a warning.
+
+#### Method reference: X uncertainties
+
+##### Ignore X uncertainties
+
+Fit only the vertical (Y) residuals. Imported sigma_x values are kept, plotted and exported, but they do not change the parameters or their uncertainties.
+
+**Good for**
+
+- X errors that are negligible compared with sigma_y divided by the model slope.
+- Reproducing results obtained before X uncertainties were supported.
+
+**Avoid when**
+
+- The model is steep (narrow peaks, sharp edges) where sigma_x is not negligible: the fit is then over-confident and can be biased.
+
+##### Effective variance
+
+Combine X and Y errors into one effective Y error per point, sigma_eff^2 = sigma_y^2 + (f'(x) sigma_x)^2, using the slope f' of the current model. The slope is updated at every iteration.
+
+**Good for**
+
+- Default whenever the data have sigma_x.
+- sigma_x small compared with peak widths and other curvature scales of the model.
+- Any solver, bounds, links, robust losses and global fits; costs about three model evaluations per residual.
+
+**Avoid when**
+
+- sigma_x is comparable to or larger than a peak width, or the model curves strongly within ±sigma_x: the linearisation then fails, use Full ODR.
+
+**Notes**
+
+- Exact maximum likelihood (identical to ODR) for a straight line.
+- Requires Y standard deviations or inverse-variance weights so that X and Y errors share the same units; otherwise sigma_x is ignored with a warning.
+- Monte Carlo and bootstrap resampling perturb x with Gaussian sigma_x noise.
+
+**References**
+
+- J. Orear, Am. J. Phys. 50, 912 (1982).
+- J. H. Williamson, Can. J. Phys. 46, 1845 (1968).
+
+##### Full orthogonal-distance regression (ODR)
+
+Fit one hidden X shift per point together with the model parameters, minimising ((y - f(x + delta)) / sigma_y)^2 + (delta / sigma_x)^2. The parameter uncertainties are marginalised over the shifts.
+
+**Good for**
+
+- Large sigma_x relative to peak widths, or narrow peaks and strongly curved models.
+- Bounds, parameter links and global multi-spectrum fits (unlike scipy.odr).
+
+**Avoid when**
+
+- Robust losses, derivative-free solvers or plugin solvers are required (Full ODR needs a least-squares solver and the linear loss).
+- Models containing convolution components (shifts are defined point by point).
+- sigma_x is tiny: effective variance gives the same result at lower cost.
+
+**Notes**
+
+- The Jacobian is sparse: each shift touches only its own residual rows, so thousands of points remain practical. Large problems use an iterative (LSMR) trust-region solver.
+- Chi-square, AIC and BIC use the marginal likelihood with sigma_eff at x + delta and count only the model parameters.
+
+**References**
+
+- P. T. Boggs, J. E. Rogers, Contemp. Math. 112, 183 (1990).
+
 ### 10.5 Robust losses
 
 Available losses are:
@@ -5312,7 +5433,6 @@ The following boundaries apply to this release:
 
 - local optimizers include nonlinear least squares, Nelder-Mead, Powell, and L-BFGS-B;
   none guarantees the global optimum for an arbitrary nonlinear model;
-- `sigma_x` is stored but not used in optimization;
 - multi-source relations use the advanced expression editor, with readable parameter
   references inserted through the source picker and **Add**;
 - fit ranges exist in the core model but do not yet have a complete graphical editor;
@@ -5353,7 +5473,6 @@ verification version records an actual implementation review and must not be
 relabelled as a newly audited release without checking the contracts.
 
 <!-- BEGIN PYTHON SCRIPTING REFERENCE (docs/python-api.md) -->
-
 ## Appendix F. Python scripting reference
 
 **Stable API baseline: CurveMole 1.4.2.**
@@ -5498,8 +5617,8 @@ explicit config uses its supplied/default values. Integer column selectors are
 | `spectra` | `[]` | Per-spectrum `ColumnMapping` objects, each with one X and one Y |
 
 Choose one Y uncertainty type: `sigma_y`, interval half-widths, `weights`,
-`variance`, or `inverse_variance`. `sigma_x` can coexist, but X errors do not
-implement orthogonal-distance regression. Repeated `error_kind` values are
+`variance`, or `inverse_variance`. `sigma_x` can coexist; `FitSettings.x_uncertainty`
+chooses how it enters the fit (effective variance by default, or full ODR). Repeated `error_kind` values are
 `none`, `sigma_y`, `interval`, `asymmetric`, `weights`, `variance`,
 `inverse_variance`; `interval` uses one half-width for both sides.
 
@@ -6115,6 +6234,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `confidence_level` | `0.95` | Strictly between 0 and 1 |
 | `absolute_sigma` | `None` | Imported Y errors and inverse variance are absolute by default; `False` estimates a common scale and `True` declares a known scale |
 | `use_data_errors` | `True` | Apply imported errors/weights; False retains invalid-error rows if X/Y finite |
+| `x_uncertainty` | `"effective_variance"` | How `sigma_x` enters the fit: `"ignore"`, `"effective_variance"` or `"odr"` (see the manual, X uncertainties) |
 | `de_maxiter`, `de_popsize` | `400`, `15` | Positive generations/population multiplier |
 | `de_lower_percent`, `de_upper_percent` | `50.0`, `50.0` | Positive automatic finite search-bound percentages |
 | `de_mutation_min`, `de_mutation_max` | `0.5`, `1.0` | `0 <= min <= max < 2` |
@@ -6637,11 +6757,9 @@ rows when needed; repository source is unnecessary for this documented surface.
 For unsupported tasks, AI should name the missing capability rather than invent
 methods. This document audits API/automation capabilities; it is not a security
 certification or scientific validation of AI-generated analysis.
-
 <!-- END PYTHON SCRIPTING REFERENCE -->
 
 <!-- BEGIN YAML WORKFLOW REFERENCE (docs/workflows.md) -->
-
 ## Appendix G. YAML workflow reference
 
 **Stable API baseline: CurveMole 1.4.2.**
@@ -7072,8 +7190,9 @@ names are `Column 1`, `Column 2`, etc., while integer positions remain zero-base
 Choose at most one Y-error representation from `sigma_y`, `weights`, `variance`,
 `inverse_variance`, or the paired asymmetric interval fields. Both asymmetric
 fields can select the same column for symmetric intervals. `sigma_x` may coexist
-with a Y-error representation, but the fit is a Y-residual least-squares fit;
-importing `sigma_x` does not enable orthogonal-distance regression. `weights`
+with a Y-error representation; `fit.settings.x_uncertainty` chooses whether it is
+ignored, combined as an effective variance (default) or fitted by full
+orthogonal-distance regression. `weights`
 values multiply residuals directly; `inverse_variance` values multiply residuals
 by their square root. `sigma_y` divides residuals by its standard deviation;
 asymmetric confidence intervals are converted to Gaussian tail scales using
@@ -7582,6 +7701,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `confidence_level` | `0.95` | Parameter interval confidence, strictly between 0 and 1 |
 | `absolute_sigma` | `null` | Auto-select absolute covariance scaling from imported Y-error availability; explicit true/false overrides when data errors are used |
 | `use_data_errors` | `true` | Boolean: use imported errors/weights; false forces residual-scaled covariance |
+| `x_uncertainty` | `effective_variance` | How imported `sigma_x` enters the fit: `ignore`, `effective_variance` (sigma_eff² = sigma_y² + (f′ sigma_x)²) or `odr` (full orthogonal-distance regression with one fitted X shift per point). Only spectra that have `sigma_x` and Y errors (or inverse-variance weights) are affected; see the manual's "X uncertainties" section |
 | `de_maxiter` | `400` | Positive integer DE generation limit |
 | `de_popsize` | `15` | Positive integer DE population multiplier |
 | `de_lower_percent` | `50.0` | Finite positive percentage for automatic lower search limits |
@@ -7767,7 +7887,6 @@ models, units, error interpretation and overwrite behaviour; then validate and
 run on a small representative dataset. Record the actual version, YAML, input
 data and output with the result. For another CurveMole version, obtain matching
 audits before asking the AI to adapt a workflow.
-
 <!-- END YAML WORKFLOW REFERENCE -->
 
 ## Appendix H. Using the automation audits with an AI

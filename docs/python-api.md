@@ -142,8 +142,8 @@ explicit config uses its supplied/default values. Integer column selectors are
 | `spectra` | `[]` | Per-spectrum `ColumnMapping` objects, each with one X and one Y |
 
 Choose one Y uncertainty type: `sigma_y`, interval half-widths, `weights`,
-`variance`, or `inverse_variance`. `sigma_x` can coexist, but X errors do not
-implement orthogonal-distance regression. Repeated `error_kind` values are
+`variance`, or `inverse_variance`. `sigma_x` can coexist; `FitSettings.x_uncertainty`
+chooses how it enters the fit (effective variance by default, or full ODR). Repeated `error_kind` values are
 `none`, `sigma_y`, `interval`, `asymmetric`, `weights`, `variance`,
 `inverse_variance`; `interval` uses one half-width for both sides.
 
@@ -759,6 +759,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `confidence_level` | `0.95` | Strictly between 0 and 1 |
 | `absolute_sigma` | `None` | Imported Y errors and inverse variance are absolute by default; `False` estimates a common scale and `True` declares a known scale |
 | `use_data_errors` | `True` | Apply imported errors/weights; False retains invalid-error rows if X/Y finite |
+| `x_uncertainty` | `"effective_variance"` | How `sigma_x` enters the fit: `"ignore"`, `"effective_variance"` or `"odr"` (see the manual, X uncertainties) |
 | `de_maxiter`, `de_popsize` | `400`, `15` | Positive generations/population multiplier |
 | `de_lower_percent`, `de_upper_percent` | `50.0`, `50.0` | Positive automatic finite search-bound percentages |
 | `de_mutation_min`, `de_mutation_max` | `0.5`, `1.0` | `0 <= min <= max < 2` |

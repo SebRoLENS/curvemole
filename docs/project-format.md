@@ -55,6 +55,15 @@ arrays are stored as `.npy` payloads like other numerical results. Candidates of
 spectra that are no longer in the project are not saved. Projects with schema 4 or
 older simply have no candidates.
 
+Schema 5 also adds the `x_uncertainty` field (`ignore`, `effective_variance` or `odr`) to
+every saved fit setting, and fit provenance records `x_error_hashes` (SHA-256 of the
+sigma_x used) when X uncertainties can enter the fit. Older archives load unchanged:
+stored fit results and replay records without the field are read as `ignore`, which is
+what those fits did, while saved fit plans that are re-run use the current default
+(`effective_variance`, which only matters for spectra with sigma_x). Older CurveMole
+versions treat version 5 archives as newer files (read-only) and may not restore their
+fit settings.
+
 Version 1 and 2 projects remain readable; legacy JSON uncertainty samples are
 restored into float64 arrays without reducing precision. Save a backup before
 opening a project with older software: newly saved version 5 projects require a

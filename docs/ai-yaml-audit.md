@@ -950,6 +950,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `confidence_level` | `0.95` | Parameter interval confidence, strictly between 0 and 1 |
 | `absolute_sigma` | `null` | Auto-select absolute covariance scaling from imported Y-error availability; explicit true/false overrides when data errors are used |
 | `use_data_errors` | `true` | Boolean: use imported errors/weights; false forces residual-scaled covariance |
+| `x_uncertainty` | `effective_variance` | `ignore`, `effective_variance` or `odr`: how imported `sigma_x` enters the fit |
 | `de_maxiter` | `400` | Positive integer DE generation limit |
 | `de_popsize` | `15` | Positive integer DE population multiplier |
 | `de_lower_percent` | `50.0` | Finite positive percentage for automatic lower search limits |
