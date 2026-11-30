@@ -272,6 +272,7 @@ def import_folder(context):
         series = Series(f"SPE — {root.name}")
         series.metadata.setdefault(META_KEY, {})["folder"] = folder_key
     imported = skipped = 0
+    pending_curves = []
     errors = []
     for path in files:
         try:
@@ -283,7 +284,7 @@ def import_folder(context):
                 if key in already:
                     skipped += 1
                     continue
-                series.add(curve)
+                pending_curves.append(curve)
                 already.add(key)
                 imported += 1
         except Exception as exc:
@@ -293,6 +294,8 @@ def import_folder(context):
                 + ("Errors: " + "; ".join(errors[:8]) if errors else ""))
     if is_new_series:
         context.project.add_series(series)
+    for curve in pending_curves:
+        context.project.add_curve(curve, series)
     context.data["last_import"] = {
         "folder": str(root), "files": len(files), "spectra": imported, "skipped": skipped,
         "errors": errors[:20],
