@@ -31,7 +31,8 @@ def _spe2_layout(header: bytes, file_size: int):
 
     nx, ny, frames = value(42, "H"), value(656, "H"), value(1446, "i")
     dtype = {0: "<f4", 1: "<i4", 2: "<i2", 3: "<u2"}.get(value(108, "h"))
-    if not dtype or nx < 2 or ny < 1 or not 1 <= frames <= 10000:
+    if (not dtype or nx < 2 or ny < 1 or not 1 <= frames <= 10000
+            or value(1510, "h") > 1):
         raise ValueError("Unsupported SPE 2.x dimensions, frame count or pixel type.")
     if not value(3098, "B") or value(3101, "B") > 5 or value(3100, "B") != 4:
         raise ValueError("SPE 2.x requires a valid polynomial wavelength calibration in nm.")
@@ -77,9 +78,10 @@ def _spe3_layout(stream, header: bytes, file_size: int):
     if root.tag not in {"SpeFormat", SPE3_NS + "SpeFormat"} or root.get("version") != "3.0":
         raise ValueError("SPE 3.0 XML footer does not match the binary header.")
     ns = SPE3_NS if root.tag.startswith("{") else ""
-    frames_node = root.find(f"{ns}DataFormat/{ns}DataBlock")
-    if frames_node is None or frames_node.get("type") != "Frame":
+    frame_nodes = root.findall(f"{ns}DataFormat/{ns}DataBlock")
+    if len(frame_nodes) != 1 or frame_nodes[0].get("type") != "Frame":
         raise ValueError("Unsupported SPE 3.0 frame layout.")
+    frames_node = frame_nodes[0]
     regions = frames_node.findall(ns + "DataBlock")
     if len(regions) != 1 or regions[0].get("type") != "Region":
         raise ValueError("SPE 3.0 import requires exactly one region.")
