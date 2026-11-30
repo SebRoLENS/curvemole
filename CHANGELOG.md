@@ -38,6 +38,7 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Split the large export, dialog, panel and plot modules and Fitter._fit_problem. ([`d841b296`](https://github.com/SebRoLENS/curvemole/commit/d841b29630284f0dd1f89f562817b69b22e0e851))
 - Organise regression tests by component and run core tests without Qt. ([`cbdc7e0e`](https://github.com/SebRoLENS/curvemole/commit/cbdc7e0e4db31a4d336862a5e834a01c8c7073c6))
 - Make Model panel multi-selection native and move model edits into a ModelEditController. ([`d12cd720`](https://github.com/SebRoLENS/curvemole/commit/d12cd720133c0bcea6182b50ef62eb00a0c2e956))
+- Disable uv cache in jobs that build an arbitrary ref. ([`4baeb33c`](https://github.com/SebRoLENS/curvemole/commit/4baeb33cf9eb5eebd21ad826654aa4051a0538ab))
 
 ### Fixed
 
