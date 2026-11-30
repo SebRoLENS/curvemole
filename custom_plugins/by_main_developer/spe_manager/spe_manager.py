@@ -11,7 +11,6 @@ import numpy as np
 
 from curvemole import Curve, Series
 from curvemole.core.calculator import apply_custom_formula
-from curvemole.core.errors import DataValidationError
 
 OWNER = "org.curvemole.spe-manager"
 META_KEY = "spe_manager"
@@ -33,7 +32,7 @@ def _spe2_layout(header: bytes, file_size: int):
     nx, ny, frames = value(42, "H"), value(656, "H"), value(1446, "i")
     dtype = {0: "<f4", 1: "<i4", 2: "<i2", 3: "<u2"}.get(value(108, "h"))
     if not dtype or nx < 2 or ny < 1 or not 1 <= frames <= 10000:
-        raise DataValidationError("Unsupported SPE 2.x dimensions, frame count or pixel type.")
+        raise ValueError("Unsupported SPE 2.x dimensions, frame count or pixel type.")
     if not value(3098, "B") or value(3101, "B") > 5 or value(3100, "B") != 4:
         raise DataValidationError("SPE 2.x requires a valid polynomial wavelength calibration in nm.")
     start, end, group = struct.unpack_from("<3H", header, 1512)
@@ -53,8 +52,8 @@ def _spe2_layout(header: bytes, file_size: int):
     return x, np.dtype(dtype), frames, ny, frame_bytes, row_bytes, 2.0
 
 
-def _select_calibration(calibrations, block, name):
-    candidates = [] if calibrations is None else calibrations.findall(SPE3_NS + name)
+def _select_calibration(calibrations, block, name, ns):
+    candidates = [] if calibrations is None else calibrations.findall(ns + name)
     links = block.get("calibrations")
     if links is not None:
         identifiers = {item.strip() for item in links.split(",")}
@@ -103,7 +102,7 @@ def _spe3_layout(stream, header: bytes, file_size: int):
         raise DataValidationError("SPE 3.0 binary layout is inconsistent with its XML footer.")
 
     calibrations = root.find(ns + "Calibrations")
-    mapping = _select_calibration(calibrations, frames_node, "WavelengthMapping")
+    mapping = _select_calibration(calibrations, frames_node, "WavelengthMapping", ns)
     if mapping is None:
         raise DataValidationError("SPE 3.0 file has no wavelength calibration in nm.")
     try:
@@ -129,8 +128,8 @@ def _spe3_layout(stream, header: bytes, file_size: int):
             raise DataValidationError("Unsupported SPE 3.0 calibration orientation.")
         return flags
 
-    sensor = _select_calibration(calibrations, region, "SensorInformation")
-    sensor_mapping = _select_calibration(calibrations, region, "SensorMapping")
+    sensor = _select_calibration(calibrations, region, "SensorInformation", ns)
+    sensor_mapping = _select_calibration(calibrations, region, "SensorMapping", ns)
     data_orientation = orientation(sensor)
     calibration_orientation = orientation(mapping)
     different = data_orientation ^ calibration_orientation
@@ -154,10 +153,7 @@ def _spe3_layout(stream, header: bytes, file_size: int):
         x = np.interp(samples, np.arange(len(x)), x)
     if horizontal_flag in different:
         x = x[::-1]
-    if "FlippedVertically" in different and horizontal_flag != "FlippedVertically":
-        flip_rows = True
-    else:
-        flip_rows = "FlippedVertically" in different
+    flip_rows = "FlippedVertically" in different
     row_bytes = width * dtype.itemsize
     return x, dtype, nframes, height, frame_stride, row_bytes, 3.0, region_size, flip_rows, horizontal_flag in different
 
