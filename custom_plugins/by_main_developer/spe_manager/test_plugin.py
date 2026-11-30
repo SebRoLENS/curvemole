@@ -84,4 +84,5 @@ def test_export_is_incremental_and_never_overwrites(tmp_path):
     assert same_target == target
     assert target.read_bytes() == original
     lines = target.read_text(encoding="utf-8").splitlines()
-    assert lines[-5:]  # numeric XY data follows the provenance header
+    assert lines[4] == "# x\ty"
+    assert len(lines) == 5 + len(curve.x)
