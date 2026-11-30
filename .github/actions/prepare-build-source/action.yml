@@ -43,5 +43,8 @@ runs:
         path: generated-icons
     - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
       with:
-        enable-cache: true
+        # Jobs using this action build an arbitrary requested ref, so build
+        # backends and sdists from that ref run in the default-branch context.
+        # A saved cache here could be poisoned and then restored by trusted runs.
+        enable-cache: false
         python-version: ${{ inputs.python-version }}
