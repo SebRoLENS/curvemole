@@ -156,7 +156,7 @@
 
 \clearpairofpagestyles
 \ihead{\textcolor{CurveMoleTeal}{CurveMole User Manual}}
-\ohead{Version 1.4.2}
+\ohead{Version 1.4.3}
 \cfoot{\pagemark}
 \renewcommand*{\chapterpagestyle}{scrheadings}
 
@@ -175,7 +175,7 @@
     \vspace{1.5cm}
     {\sffamily\bfseries\fontsize{30}{35}\selectfont\color{CurveMoleTeal}\@title\par}
     \vspace{0.45cm}
-    {\sffamily\Large\color{CurveMoleGrey}Version 1.4.2\par}
+    {\sffamily\Large\color{CurveMoleGrey}Version 1.4.3\par}
     \vspace{0.55cm}
     {\color{CurveMoleGold}\rule{0.58\textwidth}{1.5pt}\par}
     \vfill
@@ -200,9 +200,9 @@
   \apptocmd{\@title}{\par {\large #1 \par}}{}{}
 }
 \makeatother
-\subtitle{Version 1.4.2}
+\subtitle{Version 1.4.3}
 \author{Sebastiano Romi}
-\date{Updated for CurveMole 1.4.2}
+\date{Updated for CurveMole 1.4.3}
 
 \begin{document}
 \maketitle
@@ -215,12 +215,12 @@
 }
 CurveMole is a desktop-first, scriptable application for fitting
 one-dimensional scientific curves. The stable API baseline is CurveMole
-1.4.2 Stable. This release edition documents the released scientific
+1.4.3 Stable. This release edition documents the released scientific
 engine and application. The Markdown file is the authoritative source.
 The LaTeX source and PDF edition are generated automatically from it and
 must carry the same version number.
 
-\textbf{Stable edition for CurveMole 1.4.2.} This release includes the
+\textbf{Stable edition for CurveMole 1.4.3.} This release includes the
 workflow features documented in Appendices F/G and the scientific and
 data-integrity corrections summarized in Appendices I/J. Earlier
 executables can differ; keep the matching manual and automation
@@ -570,8 +570,8 @@ In a terminal opened in the download directory:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.4.2{-}linux{-}x86\_64.AppImage}
-\ExtensionTok{./CurveMole{-}1.4.2{-}linux{-}x86\_64.AppImage}
+\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.4.3{-}linux{-}x86\_64.AppImage}
+\ExtensionTok{./CurveMole{-}1.4.3{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -579,7 +579,7 @@ If the system cannot mount AppImages through FUSE, use extraction mode:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.4.2{-}linux{-}x86\_64.AppImage}
+\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.4.3{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -623,7 +623,7 @@ On macOS:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.4.2{-}macos{-}arm64.dmg}
+\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.4.3{-}macos{-}arm64.dmg}
 \end{Highlighting}
 \end{Shaded}
 
@@ -631,7 +631,7 @@ On Windows PowerShell:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{4}\NormalTok{.}\FunctionTok{2}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
+\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{4}\NormalTok{.}\FunctionTok{3}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
 \end{Highlighting}
 \end{Shaded}
 
@@ -648,7 +648,7 @@ Use an isolated environment. From a downloaded wheel:
 \begin{Highlighting}[]
 \ExtensionTok{python3}\NormalTok{ {-}m venv \textasciitilde{}/.venv/curvemole}
 \BuiltInTok{source}\NormalTok{ \textasciitilde{}/.venv/curvemole/bin/activate}
-\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.4.2{-}py3{-}none{-}any.whl}
+\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.4.3{-}py3{-}none{-}any.whl}
 \ExtensionTok{curvemole}\NormalTok{ gui}
 \end{Highlighting}
 \end{Shaded}
@@ -659,7 +659,7 @@ On Windows PowerShell, activation is:
 \begin{Highlighting}[]
 \NormalTok{py {-}m venv }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole}
 \NormalTok{\& }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole\textbackslash{}Scripts\textbackslash{}Activate.}\FunctionTok{ps1}
-\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{4}\NormalTok{.}\FunctionTok{2}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
+\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{4}\NormalTok{.}\FunctionTok{3}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
 \NormalTok{curvemole gui}
 \end{Highlighting}
 \end{Shaded}
@@ -821,9 +821,9 @@ active curve.
 \tightlist
 \item
   Press the \textbf{+} button in \textbf{Model and parameters}, or press
-  \textbf{Ctrl++}.
+  \textbf{Ctrl+Shift+A}.
 \item
-  Select \textbf{Constant} and enable \textbf{Add as background}.
+  Select \textbf{Constant} and enable \textbf{Mark as background}.
 \item
   Keep composition set to \texttt{add}.
 \item
@@ -841,7 +841,7 @@ graphically}\label{add-a-gaussian-peak-graphically}}
 \def\labelenumi{\arabic{enumi}.}
 \tightlist
 \item
-  Add another component and select \textbf{Gaussian}. Leave \textbf{Add
+  Add another component and select \textbf{Gaussian}. Leave \textbf{Mark
   as background} and \textbf{Initialize from manually selected points on
   the graph} unchecked.
 \item
@@ -1236,7 +1236,7 @@ functions mode these actions span the project. Selection is separate
 from enabling: a checked function contributes to the model and fit; an
 unchecked function remains stored but is excluded. Hover directly over
 its checkbox for an explanation. Changing a checkbox on a selected
-function applies the enabled state to the whole selection. \textbf{Use
+function applies the enabled state to the whole selection. \textbf{Mark
 as background} classifies the selected functions; it does not subtract
 them from the data. The larger switch is grouped immediately above the
 parameter table under \textbf{Selected functions: N}, so its targets are
@@ -1589,7 +1589,7 @@ Only one of \texttt{sigma\_y}, confidence-interval errors, generic
 weight, variance, or inverse variance can be selected for a given
 spectrum. Variance is converted to \texttt{sigma\_y} by square root.
 \texttt{sigma\_x} is stored in the project but is not used by the
-version 1.4.2 optimizer.
+version 1.4.3 optimizer.
 
 For confidence intervals, choose \textbf{Y error (confidence interval)}
 and one symmetric half-width column, or check \textbf{Asymmetric error}
@@ -1846,7 +1846,7 @@ fitting mode.
 \hypertarget{data-calculator}{%
 \section{7.5 Data Calculator}\label{data-calculator}}
 
-Open \textbf{Tools \textgreater{} Data Calculator}. The following scalar
+Open \textbf{Data \textgreater{} Data Calculator}. The following scalar
 operations are available:
 
 \begin{itemize}
@@ -2096,8 +2096,8 @@ All entries in the function library are fitting functions. Constant,
 linear, polynomial, cubic-spline, peak-shaped, and custom formulas are
 not separated into a special background-function class. Background is
 instead a property of a model component. Select a component in
-\textbf{Model and parameters} and enable \textbf{Use as background} when
-that component represents the experimental baseline or background.
+\textbf{Model and parameters} and enable \textbf{Mark as background}
+when that component represents the experimental baseline or background.
 
 \textbf{Data \textgreater{} Subtract background\ldots{}} uses these
 component-level marks. If no component is marked, CurveMole first asks
@@ -2341,8 +2341,8 @@ backgrounds}\label{built-in-functions-commonly-used-as-backgrounds}}
 
 The library names are \textbf{Constant}, \textbf{Linear},
 \textbf{Polynomial} and \textbf{Cubic spline}. They become background
-components only when \textbf{Add as background} in the Add dialog or
-\textbf{Use as background} in the model panel is enabled.
+components only when \textbf{Mark as background} in the Add dialog or
+\textbf{Mark as background} in the model panel is enabled.
 
 \hypertarget{constant}{%
 \subsection{Constant}\label{constant}}
@@ -2469,8 +2469,8 @@ Browsing does not add a component and cancels unfinished graphical
 placement without removing components already added. \textbf{Copy
 formula} copies the displayed expression; \textbf{Add function} opens
 the advanced Add component dialog with that function selected. The Model
-menu and Ctrl++ still open that dialog directly. Plugin formulas are
-displayed when supplied by the provider.
+menu and Ctrl+Shift+A still open that dialog directly. Plugin formulas
+are displayed when supplied by the provider.
 
 In the Functions group's point placement, right-click and Return/Enter
 commit the same points as \textbf{Finish}, provided the minimum has been
@@ -2646,7 +2646,7 @@ and remain editable after reopening it.
 \subsection{Drawing a cubic-spline
 background}\label{drawing-a-cubic-spline-background}}
 
-After choosing \textbf{Cubic spline}, enable \textbf{Add as background}
+After choosing \textbf{Cubic spline}, enable \textbf{Mark as background}
 and keep manual-point initialization enabled:
 
 \begin{enumerate}
@@ -2698,11 +2698,10 @@ be dragged independently because an expression controls them.
 \section{8.8 Automatic peak
 suggestions}\label{automatic-peak-suggestions}}
 
-Choose \textbf{Model \textgreater{} Find positive peaks\ldots{}}.
-Despite the menu label, the first dialog can search positive, negative,
-or both signs. The next dialog selects any registered function
-classified as a peak, initially preferring the peak selected in the
-Functions group. CurveMole then:
+Choose \textbf{Model \textgreater{} Find peaks\ldots{}}. The first
+dialog searches positive, negative, or both signs. The next dialog
+selects any registered function classified as a peak, initially
+preferring the peak selected in the Functions group. CurveMole then:
 
 \begin{itemize}
 \tightlist
@@ -2719,11 +2718,11 @@ Functions group. CurveMole then:
   sorts suggestions by prominence.
 \end{itemize}
 
-Choose how many suggestions to add. Every suggestion is initialized
-using the selected peak function's explicit parameter roles or, for
-legacy functions, recognized parameter names. Suggestions are initial
-estimates, not a scientific decision about the number, identity, or line
-shape of peaks.
+Choose how many suggestions to add; all of them are proposed by default,
+strongest first. Every suggestion is initialized using the selected peak
+function's explicit parameter roles or, for legacy functions, recognized
+parameter names. Suggestions are initial estimates, not a scientific
+decision about the number, identity, or line shape of peaks.
 
 \hypertarget{duplicating-disabling-deleting-and-reordering}{%
 \section{8.9 Duplicating, disabling, deleting, and
@@ -4011,6 +4010,13 @@ Refitting requires the same scientific model, data, weighting and loss
 as the recorded fit. The noise model and input confidence are recorded
 in the analysis settings.
 
+When \textbf{Estimate scale from residuals} is selected, the Y errors
+only define relative precision. Simulated noise is then multiplied by
+the square root of the baseline reduced chi-square, like the covariance
+standard errors, pooled over all spectra of a global fit and per
+spectrum for independent fits. The factor is recorded as
+\texttt{parametric\_noise\_scale} in the analysis settings.
+
 Each synthetic data set is refitted using the local solver. The result
 records the requested, completed, and failed replicates, seed, free
 parameter paths, samples, empirical intervals, and failure messages.
@@ -4040,12 +4046,16 @@ The block bootstrap resamples overlapping residual blocks within
 contiguous regularly spaced segments. With a verified SPE detector grid,
 blocks follow the detector samples and the fit uses the calibrated
 wavelengths. Blocks never cross masked rows, grid discontinuities, or
-spectrum endpoints. Fixed-count block bootstrap defaults to 500
-replicas. With Y errors it resamples standardized residuals and restores
-the destination row's noise scale, as in residual bootstrap. Enter a
-block length or choose Automatic. The automatic estimate uses the first
-lag at which the absolute residual autocorrelation falls below
-\(e^{-1}\), subject to practical limits.
+spectrum endpoints. A discontinuity is a reversal of X direction or a
+step more than 2.5 times larger or smaller than the median of the
+neighbouring steps, so smoothly calibrated or rounded X axes stay in one
+segment. The analysis is refused when fewer than half of the fitted rows
+lie in segments of at least two samples. Fixed-count block bootstrap
+defaults to 500 replicas. With Y errors it resamples standardized
+residuals and restores the destination row's noise scale, as in residual
+bootstrap. Enter a block length or choose Automatic. The automatic
+estimate uses the first lag at which the absolute residual
+autocorrelation falls below \(e^{-1}\), subject to practical limits.
 
 Block resampling is often preferable for spectra or kinetic traces with
 local correlation, but the block length remains a scientific modeling
@@ -4772,8 +4782,20 @@ index. Optional initial values are \texttt{-\/-center},
 \texttt{fwhm}.
 
 If no initial peak override is supplied, the CLI uses the strongest
-automatic positive peak suggestion when available. Background choices
-are none, constant, or linear.
+automatic positive peak suggestion when available. \texttt{-\/-peaks\ N}
+fits the N most prominent suggestions (the overrides apply to the first
+peak); a warning reports additional candidates that were not fitted.
+\texttt{-\/-sigma-y\ COLUMN} weights the fit with Y standard
+uncertainties. Background choices are none, constant, or linear.
+Parameters are printed as
+\texttt{spectrum\ /\ function\ /\ parameter:\ value\ ±\ standard\ error}.
+
+Exit codes: 0 success, 2 usage (for example an existing
+\texttt{-\/-output} without \texttt{-\/-force}), 3 data (including a
+missing input file), 4 unsuccessful fit (\texttt{success:\ false}), 5
+project file, 6 plugin or other domain error, 10 unexpected (use
+\texttt{-\/-verbose} for the traceback). JSON output writes non-finite
+numbers as \texttt{null}.
 
 \hypertarget{fit-a-series}{%
 \section{15.5 Fit a series}\label{fit-a-series}}
@@ -5136,7 +5158,7 @@ plugins}\label{function-builder-and-plugins}}
 \hypertarget{formula-builder}{%
 \section{18.1 Formula Builder}\label{formula-builder}}
 
-Open \textbf{Tools \textgreater{} Function Builder}. Enter:
+Open \textbf{Model \textgreater{} Function Builder}. Enter:
 
 \begin{itemize}
 \tightlist
@@ -5408,8 +5430,8 @@ manifest in the manager. These direct downloads do not require a GitHub
 account and are separate from application releases. A source folder or
 an open PR alone does not indicate validation. Tests demonstrate tested
 behavior, not complete safety; Python plugins still run with the user's
-privileges. See the submission guide for required branch protection
-settings and the limits of validation.
+privileges. See the submission guide for the repository's check and
+protection settings and the limits of validation.
 
 \hypertarget{acquisition-processors-and-interactive-plugin-panels}{%
 \section{18.8 Acquisition processors and interactive plugin
@@ -5740,12 +5762,15 @@ expectations; trust only reviewed plugin code.
 CurveMole}\label{research-using-curvemole}}
 
 Cite the exact software version used in your bibliography. This manual
-describes \textbf{CurveMole 1.4.2}, whose reference is:
+describes \textbf{CurveMole 1.4.3}, whose reference is:
+
+Zenodo archival is pending; use this version's GitHub release until its
+DOI is available.
 
 \begin{quote}
 Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version
-1.4.2) {[}Computer software{]}. Zenodo.
-https://doi.org/10.5281/zenodo.24506919
+1.4.3) {[}Computer software{]}. GitHub.
+https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3
 \end{quote}
 
 If you used another release, including a beta, use that release's own
@@ -5760,7 +5785,7 @@ Use the software name, exact version and version-independent SciCrunch
 RRID:
 
 \begin{quote}
-Data were analysed with CurveMole version 1.4.2 (RRID:SCR\_029214).
+Data were analysed with CurveMole version 1.4.3 (RRID:SCR\_029214).
 \end{quote}
 
 \href{https://scicrunch.org/resolver/RRID:SCR_029214}{RRID:SCR\_029214}
@@ -5808,11 +5833,12 @@ license obligations.
 \chapter{Appendix A. Keyboard
 shortcuts}\label{appendix-a.-keyboard-shortcuts}}
 
-Menu and toolbar shortcuts use plain keys or Ctrl+letter. Contextual
-editing also uses the special keys listed below. The table uses portable
-Qt spellings; \textbf{Help \textgreater{} Shortcuts\ldots{}} shows the
-native labels and actual bindings for this window, including loaded
-plugins. Native modifier labels can differ on macOS.
+Menu and toolbar shortcuts use plain letters, Ctrl+letter or
+Ctrl+Shift+letter. Contextual editing also uses the special keys listed
+below. The table uses portable Qt spellings; \textbf{Help \textgreater{}
+Shortcuts\ldots{}} shows the native labels and actual bindings for this
+window, including loaded plugins. Native modifier labels can differ on
+macOS.
 
 \begin{longtable}[]{@{}ll@{}}
 \toprule
@@ -5844,7 +5870,7 @@ Ctrl+S\strut
 Save project\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
-S\strut
+Ctrl+Shift+S\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
 Save project as\strut
 \end{minipage}\tabularnewline
@@ -5869,9 +5895,29 @@ Ctrl+Y\strut
 Redo\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Ctrl+A\strut
+Ctrl+Shift+A\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Add component\strut
+Add component (advanced dialog)\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+A\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+Add the selected function\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+Ctrl+Shift+C\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+Copy fit\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+Ctrl+Shift+V\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+Copy fit to next spectrum\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+Ctrl+Shift+P\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+Find peaks\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 Ctrl+F\strut
@@ -5957,24 +6003,29 @@ The searchable Keyboard tab lists the currently assigned menu, toolbar
 and plugin shortcuts, together with keys that apply only in a particular
 editing context.
 
-Every command in the top menus and toolbars has a dedicated keyboard
-shortcut, including the Background and Initialize with points toggles.
-Hover a button to see the command name and its shortcut on the first
-tooltip line; the existing explanation remains below. Menus also display
-the shortcut. Commands use single keys or Ctrl+letter, without function
-keys or multi-step sequences. For example: \textbf{A} adds a function,
-\textbf{E} reopens its control points, \textbf{F} runs Quick Fit,
-\textbf{Ctrl+F} opens the Fit dialog, \textbf{X} cancels the running
-task, \textbf{B} subtracts background, \textbf{R} reverts it, \textbf{V}
-shows all data, and \textbf{H} opens function details. Standard Ctrl+S,
-Ctrl+O, Ctrl+Z and Ctrl+Y remain available.
+Frequent commands have fixed, documented shortcuts, including the
+Background and Initialize with points toggles. The bindings do not
+depend on the menu order, the loaded plugins or the keyboard layout;
+commands without a shortcut are still listed in the Keyboard tab so it
+can be searched as a command index. Hover a button to see the command
+name and its shortcut on the first tooltip line; the existing
+explanation remains below. Menus also display the shortcut. Standard
+system keys keep their usual meaning: Ctrl+A selects all, Ctrl+C and
+Ctrl+V copy and paste, and Save As is \textbf{Ctrl+Shift+S}. Single
+letters are used only for frequent commands that do not change data or
+the window layout. For example: \textbf{A} adds a function, \textbf{E}
+reopens its control points, \textbf{F} runs Quick Fit, \textbf{Ctrl+F}
+opens the Fit dialog, \textbf{X} cancels the running task, \textbf{B}
+opens Subtract background, \textbf{V} shows all data, and \textbf{H}
+opens function details. Standard Ctrl+S, Ctrl+O, Ctrl+Z and Ctrl+Y
+remain available.
 
 Shortcuts work while the plot or function list has focus. While typing
 in a text field, spin box or parameter table, plain keys and native
 copy/paste/undo remain with that editor. Dialogs and popup menus keep
-their own keyboard handling. Assignments from the previous beta are
-migrated automatically. Dynamically added commands receive shortcuts
-too; disabled commands remain unavailable by keyboard.
+their own keyboard handling. Automatic assignments from earlier betas
+are discarded. Commands added by plugins have no shortcut; disabled
+commands remain unavailable by keyboard.
 
 \hypertarget{appendix-b.-built-in-identifiers}{%
 \chapter{Appendix B. Built-in
@@ -6074,9 +6125,9 @@ macOS disk image\strut
 \bottomrule
 \end{longtable}
 
-\hypertarget{appendix-d.-version-1.4.2-limitations}{%
-\chapter{Appendix D. Version 1.4.2
-limitations}\label{appendix-d.-version-1.4.2-limitations}}
+\hypertarget{appendix-d.-version-1.4.3-limitations}{%
+\chapter{Appendix D. Version 1.4.3
+limitations}\label{appendix-d.-version-1.4.3-limitations}}
 
 The following boundaries apply to this release:
 
@@ -6152,7 +6203,7 @@ contracts.
 \chapter{Appendix F. Python scripting
 reference}\label{appendix-f.-python-scripting-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.4.2.} \textbf{Current release
+\textbf{Stable API baseline: CurveMole 1.4.3.} \textbf{Current release
 behavior.} This edition includes the November 2026 scientific and
 data-integrity corrections. Use the documents matching your installed
 release; these corrections are not implied for older executables.
@@ -6177,7 +6228,7 @@ executables.
 \hypertarget{installation-and-imports}{%
 \section{1. Installation and imports}\label{installation-and-imports}}
 
-Install the 1.4.2 wheel in a Python environment, or run
+Install the 1.4.3 wheel in a Python environment, or run
 \texttt{python\ -m\ pip\ install\ -e\ .} from a source checkout. A
 desktop executable is not a general Python interpreter. Run scripts with
 \texttt{python\ analysis.py}; no Qt event loop or open CurveMole window
@@ -7922,10 +7973,11 @@ Three methods return \texttt{ResamplingResult} and share arguments
 \item
   \texttt{block\_bootstrap(...,\ block\_length=None,\ ...)}: residual
   blocks; None estimates block length for each curve. Blocks never cross
-  gaps: masked or deleted rows, or a change of X spacing, split a curve
-  into contiguous segments (calibrated SPE spectra use detector-pixel
-  adjacency instead of X spacing). If no adjacent samples remain,
-  \texttt{FitError} is raised. The configuration records
+  gaps: masked or deleted rows, or an X jump/reversal relative to the
+  local spacing, split a curve into contiguous segments (calibrated SPE
+  spectra use detector-pixel adjacency instead of X spacing). If fewer
+  than half of the fitted rows remain in segments of at least two
+  samples, \texttt{FitError} is raised. The configuration records
   \texttt{block\_grid} and \texttt{contiguous\_segments}.
 \end{itemize}
 
@@ -8536,7 +8588,7 @@ command. Supply a few non-sensitive representative rows when needed;
 repository source is unnecessary for this documented surface.
 
 \begin{quote}
-Using the attached CurveMole 1.4.2 Python audit, write
+Using the attached CurveMole 1.4.3 Python audit, write
 \texttt{analysis.py} for Python 3.12+. CSV has named columns \texttt{x},
 \texttt{signal}, \texttt{sigma}. Fit constant background plus an
 area-normalized Gaussian near 520 with positive sigma, mask 530-532,
@@ -8555,9 +8607,9 @@ analysis.
 \chapter{Appendix G. YAML workflow
 reference}\label{appendix-g.-yaml-workflow-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.4.2.} \textbf{Workflow schema:
+\textbf{Stable API baseline: CurveMole 1.4.3.} \textbf{Workflow schema:
 3; legacy schemas 1 and 2 remain accepted. Checked on 2026-11-02.} This
-reference documents CurveMole 1.4.2, including folder/pattern imports,
+reference documents CurveMole 1.4.3, including folder/pattern imports,
 templates, shared selectors, preprocessing, validation and output
 controls. Use \texttt{schema\_version:\ 3} for these workflow fields.
 Schemas 1 and 2 retain their legacy fields; older executables can reject
@@ -8636,7 +8688,7 @@ the workflow's existing import options for batch imports.
 inspect}\label{w2.-run-validate-and-inspect}}
 
 Install the exact downloaded CurveMole wheel in a Python 3.12+
-environment. For the current operations install the \texttt{1.4.2}
+environment. For the current operations install the \texttt{1.4.3}
 wheel; older wheels may support only a subset of this interface. Then
 run:
 
@@ -8683,10 +8735,10 @@ actual statistics object contains the fit statistics. In 1.2.0,
 \texttt{imported\_files} records resolved input paths in import order
 and \texttt{warnings} reports skipped empty selections, for example when
 \texttt{allow\_empty:\ true}. These two additional JSON keys are absent
-in the 1.1.0 baseline. \texttt{run} returns exit code 0 when it returns
-normally, \textbf{even if \texttt{success} is false}. Batch callers must
-check both the process status and the JSON \texttt{success} value. A
-failed fit can still produce exports for inspection.
+in the 1.1.0 baseline. \texttt{run} returns exit code 4 when the fit
+does not succeed (\texttt{success} is false), so batch callers can rely
+on the process status. A failed fit can still produce exports for
+inspection.
 
 \begin{longtable}[]{@{}ll@{}}
 \toprule
@@ -8700,7 +8752,7 @@ Meaning\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 0\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Command returned normally; inspect fit success separately\strut
+Success\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 2\strut
@@ -8710,14 +8762,16 @@ Command-line usage error\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 3\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-\texttt{validate} found problems (listed in \texttt{failures}), or a
-data error at \texttt{run} such as a missing column, invalid values or
-an unknown function ID\strut
+Invalid workflow: \texttt{validate} found problems (listed in
+\texttt{failures}) or \texttt{run} refused the workflow, including
+unreadable YAML, a wrong \texttt{schema\_version}, unknown function IDs,
+parameter names or curve names; also data errors at \texttt{run} such as
+a missing column or invalid values\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 4\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Raised fit failure\strut
+The fit failed or did not succeed (\texttt{success:\ false})\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 5\strut
@@ -8728,9 +8782,7 @@ Project archive failure\strut
 6\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
 Other CurveMole errors: missing input file/directory or a glob without
-matches, an invalid workflow passed to \texttt{run}, unreadable YAML or
-a wrong \texttt{schema\_version} (also for \texttt{validate}), plugin
-trust/loading errors, refused project overwrite\strut
+matches, plugin trust/loading errors, refused project overwrite\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 10\strut
@@ -8741,9 +8793,12 @@ collisions\strut
 \bottomrule
 \end{longtable}
 
-Run \texttt{validate} first: it lists all structural problems at once,
-while \texttt{run} stops at the first one with exit code 6. Function
-IDs, column selectors and data are checked only by \texttt{run}.
+Run \texttt{validate} first: it lists all problems at once, including
+misspelt function IDs, parameter names and curve names (with a ``Did you
+mean'' suggestion), while \texttt{run} stops with exit code 3. Curve
+names are checked when every import declares \texttt{aliases} or
+\texttt{curve\_ids}; functions supplied by plugins, column selectors and
+data are checked only by \texttt{run}.
 
 For desktop use, select \textbf{Run automation} in the bottom
 \textbf{Automations} toolbar. The first run asks for a \texttt{.yml} or
@@ -10290,7 +10345,7 @@ defaults}\label{w11.-complete-solver-settings-and-defaults}}
 
 Only the following built-in settings are passed to \texttt{FitSettings};
 spell names exactly. Validation reports an unrecognised setting as an
-unknown field, and \texttt{run} stops with exit code 6. Do not add
+unknown field, and \texttt{run} stops with exit code 3. Do not add
 GUI-only controls such as propagation thresholds or Monte Carlo
 replicate counts here.
 
@@ -10575,7 +10630,7 @@ method. Explicit LM (\texttt{solver:\ lm} or
 loss. Built-in peak widths (\texttt{sigma}, \texttt{gamma},
 \texttt{fwhm}) and \texttt{eta} always carry default bounds, so LM with
 gaussian, lorentzian, voigt or pseudo\_voigt components ends with
-\texttt{success:\ false} (exit code 0). Use LM only for models whose
+\texttt{success:\ false} (exit code 4). Use LM only for models whose
 parameters are all unbounded (constant, linear, polynomial,
 cubic\_spline or unbounded formulas). Differential Evolution finds an
 initial solution then locally refines it. Finite user bounds take
@@ -10803,7 +10858,7 @@ Example prompt:
 
 \begin{quote}
 Use the attached CurveMole YAML audit as the API contract. I am running
-CurveMole 1.4.2. Create one schema-3 workflow for the attached column
+CurveMole 1.4.3. Create one schema-3 workflow for the attached column
 layout. Use only documented fields and function names. Ask for missing
 scientific assumptions. Return the complete YAML, the validate/run
 commands, the expected outputs, and any limitations. If the task needs
@@ -10904,10 +10959,10 @@ editions are available here:
 \begin{itemize}
 \tightlist
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.4.2/docs/ai-python-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.4.3/docs/ai-python-audit.md}{Download
   Python audit}
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.4.2/docs/ai-yaml-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.4.3/docs/ai-yaml-audit.md}{Download
   YAML audit}
 \end{itemize}
 
@@ -10974,7 +11029,7 @@ cannot describe every user-installed extension.
 A YAML request can be written as:
 
 \begin{verbatim}
-Use the attached audit for CurveMole 1.4.2. Generate a complete schema-3
+Use the attached audit for CurveMole 1.4.3. Generate a complete schema-3
 workflow and the CLI commands to validate and run it. Import *.csv from data/
 in natural filename order. Files have a comma separator, a header and x, y, sigma_y
 columns; sigma_y means one standard deviation. Apply a constant background and
@@ -10989,7 +11044,7 @@ A Python request can be written as:
 
 \begin{verbatim}
 Use the attached Python automation audit as the interface reference for CurveMole
-1.4.2. Write a complete runnable script, including imports, for the input layout
+1.4.3. Write a complete runnable script, including imports, for the input layout
 and model I describe below. Use the documented core API and exact argument names.
 Check fit success and warnings, keep input files unchanged, and save a new project
 and an analysis bundle. Include installation and execution commands. Ask for

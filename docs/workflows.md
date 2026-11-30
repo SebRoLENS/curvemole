@@ -1,8 +1,8 @@
 # YAML workflow authoring reference
 
-**Stable API baseline: CurveMole 1.4.2.**
+**Stable API baseline: CurveMole 1.4.3.**
 **Workflow schema: 3; legacy schemas 1 and 2 remain accepted. Checked on 2026-11-02.**
-This reference documents CurveMole 1.4.2, including folder/pattern imports,
+This reference documents CurveMole 1.4.3, including folder/pattern imports,
 templates, shared selectors, preprocessing, validation and output controls.
 Use `schema_version: 3` for these workflow fields. Schemas 1 and 2 retain
 their legacy fields; older executables can reject newer recipes.
@@ -57,7 +57,7 @@ the workflow's existing import options for batch imports.
 ## W2. Run, validate, and inspect
 
 Install the exact downloaded CurveMole wheel in a Python 3.12+ environment. For
-the current operations install the `1.4.2` wheel; older wheels may support
+the current operations install the `1.4.3` wheel; older wheels may support
 only a subset of this interface. Then run:
 
 ```bash
@@ -1039,7 +1039,7 @@ certification or a guarantee that generated scientific choices are correct.
 Example prompt:
 
 > Use the attached CurveMole YAML audit as the API contract. I am running
-> CurveMole 1.4.2. Create one schema-3 workflow for the attached column
+> CurveMole 1.4.3. Create one schema-3 workflow for the attached column
 > layout. Use only documented fields
 > and function names. Ask for missing scientific assumptions. Return the complete
 > YAML, the validate/run commands, the expected outputs, and any limitations.
