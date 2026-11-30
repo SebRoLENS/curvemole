@@ -1,7 +1,6 @@
 """SPE Manager: batch import, wavelength conversion and safe batch export."""
 from __future__ import annotations
 
-import os
 import re
 import struct
 from pathlib import Path
@@ -34,10 +33,10 @@ def _spe2_layout(header: bytes, file_size: int):
     if not dtype or nx < 2 or ny < 1 or not 1 <= frames <= 10000:
         raise ValueError("Unsupported SPE 2.x dimensions, frame count or pixel type.")
     if not value(3098, "B") or value(3101, "B") > 5 or value(3100, "B") != 4:
-        raise DataValidationError("SPE 2.x requires a valid polynomial wavelength calibration in nm.")
+        raise ValueError("SPE 2.x requires a valid polynomial wavelength calibration in nm.")
     start, end, group = struct.unpack_from("<3H", header, 1512)
     if group < 1 or end < start or (end - start + 1) // group != nx:
-        raise DataValidationError("Inconsistent SPE 2.x X ROI.")
+        raise ValueError("Inconsistent SPE 2.x X ROI.")
     pixels = start + (group - 1) / 2 + np.arange(nx) * group
     coefficients = struct.unpack_from("<6d", header, 3263)
     x = np.polynomial.polynomial.polyval(
@@ -46,9 +45,9 @@ def _spe2_layout(header: bytes, file_size: int):
     row_bytes = nx * np.dtype(dtype).itemsize
     frame_bytes = row_bytes * ny
     if frame_bytes * frames > MAX_DATA_BYTES:
-        raise DataValidationError("SPE acquisition exceeds the 256 MiB import limit.")
+        raise ValueError("SPE acquisition exceeds the 256 MiB import limit.")
     if file_size < HEADER_SIZE + frame_bytes * frames:
-        raise DataValidationError("Incomplete SPE data; the acquisition may still be running.")
+        raise ValueError("Incomplete SPE data; the acquisition may still be running.")
     return x, np.dtype(dtype), frames, ny, frame_bytes, row_bytes, 2.0
 
 
@@ -59,30 +58,30 @@ def _select_calibration(calibrations, block, name, ns):
         identifiers = {item.strip() for item in links.split(",")}
         candidates = [item for item in candidates if item.get("id") in identifiers]
     if len(candidates) > 1:
-        raise DataValidationError(f"Ambiguous SPE 3.0 {name} calibration.")
+        raise ValueError(f"Ambiguous SPE 3.0 {name} calibration.")
     return candidates[0] if candidates else None
 
 
 def _spe3_layout(stream, header: bytes, file_size: int):
     footer = struct.unpack_from("<Q", header, 678)[0]
     if footer < HEADER_SIZE or footer >= file_size:
-        raise DataValidationError("SPE 3.0 XML footer is missing or incomplete.")
+        raise ValueError("SPE 3.0 XML footer is missing or incomplete.")
     if footer - HEADER_SIZE > MAX_DATA_BYTES or file_size - footer > MAX_XML_BYTES:
-        raise DataValidationError("SPE 3.0 data or XML footer exceeds the import limit.")
+        raise ValueError("SPE 3.0 data or XML footer exceeds the import limit.")
     stream.seek(footer)
     try:
         root = ET.fromstring(stream.read(file_size - footer))
     except ET.ParseError as exc:
-        raise DataValidationError("Invalid or incomplete SPE 3.0 XML footer.") from exc
+        raise ValueError("Invalid or incomplete SPE 3.0 XML footer.") from exc
     if root.tag not in {"SpeFormat", SPE3_NS + "SpeFormat"} or root.get("version") != "3.0":
-        raise DataValidationError("SPE 3.0 XML footer does not match the binary header.")
+        raise ValueError("SPE 3.0 XML footer does not match the binary header.")
     ns = SPE3_NS if root.tag.startswith("{") else ""
     frames_node = root.find(f"{ns}DataFormat/{ns}DataBlock")
     if frames_node is None or frames_node.get("type") != "Frame":
-        raise DataValidationError("Unsupported SPE 3.0 frame layout.")
+        raise ValueError("Unsupported SPE 3.0 frame layout.")
     regions = frames_node.findall(ns + "DataBlock")
     if len(regions) != 1 or regions[0].get("type") != "Region":
-        raise DataValidationError("SPE 3.0 import requires exactly one region.")
+        raise ValueError("SPE 3.0 import requires exactly one region.")
     region = regions[0]
     try:
         nframes = int(frames_node.attrib["count"])
@@ -92,19 +91,19 @@ def _spe3_layout(stream, header: bytes, file_size: int):
         region_count = int(region.attrib["count"])
         region_size, region_stride = int(region.attrib["size"]), int(region.attrib["stride"])
     except (KeyError, ValueError) as exc:
-        raise DataValidationError("Unsupported SPE 3.0 pixel format or invalid binary layout.") from exc
+        raise ValueError("Unsupported SPE 3.0 pixel format or invalid binary layout.") from exc
     if width < 2 or height < 1 or region_count != 1 or not 1 <= nframes <= 10000:
-        raise DataValidationError("Unsupported SPE 3.0 dimensions or frame count.")
+        raise ValueError("Unsupported SPE 3.0 dimensions or frame count.")
     expected_region_size = width * height * dtype.itemsize
     if (region_size != expected_region_size or frame_size != region_size
             or not region_size <= region_stride <= frame_stride
             or HEADER_SIZE + nframes * frame_stride > footer):
-        raise DataValidationError("SPE 3.0 binary layout is inconsistent with its XML footer.")
+        raise ValueError("SPE 3.0 binary layout is inconsistent with its XML footer.")
 
     calibrations = root.find(ns + "Calibrations")
     mapping = _select_calibration(calibrations, frames_node, "WavelengthMapping", ns)
     if mapping is None:
-        raise DataValidationError("SPE 3.0 file has no wavelength calibration in nm.")
+        raise ValueError("SPE 3.0 file has no wavelength calibration in nm.")
     try:
         wavelength = mapping.findtext(ns + "Wavelength")
         wavelength_error = mapping.findtext(ns + "WavelengthError")
@@ -116,16 +115,16 @@ def _spe3_layout(stream, header: bytes, file_size: int):
         else:
             raise ValueError("missing wavelength values")
     except (ValueError, IndexError) as exc:
-        raise DataValidationError("Invalid SPE 3.0 wavelength calibration.") from exc
+        raise ValueError("Invalid SPE 3.0 wavelength calibration.") from exc
     if x.ndim != 1 or len(x) < 2 or not np.all(np.isfinite(x)):
-        raise DataValidationError("Invalid SPE 3.0 wavelength calibration.")
+        raise ValueError("Invalid SPE 3.0 wavelength calibration.")
 
     def orientation(element):
         if element is None:
             return set()
         flags = set(element.get("orientation", "Normal").split(",")) - {"Normal"}
         if not flags <= {"FlippedHorizontally", "FlippedVertically", "RotatedClockwise"}:
-            raise DataValidationError("Unsupported SPE 3.0 calibration orientation.")
+            raise ValueError("Unsupported SPE 3.0 calibration orientation.")
         return flags
 
     sensor = _select_calibration(calibrations, region, "SensorInformation", ns)
@@ -134,21 +133,21 @@ def _spe3_layout(stream, header: bytes, file_size: int):
     calibration_orientation = orientation(mapping)
     different = data_orientation ^ calibration_orientation
     if "RotatedClockwise" in different:
-        raise DataValidationError("SPE 3.0 wavelength and sensor axes have different rotations.")
+        raise ValueError("SPE 3.0 wavelength and sensor axes have different rotations.")
     horizontal_flag = ("FlippedVertically" if "RotatedClockwise" in data_orientation
                        else "FlippedHorizontally")
     if sensor_mapping is None:
         if len(x) != width:
-            raise DataValidationError("SPE 3.0 wavelength count does not match the spectrum width.")
+            raise ValueError("SPE 3.0 wavelength count does not match the spectrum width.")
     else:
         try:
             start = int(sensor_mapping.attrib["x"])
             span = int(sensor_mapping.attrib["width"])
             binning = int(sensor_mapping.attrib["xBinning"])
         except (KeyError, ValueError) as exc:
-            raise DataValidationError("Invalid SPE 3.0 sensor mapping.") from exc
+            raise ValueError("Invalid SPE 3.0 sensor mapping.") from exc
         if start < 0 or binning < 1 or span != width * binning or start + span > len(x):
-            raise DataValidationError("SPE 3.0 sensor mapping does not match wavelength calibration.")
+            raise ValueError("SPE 3.0 sensor mapping does not match wavelength calibration.")
         samples = start + (binning - 1) / 2 + np.arange(width) * binning
         x = np.interp(samples, np.arange(len(x)), x)
     if horizontal_flag in different:
@@ -165,27 +164,27 @@ def read_spe(path: str | Path):
     with source.open("rb") as stream:
         header = stream.read(HEADER_SIZE)
         if len(header) != HEADER_SIZE:
-            raise DataValidationError("Incomplete SPE header.")
+            raise ValueError("Incomplete SPE header.")
         version = struct.unpack_from("<f", header, 1992)[0]
         if 2 <= version < 3:
-            x, dtype, frames, rows, frame_stride, row_bytes, version = _spe2_layout(header, size)
+            x, dtype, frames, rows, frame_stride, _row_bytes, version = _spe2_layout(header, size)
             flip_rows = flip_x = False
             region_size = frame_stride
         elif version == 3.0:
             (x, dtype, frames, rows, frame_stride, row_bytes, version,
              region_size, flip_rows, flip_x) = _spe3_layout(stream, header, size)
         else:
-            raise DataValidationError(f"Unsupported SPE version {version:g}.")
+            raise ValueError(f"Unsupported SPE version {version:g}.")
         delta = np.diff(x)
         if (not np.all(np.isfinite(x)) or
                 not (np.all(delta > 0) or np.all(delta < 0))):
-            raise DataValidationError("SPE wavelength calibration is non-finite or nonmonotonic.")
+            raise ValueError("SPE wavelength calibration is non-finite or nonmonotonic.")
         cube = np.empty((frames, rows, len(x)), dtype=float)
         for frame_index in range(frames):
             stream.seek(HEADER_SIZE + frame_index * frame_stride)
             payload = stream.read(region_size)
             if len(payload) != region_size:
-                raise DataValidationError("Incomplete SPE frame.")
+                raise ValueError("Incomplete SPE frame.")
             values = np.frombuffer(payload, dtype=dtype).reshape(rows, len(x))
             if flip_x:
                 values = values[:, ::-1]
