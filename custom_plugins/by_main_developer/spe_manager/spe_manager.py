@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from contextlib import suppress
 import struct
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -346,10 +347,8 @@ def export_curve(curve, destination: Path, extension: str):
     except FileExistsError:
         return False, target
     except Exception:
-        try:
+        with suppress(OSError):
             target.unlink(missing_ok=True)
-        except OSError:
-            pass
         raise
     return True, target
 
@@ -357,8 +356,17 @@ def export_curve(curve, destination: Path, extension: str):
 def create_panel(context):
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import (
-        QCheckBox, QComboBox, QFileDialog, QHBoxLayout, QLabel, QListWidget,
-        QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout, QWidget,
+        QCheckBox,
+        QComboBox,
+        QFileDialog,
+        QHBoxLayout,
+        QLabel,
+        QListWidget,
+        QListWidgetItem,
+        QMessageBox,
+        QPushButton,
+        QVBoxLayout,
+        QWidget,
     )
 
     services = context.services
