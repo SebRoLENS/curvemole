@@ -264,7 +264,13 @@ def import_folder(context):
          c.metadata.get(META_KEY, {}).get("row_index"))
         for c in context.project.curves if _is_spe_curve(c) and c.source
     }
-    series = Series(f"SPE — {root.name}")
+    folder_key = str(root.resolve())
+    series = next((item for item in context.project.dataset.series
+                   if item.metadata.get(META_KEY, {}).get("folder") == folder_key), None)
+    is_new_series = series is None
+    if series is None:
+        series = Series(f"SPE — {root.name}")
+        series.metadata.setdefault(META_KEY, {})["folder"] = folder_key
     imported = skipped = 0
     errors = []
     for path in files:
@@ -285,7 +291,8 @@ def import_folder(context):
     if not imported:
         return (f"No new spectra imported. Already present: {skipped}. "
                 + ("Errors: " + "; ".join(errors[:8]) if errors else ""))
-    context.project.add_series(series)
+    if is_new_series:
+        context.project.add_series(series)
     context.data["last_import"] = {
         "folder": str(root), "files": len(files), "spectra": imported, "skipped": skipped,
         "errors": errors[:20],
