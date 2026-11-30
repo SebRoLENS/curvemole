@@ -49,8 +49,8 @@ headers. If a target filename already exists, it is left untouched.
 Each output name is based on the source SPE filename and its zero-based acquisition
 indices (displayed as one-based indices), for example:
 
-- `sample_frame_0001.dat` for a single-row acquisition;
-- `sample_frame_0002_row_0003.xy` for the third mesh row in the second frame.
+- `sample_frame_0001_nm.dat` for a single-row acquisition in wavelength units;
+- `sample_frame_0002_row_0003_cm-1.xy` for the third mesh row in the second frame after conversion.
 
 The source SPE files are never modified.
 
