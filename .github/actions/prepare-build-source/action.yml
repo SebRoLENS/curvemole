@@ -41,10 +41,18 @@ runs:
       with:
         name: build-icons
         path: generated-icons
-    - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
-      with:
-        # Jobs using this action build an arbitrary requested ref, so build
-        # backends and sdists from that ref run in the default-branch context.
-        # A saved cache here could be poisoned and then restored by trusted runs.
-        enable-cache: false
-        python-version: ${{ inputs.python-version }}
+    # Jobs using this action build an arbitrary requested ref, so build backends
+    # and sdists from that ref run in the default-branch context. Install uv
+    # directly instead of through a caching action: nothing here can save a
+    # cache that trusted runs might later restore.
+    - name: Install uv without a cache
+      shell: bash
+      env:
+        PYTHON_VERSION: ${{ inputs.python-version }}
+      run: |
+        pipx install uv
+        BIN_DIR="$(pipx environment --value PIPX_BIN_DIR)"
+        echo "$BIN_DIR" >> "$GITHUB_PATH"
+        echo "UV_PYTHON=$PYTHON_VERSION" >> "$GITHUB_ENV"
+        export PATH="$BIN_DIR:$PATH"
+        uv --version
