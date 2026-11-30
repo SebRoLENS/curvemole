@@ -3777,10 +3777,8 @@ trust only reviewed plugin code.
 Cite the exact software version used in your bibliography. This manual describes
 **CurveMole 1.4.3**, whose reference is:
 
-Zenodo archival is pending; use this version's GitHub release until its DOI is available.
-
-> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.4.3) [Computer software]. GitHub.
-> https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3
+> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.4.3) [Computer software]. Zenodo.
+> https://doi.org/10.5281/zenodo.24683174
 
 If you used another release, including a beta, use that release's own version DOI
 from its GitHub release notes or Zenodo record. Never substitute the current
