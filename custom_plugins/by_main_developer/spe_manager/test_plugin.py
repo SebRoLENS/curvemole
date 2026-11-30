@@ -3,8 +3,11 @@ from __future__ import annotations
 import importlib.util
 import struct
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
+
+from curvemole import Project
 
 PLUGIN_PATH = Path(__file__).with_name("spe_manager.py")
 SPEC = importlib.util.spec_from_file_location("spe_manager_test_module", PLUGIN_PATH)
@@ -85,3 +88,32 @@ def test_export_is_incremental_and_never_overwrites(tmp_path):
     lines = target.read_text(encoding="utf-8").splitlines()
     assert lines[4] == "# x\ty"
     assert len(lines) == 5 + len(curve.x)
+
+
+
+def test_folder_import_groups_files_and_later_additions_in_one_series(tmp_path, monkeypatch):
+    from PySide6.QtWidgets import QFileDialog
+
+    folder = tmp_path / "acquisitions"
+    folder.mkdir()
+    _write_spe2_mesh(folder / "first.spe", ny=2, frames=1)
+    _write_spe2_mesh(folder / "second.spe", ny=1, frames=2)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *_args: str(folder))
+    context = SimpleNamespace(project=Project(), data={})
+
+    first = spe_manager.import_folder(context)
+    assert "Imported 4 spectra" in first
+    assert len(context.project.dataset.series) == 1
+    assert len(context.project.curves) == 4
+
+    _write_spe2_mesh(folder / "third.spe", ny=3, frames=1)
+    second = spe_manager.import_folder(context)
+    assert "Imported 3 spectra" in second
+    assert "Skipped 4 spectra" in second
+    assert len(context.project.dataset.series) == 1
+    assert len(context.project.curves) == 7
+
+    third = spe_manager.import_folder(context)
+    assert "No new spectra imported" in third
+    assert len(context.project.dataset.series) == 1
+    assert len(context.project.curves) == 7
