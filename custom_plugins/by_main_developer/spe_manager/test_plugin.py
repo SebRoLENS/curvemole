@@ -6,7 +6,6 @@ from pathlib import Path
 
 import numpy as np
 
-
 PLUGIN_PATH = Path(__file__).with_name("spe_manager.py")
 SPEC = importlib.util.spec_from_file_location("spe_manager_test_module", PLUGIN_PATH)
 spe_manager = importlib.util.module_from_spec(SPEC)
