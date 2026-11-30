@@ -171,7 +171,7 @@ def read_spe(path: str | Path):
             flip_rows = flip_x = False
             region_size = frame_stride
         elif version == 3.0:
-            (x, dtype, frames, rows, frame_stride, row_bytes, version,
+            (x, dtype, frames, rows, frame_stride, _row_bytes, version,
              region_size, flip_rows, flip_x) = _spe3_layout(stream, header, size)
         else:
             raise ValueError(f"Unsupported SPE version {version:g}.")
