@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 import re
-from contextlib import suppress
 import struct
+from contextlib import suppress
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
