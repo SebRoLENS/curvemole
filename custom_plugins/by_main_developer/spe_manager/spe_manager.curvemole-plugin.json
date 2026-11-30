@@ -1,0 +1,12 @@
+{
+  "identifier": "org.curvemole.spe-manager",
+  "name": "SPE Manager",
+  "description": "Batch-import Princeton Instruments SPE files, convert wavelength axes and export spectra.",
+  "author": "SebRoLENS",
+  "version": "1.0.0",
+  "api_compatibility": "1",
+  "licence": "MIT",
+  "capabilities": ["actions", "transformations", "panels"],
+  "module": "spe_manager.py",
+  "test_file": "test_plugin.py"
+}
