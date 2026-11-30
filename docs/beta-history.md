@@ -2,6 +2,21 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.4.3-beta.192](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3-beta.192) — published 2026-11-30
+
+Changes since `v1.4.3-beta.191` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.3-beta.191...v1.4.3-beta.192)).
+
+### Changed
+
+- Read promoted documents as UTF-8 and route plugin PRs to testing in the manual. ([`85dbfa3d`](https://github.com/SebRoLENS/curvemole/commit/85dbfa3da534d19ce2038141d76c9a2f518fd1c6))
+- Align main's Fityk importer with the published 1.0.3 catalog entry. ([`613a8b52`](https://github.com/SebRoLENS/curvemole/commit/613a8b526cb3d50ecef5100005aea0f80bd133ec))
+
+### Documentation
+
+- docs: add AI plugin API audit and link it from README and manual. ([`cad8a6ae`](https://github.com/SebRoLENS/curvemole/commit/cad8a6ae3a7bc3339a7477ee9eb4cebfa8072b33))
+- docs: link the AI plugin API audit from the website. ([`3f2bb080`](https://github.com/SebRoLENS/curvemole/commit/3f2bb080bd9c4587396568b0e9d800e825db96fe))
+- docs: correct and refresh the AI Python and YAML automation audits. ([`6ef77d69`](https://github.com/SebRoLENS/curvemole/commit/6ef77d690c447c03ca8f0b065f5ee0e454a2c54d))
+
 ## [1.4.3-beta.191](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3-beta.191) — published 2026-11-27
 
 Changes since `v1.4.3-beta.190` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.3-beta.190...v1.4.3-beta.191)).
