@@ -34,7 +34,7 @@ binary-data limit and a 32 MiB SPE 3.0 XML-footer limit.
 
 1. Install the plugin folder through **File → Plugin Manager → Choose folder…**.
 2. Scan, inspect, then explicitly trust and enable **SPE Manager**.
-3. Choose **Tools → Plugins → Actions → Import SPE folder…** and select the folder.
+3. Choose **Tools → Plugins → Actions → Import SPE folder…** and select the folder. The batch import is one undoable action; because Plugin API 1 has no general background job for custom mesh parsing, very large folders may temporarily occupy the GUI thread.
 4. Convert data using **Data → Plugins → Transformations**:
    - Convert selected SPE spectra: nm → cm⁻¹
    - Convert all SPE spectra: nm → cm⁻¹
