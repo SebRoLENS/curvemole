@@ -5,7 +5,7 @@
   "author": "SebRoLENS",
   "version": "1.0.0",
   "api_compatibility": "1",
-  "licence": "MIT",
+  "licence": "GPL-3.0-only",
   "capabilities": ["actions", "transformations", "panels"],
   "module": "spe_manager.py",
   "test_file": "test_plugin.py"
