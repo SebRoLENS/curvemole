@@ -341,9 +341,10 @@ def export_curve(curve, destination: Path, extension: str):
     row = int(record["row_index"]) + 1
     stem = _safe_stem(source.stem)
     suffix = f"_frame_{frame:04d}"
+    unit_suffix = "cm-1" if curve.x_unit == "cm⁻¹" else "nm"
     if int(record.get("rows_per_frame", 1)) > 1:
         suffix += f"_row_{row:04d}"
-    target = destination / f"{stem}{suffix}{extension}"
+    target = destination / f"{stem}{suffix}_{unit_suffix}{extension}"
     destination.mkdir(parents=True, exist_ok=True)
     # Exclusive creation is the final no-overwrite guard, including concurrent exports.
     try:
