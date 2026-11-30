@@ -39,6 +39,7 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Organise regression tests by component and run core tests without Qt. ([`cbdc7e0e`](https://github.com/SebRoLENS/curvemole/commit/cbdc7e0e4db31a4d336862a5e834a01c8c7073c6))
 - Make Model panel multi-selection native and move model edits into a ModelEditController. ([`d12cd720`](https://github.com/SebRoLENS/curvemole/commit/d12cd720133c0bcea6182b50ef62eb00a0c2e956))
 - Disable uv cache in jobs that build an arbitrary ref. ([`4baeb33c`](https://github.com/SebRoLENS/curvemole/commit/4baeb33cf9eb5eebd21ad826654aa4051a0538ab))
+- Install uv without a cache in jobs that build an arbitrary ref. ([`f8eb38d4`](https://github.com/SebRoLENS/curvemole/commit/f8eb38d45f36b10dcb88880f958f8b7eec796a07))
 
 ### Fixed
 

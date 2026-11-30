@@ -2,6 +2,14 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.4.3-beta.194](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3-beta.194) — published 2026-11-30
+
+Changes since `v1.4.3-beta.193` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.3-beta.193...v1.4.3-beta.194)).
+
+### Changed
+
+- Install uv without a cache in jobs that build an arbitrary ref. ([`f8eb38d4`](https://github.com/SebRoLENS/curvemole/commit/f8eb38d45f36b10dcb88880f958f8b7eec796a07))
+
 ## [1.4.3-beta.193](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3-beta.193) — published 2026-11-30
 
 Changes since `v1.4.3-beta.192` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.3-beta.192...v1.4.3-beta.193)).
