@@ -127,7 +127,8 @@ class RenderController:
         self.notified[curve.id] = (message, now)
         window = self.workspace.window()
         if hasattr(window, "_notify"):
-            window._notify(f"{curve.name}: model/background evaluation failed: {message}", warning=True)
+            window._notify(self.workspace.tr("{spectrum}: model/background evaluation failed: {error}").format(
+                spectrum=curve.name, error=message), warning=True)
 
     def refresh(self, *args):
         from curvemole.gui.background_display import (

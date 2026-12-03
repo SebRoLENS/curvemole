@@ -22,6 +22,7 @@ from curvemole.core.notebook import export_notebook
 from curvemole.core.project import Project
 from curvemole.core.results_store import ResultKey
 from curvemole.core.serialization import save_fitmodel, save_project
+from curvemole.i18n import _
 from curvemole.identifiers import CONCEPT_DOI, CONCEPT_DOI_URL, RRID, RRID_URL
 from curvemole.version import __version__
 
@@ -71,7 +72,7 @@ def export_bundle(
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
     if not selection.any_selected():
-        raise CurveMoleError("Select at least one item to export.")
+        raise CurveMoleError(_("Select at least one item to export."))
 
     root = Path(directory)
     if versioned:
@@ -80,7 +81,7 @@ def export_bundle(
     registry = _registry_for_project(project)
     planned = _bundle_paths(project, result, selection, current_view=current_view)
     if not planned:
-        raise CurveMoleError("The selected export items have no available data to write.")
+        raise CurveMoleError(_("The selected export items have no available data to write."))
 
     # Ownership remains in the project; the readable manifest is documentation,
     # never sufficient authority to overwrite somebody else's files.
@@ -108,39 +109,38 @@ def export_bundle(
             )
         except (OSError, json.JSONDecodeError) as exc:
             raise CurveMoleError(
-                f"Existing export manifest is unreadable: {legacy_manifest}. No files were changed."
+                _("Existing export manifest is unreadable: {legacy_manifest}. No files were changed.").format(legacy_manifest=legacy_manifest)
             ) from exc
 
     collisions = [relative for relative in planned if (root / relative).exists()]
     if collisions and not overwrite:
         raise FileExistsError(
-            "Export would overwrite existing files. Update the existing export (CLI: --force) or create a "
-            "versioned export (CLI: --versioned): "
-            + ", ".join(collisions[:8])
+            _("Export would overwrite existing files. Update the existing export (CLI: --force) or create a "
+              "versioned export (CLI: --versioned): {files}").format(files=", ".join(collisions[:8]))
         )
     if collisions and overwrite and not previous_owned:
         raise FileExistsError(
-            "Export refused because CurveMole cannot verify ownership of the existing files: "
-            + ", ".join(collisions[:8])
+            _("Export refused because CurveMole cannot verify ownership of the existing files: "
+              "{files}").format(files=", ".join(collisions[:8]))
         )
     if previous_owned:
         protected_collision = [relative for relative in collisions if relative not in previous_owned]
         if protected_collision:
             raise FileExistsError(
-                "Export refused to overwrite files not owned by CurveMole: "
-                + ", ".join(protected_collision[:8])
+                _("Export refused to overwrite files not owned by CurveMole: {files}").format(
+                    files=", ".join(protected_collision[:8]))
             )
 
     for relative in planned:
         output = root / relative
         if output.exists() and not output.is_file():
-            raise FileExistsError(f"An export file is occupied by a directory: {output}")
+            raise FileExistsError(_("An export file is occupied by a directory: {output}").format(output=output))
         # Protect the chosen bundle tree; system ancestors such as /tmp may
         # legitimately be symlinks on supported platforms.
         destinations = [root.joinpath(*Path(relative).parts[:count])
                         for count in range(len(Path(relative).parts) + 1)]
         if any(destination.is_symlink() for destination in destinations):
-            raise FileExistsError(f"Export refuses symbolic-link destinations: {output}")
+            raise FileExistsError(_("Export refuses symbolic-link destinations: {output}").format(output=output))
 
     root.parent.mkdir(parents=True, exist_ok=True)
     before = {relative: _sha256(root / relative) for relative in collisions}
@@ -182,16 +182,16 @@ def _publish_bundle(stage, root, written, before, updated):
         target = root / relative
         parents = [root.joinpath(*Path(relative).parts[:depth]) for depth in range(len(Path(relative).parts) + 1)]
         if any(path.is_symlink() for path in parents):
-            raise FileExistsError(f"Export destination changed: {target}")
+            raise FileExistsError(_("Export destination changed: {target}").format(target=target))
         if relative in before:
             if not target.is_file() or _sha256(target) != before[relative]:
-                raise FileExistsError(f"Export destination changed: {target}")
+                raise FileExistsError(_("Export destination changed: {target}").format(target=target))
             if relative in updated:
                 saved = backup / relative
                 saved.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(target, saved)
         elif target.exists():
-            raise FileExistsError(f"Export destination changed: {target}")
+            raise FileExistsError(_("Export destination changed: {target}").format(target=target))
     committed = []
     created_directories = []
     try:
@@ -222,8 +222,8 @@ def _publish_bundle(stage, root, written, before, updated):
                 directory.rmdir()
         if unrecovered:
             raise _BundleRollbackError(
-                f"The export failed and some files could not be restored. Backups: {backup}. "
-                f"Affected files: {', '.join(unrecovered)}."
+                _("The export failed and some files could not be restored. Backups: {backup}. "
+                "Affected files: {unrecovered}.").format(backup=backup, unrecovered=', '.join(unrecovered))
             ) from exc
         raise
 

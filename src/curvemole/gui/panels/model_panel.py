@@ -42,6 +42,7 @@ from curvemole.gui.model_selection import (
 from curvemole.gui.parameter_limits import POSITIVE_BOUND_ROLE, positive_width_bound
 from curvemole.gui.row_drag import RowDragMixin, RowDrop
 from curvemole.gui.windowing import transient_widget
+from curvemole.i18n import _
 
 
 class FunctionList(RowDragMixin, QListWidget):
@@ -198,7 +199,8 @@ class ModelPanel(QWidget):
             ]
         )
         self.parameters.horizontalHeaderItem(3).setToolTip(
-            self.tr("Click to choose the displayed uncertainty. ") + self.display_method.toolTip())
+            self.tr("Click to choose the displayed uncertainty. {details}").format(
+                details=self.display_method.toolTip()))
         self.parameters.horizontalHeader().setSectionsClickable(True)
         self.parameters.horizontalHeader().sectionClicked.connect(self._show_uncertainty_menu)
         self.parameters.itemChanged.connect(self._parameter_changed)
@@ -443,8 +445,7 @@ class ModelPanel(QWidget):
                     model = project.model_for(curve.id)
                     entries.extend((curve, component) for component in model.display_components)
                 self.title.setText(
-                    self.tr("<b>All functions</b><br>")
-                    + self.tr("Every spectrum in the project")
+                    self.tr("<b>All functions</b><br>Every spectrum in the project")
                 )
             elif self.curve_id is not None:
                 curve = project.dataset.curve(self.curve_id)
@@ -482,24 +483,25 @@ class ModelPanel(QWidget):
                 label = component.name
                 background_status = ""
                 if component.is_background:
-                    label += self.tr("  ·  Background")
                     status = background_component_status(curve, component, project.model_for(curve.id), self.registry)
                     if status == "subtracted":
-                        label += self.tr("  ·  Subtracted")
+                        label = self.tr("{function}  ·  Background  ·  Subtracted").format(function=label)
                         background_status = self.tr(
                             "Background status: subtracted from this spectrum. "
                             "The subtraction keeps the values used at that time; editing or "
                             "copying parameter values does not subtract the function again."
                         )
                     elif status == "unresolved":
-                        label += self.tr("  ·  Subtraction recorded — function uncertain")
+                        label = self.tr(
+                            "{function}  ·  Background  ·  Subtraction recorded — function uncertain"
+                        ).format(function=label)
                         background_status = self.tr(
                             "A background subtraction is recorded for this spectrum, but the saved "
                             "history cannot identify this function unambiguously. Revert background "
                             "uses the stored subtraction array; the data have not been changed."
                         )
                     else:
-                        label += self.tr("  ·  Not subtracted")
+                        label = self.tr("{function}  ·  Background  ·  Not subtracted").format(function=label)
                         background_status = self.tr(
                             "Background status: present in the model and not subtracted "
                             "from this spectrum."
@@ -516,25 +518,20 @@ class ModelPanel(QWidget):
 
                 item.setData(COMPOSITION_ROLE, component.operator)
                 item.setData(Qt.ItemDataRole.AccessibleTextRole, label + " — " + component.operator)
-                item.setToolTip(
-                    self.tr("Spectrum: ")
-                    + curve.name
-                    + "\n"
-                    + self.tr("Function: ")
-                    + component.name
-                    + "\n"
-                    + self.tr("Type: ")
-                    + component.function_id
-                    + "\n" + self.tr("Composition: ") + component.operator
-                    + "\n"
-                    + self.tr(
-                        "Checkbox: include this function in the model and fit. "
-                        "Uncheck to exclude it without deleting it. "
-                        "Highlight rows to select functions for editing; with multiple "
-                        "functions selected, changing a selected checkbox applies to all of them."
-                    )
-                    + (("\n" + background_status) if background_status else "")
+                tooltip = self.tr(
+                    "Spectrum: {spectrum}\nFunction: {function}\nType: {type}\n"
+                    "Composition: {composition}\n"
+                    "Checkbox: include this function in the model and fit. "
+                    "Uncheck to exclude it without deleting it. "
+                    "Highlight rows to select functions for editing; with multiple "
+                    "functions selected, changing a selected checkbox applies to all of them."
+                ).format(
+                    spectrum=curve.name,
+                    function=component.name,
+                    type=component.function_id,
+                    composition=component.operator,
                 )
+                item.setToolTip("\n".join(filter(None, (tooltip, background_status))))
                 item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 from curvemole.gui.note_indicators import CHECKBOX_TOOLTIP_ROLE
 
@@ -610,7 +607,7 @@ class ModelPanel(QWidget):
         elif count == 1:
             text = self.tr("1 function selected")
         else:
-            text = f"{count} " + self.tr("functions selected")
+            text = self.tr("%n functions selected", "", count)
         self.function_selection_summary.setText(text)
         states = ([self.project.model_for(curve_id).component(component_id).is_background
                    for curve_id, component_id in refs] if self.project is not None else [])
@@ -647,10 +644,11 @@ class ModelPanel(QWidget):
         try:
             self.parameters.setRowCount(0)
             self.derived.setText(
-                f"{len(refs)} "
-                + self.tr(
-                    "functions selected. Delete, duplicate, move, enable/disable, background, "
-                    "Lock all and Unlock all apply to the complete selection."
+                self.tr(
+                    "%n functions selected. Delete, duplicate, move, enable/disable, background, "
+                    "Lock all and Unlock all apply to the complete selection.",
+                    "",
+                    len(refs),
                 )
             )
             states = []
@@ -797,17 +795,15 @@ class ModelPanel(QWidget):
         remembered_parameter = getattr(self, "_parameter_copy_parameter_name", None)
         button.setEnabled(True)
         if remembered_source == source_ref and getattr(self, "_parameter_copy_all_parameters", False):
-            button.setText(self.tr("Copy all parameters from ") + self._parameter_copy_component_name(source_ref) + "…")
+            button.setText(self.tr("Copy all parameters from {function}…").format(
+                function=self._parameter_copy_component_name(source_ref)))
         elif remembered_source == source_ref and remembered_parameter:
-            button.setText(
-                self.tr("Copy '")
-                + str(remembered_parameter)
-                + self.tr("' from ")
-                + self._parameter_copy_component_name(source_ref)
-                + "…"
-            )
+            button.setText(self.tr("Copy '{parameter}' from {function}…").format(
+                parameter=remembered_parameter,
+                function=self._parameter_copy_component_name(source_ref)))
         else:
-            button.setText(self.tr("Copy parameter from ") + self._parameter_copy_component_name(source_ref) + "…")
+            button.setText(self.tr("Copy parameter from {function}…").format(
+                function=self._parameter_copy_component_name(source_ref)))
         button.setToolTip(
             self.tr(
                 "Open a project-wide target list and choose which parameter fields to copy."
@@ -885,9 +881,10 @@ class ModelPanel(QWidget):
             treatment = background_uncertainty_record(baseline)
             outdated = (not background_uncertainty_is_current(self.project, treatment) if treatment
                         else self.project.dataset.curve(self.curve_id).state != CurveState.FITTED)
-            provenance = DISPLAY_METHODS[chosen] if chosen else self.tr("No analysis selected")
+            provenance = _(DISPLAY_METHODS[chosen]) if chosen else self.tr("No analysis selected")
             if confidence is not None:
-                provenance += f" ({confidence:.1%} confidence)"
+                provenance = self.tr("{method} ({confidence} confidence)").format(
+                    method=provenance, confidence=f"{confidence:.1%}")
             for row, (name, parameter) in enumerate(component.parameters.items()):
                 name_item = QTableWidgetItem(("🔗 " if parameter.link else "") + name)
                 name_item.setFlags(name_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
@@ -904,7 +901,7 @@ class ModelPanel(QWidget):
                 offsets = recorded_analysis_error(self.project, self.curve_id, path)
                 text = f"−{offsets[0]:.5g} / +{offsets[1]:.5g}" if offsets else "—"
                 if offsets and outdated:
-                    text = self.tr("Recorded: ") + text
+                    text = self.tr("Recorded: {interval}").format(interval=text)
                 separate_interval = recorded_analysis_interval(report, chosen, path) if treatment else None
                 if separate_interval:
                     center, lower, upper = separate_interval
@@ -913,30 +910,31 @@ class ModelPanel(QWidget):
                     else:
                         text = f"{center:.8g}  [{lower:.8g}, {upper:.8g}]"
                     if outdated:
-                        text = self.tr("Recorded: ") + text
+                        text = self.tr("Recorded: {interval}").format(interval=text)
                 analysis_item = QTableWidgetItem(
                     text)
                 analysis_item.setFlags(analysis_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 analysis_item.setForeground(QColor("#9b6500" if outdated else "#2877b7"))
-                analysis_item.setToolTip(
+                tooltip_lines = [
                     self.tr("Calculated with {method}. Negative and positive errors are "
                             "distances from the fitted value to the confidence limits.")
                     .format(method=provenance) if offsets else
                     self.tr("{method}: no valid interval for this parameter.")
-                    .format(method=provenance))
+                    .format(method=provenance)]
                 if offsets and outdated:
                     recorded_value = baseline.get("parameters", {}).get(path, {}).get("value")
-                    analysis_item.setToolTip(analysis_item.toolTip() + "\n" + self.tr(
+                    tooltip_lines.append(self.tr(
                         "Historical result around recorded fit value {value}. Data/model have changed; "
                         "these are not uncertainties of the current fit. Refit and rerun the analysis."
                     ).format(value=f"{recorded_value:.12g}"))
                 if background_note:
-                    analysis_item.setToolTip(background_note + "\n" + self.tr(
+                    tooltip_lines = [background_note, self.tr(
                         "This column shows the separate fit value and its interval. "
-                        "Open Uncertainty for the full report."))
+                        "Open Uncertainty for the full report.")]
                     if separate_interval and outdated:
-                        analysis_item.setToolTip(analysis_item.toolTip() + "\n" + self.tr(
+                        tooltip_lines.append(self.tr(
                             "Historical result. The spectrum or model has changed since this analysis."))
+                analysis_item.setToolTip("\n".join(tooltip_lines))
                 self.parameters.setItem(row, 3, analysis_item)
                 equality_linked = bool(parameter.link and parameter.link_relation == "equal")
                 fixed_value = parameter.fixed and not equality_linked
@@ -987,11 +985,12 @@ class ModelPanel(QWidget):
             definition = self.registry.get(component.function_id)
             values = {name: parameter.value for name, parameter in component.parameters.items()}
             derived = definition.derived_values(values, component.metadata)
+            undefined = self.tr("undefined")
             parts = [
-                f"{name}: {'undefined' if value is None else f'{value:.8g}'}"
+                f"{name}: {undefined if value is None else f'{value:.8g}'}"
                 for name, value in derived.items()
             ]
-            self.derived.setText(self.tr("Derived: ") + "; ".join(parts) if parts else "")
+            self.derived.setText(self.tr("Derived: {values}").format(values="; ".join(parts)) if parts else "")
         finally:
             self._updating = False
 
@@ -1044,8 +1043,10 @@ class ModelPanel(QWidget):
                 symbol = {"lower": "≥", "upper": "≤", "similar": "≈"}[relation]
                 suffix = f" (± {tolerance:g}{'%' if tolerance_mode == 'percent' else ''})" if relation == "similar" else ""
                 return f"{symbol} {curve.name} / {component.name} / {parameter_name}{suffix}"
-            prefix = self.tr("Linked → ") if exact else self.tr("Linked (advanced) → ")
-            return prefix + f"{curve.name} / {component.name} / {parameter_name}"
+            source = f"{curve.name} / {component.name} / {parameter_name}"
+            if exact:
+                return self.tr("Linked → {source}").format(source=source)
+            return self.tr("Linked (advanced) → {source}").format(source=source)
         except Exception:
             return self.tr("Linked (advanced)…")
 
@@ -1062,7 +1063,8 @@ class ModelPanel(QWidget):
             symbol = {"equal": "=", "lower": "≥", "upper": "≤", "similar": "≈"}[parameter.link_relation]
             text = f"{parameter.name} {symbol} {expression}"
             if parameter.link_relation == "similar":
-                unit = "% of the source's absolute value" if parameter.link_tolerance_mode == "percent" else parameter.unit
+                unit = (self.tr("% of the source's absolute value")
+                        if parameter.link_tolerance_mode == "percent" else parameter.unit)
                 text += f" (± {parameter.link_tolerance:g} {unit})"
             return text
         except Exception:

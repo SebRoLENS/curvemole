@@ -495,7 +495,7 @@ class ImportMappingDialog(QDialog):
         except Exception as exc:
             if hasattr(self, "spectrum_preview"):
                 self.spectrum_preview.graph.clear()
-                self.spectrum_preview.label.setText("Spectrum preview unavailable")
+                self.spectrum_preview.label.setText(self.tr("Spectrum preview unavailable"))
             QMessageBox.warning(self, self.tr("Import preview"), str(exc))
 
     def _populate(self) -> None:

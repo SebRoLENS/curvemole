@@ -7,6 +7,7 @@ from PySide6.QtGui import QActionGroup
 from PySide6.QtWidgets import QLabel, QMenu, QWidgetAction
 
 from curvemole.core.analysis_errors import DISPLAY_METHODS, available_methods, display_method
+from curvemole.i18n import _
 
 
 class UncertaintyDisplayMenu(QMenu):
@@ -53,9 +54,9 @@ class UncertaintyDisplayMenu(QMenu):
         self.current_method = display_method(project) if project is not None else None
         for method, label in DISPLAY_METHODS.items():
             if method in available or (available and method == self.current_method):
-                title = self.tr(label)
+                title = _(label)
                 if method not in available:
-                    title += self.tr(" (no recorded result)")
+                    title = self.tr("{method} (no recorded result)").format(method=title)
                 action = self.addAction(title)
                 action.setData(method)
                 action.setCheckable(True)

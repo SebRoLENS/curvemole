@@ -37,6 +37,7 @@ import numpy as np
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.method_docs import MethodDoc
+from curvemole.i18n import N_, _
 
 __all__ = [
     "ALGORITHMS",
@@ -73,31 +74,34 @@ class AlgorithmParameter:
     def validate(self, value: Any) -> Any:
         if self.kind == "bool":
             if not isinstance(value, (bool, np.bool_)):
-                raise DataValidationError(f"{self.label} must be true or false.")
+                raise DataValidationError(_("{label} must be true or false.").format(label=_(self.label)))
             return bool(value)
         if self.kind == "choice":
             if value not in self.choices:
                 raise DataValidationError(
-                    f"{self.label} must be one of: {', '.join(self.choices)}.")
+                    _("{label} must be one of: {choices}.").format(label=_(self.label),
+                                                                  choices=", ".join(self.choices)))
             return str(value)
         if self.kind == "optional_float" and value is None:
             return None
         if isinstance(value, (bool, np.bool_)):
-            raise DataValidationError(f"{self.label} must be a number.")
+            raise DataValidationError(_("{label} must be a number.").format(label=_(self.label)))
         try:
             number = float(value)
         except (TypeError, ValueError) as exc:
-            raise DataValidationError(f"{self.label} must be a number.") from exc
+            raise DataValidationError(_("{label} must be a number.").format(label=_(self.label))) from exc
         if not math.isfinite(number):
-            raise DataValidationError(f"{self.label} must be finite.")
+            raise DataValidationError(_("{label} must be finite.").format(label=_(self.label)))
         if self.kind == "int":
             if number != int(number):
-                raise DataValidationError(f"{self.label} must be an integer.")
+                raise DataValidationError(_("{label} must be an integer.").format(label=_(self.label)))
             number = int(number)
         if self.minimum is not None and number < self.minimum:
-            raise DataValidationError(f"{self.label} must be at least {self.minimum:g}.")
+            raise DataValidationError(_("{label} must be at least {minimum:g}.").format(
+                label=_(self.label), minimum=self.minimum))
         if self.maximum is not None and number > self.maximum:
-            raise DataValidationError(f"{self.label} must be at most {self.maximum:g}.")
+            raise DataValidationError(_("{label} must be at most {maximum:g}.").format(
+                label=_(self.label), maximum=self.maximum))
         return number
 
 
@@ -215,7 +219,8 @@ class _Whittaker:
 def _require_points(used: np.ndarray, minimum: int = 3) -> None:
     if int(np.count_nonzero(used)) < minimum:
         raise DataValidationError(
-            f"Automatic background estimation needs at least {minimum} usable points.")
+            _("Automatic background estimation needs at least {minimum} usable points.").format(
+                minimum=minimum))
 
 
 # ---------------------------------------------------------------------------
@@ -230,7 +235,7 @@ def _als(x, y, used, *, lam=1e5, p=0.01, max_iterations=50):
     weights = used.astype(float)
     data = np.where(used, y, 0.0)
     baseline = solver.solve(weights, data)
-    for _ in range(int(max_iterations)):
+    for _iteration in range(int(max_iterations)):
         updated = np.where(used, np.where(data > baseline, p, 1 - p), 0.0)
         if np.array_equal(updated, weights):
             break
@@ -245,7 +250,7 @@ def _arpls(x, y, used, *, lam=1e6, ratio=1e-3, max_iterations=100):
     data = np.where(used, y, 0.0)
     weights = used.astype(float)
     baseline = solver.solve(weights, data)
-    for _ in range(int(max_iterations)):
+    for _iteration in range(int(max_iterations)):
         residual = data - baseline
         negative = residual[used & (residual < 0)]
         if len(negative) < 2:
@@ -358,7 +363,7 @@ def _window_indices(x, start, end):
     low, high = sorted((low, high))
     inside = np.flatnonzero((x >= low) & (x <= high))
     if len(inside) < 3:
-        raise DataValidationError("The background window must contain at least three data points.")
+        raise DataValidationError(_("The background window must contain at least three data points."))
     return inside[0], inside[-1]
 
 
@@ -383,7 +388,7 @@ def _shirley(x, y, used, *, start=None, end=None, energy_scale="binding", averag
     right = _end_intensity(values, last, average, -1)
     background = np.full_like(ys, left)
     span = float(np.ptp(ys)) or 1.0
-    for _ in range(int(max_iterations)):
+    for _iteration in range(int(max_iterations)):
         signal = ys - background
         # Cumulative trapezoidal areas from each end.
         increments = 0.5 * (signal[1:] + signal[:-1]) * np.diff(xs)
@@ -463,8 +468,8 @@ def _tougaard(x, y, used, *, start=None, end=None, energy_scale="binding", varia
 # Documentation shown in the GUI and the manual
 # ---------------------------------------------------------------------------
 
-_MASK_NOTE = ("Masked points, points outside the fit ranges (when that option is on) and missing values "
-              "do not influence the estimate.")
+_MASK_NOTE = N_("Masked points, points outside the fit ranges (when that option is on) and missing values "
+                "do not influence the estimate.")
 
 _ALS_DOC = MethodDoc(
     title="Asymmetric least squares (ALS)",
@@ -682,55 +687,55 @@ _TOUGAARD_DOC = MethodDoc(
 
 
 def _start_end() -> tuple[AlgorithmParameter, AlgorithmParameter]:
-    return (AlgorithmParameter("start", "Window start", None, "optional_float"),
-            AlgorithmParameter("end", "Window end", None, "optional_float"))
+    return (AlgorithmParameter("start", N_("Window start"), None, "optional_float"),
+            AlgorithmParameter("end", N_("Window end"), None, "optional_float"))
 
 
 ALGORITHMS: dict[str, BackgroundAlgorithm] = {
     item.identifier: item for item in (
-        BackgroundAlgorithm("als", "ALS (asymmetric least squares)", _als, (
-            AlgorithmParameter("lam", "Smoothness λ", 1e5, minimum=1e-6, maximum=1e15, logarithmic=True),
-            AlgorithmParameter("p", "Asymmetry p", 0.01, minimum=1e-6, maximum=0.5),
-            AlgorithmParameter("max_iterations", "Maximum iterations", 50, "int", 1, 1000),
+        BackgroundAlgorithm("als", N_("ALS (asymmetric least squares)"), _als, (
+            AlgorithmParameter("lam", N_("Smoothness λ"), 1e5, minimum=1e-6, maximum=1e15, logarithmic=True),
+            AlgorithmParameter("p", N_("Asymmetry p"), 0.01, minimum=1e-6, maximum=0.5),
+            AlgorithmParameter("max_iterations", N_("Maximum iterations"), 50, "int", 1, 1000),
         ), _ALS_DOC),
-        BackgroundAlgorithm("arpls", "arPLS", _arpls, (
-            AlgorithmParameter("lam", "Smoothness λ", 1e6, minimum=1e-6, maximum=1e15, logarithmic=True),
-            AlgorithmParameter("ratio", "Convergence ratio", 1e-3, minimum=1e-12, maximum=0.5, logarithmic=True),
-            AlgorithmParameter("max_iterations", "Maximum iterations", 100, "int", 1, 1000),
+        BackgroundAlgorithm("arpls", N_("arPLS"), _arpls, (
+            AlgorithmParameter("lam", N_("Smoothness λ"), 1e6, minimum=1e-6, maximum=1e15, logarithmic=True),
+            AlgorithmParameter("ratio", N_("Convergence ratio"), 1e-3, minimum=1e-12, maximum=0.5, logarithmic=True),
+            AlgorithmParameter("max_iterations", N_("Maximum iterations"), 100, "int", 1, 1000),
         ), _ARPLS_DOC),
-        BackgroundAlgorithm("airpls", "airPLS", _airpls, (
-            AlgorithmParameter("lam", "Smoothness λ", 1e5, minimum=1e-6, maximum=1e15, logarithmic=True),
-            AlgorithmParameter("order", "Penalty order", 2, "int", 1, 2),
-            AlgorithmParameter("max_iterations", "Maximum iterations", 50, "int", 1, 1000),
+        BackgroundAlgorithm("airpls", N_("airPLS"), _airpls, (
+            AlgorithmParameter("lam", N_("Smoothness λ"), 1e5, minimum=1e-6, maximum=1e15, logarithmic=True),
+            AlgorithmParameter("order", N_("Penalty order"), 2, "int", 1, 2),
+            AlgorithmParameter("max_iterations", N_("Maximum iterations"), 50, "int", 1, 1000),
         ), _AIRPLS_DOC),
-        BackgroundAlgorithm("snip", "SNIP", _snip, (
-            AlgorithmParameter("half_width", "Clipping half width", 20.0, minimum=0.0),
-            AlgorithmParameter("lls", "LLS transform", False, "bool"),
-            AlgorithmParameter("decreasing", "Decreasing window", False, "bool"),
-            AlgorithmParameter("smoothing", "Smoothing width", 0.0, minimum=0.0),
+        BackgroundAlgorithm("snip", N_("SNIP"), _snip, (
+            AlgorithmParameter("half_width", N_("Clipping half width"), 20.0, minimum=0.0),
+            AlgorithmParameter("lls", N_("LLS transform"), False, "bool"),
+            AlgorithmParameter("decreasing", N_("Decreasing window"), False, "bool"),
+            AlgorithmParameter("smoothing", N_("Smoothing width"), 0.0, minimum=0.0),
         ), _SNIP_DOC),
-        BackgroundAlgorithm("rolling_ball", "Rolling ball / rolling circle", _rolling_ball, (
-            AlgorithmParameter("radius", "Radius", 50.0, minimum=0.0),
-            AlgorithmParameter("shape", "Shape", "ball", "choice", choices=("ball", "flat")),
-            AlgorithmParameter("smoothing", "Smoothing width", 0.0, minimum=0.0),
+        BackgroundAlgorithm("rolling_ball", N_("Rolling ball / rolling circle"), _rolling_ball, (
+            AlgorithmParameter("radius", N_("Radius"), 50.0, minimum=0.0),
+            AlgorithmParameter("shape", N_("Shape"), "ball", "choice", choices=("ball", "flat")),
+            AlgorithmParameter("smoothing", N_("Smoothing width"), 0.0, minimum=0.0),
         ), _ROLLING_DOC),
-        BackgroundAlgorithm("shirley", "Shirley (iterative)", _shirley, (
+        BackgroundAlgorithm("shirley", N_("Shirley (iterative)"), _shirley, (
             *_start_end(),
-            AlgorithmParameter("energy_scale", "Energy scale", "binding", "choice",
+            AlgorithmParameter("energy_scale", N_("Energy scale"), "binding", "choice",
                                choices=("binding", "kinetic")),
-            AlgorithmParameter("average", "End points averaged", 1, "int", 1, 1000),
-            AlgorithmParameter("max_iterations", "Maximum iterations", 50, "int", 1, 1000),
+            AlgorithmParameter("average", N_("End points averaged"), 1, "int", 1, 1000),
+            AlgorithmParameter("max_iterations", N_("Maximum iterations"), 50, "int", 1, 1000),
         ), _SHIRLEY_DOC, uses_window=True),
-        BackgroundAlgorithm("tougaard", "Tougaard (universal cross-section)", _tougaard, (
+        BackgroundAlgorithm("tougaard", N_("Tougaard (universal cross-section)"), _tougaard, (
             *_start_end(),
-            AlgorithmParameter("energy_scale", "Energy scale", "binding", "choice",
+            AlgorithmParameter("energy_scale", N_("Energy scale"), "binding", "choice",
                                choices=("binding", "kinetic")),
-            AlgorithmParameter("variant", "Cross-section", "2", "choice", choices=("2", "3")),
-            AlgorithmParameter("B", "B (eV²)", 2866.0, minimum=0.0),
-            AlgorithmParameter("C", "C (eV²)", 1643.0, minimum=1e-9),
-            AlgorithmParameter("D", "D (eV²)", 1.0, minimum=0.0),
-            AlgorithmParameter("fit_B", "Fit B to the window end", True, "bool"),
-            AlgorithmParameter("average", "End points averaged", 1, "int", 1, 1000),
+            AlgorithmParameter("variant", N_("Cross-section"), "2", "choice", choices=("2", "3")),
+            AlgorithmParameter("B", N_("B (eV²)"), 2866.0, minimum=0.0),
+            AlgorithmParameter("C", N_("C (eV²)"), 1643.0, minimum=1e-9),
+            AlgorithmParameter("D", N_("D (eV²)"), 1.0, minimum=0.0),
+            AlgorithmParameter("fit_B", N_("Fit B to the window end"), True, "bool"),
+            AlgorithmParameter("average", N_("End points averaged"), 1, "int", 1, 1000),
         ), _TOUGAARD_DOC, uses_window=True),
     )
 }
@@ -741,7 +746,8 @@ def algorithm(identifier: str) -> BackgroundAlgorithm:
         return ALGORITHMS[str(identifier).strip().lower()]
     except KeyError as exc:
         raise DataValidationError(
-            f"Unknown background algorithm '{identifier}'. Available: {', '.join(ALGORITHMS)}.") from exc
+            _("Unknown background algorithm '{identifier}'. Available: {available}.").format(
+                identifier=identifier, available=", ".join(ALGORITHMS))) from exc
 
 
 def normalise_parameters(method: str, parameters: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -751,8 +757,9 @@ def normalise_parameters(method: str, parameters: Mapping[str, Any] | None = Non
     unknown = set(values) - {parameter.name for parameter in selected.parameters}
     if unknown:
         raise DataValidationError(
-            f"Unknown parameter(s) for {selected.display_name}: {', '.join(sorted(map(str, unknown)))}. "
-            f"Available: {', '.join(parameter.name for parameter in selected.parameters)}.")
+            _("Unknown parameter(s) for {method}: {unknown}. Available: {available}.").format(
+                method=_(selected.display_name), unknown=", ".join(sorted(map(str, unknown))),
+                available=", ".join(parameter.name for parameter in selected.parameters)))
     result = {}
     for parameter in selected.parameters:
         value = values.get(parameter.name, parameter.default)
@@ -780,25 +787,26 @@ def estimate_background(
     x = np.asarray(x, dtype=float).reshape(-1)
     y = np.asarray(y, dtype=float).reshape(-1)
     if x.shape != y.shape:
-        raise DataValidationError("x and y must have the same length.")
+        raise DataValidationError(_("x and y must have the same length."))
     finite_x = np.isfinite(x)
     used = finite_x & np.isfinite(y)
     if excluded is not None:
         mask = np.asarray(excluded, dtype=bool).reshape(-1)
         if mask.shape != x.shape:
-            raise DataValidationError("The exclusion mask must have the same length as the data.")
+            raise DataValidationError(_("The exclusion mask must have the same length as the data."))
         used &= ~mask
     result = np.full(x.shape, np.nan)
     positions = np.flatnonzero(finite_x)
     if len(positions) < 3:
-        raise DataValidationError("Automatic background estimation needs at least three points.")
+        raise DataValidationError(_("Automatic background estimation needs at least three points."))
     order = positions[np.argsort(x[positions], kind="stable")]
     xs = x[order]
     ys = np.where(used[order], y[order], 0.0)
     baseline = selected.function(xs, ys, used[order], **values)
     baseline = np.asarray(baseline, dtype=float)
     if not np.all(np.isfinite(baseline)):
-        raise DataValidationError(f"{selected.display_name} produced non-finite background values.")
+        raise DataValidationError(_("{method} produced non-finite background values.").format(
+            method=_(selected.display_name)))
     result[order] = baseline
     return result
 
@@ -808,18 +816,18 @@ def estimate_background(
 # ---------------------------------------------------------------------------
 
 TECHNIQUES: dict[str, str] = {
-    "raman": "Raman",
-    "ftir": "FTIR / NIR",
-    "xrd": "XRD",
-    "xps": "XPS / Auger",
-    "xrf": "XRF / gamma / counting spectra",
-    "other": "UV-Vis / other",
+    "raman": N_("Raman"),
+    "ftir": N_("FTIR / NIR"),
+    "xrd": N_("XRD"),
+    "xps": N_("XPS / Auger"),
+    "xrf": N_("XRF / gamma / counting spectra"),
+    "other": N_("UV-Vis / other"),
 }
 
 BACKGROUND_TYPES: dict[str, str] = {
-    "slow": "Slowly varying, curved",
-    "fluorescence": "Strong, broad hump (fluorescence, amorphous, scattering)",
-    "step": "Step under the peaks (inelastic losses)",
+    "slow": N_("Slowly varying, curved"),
+    "fluorescence": N_("Strong, broad hump (fluorescence, amorphous, scattering)"),
+    "step": N_("Step under the peaks (inelastic losses)"),
 }
 
 
@@ -848,48 +856,49 @@ def suggest_background(technique: str, background_type: str,
     technique = str(technique).lower()
     background_type = str(background_type).lower()
     if technique not in TECHNIQUES:
-        raise DataValidationError(f"Unknown technique '{technique}'.")
+        raise DataValidationError(_("Unknown technique '{technique}'.").format(technique=technique))
     if background_type not in BACKGROUND_TYPES:
-        raise DataValidationError(f"Unknown background type '{background_type}'.")
+        raise DataValidationError(_("Unknown background type '{background_type}'.").format(
+            background_type=background_type))
     grid = None if x is None else np.asarray(x, dtype=float)
     if background_type == "step" or technique == "xps":
         if technique == "xps" and background_type != "step":
             return BackgroundSuggestion(
                 "shirley", {"energy_scale": "binding", "average": 5},
-                "XPS core levels usually sit on a loss step; Shirley over a window a few eV around the peak "
-                "is the standard first choice. Use Tougaard for wide windows that include the loss tail.",
+                _("XPS core levels usually sit on a loss step; Shirley over a window a few eV around the peak "
+                  "is the standard first choice. Use Tougaard for wide windows that include the loss tail."),
                 ("tougaard",))
         return BackgroundSuggestion(
             "shirley", {"energy_scale": "binding", "average": 5},
-            "A step under the peaks is the signature of inelastic losses: start with Shirley over a window "
-            "that begins and ends on flat background. Switch to Tougaard for wide windows (30 eV or more).",
+            _("A step under the peaks is the signature of inelastic losses: start with Shirley over a window "
+              "that begins and ends on flat background. Switch to Tougaard for wide windows (30 eV or more)."),
             ("tougaard",))
     if technique in {"xrf"}:
         return BackgroundSuggestion(
             "snip", {"half_width": _width_hint(grid, 0.02, 20.0), "lls": True},
-            "Counting spectra with many peaks on a continuum are the classical use of SNIP with the LLS "
-            "transform. Set the half width to about the width of the broadest peak.",
+            _("Counting spectra with many peaks on a continuum are the classical use of SNIP with the LLS "
+              "transform. Set the half width to about the width of the broadest peak."),
             ("rolling_ball", "arpls"))
     if technique == "xrd":
         if background_type == "fluorescence":
             return BackgroundSuggestion(
                 "snip", {"half_width": _width_hint(grid, 0.05, 2.0), "lls": False},
-                "An amorphous hump under Bragg peaks is removed well by SNIP with a half width a few times "
-                "the peak width; arPLS is an alternative for very broad humps.",
+                _("An amorphous hump under Bragg peaks is removed well by SNIP with a half width a few times "
+                  "the peak width; arPLS is an alternative for very broad humps."),
                 ("arpls", "rolling_ball"))
         return BackgroundSuggestion(
             "rolling_ball", {"radius": _width_hint(grid, 0.03, 1.0), "shape": "ball", "smoothing": 0.0},
-            "A smooth XRD background between sharp reflections: a rolling ball slightly larger than the "
-            "peaks follows it without entering the reflections.",
+            _("A smooth XRD background between sharp reflections: a rolling ball slightly larger than the "
+              "peaks follows it without entering the reflections."),
             ("snip", "arpls"))
     if background_type == "fluorescence":
         return BackgroundSuggestion(
             "arpls", {"lam": 1e7 if technique == "raman" else 1e6},
-            "A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust "
-            "to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks.",
+            _("A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust "
+              "to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks."),
             ("airpls", "als"))
     return BackgroundSuggestion(
         "als", {"lam": 1e5, "p": 0.01},
-        "A slowly varying baseline is handled well by ALS. Decrease p to push the baseline lower under the "
-        "peaks and increase λ to make it stiffer.",
+        _("A slowly varying baseline is handled well by ALS. Decrease p to push the baseline lower under the "
+          "peaks and increase λ to make it stiffer."),
         ("arpls", "snip"))

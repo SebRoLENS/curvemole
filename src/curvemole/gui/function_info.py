@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from html import escape
 
-from PySide6.QtCore import QSignalBlocker, Qt
+from PySide6.QtCore import QCoreApplication, QSignalBlocker, Qt
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -23,10 +23,12 @@ from curvemole.core.plugin_identity import function_tooltip
 from curvemole.gui.function_composition import (
     OPERATORS,
     operator_available,
+    operator_text,
     selected_operator,
     set_operator,
 )
 from curvemole.gui.function_picker import FunctionComboBox
+from curvemole.i18n import _
 
 _FORMULAS = {
     "gaussian": "f(x) = area / (sigma * sqrt(2*pi)) * exp(-(x-center)^2 / (2*sigma^2))",
@@ -53,41 +55,49 @@ def function_formula(definition: FunctionDefinition) -> str:
     return ""
 
 
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("CurveMole", text)
+
+
 def function_info_html(definition: FunctionDefinition) -> str:
     formula = function_formula(definition)
     parts = [
-        f"<h2>{escape(definition.display_name)}</h2>",
+        f"<h2>{escape(_(definition.display_name))}</h2>",
         f"<p>{escape(definition.kind)} · {escape(definition.identifier)}</p>",
-        "<h3>Formula</h3>",
+        "<h3>{}</h3>".format(escape(_tr("Formula"))),
         f"<pre>{escape(formula)}</pre>"
         if formula
-        else "<p>The function provider has not supplied a formula.</p>",
+        else "<p>{}</p>".format(escape(_tr("The function provider has not supplied a formula."))),
     ]
     description = function_tooltip(definition)
     if description:
         parts.append(f"<p>{escape(description).replace(chr(10), '<br>')}</p>")
-    parts.append(f"<p>Category: {escape(function_category(definition))}</p>")
+    parts.append("<p>{}</p>".format(escape(_tr("Category: {category}").format(
+        category=_(function_category(definition))))))
     doc = getattr(definition, "doc", None)
     if isinstance(doc, MethodDoc):
-        parts.append("<h3>When to use</h3>")
+        parts.append("<h3>{}</h3>".format(escape(_tr("When to use"))))
         parts.append(doc.to_html().replace("<h3>", "<h4>").replace("</h3>", "</h4>"))
-    parts.append("<h3>Initial parameters and bounds</h3>")
+    parts.append("<h3>{}</h3>".format(escape(_tr("Initial parameters and bounds"))))
     if definition.identifier == "cubic_spline" and not definition.custom_metadata.get(
         "plugin_owner"
     ):
-        parts.append(
+        parts.append(_tr(
             "<p>One y_i parameter per x node. Automatic insertion uses the data minimum, median and maximum x; point placement uses your selected nodes.</p>"
-        )
+        ))
     else:
         try:
             specs = definition.specs()
         except Exception:
-            parts.append(
+            parts.append(_tr(
                 "<p>Parameters depend on the configuration selected in Add function.</p>"
-            )
+            ))
         else:
             parts.append(
-                "<table border='1' cellpadding='5'><tr><th>Name</th><th>Default</th><th>Minimum</th><th>Maximum</th><th>Unit</th></tr>"
+                "<table border='1' cellpadding='5'><tr>"
+                + "".join(f"<th>{escape(header)}</th>" for header in (
+                    _tr("Name"), _tr("Default"), _tr("Minimum"), _tr("Maximum"), _tr("Unit")))
+                + "</tr>"
             )
             for spec in specs:
                 parts.append(
@@ -106,22 +116,23 @@ def function_info_html(definition: FunctionDefinition) -> str:
                 )
             parts.append("</table>")
     if definition.derived:
-        parts.append("<p>Derived quantities: " + escape(", ".join(definition.derived)) + "</p>")
-    parts.append("<h3>Initialization</h3>")
+        parts.append("<p>{}</p>".format(escape(_tr("Derived quantities: {names}").format(
+            names=", ".join(definition.derived)))))
+    parts.append("<h3>{}</h3>".format(escape(_tr("Initialization"))))
     if definition.kind == "peak":
-        parts.append(
+        parts.append(_tr(
             "<p><b>Initialize with points checked:</b> click the centre and drag horizontally to set the initial FWHM. Parameters remain free for fitting.</p><p><b>Unchecked:</b> insert one initial estimate per click. Add/Subtract use the data residual; Multiply/Divide use signal ratios. Convolve starts with a centred kernel estimate; built-in peaks use unit area. Estimates remain editable.</p>"
-        )
+        ))
     else:
-        parts.append(
+        parts.append(_tr(
             "<p><b>Initialize with points checked:</b> select graph points and press Finish. Point-initialized parameters start fixed.</p><p><b>Unchecked:</b> insert the normal initial parameters; spline nodes are estimated from the data.</p>"
-        )
-    parts.append(
+        ))
+    parts.append(_tr(
         "<p>Global composition: Add/Subtract form the starting sum; Multiply, Divide and Convolve act on the whole model. Use Calculation order in Model and parameters to choose their precedence. Global roles do not depend on insertion order and apply to every project.</p>"
-    )
-    parts.append(
+    ))
+    parts.append(_tr(
         "<p>Defaults above describe the function definition; data-based estimates can differ. Background marks the added component as background. Use Add function to add this function with advanced options, or Model → Add component (Ctrl++).</p>"
-    )
+    ))
     return "".join(parts)
 
 
@@ -142,7 +153,7 @@ class FunctionInfoDialog(QDialog):
         self.composition_selector = QComboBox(self)
         self.composition_selector.setObjectName("function_info_composition")
         for identifier, symbol, label in OPERATORS:
-            self.composition_selector.addItem(symbol + " " + self.tr(label), identifier)
+            self.composition_selector.addItem(operator_text(self, symbol, label), identifier)
         self.composition_selector.currentIndexChanged.connect(self._composition_selected)
         form.addRow(self.tr("Composition:"), self.composition_selector)
         layout.addLayout(form)
@@ -185,7 +196,7 @@ class FunctionInfoDialog(QDialog):
     def sync_composition(self):
         window = self.parentWidget()
         with QSignalBlocker(self.composition_selector):
-            for index, (identifier, _, _) in enumerate(OPERATORS):
+            for index, (identifier, _symbol, _label) in enumerate(OPERATORS):
                 self.composition_selector.model().item(index).setEnabled(operator_available(window, identifier))
             self.composition_selector.setCurrentIndex(self.composition_selector.findData(selected_operator(window)))
 
@@ -197,9 +208,9 @@ class FunctionInfoDialog(QDialog):
             if identifiers != [self.function_selector.itemData(i) for i in range(self.function_selector.count())]:
                 self.function_selector.clear()
                 for item in definitions:
-                    self.function_selector.addItem(item.display_name, item.identifier)
+                    self.function_selector.addItem(_(item.display_name), item.identifier)
             for index, item in enumerate(definitions):
-                self.function_selector.setItemText(index, item.display_name)
+                self.function_selector.setItemText(index, _(item.display_name))
                 self.function_selector.setItemData(index, function_tooltip(item), Qt.ItemDataRole.ToolTipRole)
             self.function_selector.setCurrentIndex(self.function_selector.findData(definition.identifier))
         self.function_selector.setToolTip(function_tooltip(definition) or self.tr("Choose a function to inspect or add."))
@@ -221,12 +232,8 @@ def sync_function_info(window, identifier):
         return
     definition = window.registry.get(identifier)
     formula = function_formula(definition)
-    action.setToolTip(
-        window.tr("Function details")
-        + ": "
-        + definition.display_name
-        + ("\n" + formula if formula else "")
-    )
+    text = window.tr("Function details: {function}").format(function=_(definition.display_name))
+    action.setToolTip(text + ("\n" + formula if formula else ""))
     dialog = getattr(window, "_function_info_dialog", None)
     if dialog is not None:
         dialog.set_function(definition)

@@ -7,7 +7,7 @@ import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 
-from PySide6.QtCore import QItemSelectionModel, Qt, QTimer
+from PySide6.QtCore import QCoreApplication, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QApplication,
@@ -57,7 +57,7 @@ def _colour_imports(curves, palette, offset=0):
 def prepare_file(path, signature, x_column, y_column, entry, settings, cancellation):
     """Worker owns only a fresh acquisition project, never the GUI/live project."""
     if signature[0] > 256 * 1024 * 1024:
-        raise ValueError("File exceeds the 256 MiB automatic import limit.")
+        raise ValueError(QCoreApplication.translate("CurveMole", "File exceeds the 256 MiB automatic import limit."))
     cancellation.raise_if_cancelled()
     hasher = hashlib.sha256()
     with path.open("rb") as stream:
@@ -98,18 +98,21 @@ def prepare_file(path, signature, x_column, y_column, entry, settings, cancellat
     cancellation.raise_if_cancelled()
     stat = path.stat()
     if (stat.st_size, stat.st_mtime_ns) != signature:
-        raise ValueError("File changed during import; it will be retried after settling.")
+        raise ValueError(QCoreApplication.translate(
+            "CurveMole", "File changed during import; it will be retried after settling."))
     acquisition.dataset.validate_unique_ids()
     validate_import_destinations(acquisition.dataset.series, destinations)
     for curve in acquisition.curves:
         curve.__post_init__()
     acquisition.resolved_parameter_values()
     json.dumps(acquisition.ui_state.get("plugin_data", {}), allow_nan=False)
-    imported = f"Imported {path.name}: {len(curves)} spectrum/spectra"
+    imported = QCoreApplication.translate(
+        "CurveMole", "Imported {file}: %n spectrum/spectra", None, len(curves)).format(file=path.name)
     from curvemole.core.importers import non_numeric_summary
 
     if (issues := non_numeric_summary(curves)) is not None:
-        imported = f"{imported}\nWARNING: {issues}"
+        imported = QCoreApplication.translate("CurveMole", "{imported}\nWARNING: {issues}").format(
+            imported=imported, issues=issues)
     return acquisition, digest, f"{imported}\n{summary}" if summary else imported, destinations
 
 
@@ -117,31 +120,31 @@ class FolderImportDialog(QDialog):
     def __init__(self, controller):
         super().__init__(controller.window)
         self.controller = controller
-        self.setWindowTitle("Automatic folder import / Importazione automatica")
+        self.setWindowTitle(self.tr("Automatic folder import"))
         self.resize(660, 550)
         layout = QVBoxLayout(self)
         form = QFormLayout()
         self.folder = QLineEdit(
             str(controller.window.settings.value("folder_import/path", "") or "")
         )
-        browse = QPushButton("Choose folder…")
+        browse = QPushButton(self.tr("Choose folder…"))
         browse.clicked.connect(self.choose_folder)
         row = QHBoxLayout()
         row.addWidget(self.folder)
         row.addWidget(browse)
-        form.addRow("Folder / Cartella", row)
+        form.addRow(self.tr("Folder"), row)
         self.contains = QLineEdit()
-        self.contains.setPlaceholderText("e.g. scan → scan_001.txt, scan_002.spe")
-        form.addRow("Filename contains (case insensitive)", self.contains)
+        self.contains.setPlaceholderText(self.tr("e.g. scan → scan_001.txt, scan_002.spe"))
+        form.addRow(self.tr("Filename contains (case insensitive)"), self.contains)
         self.processor = QComboBox()
-        self.processor.addItem("Import only / Solo importazione", None)
+        self.processor.addItem(self.tr("Import only"), None)
         for entry in extensions.values("import_processors"):
             if entry.owner not in controller.window.plugin_manager.errors:
                 self.processor.addItem(entry.label, entry.identifier)
                 self.processor.setItemData(self.processor.count() - 1, contribution_tooltip(entry),
                                            Qt.ItemDataRole.ToolTipRole)
         self.processor.currentIndexChanged.connect(self.processor_changed)
-        form.addRow("Automatic workflow", self.processor)
+        form.addRow(self.tr("Automatic workflow"), self.processor)
         self.x_column = QSpinBox()
         self.x_column.setRange(1, 10000)
         self.y_column = QSpinBox()
@@ -152,21 +155,21 @@ class FolderImportDialog(QDialog):
         columns.addWidget(self.x_column)
         columns.addWidget(QLabel("Y"))
         columns.addWidget(self.y_column)
-        form.addRow("Columns (1-based; SPE: wavelength, intensity)", columns)
+        form.addRow(self.tr("Columns (1-based; SPE: wavelength, intensity)"), columns)
         self.settle = QDoubleSpinBox()
         self.settle.setRange(0.5, 60)
         self.settle.setValue(2)
         self.settle.setSuffix(" s")
-        form.addRow("Wait for stable file", self.settle)
-        self.existing = QCheckBox("Also import matching files already in the folder")
-        self.modified = QCheckBox("Import changed files again as NEW spectra (keep previous data)")
-        self.follow = QCheckBox("Show newest imported spectrum")
+        form.addRow(self.tr("Wait for stable file"), self.settle)
+        self.existing = QCheckBox(self.tr("Also import matching files already in the folder"))
+        self.modified = QCheckBox(self.tr("Import changed files again as NEW spectra (keep previous data)"))
+        self.follow = QCheckBox(self.tr("Show newest imported spectrum"))
         self.follow.setChecked(True)
         self.follow.toggled.connect(self.change_follow)
         layout.addLayout(form)
         for widget in (self.existing, self.modified, self.follow):
             layout.addWidget(widget)
-        self.status = QLabel("Stopped — starts only when you press Start.")
+        self.status = QLabel(self.tr("Stopped — starts only when you press Start."))
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         self.log = QPlainTextEdit()
@@ -174,11 +177,11 @@ class FolderImportDialog(QDialog):
         self.log.setMaximumBlockCount(1000)
         layout.addWidget(self.log)
         buttons = QHBoxLayout()
-        self.start_button = QPushButton("Start / Avvia")
+        self.start_button = QPushButton(self.tr("Start"))
         self.start_button.clicked.connect(self.start)
-        self.stop_button = QPushButton("Stop")
+        self.stop_button = QPushButton(self.tr("Stop"))
         self.stop_button.clicked.connect(controller.stop)
-        retry = QPushButton("Retry failed files")
+        retry = QPushButton(self.tr("Retry failed files"))
         retry.clicked.connect(controller.retry)
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.hide)
@@ -186,7 +189,7 @@ class FolderImportDialog(QDialog):
             buttons.addWidget(widget)
         layout.addLayout(buttons)
         layout.addWidget(
-            QLabel("Closing this panel keeps import running. Use Stop to end the session.")
+            QLabel(self.tr("Closing this panel keeps import running. Use Stop to end the session."))
         )
 
     def change_follow(self, follow):
@@ -195,7 +198,7 @@ class FolderImportDialog(QDialog):
 
     def choose_folder(self):
         path = QFileDialog.getExistingDirectory(
-            self, "Choose acquisition folder", self.folder.text()
+            self, self.tr("Choose acquisition folder"), self.folder.text()
         )
         if path:
             self.folder.setText(path)
@@ -224,7 +227,7 @@ class FolderImportDialog(QDialog):
                 follow=self.follow.isChecked(),
             )
         except Exception as exc:
-            QMessageBox.warning(self, "Automatic import", str(exc))
+            QMessageBox.warning(self, self.tr("Automatic import"), str(exc))
 
     def set_running(self, running):
         for widget in (
@@ -255,9 +258,9 @@ class FolderImportController:
         self.token = CancellationToken()
         self.generation = 0
         self.digests = {}
-        self.action = QAction("Automatic folder import…", window)
+        self.action = QAction(window.tr("Automatic folder import…"), window)
         self.action.triggered.connect(self.show)
-        self.stop_action = QAction("Stop automatic import", window)
+        self.stop_action = QAction(window.tr("Stop automatic import"), window)
         self.stop_action.setEnabled(False)
         self.stop_action.triggered.connect(self.stop)
         file_menu = window.import_action.associatedObjects()
@@ -280,7 +283,7 @@ class FolderImportController:
             selected = combo.currentData()
             combo.blockSignals(True)
             combo.clear()
-            combo.addItem("Import only / Solo importazione", None)
+            combo.addItem(self.window.tr("Import only"), None)
             for entry in extensions.values("import_processors"):
                 if entry.owner not in self.window.plugin_manager.errors:
                     combo.addItem(entry.label, entry.identifier)
@@ -300,10 +303,16 @@ class FolderImportController:
             self.dialog.settle.setValue(self.scan.settle)
             self.dialog.modified.setChecked(self.scan.modified)
             self.dialog.follow.setChecked(self.follow)
-            self.dialog.status.setText(f"Running: {self.scan.folder} | contains: {self.scan.contains or '(all)'}")
+            self.dialog.status.setText(self._running_text(self.scan.contains))
         self.dialog.set_running(self.scan is not None)
         self.dialog.show()
         self.dialog.raise_()
+
+    def _running_text(self, contains):
+        tr = self.window.tr
+        if contains:
+            return tr("Running: {folder} | contains: {contains}").format(folder=self.scan.folder, contains=contains)
+        return tr("Running: {folder} | contains: (all)").format(folder=self.scan.folder)
 
     def log(self, message):
         if self.dialog is not None:
@@ -324,9 +333,9 @@ class FolderImportController:
         follow=True,
     ):
         if self.scan is not None or self.future is not None:
-            raise ValueError("Stop the current session and wait for its task to finish.")
+            raise ValueError(self.window.tr("Stop the current session and wait for its task to finish."))
         if self.window.project.read_only:
-            raise ValueError("The current project is read-only.")
+            raise ValueError(self.window.tr("The current project is read-only."))
         self.scan = FolderScan(
             folder, contains, include_existing=include_existing, modified=modified, settle=settle
         )
@@ -343,10 +352,8 @@ class FolderImportController:
         self.stop_action.setEnabled(True)
         if self.dialog is not None:
             self.dialog.set_running(True)
-            self.dialog.status.setText(
-                f"Running: {self.scan.folder} | contains: {contains or '(all)'}"
-            )
-        self.log("Automatic import started. Existing data are never overwritten.")
+            self.dialog.status.setText(self._running_text(contains))
+        self.log(self.window.tr("Automatic import started. Existing data are never overwritten."))
 
     def stop(self):
         self.scan = None
@@ -357,7 +364,7 @@ class FolderImportController:
             self.timer.stop()
         if self.dialog is not None:
             self.dialog.set_running(False)
-            self.dialog.status.setText("Stopped")
+            self.dialog.status.setText(self.window.tr("Stopped"))
 
     def retry(self):
         if self.scan is not None:
@@ -375,7 +382,7 @@ class FolderImportController:
         try:
             self._tick()
         except Exception as exc:
-            self.log(f"Automatic import stopped: {exc}")
+            self.log(self.window.tr("Automatic import stopped: {error}").format(error=exc))
             self.stop()
 
     def _tick(self):
@@ -383,7 +390,7 @@ class FolderImportController:
             self.project_id != self.window.project.id or self.window.project.read_only
         ):
             self.stop()
-            self.log("Stopped because the project changed or became read-only.")
+            self.log(self.window.tr("Stopped because the project changed or became read-only."))
         if self.future is not None:
             if not self.future.done() or self.busy():
                 return
@@ -398,7 +405,7 @@ class FolderImportController:
                     processor_id not in extensions.entries
                     or extensions.entries[processor_id].owner in self.window.plugin_manager.errors
                 ):
-                    raise ValueError("Selected processor has been disabled or unloaded.")
+                    raise ValueError(self.window.tr("Selected processor has been disabled or unloaded."))
                 if self.digests.get(path) != digest:
                     self.commit(acquisition, processor_id=processor_id, destinations=destinations)
                     self.digests[path] = digest
@@ -406,7 +413,8 @@ class FolderImportController:
                 self.scan.consumed[path] = signature
             except Exception as exc:
                 self.scan.failed[path] = signature
-                self.log(f"{path.name}: {exc} — retry after correcting the file/settings.")
+                self.log(self.window.tr("{file}: {error} — retry after correcting the file/settings.").format(
+                    file=path.name, error=exc))
             return
         if self.scan is None or self.busy():
             return
@@ -419,7 +427,7 @@ class FolderImportController:
             entry is None or entry.owner in self.window.plugin_manager.errors
         ):
             self.stop()
-            self.log("Selected workflow is unavailable.")
+            self.log(self.window.tr("Selected workflow is unavailable."))
             return
         data = (
             self.window.project.ui_state.get("plugin_data", {}).get(entry.owner, {})
@@ -441,15 +449,15 @@ class FolderImportController:
         Dataset([*previous_series, *series]).validate_unique_ids()
         ids = {c.id for s in series for c in s.curves}
         if not ids:
-            raise ValueError("Workflow returned no spectra.")
+            raise ValueError(window.tr("Workflow returned no spectra."))
         if destination is not None and not any(group is destination for group in previous_series):
-            raise ValueError("The destination series is no longer available.")
+            raise ValueError(window.tr("The destination series is no longer available."))
         if destinations and (not automatic or destination is not None):
-            raise ValueError("Processor series destinations require a processor-managed automatic import.")
+            raise ValueError(window.tr("Processor series destinations require a processor-managed automatic import."))
         models = copy.deepcopy(acquisition.models)
         results = copy.deepcopy(acquisition.results)
         if not set(models) <= ids:
-            raise ValueError("Processor returned models outside the imported acquisition.")
+            raise ValueError(window.tr("Processor returned models outside the imported acquisition."))
         previous_results = dict(window.project.results)
         merged_results = merge_acquisition_results(previous_results, results, ids)
         next_models = {}
@@ -521,7 +529,7 @@ class FolderImportController:
                 )
                 window.selected_component_id = component_before if window.active_curve_id else None
 
-        title = "Automatic import" if automatic else window.tr("Import data")
+        title = window.tr("Automatic import") if automatic else window.tr("Import data")
         window._push_change(title, redo, undo, modified_curve_ids=set())
         if automatic and follow:
             window.curve_filter.clear()

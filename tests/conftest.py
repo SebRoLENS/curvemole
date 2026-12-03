@@ -41,6 +41,8 @@ from curvemole import Curve  # noqa: E402
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 os.environ.setdefault("MPLCONFIGDIR", "/tmp/curvemole-matplotlib")
 os.environ.setdefault("CURVEMOLE_DISABLE_UPDATE_CHECK", "1")
+# Tests assert the English interface whatever the developer's system language.
+os.environ.setdefault("CURVEMOLE_LANGUAGE", "en")
 
 
 @pytest.fixture(autouse=True)

@@ -37,7 +37,7 @@ def _install_undo_action(window: MainWindow) -> None:
         if not isValid(stack) or not isValid(action):
             return
         text = stack.undoText()
-        label = window.tr("Undo") + (f" {text}" if text else "")
+        label = window.tr("Undo {action}").format(action=text) if text else window.tr("Undo")
         action.setText(label)
         action.setToolTip(label)
         action.setEnabled(stack.canUndo() and not window.task_running)
@@ -57,7 +57,7 @@ def _install_undo_action(window: MainWindow) -> None:
                 visual.setChecked(False)
 
         if text:
-            window.statusBar().showMessage(window.tr("Undone: ") + text, 3000)
+            window.statusBar().showMessage(window.tr("Undone: {action}").format(action=text), 3000)
 
     action.triggered.connect(perform_undo)
     stack.canUndoChanged.connect(sync_action)

@@ -20,6 +20,7 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import N_, _
 
 _POSITIVE = np.finfo(np.float64).tiny
 _SQRT_2PI = math.sqrt(2 * math.pi)
@@ -312,7 +313,8 @@ def _breit_wigner_fano(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, An
     if q == 0:
         from curvemole.core.errors import DataValidationError
 
-        raise DataValidationError("The Breit-Wigner-Fano q parameter must be non-zero.")
+        # N_ (not _): evaluator code must not reference the translation state, or provenance cannot verify it.
+        raise DataValidationError(N_("The Breit-Wigner-Fano q parameter must be non-zero."))
     e = (x - p["center"]) / p["gamma"]
     return p["height"] * (1 + e / q) ** 2 / (1 + e * e)
 
@@ -448,7 +450,7 @@ def _chebyshev_specs(metadata: Mapping[str, Any]):
 
     order = int(metadata.get("order", 3))
     if not 0 <= order <= 50:
-        raise DataValidationError("Chebyshev degree must be between 0 and 50.")
+        raise DataValidationError(_("Chebyshev degree must be between 0 and 50."))
     return tuple(ParameterSpec(f"c{degree}", 0.0) for degree in range(order + 1))
 
 
@@ -458,7 +460,8 @@ def chebyshev_domain(metadata: Mapping[str, Any]) -> tuple[float, float]:
     if not (math.isfinite(lower) and math.isfinite(upper)) or upper <= lower:
         from curvemole.core.errors import DataValidationError
 
-        raise DataValidationError("The Chebyshev domain needs finite x_min < x_max.")
+        # N_ (not _): evaluator code must not reference the translation state, or provenance cannot verify it.
+        raise DataValidationError(N_("The Chebyshev domain needs finite x_min < x_max."))
     return lower, upper
 
 
@@ -471,7 +474,7 @@ def _chebyshev(x: np.ndarray, p: Mapping[str, float], metadata: Mapping[str, Any
 
 def _chebyshev_points_order(x: np.ndarray, y: np.ndarray) -> int:
     if len(np.unique(x)) != len(x):
-        raise DataValidationError("Chebyshev points must have distinct x coordinates.")
+        raise DataValidationError(_("Chebyshev points must have distinct x coordinates."))
     return min(len(x) - 1, 50)
 
 
@@ -485,7 +488,7 @@ def _chebyshev_points_initial(x: np.ndarray, y: np.ndarray, metadata: Mapping[st
         coefficients = np.polynomial.chebyshev.chebfit(t, np.asarray(y, dtype=float), min(order, len(x) - 1))
     coefficients = np.pad(coefficients, (0, order + 1 - len(coefficients)))
     if not np.all(np.isfinite(coefficients)):
-        raise DataValidationError("These points cannot define a numerically reliable Chebyshev series.")
+        raise DataValidationError(_("These points cannot define a numerically reliable Chebyshev series."))
     return {f"c{index}": float(value) for index, value in enumerate(coefficients)}
 
 
@@ -760,14 +763,14 @@ def extra_definitions() -> tuple:
             "chebyshev", "Chebyshev polynomial", "generic", _chebyshev,
             parameter_factory=_chebyshev_specs,
             configuration_specs=(
-                FunctionOptionSpec("order", "Chebyshev degree", 3, minimum=0, maximum=50,
+                FunctionOptionSpec("order", N_("Chebyshev degree"), 3, minimum=0, maximum=50,
                                    from_points=_chebyshev_points_order),
-                FunctionOptionSpec("x_min", "Domain start (x)", -1.0, kind="number",
-                                   description="x mapped to -1; set from the data range when added in the GUI.",
+                FunctionOptionSpec("x_min", N_("Domain start (x)"), -1.0, kind="number",
+                                   description=N_("x mapped to -1; set from the data range when added in the GUI."),
                                    from_points=lambda x, y: float(np.min(x)) if np.ptp(x) > 0 else float(x[0]) - 0.5,
                                    from_data=lambda x, y: float(np.min(x))),
-                FunctionOptionSpec("x_max", "Domain end (x)", 1.0, kind="number",
-                                   description="x mapped to +1; set from the data range when added in the GUI.",
+                FunctionOptionSpec("x_max", N_("Domain end (x)"), 1.0, kind="number",
+                                   description=N_("x mapped to +1; set from the data range when added in the GUI."),
                                    from_points=lambda x, y: float(np.max(x)) if np.ptp(x) > 0 else float(x[0]) + 0.5,
                                    from_data=lambda x, y: float(np.max(x))),
             ),

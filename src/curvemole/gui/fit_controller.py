@@ -224,7 +224,7 @@ def sync_resume_controls(window: Any) -> None:
 
 
 def install_status_controls(window: Any) -> None:
-    button = QPushButton("▶  " + window.tr("Continue sequential fit"), window)
+    button = QPushButton("▶  {label}".format(label=window.tr("Continue sequential fit")), window)
     button.setObjectName("sequential_resume_button")
     button.setMinimumHeight(38)
     button.setToolTip(
@@ -237,7 +237,7 @@ def install_status_controls(window: Any) -> None:
     button.clicked.connect(window.resume_sequence)
     window.sequential_resume_button = button
     window.statusBar().addPermanentWidget(button)
-    stop = QPushButton("■  " + window.tr("Terminate sequential fit"), window)
+    stop = QPushButton("■  {label}".format(label=window.tr("Terminate sequential fit")), window)
     stop.setObjectName("sequential_stop_button")
     stop.setMinimumHeight(38)
     stop.setToolTip(window.tr("Discard the paused sequence while keeping all existing fits and model edits."))
@@ -631,9 +631,9 @@ class FitController(QObject):
             window._notify(self._completion_message(result))
         else:
             window._notify(result.message, warning=True)
-        for warning in result.warnings:
-            if warning.startswith("X uncertainties of "):
-                window._log("WARNING: " + warning)
+        for warning in getattr(result, "x_warnings", ()):
+            if warning:
+                window._log(window.tr("WARNING: {message}").format(message=warning))
 
     def _completion_message(self, result: FitResult) -> str:
         """Say when sigma_x entered the fit, and how."""

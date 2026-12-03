@@ -9,6 +9,7 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.data import DetectorPixelRows
+from curvemole.i18n import _, ngettext
 
 
 @dataclass(slots=True)
@@ -129,7 +130,7 @@ def residual_diagnostics(
         empty = np.array([], dtype=float)
         return ResidualDiagnostics(
             empty, empty.astype(int), empty, empty, empty, empty, None, np.array([], dtype=int),
-            ["At least three finite residuals are required for diagnostics."],
+            [_("At least three finite residuals are required for diagnostics.")],
         )
     scaled, exponent = _scale_residuals(values)
     demeaned = _centred(scaled)
@@ -163,13 +164,15 @@ def residual_diagnostics(
     durbin_watson = sum(float(np.dot(part, part)) for part in differences) / total if total and differences else None
     if len(parts) > 1:
         if isinstance(indices, DetectorPixelRows):
-            warnings.append("Lag statistics skip gaps in the detector grid.")
+            warnings.append(_("Lag statistics skip gaps in the detector grid."))
         else:
-            warnings.append("Lag statistics skip gaps and changes in X spacing.")
+            warnings.append(_("Lag statistics skip gaps and changes in X spacing."))
     outlier_local = np.flatnonzero(np.abs(standardised) >= 3)
     outlier_indices = finite_indices[outlier_local]
     if len(outlier_indices):
-        warnings.append(f"{len(outlier_indices)} potential |standardised residual| >= 3 outlier(s).")
+        warnings.append(ngettext("{count} potential |standardised residual| >= 3 outlier(s).",
+                                 "{count} potential |standardised residual| >= 3 outlier(s).",
+                                 len(outlier_indices)).format(count=len(outlier_indices)))
     if lag_limit:
         pairs = np.array([sum(max(0, length - lag) for length in lengths)
                           for lag in range(1, lag_limit + 1)])
@@ -177,7 +180,7 @@ def residual_diagnostics(
         # pooled estimator. Adjust the point thresholds for testing many lags.
         significance = ndtri(1 - .025 / lag_limit) * np.sqrt(pairs) / len(values)
         if np.any((pairs >= 20) & (np.abs(autocorrelation[1:]) > significance)):
-            warnings.append("Residual autocorrelation exceeds the multiple-lag 95% white-noise threshold.")
+            warnings.append(_("Residual autocorrelation exceeds the multiple-lag 95% white-noise threshold."))
     return ResidualDiagnostics(
         standardised,
         counts,

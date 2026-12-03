@@ -10,6 +10,7 @@ from pathlib import Path
 from curvemole.core.data import Curve, Series
 from curvemole.core.errors import DataValidationError
 from curvemole.core.results_store import ResultKey
+from curvemole.i18n import _
 
 IMPORT_PROCESSOR_KEY = "automatic_import_processor"
 IMPORT_DESTINATION_KEY = "automatic_import_destination"
@@ -27,7 +28,8 @@ class ImportSeriesDestination:
         for field in ("key", "name"):
             value = getattr(self, field)
             if not isinstance(value, str) or not value.strip():
-                raise DataValidationError(f"An import series destination requires a non-empty {field}.")
+                raise DataValidationError(_("An import series destination requires a non-empty {field}.").format(
+                    field=field))
             object.__setattr__(self, field, value.strip())
 
 
@@ -36,11 +38,12 @@ def validate_import_destinations(
 ) -> None:
     known_ids = {group.id for group in series}
     if requests.keys() - known_ids:
-        raise DataValidationError("An import destination refers to a series outside the returned acquisition.")
+        raise DataValidationError(_("An import destination refers to a series outside the returned acquisition."))
     names: dict[str, str] = {}
     for request in requests.values():
         if names.setdefault(request.key, request.name) != request.name:
-            raise DataValidationError(f"Import destination '{request.key}' has conflicting series names.")
+            raise DataValidationError(_("Import destination '{key}' has conflicting series names.").format(
+                key=request.key))
 
 
 def plan_import_series(
@@ -52,7 +55,7 @@ def plan_import_series(
     """Plan new groups and appends without changing any live series."""
     validate_import_destinations(incoming, requests)
     if requests and not processor_id:
-        raise DataValidationError("Only an automatic import processor can declare series destinations.")
+        raise DataValidationError(_("Only an automatic import processor can declare series destinations."))
 
     # Only the host writes routing metadata. Older projects recorded a single
     # destination per processor, which is the default route for that processor.
@@ -100,7 +103,7 @@ class FolderScan:
     def __init__(self, folder, contains="", *, include_existing=False, modified=False, settle=2.0):
         self.folder = Path(folder).resolve()
         if not self.folder.is_dir():
-            raise ValueError("Choose an existing folder.")
+            raise ValueError(_("Choose an existing folder."))
         self.contains = contains.casefold()
         self.modified = modified
         self.settle = max(0.1, float(settle))
@@ -157,17 +160,17 @@ def merge_acquisition_results(existing, incoming, curve_ids):
     for key, value in incoming.items():
         if key == "import_result_history":
             if not isinstance(value, list):
-                raise ValueError("Import result history must be a list.")
+                raise ValueError(_("Import result history must be a list."))
             history.extend(copy.deepcopy(value))
             continue
         if key in CURVE_RESULT_MAPS:
             previous = existing.get(key, {})
             if not isinstance(previous, dict) or not isinstance(value, dict):
-                raise ValueError(f"Import result '{key}' must be a mapping.")
+                raise ValueError(_("Import result '{key}' must be a mapping.").format(key=key))
             if key != ResultKey.GLOBAL_FIT_BASELINES and not set(value) <= curve_ids:
-                raise ValueError(f"Import result '{key}' refers to unrelated spectra.")
+                raise ValueError(_("Import result '{key}' refers to unrelated spectra.").format(key=key))
             if set(previous) & set(value):
-                raise ValueError(f"Import result '{key}' collides with existing analyses.")
+                raise ValueError(_("Import result '{key}' collides with existing analyses.").format(key=key))
             merged[key] = {**previous, **copy.deepcopy(value)}
         else:
             if key in existing:

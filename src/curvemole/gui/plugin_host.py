@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QT_TR_NOOP, QCoreApplication, Qt, QTimer
 from PySide6.QtWidgets import (
     QDialog,
     QDockWidget,
@@ -27,6 +27,26 @@ from curvemole.gui.documentation import plugin_manuals, show_markdown_document
 from curvemole.gui.plugin_snapshots import ProjectSnapshot, ProjectSnapshotStore
 from curvemole.gui.task_runner import window_busy
 from curvemole.gui.windowing import transient_widget
+
+
+def tr(text: str) -> str:
+    """Translate without relying on the host window (tests use light stand-ins)."""
+    return QCoreApplication.translate("CurveMole", text)
+
+
+# Main-window menu (source text, as passed to tr()) that hosts each contribution kind.
+_MENU_LOCATIONS = {"importers": QT_TR_NOOP("&File"), "exporters": QT_TR_NOOP("&File"),
+                   "transformations": QT_TR_NOOP("&Data"), "analysis": QT_TR_NOOP("&Tools"),
+                   "actions": QT_TR_NOOP("&Tools"), "workflows": QT_TR_NOOP("&Tools"),
+                   "panels": QT_TR_NOOP("&View"), "plot_layers": QT_TR_NOOP("&View")}
+_MENU_TITLES = {"importers": QT_TR_NOOP("Plugins: Importers"),
+                "exporters": QT_TR_NOOP("Plugins: Exporters"),
+                "transformations": QT_TR_NOOP("Plugins: Transformations"),
+                "analysis": QT_TR_NOOP("Plugins: Analysis"),
+                "actions": QT_TR_NOOP("Plugins: Actions"),
+                "workflows": QT_TR_NOOP("Plugins: Workflows"),
+                "panels": QT_TR_NOOP("Plugins: Panels"),
+                "plot_layers": QT_TR_NOOP("Plugins: Plot Layers")}
 
 
 def _plugin_recovery_problems(
@@ -108,15 +128,13 @@ class PluginHost:
         self._layers: dict[str, list[weakref.ReferenceType]] = {}
         menus = {action.text().replace("&", ""): action.menu()
                  for action in window.menuBar().actions() if action.menu()}
-        locations = {"importers": "File", "exporters": "File", "transformations": "Data",
-                     "analysis": "Tools", "actions": "Tools", "workflows": "Tools",
-                     "panels": "View", "plot_layers": "View"}
-        self.menus = {kind: menus[location].addMenu("Plugins: " + kind.replace("_", " ").title())
-                      for kind, location in locations.items()}
-        help_menu = getattr(window, "help_menu", menus.get("Help"))
+        # Menus are found by their translated titles, as created by MainWindow.
+        self.menus = {kind: menus[tr(location).replace("&", "")].addMenu(tr(_MENU_TITLES[kind]))
+                      for kind, location in _MENU_LOCATIONS.items()}
+        help_menu = getattr(window, "help_menu", menus.get(tr("&Help").replace("&", "")))
         if help_menu is None:
-            help_menu = window.menuBar().addMenu("Help")
-        self.help_menu = help_menu.addMenu("Plugin help")
+            help_menu = window.menuBar().addMenu(tr("&Help"))
+        self.help_menu = help_menu.addMenu(tr("Plugin help"))
         self.help_menu.aboutToShow.connect(self._refresh_help)
         self.refresh()
 
@@ -171,7 +189,8 @@ class PluginHost:
             label = f"{manager.symbol(identifier)} {manager.plugin_name(identifier)}"
             manuals = plugin_manuals(metadata.source)
             if not manuals:
-                action = self.help_menu.addAction(label + " — manual unavailable")
+                action = self.help_menu.addAction(
+                    tr("{plugin} — manual unavailable").format(plugin=label))
                 action.setEnabled(False)
                 continue
             menu = self.help_menu.addMenu(label) if len(manuals) > 1 else self.help_menu
@@ -207,7 +226,7 @@ class PluginHost:
     def run(self, entry: Any) -> None:
         window = self.window
         if window_busy(window) and entry.kind != "panels":
-            QMessageBox.information(window, "Plugins", "Wait for the running task to finish.")
+            QMessageBox.information(window, tr("Plugins"), tr("Wait for the running task to finish."))
             return
         mutating = entry.kind in {"importers", "transformations", "actions", "workflows"}
         if mutating and not window._ensure_editable():
@@ -286,7 +305,7 @@ class PluginHost:
                     QVBoxLayout(dialog).addWidget(text)
                     dialog.resize(720, 480)
                     dialog.exec()
-            window._notify(entry.label + " completed")
+            window._notify(tr("{action} completed").format(action=entry.label))
         except Exception as exc:
             window.plugin_manager.errors[entry.owner] = str(exc)
             record = window.plugin_manager.installed.get(entry.owner)
@@ -294,7 +313,7 @@ class PluginHost:
                 record.update(enabled=False, error=str(exc))
                 window.plugin_manager._save()
             self.refresh()
-            QMessageBox.critical(window, "Plugin disabled", f"{entry.owner}\n\n{exc}")
+            QMessageBox.critical(window, tr("Plugin disabled"), f"{entry.owner}\n\n{exc}")
 
     def show_layer(self, entry: Any, result: Any) -> None:
         import numpy as np
@@ -336,5 +355,7 @@ class PluginHost:
         )
         if unclean or problems:
             QTimer.singleShot(0, self.window, lambda: QMessageBox.warning(
-                self.window, "Plugin recovery", "Some plugins are disabled. CurveMole can be used normally.\n"
-                "Open File → Plugin Manager to review, enable or remove them.\n\n" + "\n".join(problems)))
+                self.window, tr("Plugin recovery"),
+                tr("Some plugins are disabled. CurveMole can be used normally.\n"
+                               "Open File → Plugin Manager to review, enable or remove them.\n\n{problems}")
+                .format(problems="\n".join(problems))))

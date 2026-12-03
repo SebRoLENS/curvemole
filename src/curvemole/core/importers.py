@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 from curvemole.core.data import Curve, ImmutableColumns, Series
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import _, ngettext
 
 # Common extensions are kept for documentation/UI hints only. Import validity is
 # determined from file contents rather than the filename suffix.
@@ -89,12 +90,12 @@ class ColumnMapping:
         if self.spectra:
             for spectrum in self.spectra:
                 if spectrum.spectra or spectrum.pairs or len(spectrum.y) != 1:
-                    raise DataValidationError("Each spectrum must have one X and one Y column.")
+                    raise DataValidationError(_("Each spectrum must have one X and one Y column."))
                 spectrum.validate()
             return
         if not self.pairs and (self.x is None or not self.y):
             raise DataValidationError(
-                "Choose an x column and at least one y column, or x-y pairs."
+                _("Choose an x column and at least one y column, or x-y pairs.")
             )
         uncertainty_fields = [
             self.sigma_y is not None,
@@ -104,12 +105,12 @@ class ColumnMapping:
             self.error_y_plus is not None or self.error_y_minus is not None,
         ]
         if (self.error_y_plus is None) != (self.error_y_minus is None):
-            raise DataValidationError("Select both error + and error − columns.")
+            raise DataValidationError(_("Select both error + and error − columns."))
         if not np.isfinite(self.error_confidence_level) or not 0 < self.error_confidence_level < 1:
-            raise DataValidationError("Data error confidence must be between zero and one.")
+            raise DataValidationError(_("Data error confidence must be between zero and one."))
         if sum(uncertainty_fields) > 1:
             raise DataValidationError(
-                "Choose one uncertainty type: sigma_y, asymmetric errors, weights, variance, or inverse variance."
+                _("Choose one uncertainty type: sigma_y, asymmetric errors, weights, variance, or inverse variance.")
             )
 
 
@@ -131,7 +132,7 @@ def repeated_spectrum_mappings(
         "inverse_variance": ("inverse_variance",),
     }
     if error_kind not in error_fields or y_per_x < 1 or first_column < 0:
-        raise DataValidationError("Invalid repeated column pattern.")
+        raise DataValidationError(_("Invalid repeated column pattern."))
     fields = error_fields[error_kind]
     stride = 1 + len(fields)
     group_width = 1 + y_per_x * stride
@@ -174,7 +175,7 @@ def inspect_file(
 ) -> FileInspection:
     source = Path(path)
     if not source.is_file():
-        raise DataValidationError(f"Input file does not exist: {source}")
+        raise DataValidationError(_("Input file does not exist: {source}").format(source=source))
     selected = config or detect_config(source)
     frame, warnings = _read_frame(source, selected, nrows=rows)
     info = frame.attrs.get("format") or {}
@@ -241,8 +242,8 @@ def _detect_text_config(source: Path) -> ImportConfig:
     with source.open("rb") as stream:
         if b"\x00" in stream.read(4096):
             raise DataValidationError(
-                f"'{source.name}' is a binary file in an unrecognised or incomplete format. "
-                "See the supported formats in the manual (Importing data), or export X/Y text.")
+                _("'{name}' is a binary file in an unrecognised or incomplete format. "
+                "See the supported formats in the manual (Importing data), or export X/Y text.").format(name=source.name))
     indexed_lines = []
     comments: dict[int, str] = {}
     numeric_count = 0
@@ -261,14 +262,14 @@ def _detect_text_config(source: Path) -> ImportConfig:
                 if numeric_count >= 20:
                     break
     except OSError as exc:
-        raise DataValidationError(f"Cannot read '{source}': {exc}") from exc
+        raise DataValidationError(_("Cannot read '{source}': {exc}").format(source=source, exc=exc)) from exc
 
     if not indexed_lines:
-        raise DataValidationError(f"'{source}' contains no data rows.")
+        raise DataValidationError(_("'{source}' contains no data rows.").format(source=source))
 
     data_position = _first_numeric_data_position(indexed_lines)
     if data_position is None:
-        candidate_lines = [line for _, line in indexed_lines[:20]]
+        candidate_lines = [line for _index, line in indexed_lines[:20]]
         delimiter = _detect_delimiter(candidate_lines, source.suffix.lower())
         decimal = (
             ","
@@ -282,7 +283,7 @@ def _detect_text_config(source: Path) -> ImportConfig:
 
     numeric_lines = [
         line
-        for _, line in indexed_lines[data_position : data_position + 20]
+        for _index, line in indexed_lines[data_position : data_position + 20]
         if _looks_like_numeric_row(line)
     ]
     delimiter = _detect_delimiter(numeric_lines, source.suffix.lower())
@@ -373,17 +374,17 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             x_name = _column_name(frame, spectrum.x)
             y_name = _column_name(frame, spectrum.y[0])
             if x_name == y_name or y_name in y_columns:
-                raise DataValidationError("Each spectrum must have a distinct Y column, different from X.")
+                raise DataValidationError(_("Each spectrum must have a distinct Y column, different from X."))
             axes.update((x_name, y_name))
             y_columns.add(y_name)
         if any(_column_name(frame, spectrum.x) in y_columns for spectrum in spectra):
-            raise DataValidationError("A column cannot be assigned as both X and Y.")
+            raise DataValidationError(_("A column cannot be assigned as both X and Y."))
         for spectrum in spectra:
             for name in ("sigma_x", "sigma_y", "weights", "variance", "inverse_variance",
                          "error_y_plus", "error_y_minus"):
                 column = getattr(spectrum, name)
                 if column is not None and _column_name(frame, column) in axes:
-                    raise DataValidationError("An error/weight column is already assigned as X or Y.")
+                    raise DataValidationError(_("An error/weight column is already assigned as X or Y."))
     numeric_columns = {f"c{i}": _numeric(frame[name], selected.decimal)
                        for i, name in enumerate(frame.columns, 1)}
     rejected: dict[str, np.ndarray] = {}
@@ -435,10 +436,11 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             if len(rows):
                 non_numeric[name] = int(len(rows))
                 shown = ", ".join(str(row) for row in rows[:5]) + (", …" if len(rows) > 5 else "")
-                curve_warnings.append(
-                    f"{len(rows)} non-numeric value(s) in column '{name}' were treated as missing "
-                    f"and excluded (data row(s) {shown})."
-                )
+                curve_warnings.append(ngettext(
+                    "{count} non-numeric value(s) in column '{name}' were treated as missing "
+                    "and excluded (data row(s) {rows}).",
+                    "{count} non-numeric value(s) in column '{name}' were treated as missing "
+                    "and excluded (data row(s) {rows}).", len(rows)).format(count=len(rows), name=name, rows=shown))
         error_y_plus = numeric(spectrum.error_y_plus)
         error_y_minus = numeric(spectrum.error_y_minus)
         curve_columns = numeric_columns
@@ -591,7 +593,7 @@ def _read_frame(
         count += len(kept)
         filtered.writelines(kept)
         if not count:
-            raise DataValidationError(f"'{path}' contains no readable table rows.")
+            raise DataValidationError(_("'{path}' contains no readable table rows.").format(path=path))
         filtered.seek(0)
         try:
             rows = (csv.reader(filtered, delimiter=separator) if len(separator) == 1 else
@@ -600,7 +602,8 @@ def _read_frame(
             for number, fields in enumerate(rows, 2):
                 if len(fields) > expected:
                     raise DataValidationError(
-                        f"Table row {number} has more fields ({len(fields)}) than declared columns ({expected})."
+                        _("Table row {number} has more fields ({fields}) than declared columns ({expected}).").format(
+                            number=number, fields=len(fields), expected=expected)
                     )
             filtered.seek(0)
             # The C parser is ~30x faster; it supports single-character
@@ -610,15 +613,16 @@ def _read_frame(
                                 header=0 if config.header else None, dtype=str,
                                 keep_default_na=False, na_filter=False, nrows=nrows)
         except Exception as exc:
-            raise DataValidationError(f"Cannot parse '{path.name}': {exc}") from exc
+            raise DataValidationError(_("Cannot parse '{name}': {exc}").format(name=path.name, exc=exc)) from exc
     if not isinstance(frame.index, pd.RangeIndex):
         raise DataValidationError(
-            f"'{path.name}' has more fields in its data rows than declared columns. "
-            "Check the header, delimiter and decimal settings."
+            _("'{name}' has more fields in its data rows than declared columns. "
+            "Check the header, delimiter and decimal settings.").format(name=path.name)
         )
     if frame.shape[1] < 2:
         raise DataValidationError(
-            f"'{path.name}' produced only one column. Check delimiter and decimal settings."
+            _("'{name}' produced only one column. Check delimiter and decimal settings.").format(
+                name=path.name)
         )
     if not config.header:
         frame.columns = [f"Column {index + 1}" for index in range(frame.shape[1])]
@@ -631,21 +635,23 @@ def _read_frame(
 
     warnings: list[str] = []
     if config.skip_rows:
-        warnings.append(f"Ignored {config.skip_rows} leading row(s).")
+        warnings.append(ngettext("Ignored {count} leading row(s).", "Ignored {count} leading row(s).",
+                                 config.skip_rows).format(count=config.skip_rows))
     if comments:
-        warnings.append(f"Ignored {comments} comment line(s).")
+        warnings.append(ngettext("Ignored {count} comment line(s).", "Ignored {count} comment line(s).",
+                                 comments).format(count=comments))
     return frame, warnings
 
 
 def _column_name(frame: pd.DataFrame, column: str | int | None) -> str:
     if column is None:
-        raise DataValidationError("A required column was not selected.")
+        raise DataValidationError(_("A required column was not selected."))
     if isinstance(column, int):
         if not 0 <= column < frame.shape[1]:
-            raise ImportColumnError(f"Column index {column} is outside the table.")
+            raise ImportColumnError(_("Column index {column} is outside the table.").format(column=column))
         return str(frame.columns[column])
     if column not in frame.columns:
-        raise ImportColumnError(f"Column '{column}' does not exist.")
+        raise ImportColumnError(_("Column '{column}' does not exist.").format(column=column))
     return column
 
 
@@ -728,11 +734,11 @@ def _looks_like_numeric_row(line: str) -> bool:
 
 
 def _first_numeric_data_position(indexed_lines: list[tuple[int, str]]) -> int | None:
-    for position, (_, line) in enumerate(indexed_lines):
+    for position, (_index, line) in enumerate(indexed_lines):
         if not _looks_like_numeric_row(line):
             continue
         following = indexed_lines[position + 1 : position + 4]
-        if not following or any(_looks_like_numeric_row(row) for _, row in following):
+        if not following or any(_looks_like_numeric_row(row) for _index, row in following):
             return position
     return None
 

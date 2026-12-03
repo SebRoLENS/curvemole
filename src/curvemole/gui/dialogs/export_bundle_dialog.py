@@ -236,7 +236,7 @@ class ExportBundleDialog(QDialog):
         return root / self.folder_name.text().strip() if self.create_subfolder.isChecked() else root
 
     def _update_destination(self, *_args) -> None:
-        self.destination_preview.setText(self.tr("Bundle destination: ") + str(self.destination()))
+        self.destination_preview.setText(self.tr("Bundle destination: {path}").format(path=self.destination()))
 
     def _browse(self) -> None:
         selected = QFileDialog.getExistingDirectory(self, self.tr("Export folder"), self.directory.text())

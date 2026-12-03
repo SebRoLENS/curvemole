@@ -384,8 +384,9 @@ class ModelComparisonController(QObject):
             if not self.project.read_only:
                 self._push_candidates(window.tr("Fit candidate “{name}” on series").format(name=name),
                                       changes, check_editable=False)
-        message = window.tr("Fitted “{name}” on {done} of {total} spectra.").format(
-            name=name, done=len(outcome.candidates), total=len(outcome.candidates) + len(outcome.failures))
+        message = window.tr("Fitted “{name}” on {done} of %n spectra.", "",
+                            len(outcome.candidates) + len(outcome.failures)).format(
+            name=name, done=len(outcome.candidates))
         window._notify(message, warning=bool(outcome.failures))
         if outcome.failures:
             details = "\n".join(f"{self._curve_name(cid)}: {reason}" for cid, reason in outcome.failures.items())

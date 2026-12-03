@@ -29,6 +29,7 @@ from curvemole.core.workflow_selection import (
     select_curve_ids,
     validate_curve_selector,
 )
+from curvemole.i18n import _
 
 _SCALAR_OPERATIONS = frozenset({
     "y_add", "y_subtract", "y_multiply", "y_divide", "x_add", "x_multiply",
@@ -48,12 +49,12 @@ _FILTER_OPERATIONS = (LINEAR_FILTER_OPERATIONS | NORMALIZATION_OPERATIONS) - _NO
 def _validate_filter_step(name: str, value: Any) -> list[str]:
     """Validate a ``smooth``, ``derivative``, ``normalize``, ``average`` or ``resample`` mapping."""
     if not isinstance(value, Mapping):
-        return ["must be a mapping"]
+        return [_("must be a mapping")]
     try:
         if name == "normalize":
             method = value.get("method")
             if method not in NORMALIZATION_METHODS:
-                return ["method must be one of: " + ", ".join(NORMALIZATION_METHODS)]
+                return [_("method must be one of: {methods}").format(methods=", ".join(NORMALIZATION_METHODS))]
             normalise_filter_parameters(NORMALIZATION_METHODS[method],
                                         {key: item for key, item in value.items() if key != "method"})
         elif name == "average":
@@ -78,17 +79,17 @@ def _finite_number(value: Any) -> bool:
 
 def _validate_transformation(value: Any) -> list[str]:
     if not isinstance(value, Mapping):
-        return ["must be a mapping"]
+        return [_("must be a mapping")]
     operation = value.get("operation")
     if not isinstance(operation, str):
-        return ["operation must be a supported operation name"]
+        return [_("operation must be a supported operation name")]
     errors = []
     if operation in _SCALAR_OPERATIONS:
         allowed = {"operation", "value"}
         if not _finite_number(value.get("value")):
-            errors.append("value must be a finite number")
+            errors.append(_("value must be a finite number"))
         elif operation == "y_divide" and value["value"] == 0:
-            errors.append("y_divide requires a nonzero value")
+            errors.append(_("y_divide requires a nonzero value"))
     elif operation in _NORMALIZATIONS:
         allowed = {"operation"}
     elif operation in _FILTER_OPERATIONS:
@@ -103,26 +104,26 @@ def _validate_transformation(value: Any) -> list[str]:
         target = value.get(target_key)
         formula = value.get("formula")
         if not isinstance(target, str) or not target.strip():
-            errors.append(f"{target_key} must be a non-empty string")
+            errors.append(_("{target_key} must be a non-empty string").format(target_key=target_key))
         elif operation == "custom_formula" and target not in {"x", "y"}:
-            errors.append("axis must be x or y")
+            errors.append(_("axis must be x or y"))
         if not isinstance(formula, str) or not formula.strip():
-            errors.append("formula must be a non-empty string")
+            errors.append(_("formula must be a non-empty string"))
         if not errors:
             try:
                 if operation == "custom_formula":
                     expression = SafeExpression.compile(formula_source(formula, target))
                     if set(expression.variables) - {target} or expression.references:
-                        errors.append(f"custom formula may use only {target}")
+                        errors.append(_("custom formula may use only {target}").format(target=target))
                 else:
                     compile_column_formula(formula, target)
             except CurveMoleError as exc:
                 errors.append(str(exc))
     else:
-        return [f"unknown operation '{operation}'"]
+        return [_("unknown operation '{operation}'").format(operation=operation)]
     unknown = value.keys() - allowed
     if unknown:
-        errors.append("unknown field(s): " + ", ".join(sorted(map(str, unknown))))
+        errors.append(_("unknown field(s): {fields}").format(fields=", ".join(sorted(map(str, unknown)))))
     return errors
 
 
@@ -130,14 +131,14 @@ def _validate_background(value: Any) -> list[str]:
     from curvemole.core.background_estimation import normalise_parameters
 
     if not isinstance(value, Mapping):
-        return ["must be a mapping with at least a method"]
+        return [_("must be a mapping with at least a method")]
     method = value.get("method")
     if not isinstance(method, str) or not method.strip():
-        return ["method must be a background algorithm name"]
+        return [_("method must be a background algorithm name")]
     errors = [f"{key} must be a boolean" for key in sorted(_BACKGROUND_OPTIONS & value.keys())
               if not isinstance(value[key], bool)]
     if "name" in value and (not isinstance(value["name"], str) or not value["name"].strip()):
-        errors.append("name must be a non-empty string")
+        errors.append(_("name must be a non-empty string"))
     parameters = {key: item for key, item in value.items()
                   if key not in _BACKGROUND_OPTIONS | {"method", "name"}}
     try:
@@ -154,32 +155,33 @@ def validate_preprocessing(steps: Any) -> list[str]:
     normalization divisors) are checked when the stages execute.
     """
     if not isinstance(steps, list):
-        return ["preprocess must be a list"]
+        return [_("preprocess must be a list")]
     errors = []
     for index, step in enumerate(steps):
         prefix = f"preprocess[{index}]"
         if not isinstance(step, Mapping):
-            errors.append(f"{prefix} must be a mapping")
+            errors.append(_("{prefix} must be a mapping").format(prefix=prefix))
             continue
         unknown = step.keys() - (_ACTION_KEYS | SELECTOR_KEYS)
         if unknown:
-            errors.append(f"{prefix} has unknown field(s): " + ", ".join(sorted(map(str, unknown))))
+            errors.append(_("{prefix} has unknown field(s): {fields}").format(
+                prefix=prefix, fields=", ".join(sorted(map(str, unknown)))))
         errors.extend(f"{prefix}: {error}" for error in validate_curve_selector(step, default_all=True))
         if not step.keys() & _ACTION_KEYS:
-            errors.append(f"{prefix} must specify at least one preprocessing operation")
+            errors.append(_("{prefix} must specify at least one preprocessing operation").format(prefix=prefix))
         if "clear_masks" in step and not isinstance(step["clear_masks"], bool):
-            errors.append(f"{prefix}.clear_masks must be a boolean")
+            errors.append(_("{prefix}.clear_masks must be a boolean").format(prefix=prefix))
         for name in _INTERVAL_KEYS:
             if name not in step:
                 continue
             intervals = step[name]
             if not isinstance(intervals, list):
-                errors.append(f"{prefix}.{name} must be a list of two-number intervals")
+                errors.append(_("{prefix}.{name} must be a list of two-number intervals").format(prefix=prefix, name=name))
                 continue
             for number, pair in enumerate(intervals):
                 if (not isinstance(pair, (list, tuple)) or len(pair) != 2
                         or not all(_finite_number(item) for item in pair)):
-                    errors.append(f"{prefix}.{name}[{number}] must contain two finite numbers")
+                    errors.append(_("{prefix}.{name}[{number}] must contain two finite numbers").format(prefix=prefix, name=name, number=number))
         if "background" in step:
             errors.extend(f"{prefix}.background: {error}" for error in _validate_background(step["background"]))
         for name in ("smooth", "derivative", "normalize", "average", "resample"):
@@ -188,7 +190,7 @@ def validate_preprocessing(steps: Any) -> list[str]:
         if "transformations" in step:
             transformations = step["transformations"]
             if not isinstance(transformations, list):
-                errors.append(f"{prefix}.transformations must be a list")
+                errors.append(_("{prefix}.transformations must be a list").format(prefix=prefix))
             else:
                 for number, transformation in enumerate(transformations):
                     errors.extend(
@@ -213,7 +215,7 @@ def apply_preprocessing(
     """
     errors = validate_preprocessing(steps)
     if errors:
-        raise CurveMoleError("Invalid preprocessing: " + "; ".join(errors))
+        raise CurveMoleError(_("Invalid preprocessing: {errors}").format(errors="; ".join(errors)))
     planned = [
         (step, select_curve_ids(project, aliases, default_all=True, **{
             name: step[name] for name in SELECTOR_KEYS if name in step

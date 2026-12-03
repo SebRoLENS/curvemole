@@ -8,6 +8,7 @@ from pathlib import Path
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.plugins import PluginManager
 from curvemole.core.workflow import load_workflow, run_workflow, validate_workflow
+from curvemole.i18n import _
 
 
 def prepare_job(path: str | Path, manager: PluginManager) -> dict:
@@ -15,19 +16,20 @@ def prepare_job(path: str | Path, manager: PluginManager) -> dict:
     workflow = load_workflow(source)
     errors = validate_workflow(workflow)
     if errors:
-        raise CurveMoleError("Invalid automation: " + "; ".join(errors))
+        raise CurveMoleError(_("Invalid automation: {errors}").format(errors="; ".join(errors)))
     approved = {}
     for reference in workflow.get("plugins", []):
         manifest = (source.parent / reference).resolve()
         candidate = next((c for c in manager.discover_local(manifest.parent)
                           if Path(c.reference).resolve() == manifest), None)
         if candidate is None:
-            raise CurveMoleError(f"Plugin manifest not found: {manifest}")
+            raise CurveMoleError(_("Plugin manifest not found: {manifest}").format(manifest=manifest))
         identifier = candidate.metadata.identifier
         fingerprint = manager._fingerprint(candidate)
         record = manager.installed.get(identifier, {})
         if not record.get("enabled") or record.get("fingerprint") != fingerprint:
-            raise CurveMoleError(f"Review and enable {identifier} in File > Plugin Manager first.")
+            raise CurveMoleError(_("Review and enable {identifier} in File > Plugin Manager first.").format(
+                identifier=identifier))
         approved[identifier] = {"fingerprint": fingerprint, "enabled": True}
     return {"workflow": str(source), "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
             "approved": approved}
@@ -40,7 +42,7 @@ def run_job(request_path: str | Path) -> int:
         request = json.loads(request_path.read_text(encoding="utf-8"))
         source = Path(request["workflow"])
         if hashlib.sha256(source.read_bytes()).hexdigest() != request["sha256"]:
-            raise CurveMoleError("Automation changed during launch; run it again.")
+            raise CurveMoleError(_("Automation changed during launch; run it again."))
         manager = PluginManager()
         manager.installed = request["approved"]
         prepare_job(source, manager)  # Check plugin source again in the worker process.

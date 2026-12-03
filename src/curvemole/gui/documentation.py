@@ -98,7 +98,7 @@ def show_markdown_document(parent: QWidget, path: Path, title: str) -> MarkdownD
     try:
         dialog = MarkdownDialog(path, title, owner)
     except (OSError, UnicodeError) as exc:
-        QMessageBox.warning(owner, "Open manual", str(exc))
+        QMessageBox.warning(owner, owner.tr("Open manual"), str(exc))
         return None
     dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
     if owner is not parent and owner.isModal():

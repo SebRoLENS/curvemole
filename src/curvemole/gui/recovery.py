@@ -45,10 +45,17 @@ class RecoveryDialog(QDialog):
             item = QTreeWidgetItem(self.sessions, [info["name"], self._date(copies[0]), str(len(copies))])
             item.setData(0, Qt.ItemDataRole.UserRole, (project_id, copies))
             for index, path in enumerate(copies, 1):
-                suffix = self.tr(" (newest)") if index == 1 else ""
-                if not self._descriptions[path].get("valid", self._descriptions[path]["readable"]):
-                    suffix += self.tr(" (unreadable)")
-                child = QTreeWidgetItem(item, [f"{info['name']} — {self.tr('backup')} {index}{suffix}", self._date(path), ""])
+                unreadable = not self._descriptions[path].get("valid", self._descriptions[path]["readable"])
+                if index == 1 and unreadable:
+                    label = self.tr("{name} — backup {index} (newest) (unreadable)")
+                elif index == 1:
+                    label = self.tr("{name} — backup {index} (newest)")
+                elif unreadable:
+                    label = self.tr("{name} — backup {index} (unreadable)")
+                else:
+                    label = self.tr("{name} — backup {index}")
+                label = label.format(name=info["name"], index=index)
+                child = QTreeWidgetItem(item, [label, self._date(path), ""])
                 child.setData(0, Qt.ItemDataRole.UserRole, (project_id, [path]))
                 child.setToolTip(0, path.name)
         self.sessions.header().setStretchLastSection(False)
@@ -84,7 +91,8 @@ class RecoveryDialog(QDialog):
             _project_id, copies = root.data(0, Qt.ItemDataRole.UserRole)
             for index, path in enumerate(copies, 1):
                 name = self._descriptions[path]["name"]
-                self.versions.addItem(f"{name} — {self.tr('backup')} {index} — {self._date(path)}", path)
+                self.versions.addItem(self.tr("{name} — backup {index} — {date}").format(
+                    name=name, index=index, date=self._date(path)), path)
             selected = item.data(0, Qt.ItemDataRole.UserRole)[1][0]
             if item.parent() is None:
                 selected = next((p for p in copies if self._descriptions[p].get("valid", self._descriptions[p]["readable"])), selected)
@@ -121,7 +129,7 @@ class RecoveryDialog(QDialog):
             return
         answer = QMessageBox.question(
             self, self.tr("Delete recovery copies"),
-            self.tr("Delete {count} selected recovery copy/copies? The saved project will not be deleted.").format(count=len(paths)),
+            self.tr("Delete %n selected recovery copy/copies? The saved project will not be deleted.", "", len(paths)),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
         )
         if answer != QMessageBox.StandardButton.Yes:
@@ -151,7 +159,8 @@ class RecoveryDialog(QDialog):
                 if root.child(child_index).data(0, Qt.ItemDataRole.UserRole)[1][0] in removed:
                     root.takeChild(child_index)
             for child_index in range(root.childCount()):
-                root.child(child_index).setText(0, f"{root.text(0)} — {self.tr('backup')} {child_index + 1}")
+                root.child(child_index).setText(0, self.tr("{name} — backup {index}").format(
+                    name=root.text(0), index=child_index + 1))
         if window is not None and hasattr(window, "_monitor_recovery_count"):
             window._monitor_recovery_count()
         if self.sessions.topLevelItemCount() == 0:

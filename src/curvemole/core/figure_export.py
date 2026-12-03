@@ -21,6 +21,7 @@ from curvemole.core.models import Model
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.core.results_store import ResultKey
+from curvemole.i18n import _
 from curvemole.identifiers import CONCEPT_DOI, RRID
 from curvemole.version import __version__
 
@@ -117,7 +118,7 @@ def _label(name: str, unit: str) -> str:
 
 def _palette(theme: str) -> dict:
     if theme not in _THEMES:
-        raise ValueError("Figure theme must be 'light' or 'dark'.")
+        raise ValueError(_("Figure theme must be 'light' or 'dark'."))
     return _THEMES[theme]
 
 
@@ -144,7 +145,7 @@ def _style_axis(axis, palette: dict) -> None:
 def _trace_arrays(trace: PlotTrace, *, log_x: bool, log_y: bool):
     x, y = np.asarray(trace.x, dtype=float), np.asarray(trace.y, dtype=float)
     if x.ndim != 1 or y.ndim != 1 or len(x) != len(y):
-        raise ValueError("A plot trace requires equally sized one-dimensional x and y arrays.")
+        raise ValueError(_("A plot trace requires equally sized one-dimensional x and y arrays."))
     valid = np.isfinite(x) & np.isfinite(y)
     if log_x:
         valid &= x > 0
@@ -180,7 +181,7 @@ def _draw_trace(axis, trace: PlotTrace, palette: dict, index: int, *, log_x=Fals
         minus = np.asarray(trace.y_error_minus, dtype=float)
         plus = np.asarray(trace.y_error_plus if trace.y_error_plus is not None else minus, dtype=float)
         if minus.shape != x.shape or plus.shape != x.shape:
-            raise ValueError("Y errors must have the same shape as their plot trace.")
+            raise ValueError(_("Y errors must have the same shape as their plot trace."))
         keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus >= 0) & (plus >= 0)
         if log_y:
             keep &= y - minus > 0
@@ -188,7 +189,7 @@ def _draw_trace(axis, trace: PlotTrace, palette: dict, index: int, *, log_x=Fals
     if trace.x_error is not None:
         error = np.asarray(trace.x_error, dtype=float)
         if error.shape != x.shape:
-            raise ValueError("X errors must have the same shape as their plot trace.")
+            raise ValueError(_("X errors must have the same shape as their plot trace."))
         keep = valid & np.isfinite(error) & (error >= 0)
         if log_x:
             keep &= x - error > 0
@@ -208,9 +209,9 @@ def _valid_range(values: tuple[float, float] | None, *, logarithmic=False):
     if values is None:
         return None
     if len(values) != 2 or not np.all(np.isfinite(values)) or values[0] == values[1]:
-        raise ValueError("Plot axis limits must contain two distinct finite numbers.")
+        raise ValueError(_("Plot axis limits must contain two distinct finite numbers."))
     if logarithmic and min(values) <= 0:
-        raise ValueError("Logarithmic plot limits must be positive axis values.")
+        raise ValueError(_("Logarithmic plot limits must be positive axis values."))
     return values
 
 

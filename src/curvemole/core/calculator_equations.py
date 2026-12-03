@@ -12,6 +12,7 @@ from typing import Any
 
 from curvemole.core.columns import compile_column_formula
 from curvemole.core.errors import CurveMoleError, DataValidationError
+from curvemole.i18n import _
 
 EQUATION_SUFFIX = ".curvemole-equation.json"
 
@@ -23,25 +24,26 @@ def normalize_equation(value: dict[str, Any]) -> dict[str, str]:
     Existing transformation histories are deliberately left untouched.
     """
     if not isinstance(value, dict):
-        raise DataValidationError("A calculator equation must be an object.")
+        raise DataValidationError(_("A calculator equation must be an object."))
     name = str(value.get("name", "")).strip()
     source = str(value.get("formula", "")).strip()
     mode = value.get("mode", "custom_formula")
     if mode not in {"custom_formula", "column_formula"}:
-        raise DataValidationError("Unknown calculator equation mode.")
+        raise DataValidationError(_("Unknown calculator equation mode."))
     target = str(value.get("axis", "x") if mode == "custom_formula"
                  else value.get("target", "y")).strip().lower()
     if not name or not source:
-        raise DataValidationError("Enter a name and formula first.")
+        raise DataValidationError(_("Enter a name and formula first."))
     if not re.fullmatch(r"x|y|c[1-9][0-9]*", target):
-        raise DataValidationError("Choose a valid destination column.")
+        raise DataValidationError(_("Choose a valid destination column."))
     # Store expressions without their optional assignment. This also allows an
     # old 'Y = ...' equation to be recalled as a physical column destination.
     expression = compile_column_formula(source, target)
     unknown = [name for name in expression.variables
                if not re.fullmatch(r"x|y|c[1-9][0-9]*", name)]
     if unknown:
-        raise DataValidationError(f"Unknown column symbol(s): {', '.join(unknown)}.")
+        raise DataValidationError(_("Unknown column symbol(s): {symbols}.").format(
+            symbols=", ".join(unknown)))
     assignment = re.match(r"^[A-Za-z][A-Za-z0-9_]*\s*=(?!=)(.*)$", source, re.S)
     if assignment:
         source = assignment[1].strip()
@@ -83,7 +85,7 @@ def load_equations(directory: Path) -> tuple[list[dict[str, str]], list[str]]:
             if (not isinstance(payload, dict)
                     or payload.get("format") != "CurveMole calculator equation"
                     or payload.get("schema_version") != 1):
-                raise DataValidationError("Unsupported calculator equation file.")
+                raise DataValidationError(_("Unsupported calculator equation file."))
             equations.append(normalize_equation(payload["equation"]))
         except (OSError, ValueError, KeyError, TypeError, CurveMoleError) as exc:
             failures.append(f"{source.name}: {exc}")

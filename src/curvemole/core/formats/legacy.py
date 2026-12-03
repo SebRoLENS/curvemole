@@ -9,6 +9,7 @@ from typing import Any
 
 from curvemole.core.formats.base import FormatReader, FormatResult, Spectrum
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_
 
 
 def sniff_spe(head: bytes, path: Path) -> bool:
@@ -33,16 +34,16 @@ def read_spe(path: Path, config: Any = None) -> FormatResult:
 
 register(FormatReader(
     key="spe", label="Princeton Instruments SPE", category="Raman", extensions=(".spe",),
-    sniff=sniff_spe, read=read_spe, versions="WinSpec SPE 2.x, LightField SPE 3.0 (calibrated 1-D, one ROI)",
-    metadata_fields="wavelength calibration and detector grid (existing importer)",
+    sniff=sniff_spe, read=read_spe, versions=N_("WinSpec SPE 2.x, LightField SPE 3.0 (calibrated 1-D, one ROI)"),
+    metadata_fields=N_("wavelength calibration and detector grid (existing importer)"),
     provenance="documented", priority=5,
 ))
 
 register(FormatReader(
     key="sif", label="Andor SIF", category="Raman", extensions=(".sif",),
     sniff=lambda head, path: head.startswith(b"Andor Technology Multi-Channel File"), read=None,
-    versions="recognised only",
-    unsupported_message=(
+    versions=N_("recognised only"),
+    unsupported_message=N_(
         "Andor SIF files are recognised but not supported: their header layout changes between Solis "
         "versions and is not published. In Andor Solis use File > Export As > ASCII XY and import that file."),
     provenance="reverse-engineered", priority=5,

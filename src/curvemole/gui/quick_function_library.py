@@ -56,6 +56,7 @@ from curvemole.gui.function_picker import FunctionComboBox
 from curvemole.gui.icons import resource_icon as _resource_icon
 from curvemole.gui.panels import FunctionBuilderPanel
 from curvemole.gui.windowing import transient_widget
+from curvemole.i18n import _
 
 if TYPE_CHECKING:
     from curvemole.gui.main_window import MainWindow
@@ -171,7 +172,7 @@ def _refresh_quick_function_selector(
     try:
         selector.clear()
         for definition in window.registry.selectable():
-            selector.addItem(definition.display_name, definition.identifier)
+            selector.addItem(_(definition.display_name), definition.identifier)
             selector.setItemData(selector.count() - 1, function_tooltip(definition), Qt.ItemDataRole.ToolTipRole)
         index = selector.findData(wanted)
         if index < 0 and selector.count():
@@ -241,7 +242,7 @@ def _selected_quick_function(window: MainWindow) -> str:
     raise ValueError(window.tr("No function is available in the current registry."))
 
 
-def _selector_changed(window: MainWindow, *_: Any) -> None:
+def _selector_changed(window: MainWindow, *_args: Any) -> None:
     selector = getattr(window, "quick_function_selector", None)
     if isinstance(selector, QComboBox) and selector.currentData():
         identifier = str(selector.currentData())
@@ -268,7 +269,7 @@ def _load_user_function_library(window: MainWindow) -> None:
             definition = import_custom_function(source)
             window.registry.register_custom(definition, replace=True)
         except Exception as exc:
-            window._log(f"User function skipped ({source.name}): {exc}")
+            window._log(window.tr("User function skipped ({file}): {error}").format(file=source.name, error=exc))
     _refresh_quick_function_selector(window)
 
 
@@ -389,7 +390,8 @@ def _quick_add_function(window: MainWindow) -> None:
                 initialise_peak_component(component, _guess_quick_peak(window), registry=window.registry)
                 normalize_kernel(component)
                 window._commit_component(component, window.active_curve_id)
-                window._notify(window.tr("Add function: estimated and added ") + definition.display_name + ".")
+                window._notify(window.tr("Add function: estimated and added {function}.").format(
+                    function=_(definition.display_name)))
                 return
             window._pending_component = component
             window._pending_component_curve_id = window.active_curve_id
@@ -460,7 +462,7 @@ def _quick_add_function(window: MainWindow) -> None:
             )
             return
         window._commit_component(component, window.active_curve_id)
-        window._notify(window.tr("Add function: added ") + definition.display_name + ".")
+        window._notify(window.tr("Add function: added {function}.").format(function=_(definition.display_name)))
     except Exception as exc:
         window._show_error(window.tr("Add function"), exc)
 
@@ -506,7 +508,7 @@ def _find_peaks(window: MainWindow) -> None:
         ),
         0,
     )
-    function_names = [definition.display_name for definition in peak_definitions]
+    function_names = [_(definition.display_name) for definition in peak_definitions]
     with transient_widget(QInputDialog(window)) as chooser:
         chooser.setWindowTitle(window.tr("Find Peaks — Function"))
         chooser.setLabelText(window.tr("Function to use for detected peaks:"))
@@ -535,9 +537,7 @@ def _find_peaks(window: MainWindow) -> None:
         count, ok = QInputDialog.getInt(
             window,
             window.tr("Find Peaks"),
-            window.tr("Suggested peaks found: ")
-            + f"{len(suggestions)}\n"
-            + window.tr("How many should be added?"),
+            window.tr("Suggested peaks found: {count}\nHow many should be added?").format(count=len(suggestions)),
             len(suggestions),  # all suggestions; the user can reduce the count
             1,
             len(suggestions),
@@ -632,7 +632,7 @@ def _builder_add(panel: FunctionBuilderPanel) -> None:
         QMessageBox.information(
             panel,
             panel.tr("Function Builder"),
-            panel.tr("Function added and saved in the reusable library:") + f"\n{destination}",
+            panel.tr("Function added and saved in the reusable library:\n{path}").format(path=destination),
         )
     except Exception as exc:
         QMessageBox.warning(panel, panel.tr("Function Builder"), str(exc))

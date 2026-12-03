@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QSize, Qt, Signal
+from PySide6.QtCore import QT_TR_NOOP, QEvent, QObject, QPoint, QPointF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -55,12 +55,13 @@ from curvemole.core.method_docs import MethodDoc
 from curvemole.core.plugin_identity import function_tooltip
 from curvemole.gui.app_settings import SettingKey, settings_for
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.i18n import _
 
 ITEM_ROLE = int(Qt.ItemDataRole.UserRole)
 KIND_ROLE = int(Qt.ItemDataRole.UserRole) + 1
 RECENT_LIMIT = 5
-FAVOURITES_SECTION = "Favourites"
-RECENT_SECTION = "Recently used"
+FAVOURITES_SECTION = QT_TR_NOOP("Favourites")
+RECENT_SECTION = QT_TR_NOOP("Recently used")
 _STAR_ON, _STAR_OFF = "★", "☆"
 
 
@@ -85,7 +86,19 @@ class PickerItem:
 
     def search_fields(self) -> tuple[str, ...]:
         summary = self.doc.summary if self.doc is not None else ""
-        return (self.label, self.identifier, self.category, *self.keywords, summary)
+        translated = tuple(dict.fromkeys(_(text) for text in (self.label, self.category, summary) if text))
+        return (self.label, self.identifier, self.category, *self.keywords, summary, *translated)
+
+    @property
+    def display_label(self) -> str:
+        """The label in the interface language (labels come from the core or N_())."""
+        return _(self.label) if self.label else self.label
+
+    @property
+    def display_tooltip(self) -> str:
+        if self.tooltip:
+            return _(self.tooltip)
+        return _(self.doc.summary) if self.doc is not None else self.display_label
 
 
 # ---------------------------------------------------------------------------
@@ -127,7 +140,7 @@ def unregister_picker_action(identifier: str, *, scope: str = "functions") -> No
 def picker_actions(scope: str = "functions") -> list[PickerItem]:
     return [PickerItem(action.identifier, action.label, action.category, action.keywords, action.doc,
                        action.doc.summary if action.doc else "", None, action.callback)
-            for (item_scope, _), action in _ACTIONS.items() if item_scope == scope]
+            for (item_scope, _identifier), action in _ACTIONS.items() if item_scope == scope]
 
 
 # ---------------------------------------------------------------------------
@@ -402,14 +415,14 @@ class FunctionPickerWidget(QWidget):
         return [*base, *extra]
 
     def _leaf(self, parent: QTreeWidgetItem, item: PickerItem, *, hidden: bool = False) -> QTreeWidgetItem:
-        label = item.label
+        label = item.display_label
         if hidden:
-            label = self.tr("{name} (hidden)").format(name=item.label)
+            label = self.tr("{name} (hidden)").format(name=item.display_label)
         leaf = QTreeWidgetItem(parent, [label, "" if item.is_action else
                                         (_STAR_ON if self.preferences.is_favourite(item.identifier) else _STAR_OFF)])
         leaf.setData(0, ITEM_ROLE, item.identifier)
         leaf.setData(0, KIND_ROLE, "item")
-        leaf.setToolTip(0, item.tooltip or (item.doc.summary if item.doc else item.label))
+        leaf.setToolTip(0, item.display_tooltip)
         if not item.is_action:
             leaf.setToolTip(1, self.tr("Add to or remove from favourites"))
         if item.is_action:
@@ -418,8 +431,17 @@ class FunctionPickerWidget(QWidget):
             leaf.setFont(0, font)
         return leaf
 
+    def category_label(self, category: str) -> str:
+        """A category name in the interface language.
+
+        Fit-function categories come from the core (gettext); other pickers and
+        the Favourites/Recently used sections mark theirs with QT_TR_NOOP.
+        """
+        translated = _(category)
+        return translated if translated != category else self.tr(category)
+
     def _group(self, title: str, display: str | None = None) -> QTreeWidgetItem:
-        group = QTreeWidgetItem(self.tree, [display or self.tr(title), ""])
+        group = QTreeWidgetItem(self.tree, [display or self.category_label(title), ""])
         group.setData(0, KIND_ROLE, "group")
         group.setData(0, ITEM_ROLE, title)
         group.setFlags(Qt.ItemFlag.ItemIsEnabled)
@@ -429,7 +451,7 @@ class FunctionPickerWidget(QWidget):
         group.setFirstColumnSpanned(True)
         return group
 
-    def _rebuild(self, *_: Any) -> None:
+    def _rebuild(self, *_args: Any) -> None:
         query = self.search.text().strip()
         previous = self.current_identifier() or self._current
         self.tree.clear()
@@ -596,7 +618,7 @@ class FunctionPickerWidget(QWidget):
         if category in self._category_order():
             hidden = category in self.preferences.hidden_categories
             menu.addAction((self.tr("Show the category {name}") if hidden else
-                            self.tr("Hide the category {name}")).format(name=self.tr(category)),
+                            self.tr("Hide the category {name}")).format(name=self.category_label(category)),
                            lambda: self.set_category_hidden(category, not hidden))
         if not menu.isEmpty():
             menu.exec(self.tree.viewport().mapToGlobal(position))
@@ -616,19 +638,19 @@ class FunctionPickerWidget(QWidget):
         if current is not None and not self._items[current].is_action:
             favourite = self.preferences.is_favourite(current)
             menu.addAction((self.tr("Remove {name} from favourites") if favourite
-                            else self.tr("Add {name} to favourites")).format(name=self._items[current].label),
+                            else self.tr("Add {name} to favourites")).format(name=self._items[current].display_label),
                            lambda: self.toggle_favourite(current))
-            menu.addAction(self.tr("Hide {name}").format(name=self._items[current].label),
+            menu.addAction(self.tr("Hide {name}").format(name=self._items[current].display_label),
                            lambda: self.set_hidden(current, True))
         hidden = sorted(identifier for identifier in self.preferences.hidden if identifier in self._items)
         categories = sorted(self.preferences.hidden_categories)
         shown = menu.addMenu(self.tr("Show hidden"))
         shown.setEnabled(bool(hidden or categories))
         for category in categories:
-            shown.addAction(self.tr("Category: {name}").format(name=self.tr(category)),
+            shown.addAction(self.tr("Category: {name}").format(name=self.category_label(category)),
                             lambda category=category: self.set_category_hidden(category, False))
         for identifier in hidden:
-            shown.addAction(self._items[identifier].label,
+            shown.addAction(self._items[identifier].display_label,
                             lambda identifier=identifier: self.set_hidden(identifier, False))
         restore = menu.addAction(self.tr("Show all hidden functions and categories"), self._restore_all)
         restore.setEnabled(bool(hidden or categories))

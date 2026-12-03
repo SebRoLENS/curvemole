@@ -26,6 +26,7 @@ from curvemole.core.formats.base import (
     to_float,
 )
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 _SQZ = {"@": 0, **{c: i for i, c in enumerate("ABCDEFGHI", 1)}, **{c: -i for i, c in enumerate("abcdefghi", 1)}}
 _DIF = {"%": 0, **{c: i for i, c in enumerate("JKLMNOPQR", 1)}, **{c: -i for i, c in enumerate("jklmnopqr", 1)}}
@@ -94,14 +95,14 @@ def _tokens(line: str) -> list[tuple[str, float]]:
                     index += 1
             text = line[start:index]
             if text in {"+", "-", "."}:
-                raise FormatError(f"Malformed JCAMP-DX number in data line: {line.strip()[:60]}")
+                raise FormatError(_("Malformed JCAMP-DX number in data line: {line}").format(line=line.strip()[:60]))
             tokens.append(("abs", float(text)))
             continue
         if char == "?":  # undefined ordinate value
             tokens.append(("abs", float("nan")))
             index += 1
             continue
-        raise FormatError(f"Unexpected character {char!r} in JCAMP-DX data line: {line.strip()[:60]}")
+        raise FormatError(_("Unexpected character {char!r} in JCAMP-DX data line: {line}").format(char=char, line=line.strip()[:60]))
     return tokens
 
 
@@ -119,7 +120,7 @@ def decode_xydata(lines: list[str]) -> tuple[np.ndarray, list[float]]:
             continue
         kind, x_value = tokens[0]
         if kind != "abs":
-            raise FormatError("A JCAMP-DX data line must start with an abscissa value.")
+            raise FormatError(_("A JCAMP-DX data line must start with an abscissa value."))
         abscissae.append(x_value)
         line_values: list[float] = []
         last_kind, last_number = None, 0.0
@@ -131,19 +132,19 @@ def decode_xydata(lines: list[str]) -> tuple[np.ndarray, list[float]]:
                 ends_dif = False
             elif kind == "dif":
                 if not line_values:
-                    raise FormatError("A JCAMP-DX DIF value has no preceding ordinate.")
+                    raise FormatError(_("A JCAMP-DX DIF value has no preceding ordinate."))
                 line_values.append(line_values[-1] + number)
                 last_kind, last_number = kind, number
                 ends_dif = True
             else:
                 if last_kind is None:
-                    raise FormatError("A JCAMP-DX DUP count has no preceding value.")
-                for _ in range(int(number) - 1):
+                    raise FormatError(_("A JCAMP-DX DUP count has no preceding value."))
+                for _unused in range(int(number) - 1):
                     line_values.append(last_number if last_kind == "abs" else line_values[-1] + last_number)
         if previous_dif and line_values and values:
             # DIF form: the first ordinate repeats the last one (Y-value check).
             if np.isfinite(values[-1]) and abs(line_values[0] - values[-1]) > 1e-6 * max(1.0, abs(values[-1])):
-                raise FormatError("JCAMP-DX DIF Y-value check failed: the data are corrupted.")
+                raise FormatError(_("JCAMP-DX DIF Y-value check failed: the data are corrupted."))
             line_values = line_values[1:]
         values.extend(line_values)
         previous_dif = ends_dif
@@ -159,7 +160,7 @@ def _pairs(lines: list[str]) -> np.ndarray:
             if item:
                 value = to_float(item) if item != "?" else float("nan")
                 if value is None:
-                    raise FormatError(f"Malformed JCAMP-DX (XY..XY) value: {item[:30]}")
+                    raise FormatError(_("Malformed JCAMP-DX (XY..XY) value: {item}").format(item=item[:30]))
                 numbers.append(value)
     return np.asarray(numbers, dtype=float)
 
@@ -221,7 +222,7 @@ def _number(block: dict[str, Any], label: str, default: float | None = None) -> 
 def _spectrum(block: dict[str, Any], index: int) -> Spectrum | None:
     data = block["_data"]
     if "NTUPLES" in data:
-        raise FormatError("JCAMP-DX NTUPLES (NMR or MS) blocks are not supported; export XYDATA instead.")
+        raise FormatError(_("JCAMP-DX NTUPLES (NMR or MS) blocks are not supported; export XYDATA instead."))
     x_factor = _number(block, "XFACTOR", 1.0) or 1.0
     y_factor = _number(block, "YFACTOR", 1.0) or 1.0
     x_label, x_unit = _axis(block.get("XUNITS", ""), "x")
@@ -229,17 +230,17 @@ def _spectrum(block: dict[str, Any], index: int) -> Spectrum | None:
     if "XYDATA" in data:
         form = re.sub(r"\s", "", block.get("XYDATA", "")).upper()
         if "++" not in form:
-            raise FormatError(f"Unsupported JCAMP-DX XYDATA form '{block.get('XYDATA')}'.")
+            raise FormatError(_("Unsupported JCAMP-DX XYDATA form '{form}'.").format(form=block.get('XYDATA')))
         y, abscissae = decode_xydata(data["XYDATA"])
         y = y * y_factor
         count = int(_number(block, "NPOINTS", len(y)) or len(y))
         first = _number(block, "FIRSTX")
         last = _number(block, "LASTX")
         if count != len(y):
-            raise FormatError(f"JCAMP-DX declares {count} points but its data contain {len(y)}.")
+            raise FormatError(_("JCAMP-DX declares {count} points but its data contain {count2}.").format(count=count, count2=len(y)))
         if first is None or last is None:
             if not abscissae:
-                raise FormatError("JCAMP-DX XYDATA has no FIRSTX/LASTX.")
+                raise FormatError(_("JCAMP-DX XYDATA has no FIRSTX/LASTX."))
             first = abscissae[0] * x_factor
             delta = _number(block, "DELTAX")
             last = first + delta * (count - 1) if delta is not None else abscissae[-1] * x_factor
@@ -250,7 +251,7 @@ def _spectrum(block: dict[str, Any], index: int) -> Spectrum | None:
         width = 3 if form.startswith("(XYW") else 2
         values = _pairs(data[label])
         if len(values) % width:
-            raise FormatError(f"JCAMP-DX {label} has an incomplete (X,Y) pair.")
+            raise FormatError(_("JCAMP-DX {label} has an incomplete (X,Y) pair.").format(label=label))
         values = values.reshape(-1, width)
         x, y = values[:, 0] * x_factor, values[:, 1] * y_factor
     else:
@@ -268,11 +269,11 @@ def read(path: Path, config: Any = None) -> FormatResult:
     text = read_text(path)
     blocks = _blocks(text)
     if not blocks:
-        raise FormatError("No ##TITLE block was found.")
+        raise FormatError(_("No ##TITLE block was found."))
     spectra = [spectrum for index, block in enumerate(blocks, 1)
                if (spectrum := _spectrum(block, index)) is not None]
     if not spectra:
-        raise FormatError("The file has no XYDATA, XYPOINTS or PEAK TABLE data.")
+        raise FormatError(_("The file has no XYDATA, XYPOINTS or PEAK TABLE data."))
     names = [spectrum.name for spectrum in spectra]
     for index, spectrum in enumerate(spectra, 1):
         if names.count(spectrum.name) > 1:
@@ -282,8 +283,8 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 
 READER = register(FormatReader(
-    key="jcamp", label="JCAMP-DX", category="Generic", extensions=(".jdx", ".dx", ".jcamp", ".jcm"),
-    sniff=sniff, read=read, versions="4.24, 5.0x (XYDATA, XYPOINTS, PEAK TABLE, BLOCKS)",
-    metadata_fields="title, date, time, owner, origin, spectrometer, data type, resolution, all LDRs",
+    key="jcamp", label="JCAMP-DX", category=N_("Generic"), extensions=(".jdx", ".dx", ".jcamp", ".jcm"),
+    sniff=sniff, read=read, versions=N_("4.24, 5.0x (XYDATA, XYPOINTS, PEAK TABLE, BLOCKS)"),
+    metadata_fields=N_("title, date, time, owner, origin, spectrometer, data type, resolution, all LDRs"),
     provenance="documented", text=True, priority=20,
 ))

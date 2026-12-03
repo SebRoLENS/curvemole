@@ -21,6 +21,7 @@ from typing import Any
 from curvemole.core.errors import CurveMoleError, PluginTrustError
 from curvemole.core.process import process_alive as _process_alive
 from curvemole.core.registry import FunctionRegistry, default_registry
+from curvemole.i18n import _
 from curvemole.version import PLUGIN_API_VERSION
 
 
@@ -38,18 +39,18 @@ class PluginMetadata:
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any], *, source: str) -> PluginMetadata:
         if not isinstance(value, Mapping):
-            raise CurveMoleError("Plugin metadata must be a JSON object.")
+            raise CurveMoleError(_("Plugin metadata must be a JSON object."))
         if not isinstance(value.get("capabilities"), list):
-            raise CurveMoleError("Plugin capabilities must be a list.")
+            raise CurveMoleError(_("Plugin capabilities must be a list."))
         if not str(value.get("identifier", "")).strip():
-            raise CurveMoleError("Plugin identifier cannot be empty.")
+            raise CurveMoleError(_("Plugin identifier cannot be empty."))
         missing = [
             name
             for name in ("identifier", "version", "api_compatibility", "licence", "capabilities")
             if name not in value
         ]
         if missing:
-            raise CurveMoleError(f"Plugin metadata is missing: {', '.join(missing)}")
+            raise CurveMoleError(_("Plugin metadata is missing: {missing}").format(missing=', '.join(missing)))
         return cls(
             identifier=str(value["identifier"]),
             version=str(value["version"]),
@@ -181,7 +182,7 @@ class PluginManager:
         if unclean:
             for record in self.installed.values():
                 record["enabled"] = False
-                record["error"] = "Disabled after an abnormal exit. Review and enable manually."
+                record["error"] = _("Disabled after an abnormal exit. Review and enable manually.")
             self._save()
         self.session_path = self.storage / f"session-{uuid.uuid4().hex}.json"
         self.session_path.write_text(json.dumps({"pid": os.getpid()}))
@@ -243,7 +244,7 @@ class PluginManager:
                 candidate = PluginCandidate(PluginMetadata(**record["metadata"]),
                                             record["reference"], record["kind"])
                 if candidate.metadata.identifier != identifier:
-                    raise CurveMoleError("Plugin identifier does not match its installed record.")
+                    raise CurveMoleError(_("Plugin identifier does not match its installed record."))
                 self.load(candidate, trust=True, expected_fingerprint=record.get("fingerprint", ""))
                 success = True
             except Exception as exc:
@@ -306,7 +307,7 @@ class PluginManager:
         for value in json.loads(manifest.read_text()).get("files", []):
             resource = root / value
             if not resource.resolve().is_relative_to(root):
-                raise CurveMoleError("Plugin resource escapes its source folder.")
+                raise CurveMoleError(_("Plugin resource escapes its source folder."))
             owned.add(resource)
             if resource.is_dir():
                 owned.update(resource.rglob("*"))
@@ -316,9 +317,9 @@ class PluginManager:
         if (owner in self._disabled_owners or
                 (owner not in self._loading and owner in self.installed
                  and not self.installed[owner].get("enabled", False))):
-            raise CurveMoleError(f"Plugin {owner} is disabled.")
+            raise CurveMoleError(_("Plugin {owner} is disabled.").format(owner=owner))
         if owner in self.errors:
-            raise CurveMoleError(f"Plugin {owner} is disabled: {self.errors[owner]}")
+            raise CurveMoleError(_("Plugin {owner} is disabled: {errors}").format(owner=owner, errors=self.errors[owner]))
         try:
             return callback(*args, **kwargs)
         except BaseException as exc:
@@ -330,7 +331,7 @@ class PluginManager:
                 if owner in self.installed:
                     self.installed[owner].update(enabled=False, error=str(exc))
                     self._save()
-            raise CurveMoleError(f"Plugin {owner} failed and was disabled: {exc}") from exc
+            raise CurveMoleError(_("Plugin {owner} failed and was disabled: {exc}").format(owner=owner, exc=exc)) from exc
 
     def disable(self, identifier: str, reason: str | None = None) -> None:
         extensions = self.extensions
@@ -420,20 +421,20 @@ class PluginManager:
 
         if not is_compatible(metadata.api_compatibility, PLUGIN_API_VERSION):
             raise CurveMoleError(
-                f"Plugin '{metadata.identifier}' targets API {metadata.api_compatibility}; "
-                f"CurveMole provides API {PLUGIN_API_VERSION}."
+                _("Plugin '{identifier}' targets API {api_compatibility}; "
+                "CurveMole provides API {api_version}.").format(identifier=metadata.identifier, api_compatibility=metadata.api_compatibility, api_version=PLUGIN_API_VERSION)
             )
         if not trust and metadata.identifier not in self.trusted_identifiers:
             raise PluginTrustError(
-                f"Plugin '{metadata.identifier}' is untrusted. Review source '{metadata.source}' "
-                "and explicitly approve execution."
+                _("Plugin '{identifier}' is untrusted. Review source '{source}' "
+                "and explicitly approve execution.").format(identifier=metadata.identifier, source=metadata.source)
             )
         if metadata.identifier in self.loaded:
-            raise CurveMoleError("Plugin already loaded; disable it before reloading.")
+            raise CurveMoleError(_("Plugin already loaded; disable it before reloading."))
         from curvemole.core.extensions import PluginAPI
         fingerprint = self._fingerprint(candidate)
         if expected_fingerprint is not None and fingerprint != expected_fingerprint:
-            raise CurveMoleError("Plugin source changed; review and trust it again.")
+            raise CurveMoleError(_("Plugin source changed; review and trust it again."))
         self.errors.pop(metadata.identifier, None)
         self.names[metadata.identifier] = metadata.name or metadata.identifier
         self._disabled_owners.discard(metadata.identifier)
@@ -446,17 +447,17 @@ class PluginManager:
                 entry = next((value for value in importlib.metadata.entry_points(
                     group="curvemole.functions") if value.name == candidate.reference), None)
                 if entry is None:
-                    raise CurveMoleError("Plugin entry point disappeared.")
+                    raise CurveMoleError(_("Plugin entry point disappeared."))
                 loaded = entry.load()
             else:
-                raise CurveMoleError(f"Unknown plugin kind: {candidate.kind}")
+                raise CurveMoleError(_("Unknown plugin kind: {kind}").format(kind=candidate.kind))
             register = getattr(loaded, "register", loaded if callable(loaded) else None)
             if not callable(register):
-                raise CurveMoleError("Plugin must define register(api).")
+                raise CurveMoleError(_("Plugin must define register(api)."))
             register(PluginAPI(self, metadata.identifier))
         except BaseException as exc:
             self.disable(metadata.identifier, "Loading failed")
-            raise CurveMoleError(f"Plugin loading failed: {exc}") from exc
+            raise CurveMoleError(_("Plugin loading failed: {exc}").format(exc=exc)) from exc
         finally:
             self._loading.discard(metadata.identifier)
         previous = self.installed.get(metadata.identifier)
@@ -488,15 +489,15 @@ class PluginManager:
         manifest = Path(candidate.reference)
         module_name = candidate.metadata.module
         if not module_name:
-            raise CurveMoleError(f"Local plugin manifest '{manifest}' has no module field.")
+            raise CurveMoleError(_("Local plugin manifest '{manifest}' has no module field.").format(manifest=manifest))
         source = (manifest.parent / module_name).resolve()
         if not source.is_file() or source.suffix != ".py":
-            raise CurveMoleError(f"Plugin source does not exist or is not a Python file: {source}")
+            raise CurveMoleError(_("Plugin source does not exist or is not a Python file: {source}").format(source=source))
         spec = importlib.util.spec_from_file_location(
             f"curvemole_plugin_{candidate.metadata.identifier}", source
         )
         if spec is None or spec.loader is None:
-            raise CurveMoleError(f"Cannot create loader for plugin source: {source}")
+            raise CurveMoleError(_("Cannot create loader for plugin source: {source}").format(source=source))
         module = importlib.util.module_from_spec(spec)
         # Registered like any imported module, so pickling, dataclasses and
         # typing helpers that look the module up by name work in plugin code.
@@ -512,7 +513,7 @@ class PluginManager:
 def export_custom_function(definition: Any, path: str | Path) -> Path:
     metadata = getattr(definition, "custom_metadata", {})
     if not metadata.get("formula"):
-        raise CurveMoleError("Only formula-based custom functions can be exported as JSON.")
+        raise CurveMoleError(_("Only formula-based custom functions can be exported as JSON."))
     destination = Path(path)
     payload = {
         "format": "CurveMole custom function",
@@ -533,9 +534,9 @@ def import_custom_function(path: str | Path) -> Any:
     try:
         payload = json.loads(source.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise CurveMoleError(f"Cannot read custom function '{source}': {exc}") from exc
+        raise CurveMoleError(_("Cannot read custom function '{source}': {exc}").format(source=source, exc=exc)) from exc
     if payload.get("format") != "CurveMole custom function" or payload.get("schema_version") != 1:
-        raise CurveMoleError("Unsupported custom-function file.")
+        raise CurveMoleError(_("Unsupported custom-function file."))
     from curvemole.core.peak_roles import attach_roles
 
     definition = formula_definition(

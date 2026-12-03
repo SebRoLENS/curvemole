@@ -29,6 +29,7 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import N_, _
 
 #: Transformations whose result is a fixed linear combination of Y values.
 LINEAR_FILTER_OPERATIONS = frozenset({"smooth", "derivative"})
@@ -55,30 +56,32 @@ _CHUNK = 8192
 
 def _integer(value: Any, name: str, minimum: int) -> int:
     if isinstance(value, bool) or not isinstance(value, (Integral, Real)) or not float(value).is_integer():
-        raise DataValidationError(f"{name} must be an integer.")
+        raise DataValidationError(_("{name} must be an integer.").format(name=name))
     result = int(value)
     if result < minimum:
-        raise DataValidationError(f"{name} must be at least {minimum}.")
+        raise DataValidationError(_("{name} must be at least {minimum}.").format(name=name, minimum=minimum))
     return result
 
 
 def _number(value: Any, name: str) -> float:
     if isinstance(value, bool) or not isinstance(value, Real) or not math.isfinite(float(value)):
-        raise DataValidationError(f"{name} must be a finite number.")
+        raise DataValidationError(_("{name} must be a finite number.").format(name=name))
     return float(value)
 
 
 def _odd_window(value: Any, name: str = "window") -> int:
     window = _integer(value, name, 3)
     if window % 2 == 0:
-        raise DataValidationError(f"{name} must be an odd number of points (for example 5, 7 or 11).")
+        raise DataValidationError(_("{name} must be an odd number of points (for example 5, 7 or 11).").format(
+            name=name))
     return window
 
 
 def _check_keys(parameters: Mapping[str, Any], allowed: set[str], label: str) -> None:
     unknown = set(parameters) - allowed
     if unknown:
-        raise DataValidationError(f"{label}: unknown parameter(s) " + ", ".join(sorted(map(str, unknown))) + ".")
+        raise DataValidationError(_("{label}: unknown parameter(s) {names}.").format(
+            label=_(label), names=", ".join(sorted(map(str, unknown)))))
 
 
 def normalise_parameters(operation: str, parameters: Mapping[str, Any] | None = None) -> dict[str, Any]:
@@ -90,54 +93,54 @@ def normalise_parameters(operation: str, parameters: Mapping[str, Any] | None = 
     if operation == "smooth":
         method = values.get("method", "savgol")
         if method not in SMOOTHING_METHODS:
-            raise DataValidationError("Smoothing method must be savgol, moving_average or gaussian.")
+            raise DataValidationError(_("Smoothing method must be savgol, moving_average or gaussian."))
         if method == "savgol":
-            _check_keys(values, {"method", "window", "order"}, "Savitzky-Golay smoothing")
+            _check_keys(values, {"method", "window", "order"}, N_("Savitzky-Golay smoothing"))
             window = _odd_window(values.get("window", 11))
             order = _integer(values.get("order", 3), "order", 0)
             if order >= window:
-                raise DataValidationError("The polynomial order must be smaller than the window.")
+                raise DataValidationError(_("The polynomial order must be smaller than the window."))
             return {"method": method, "window": window, "order": order}
         if method == "moving_average":
-            _check_keys(values, {"method", "window"}, "Moving average")
+            _check_keys(values, {"method", "window"}, N_("Moving average"))
             return {"method": method, "window": _odd_window(values.get("window", 5))}
-        _check_keys(values, {"method", "sigma"}, "Gaussian filter")
+        _check_keys(values, {"method", "sigma"}, N_("Gaussian filter"))
         sigma = _number(values.get("sigma", 1.0), "sigma")
         if sigma <= 0:
-            raise DataValidationError("The Gaussian sigma must be positive (in X units).")
+            raise DataValidationError(_("The Gaussian sigma must be positive (in X units)."))
         return {"method": method, "sigma": sigma}
     if operation == "derivative":
-        _check_keys(values, {"order", "window", "polyorder"}, "Derivative")
+        _check_keys(values, {"order", "window", "polyorder"}, N_("Derivative"))
         order = _integer(values.get("order", 1), "order", 1)
         if order > 2:
-            raise DataValidationError("Only first and second derivatives are available.")
+            raise DataValidationError(_("Only first and second derivatives are available."))
         window = _odd_window(values.get("window", 11))
         polyorder = _integer(values.get("polyorder", 3), "polyorder", 0)
         if polyorder < order:
-            raise DataValidationError("polyorder must be at least the derivative order.")
+            raise DataValidationError(_("polyorder must be at least the derivative order."))
         if polyorder >= window:
-            raise DataValidationError("polyorder must be smaller than the window.")
+            raise DataValidationError(_("polyorder must be smaller than the window."))
         return {"order": order, "window": window, "polyorder": polyorder}
     if operation in {"normalize_max", "normalize_area", "normalize_minmax", "normalize_snv"}:
         _check_keys(values, set(), operation)
         return {}
     if operation == "normalize_peak":
-        _check_keys(values, {"x", "half_width"}, "Normalise to a value at X")
+        _check_keys(values, {"x", "half_width"}, N_("Normalise to a value at X"))
         if "x" not in values:
-            raise DataValidationError("Normalising to a value needs its X position.")
+            raise DataValidationError(_("Normalising to a value needs its X position."))
         half_width = _number(values.get("half_width", 0.0), "half_width")
         if half_width < 0:
-            raise DataValidationError("half_width cannot be negative.")
+            raise DataValidationError(_("half_width cannot be negative."))
         return {"x": _number(values["x"], "x"), "half_width": half_width}
     if operation in {"normalize_interval_area", "normalize_interval_mean"}:
-        _check_keys(values, {"lower", "upper"}, "Interval normalisation")
+        _check_keys(values, {"lower", "upper"}, N_("Interval normalisation"))
         if "lower" not in values or "upper" not in values:
-            raise DataValidationError("Interval normalisation needs lower and upper X limits.")
+            raise DataValidationError(_("Interval normalisation needs lower and upper X limits."))
         lower, upper = sorted((_number(values["lower"], "lower"), _number(values["upper"], "upper")))
         if lower == upper:
-            raise DataValidationError("The normalisation interval must have a nonzero width.")
+            raise DataValidationError(_("The normalisation interval must have a nonzero width."))
         return {"lower": lower, "upper": upper}
-    raise DataValidationError(f"Unknown preprocessing operation: {operation}")
+    raise DataValidationError(_("Unknown preprocessing operation: {operation}").format(operation=operation))
 
 
 def describe(operation: str, parameters: Mapping[str, Any]) -> str:
@@ -177,7 +180,8 @@ def _local_polynomial_weights(xs: np.ndarray, window: int, order: int, derivativ
     """Least-squares polynomial weights evaluated at every point (``mode='interp'`` edges)."""
     n = len(xs)
     if n < window:
-        raise DataValidationError(f"The window ({window} points) is longer than the spectrum ({n} usable points).")
+        raise DataValidationError(_("The window ({window} points) is longer than the spectrum ({n} usable points).").format(
+            window=window, n=n))
     half = window // 2
     starts = np.clip(np.arange(n) - half, 0, n - window)
     columns = starts[:, None] + np.arange(window)
@@ -188,7 +192,7 @@ def _local_polynomial_weights(xs: np.ndarray, window: int, order: int, derivativ
         offsets = xs[columns[start:stop]] - xs[start:stop, None]
         scale = np.max(np.abs(offsets), axis=1)
         if np.any(scale <= 0):
-            raise DataValidationError("A filter window contains only identical X values.")
+            raise DataValidationError(_("A filter window contains only identical X values."))
         design = (offsets / scale[:, None])[:, :, None] ** powers
         pseudo_inverse = np.linalg.pinv(design)
         weights[start:stop] = (pseudo_inverse[:, derivative, :] * math.factorial(derivative)
@@ -207,13 +211,13 @@ def filter_matrix(x: np.ndarray, y: np.ndarray, operation: str, parameters: Mapp
     xs = x[rows]
     n = len(rows)
     if n < 2:
-        raise DataValidationError("Filtering needs at least two usable points.")
+        raise DataValidationError(_("Filtering needs at least two usable points."))
     if operation == "derivative" or p.get("method") == "savgol":
         window = p["window"]
         order = p["polyorder"] if operation == "derivative" else p["order"]
         derivative = p["order"] if operation == "derivative" else 0
         if len(np.unique(xs)) <= order:
-            raise DataValidationError("Too few distinct X values for this polynomial order.")
+            raise DataValidationError(_("Too few distinct X values for this polynomial order."))
         columns, weights = _local_polynomial_weights(xs, window, order, derivative)
         local_rows = np.repeat(np.arange(n), window)
         local_columns = columns.reshape(-1)
@@ -222,7 +226,8 @@ def filter_matrix(x: np.ndarray, y: np.ndarray, operation: str, parameters: Mapp
         half = p["window"] // 2
         if n < p["window"]:
             raise DataValidationError(
-                f"The window ({p['window']} points) is longer than the spectrum ({n} usable points).")
+                _("The window ({window} points) is longer than the spectrum ({n} usable points).").format(
+                    window=p["window"], n=n))
         index = np.arange(n)
         reach = np.minimum(half, np.minimum(index, n - 1 - index))
         counts = 2 * reach + 1
@@ -237,7 +242,7 @@ def filter_matrix(x: np.ndarray, y: np.ndarray, operation: str, parameters: Mapp
         upper = np.searchsorted(xs, xs + reach, side="right")
         counts = upper - lower
         if counts.sum() > 50_000_000:
-            raise DataValidationError("The Gaussian sigma is too large for this spectrum; choose a smaller one.")
+            raise DataValidationError(_("The Gaussian sigma is too large for this spectrum; choose a smaller one."))
         local_rows = np.repeat(np.arange(n), counts)
         offsets = np.arange(counts.sum()) - np.repeat(np.cumsum(counts) - counts, counts)
         local_columns = np.repeat(lower, counts) + offsets
@@ -295,19 +300,19 @@ def coefficient_normalization(x: np.ndarray, y: np.ndarray, operation: str,
     coefficients = np.zeros_like(y)
     finite = _usable_order(x, y)
     if len(finite) < 2:
-        raise DataValidationError("Normalisation needs at least two usable points.")
+        raise DataValidationError(_("Normalisation needs at least two usable points."))
     xs = x[finite]
     if operation == "normalize_peak":
         position, half_width = p["x"], p["half_width"]
         if half_width > 0:
             inside = finite[(xs >= position - half_width) & (xs <= position + half_width)]
             if not len(inside):
-                raise DataValidationError("No data point lies within the chosen peak window.")
+                raise DataValidationError(_("No data point lies within the chosen peak window."))
             peak = inside[int(np.argmax(np.abs(y[inside])))]
             coefficients[peak] = 1.0
         else:
             if position < xs[0] or position > xs[-1]:
-                raise DataValidationError("The normalisation X position lies outside the data.")
+                raise DataValidationError(_("The normalisation X position lies outside the data."))
             right = int(np.clip(np.searchsorted(xs, position), 1, len(xs) - 1))
             left = right - 1
             span = xs[right] - xs[left]
@@ -319,16 +324,16 @@ def coefficient_normalization(x: np.ndarray, y: np.ndarray, operation: str,
         inside = finite[(xs >= lower) & (xs <= upper)]
         if operation == "normalize_interval_mean":
             if not len(inside):
-                raise DataValidationError("No data point lies inside the normalisation interval.")
+                raise DataValidationError(_("No data point lies inside the normalisation interval."))
             coefficients[inside] = 1.0 / len(inside)
         else:
             if len(inside) < 2:
-                raise DataValidationError("The normalisation interval must contain at least two points.")
+                raise DataValidationError(_("The normalisation interval must contain at least two points."))
             steps = np.diff(x[inside]) / 2
             coefficients[inside] = np.r_[steps, 0.0] + np.r_[0.0, steps]
     scale = float(np.dot(coefficients[finite], y[finite]))
     if not np.isfinite(scale) or scale == 0:
-        raise DataValidationError("Cannot normalise a curve with a zero or invalid denominator.")
+        raise DataValidationError(_("Cannot normalise a curve with a zero or invalid denominator."))
     return scale, coefficients
 
 
@@ -353,7 +358,7 @@ def affine_normalization(y: np.ndarray, operation: str, minus: np.ndarray | None
     y = np.asarray(y, dtype=float)
     finite = np.isfinite(y)
     if np.count_nonzero(finite) < 2:
-        raise DataValidationError("Normalisation needs at least two usable points.")
+        raise DataValidationError(_("Normalisation needs at least two usable points."))
     values = y[finite]
     result = np.full_like(y, np.nan)
     has_errors = minus is not None
@@ -364,7 +369,7 @@ def affine_normalization(y: np.ndarray, operation: str, minus: np.ndarray | None
         high_index = np.flatnonzero(finite)[int(np.argmax(values))]
         span = y[high_index] - y[low_index]
         if not np.isfinite(span) or span == 0:
-            raise DataValidationError("Cannot scale a constant spectrum to [0, 1].")
+            raise DataValidationError(_("Cannot scale a constant spectrum to [0, 1]."))
         result[finite] = (values - y[low_index]) / span
         if not has_errors:
             return result, None, None
@@ -378,12 +383,12 @@ def affine_normalization(y: np.ndarray, operation: str, minus: np.ndarray | None
         new_minus[[low_index, high_index]] = new_plus[[low_index, high_index]] = 0.0
         return result, new_minus, new_plus
     if operation != "normalize_snv":
-        raise DataValidationError(f"Unknown normalisation: {operation}")
+        raise DataValidationError(_("Unknown normalisation: {operation}").format(operation=operation))
     n = len(values)
     mean = float(np.mean(values))
     deviation = float(np.std(values, ddof=1))
     if not np.isfinite(deviation) or deviation == 0:
-        raise DataValidationError("Cannot apply SNV to a constant spectrum.")
+        raise DataValidationError(_("Cannot apply SNV to a constant spectrum."))
     result[finite] = (values - mean) / deviation
     if not has_errors:
         return result, None, None

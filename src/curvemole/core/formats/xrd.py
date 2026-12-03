@@ -35,6 +35,7 @@ from curvemole.core.formats.base import (
 )
 from curvemole.core.formats.registry import register
 from curvemole.core.formats.textual import numeric_table
+from curvemole.i18n import N_, _
 
 TWO_THETA = ("2θ", "°")
 
@@ -45,7 +46,7 @@ def _local(tag: str) -> str:
 
 def _safe_xml(raw: bytes) -> ET.Element:
     if b"<!ENTITY" in raw[:4096]:
-        raise FormatError("XML entity declarations are refused for safety.")
+        raise FormatError(_("XML entity declarations are refused for safety."))
     return ET.fromstring(raw)
 
 
@@ -101,7 +102,7 @@ def read_xrdml(path: Path, config: Any = None) -> FormatResult:
             continue
         counts = _first(_find(points, "intensities"), _find(points, "counts"))
         if counts is None or not counts.text:
-            raise FormatError("An XRDML scan has no intensities.")
+            raise FormatError(_("An XRDML scan has no intensities."))
         y = np.array(counts.text.split(), dtype=float)
         check_size(len(y))
         axis_name = scan.get("scanAxis", "2Theta")
@@ -109,17 +110,17 @@ def read_xrdml(path: Path, config: Any = None) -> FormatResult:
         chosen = _first(next((item for item in positions if item.get("axis") == axis_name), None),
                         next((item for item in positions if item.get("axis") == "2Theta"), None))
         if chosen is None:
-            raise FormatError("An XRDML scan has no positions for its scan axis.")
+            raise FormatError(_("An XRDML scan has no positions for its scan axis."))
         listed = _find(chosen, "listPositions")
         if listed is not None and listed.text:
             x = np.array(listed.text.split(), dtype=float)
         else:
             start, end = _find(chosen, "startPosition"), _find(chosen, "endPosition")
             if start is None or end is None:
-                raise FormatError("An XRDML positions element has no start or end.")
+                raise FormatError(_("An XRDML positions element has no start or end."))
             x = evenly_spaced(float(start.text), float(end.text), len(y))
         if len(x) != len(y):
-            raise FormatError(f"XRDML scan {index} has {len(x)} positions for {len(y)} intensities.")
+            raise FormatError(_("XRDML scan {index} has {count} positions for {count2} intensities.").format(index=index, count=len(x), count2=len(y)))
         time = _find(points, "commonCountingTime")
         header = _find(scan, "header")
         stamp = _find(header, "startTimeStamp") if header is not None else None
@@ -132,7 +133,7 @@ def read_xrdml(path: Path, config: Any = None) -> FormatResult:
                                           "date": stamp.text if stamp is not None else None,
                                           "scan_axis": axis_name, "scan_mode": scan.get("mode")}))
     if not spectra:
-        raise FormatError("The XRDML file contains no scans.")
+        raise FormatError(_("The XRDML file contains no scans."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
     metadata["date"] = spectra[0].metadata.get("date")
@@ -155,7 +156,7 @@ def _raw_v1(data: bytes) -> list[Spectrum]:
         elif spectra:
             pass
         else:
-            raise FormatError("Missing Bruker RAW v1 signature.")
+            raise FormatError(_("Missing Bruker RAW v1 signature."))
         steps, time_per_step, step = struct.unpack_from("<Iff", data, position)
         start = struct.unpack_from("<f", data, position + 20)[0]
         sample = decode_text(data[position + 36:position + 68])
@@ -164,7 +165,7 @@ def _raw_v1(data: bytes) -> list[Spectrum]:
         position += 152
         check_size(steps)
         if position + 4 * steps > len(data):
-            raise FormatError("The Bruker RAW range is truncated.")
+            raise FormatError(_("The Bruker RAW range is truncated."))
         y = np.frombuffer(data, dtype="<f4", count=steps, offset=position).astype(float)
         position += 4 * steps
         spectra.append(Spectrum(start + step * np.arange(steps), y, name=f"Range {len(spectra) + 1}",
@@ -186,10 +187,10 @@ def _raw_v2(data: bytes) -> list[Spectrum]:
         time_per_step, step, start = struct.unpack_from("<3f", data, position + 8)
         temperature = struct.unpack_from("<H", data, position + 46)[0]
         if header < 48:
-            raise FormatError("Corrupted Bruker RAW v2 range header.")
+            raise FormatError(_("Corrupted Bruker RAW v2 range header."))
         position += header
         if position + 4 * steps > len(data):
-            raise FormatError("The Bruker RAW range is truncated.")
+            raise FormatError(_("The Bruker RAW range is truncated."))
         y = np.frombuffer(data, dtype="<f4", count=steps, offset=position).astype(float)
         position += 4 * steps
         spectra.append(Spectrum(start + step * np.arange(steps), y, name=f"Range {index + 1}",
@@ -217,11 +218,11 @@ def _raw_v3(data: bytes) -> tuple[list[Spectrum], dict[str, Any]]:
         time_per_step = struct.unpack_from("<f", data, position + 192)[0]
         supplementary = struct.unpack_from("<I", data, position + 256)[0]
         if header < 304:
-            raise FormatError("Corrupted Bruker RAW v3 range header.")
+            raise FormatError(_("Corrupted Bruker RAW v3 range header."))
         check_size(steps)
         position += header + supplementary
         if position + 4 * steps > len(data):
-            raise FormatError("The Bruker RAW range is truncated.")
+            raise FormatError(_("The Bruker RAW range is truncated."))
         y = np.frombuffer(data, dtype="<f4", count=steps, offset=position).astype(float)
         position += 4 * steps
         spectra.append(Spectrum(start + step * np.arange(steps), y, name=f"Range {index + 1}",
@@ -233,8 +234,8 @@ def _raw_v3(data: bytes) -> tuple[list[Spectrum], dict[str, Any]]:
 def read_raw(path: Path, config: Any = None) -> FormatResult:
     data = path.read_bytes()
     if data[:7] == b"RAW4.00":
-        raise FormatError("Bruker RAW version 4 (DIFFRAC.SUITE) is not supported; save the scan as .brml "
-                          "or export it as .xy/.uxd.")
+        raise FormatError(_("Bruker RAW version 4 (DIFFRAC.SUITE) is not supported; save the scan as .brml "
+                          "or export it as .xy/.uxd."))
     if data[:7] == b"RAW1.01":
         spectra, metadata = _raw_v3(data)
         metadata["raw_version"] = 3
@@ -243,7 +244,7 @@ def read_raw(path: Path, config: Any = None) -> FormatResult:
     elif data[:4] == b"RAW ":
         spectra, metadata = _raw_v1(data), {"raw_version": 1}
     else:
-        raise FormatError("Unknown Bruker RAW signature.")
+        raise FormatError(_("Unknown Bruker RAW signature."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
     return FormatResult(spectra, metadata=metadata)
@@ -268,7 +269,7 @@ def sniff_brml(head: bytes, path: Path) -> bool:
 
 def _read_member(archive: zipfile.ZipFile, name: str) -> bytes:
     if archive.getinfo(name).file_size > 512 * 1024 * 1024:
-        raise FormatError(f"Archive member {name} exceeds the size limit.")
+        raise FormatError(_("Archive member {name} exceeds the size limit.").format(name=name))
     return archive.read(name)
 
 
@@ -316,7 +317,7 @@ def read_brml(path: Path, config: Any = None) -> FormatResult:
                 elif tag == "TimeStampStarted" and element.text:
                     metadata.setdefault("date", element.text)
     if not spectra:
-        raise FormatError("The BRML archive contains no measured data.")
+        raise FormatError(_("The BRML archive contains no measured data."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
     return FormatResult(spectra, metadata=metadata)
@@ -364,12 +365,12 @@ def read_ras(path: Path, config: Any = None) -> FormatResult:
         elif stripped.startswith("*RAS_HEADER_END"):
             mode = None
         elif mode == "header" and stripped.startswith("*"):
-            key, _, value = stripped[1:].partition(" ")
+            key, _unused, value = stripped[1:].partition(" ")
             header[key] = value.strip().strip('"')
         elif mode == "data" and stripped:
             data.append(stripped)
     if not spectra:
-        raise FormatError("The RAS file contains no *RAS_INT_START data block.")
+        raise FormatError(_("The RAS file contains no *RAS_INT_START data block."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
     return FormatResult(spectra, metadata=dict(spectra[0].metadata))
@@ -407,7 +408,7 @@ def read_rasx(path: Path, config: Any = None) -> FormatResult:
                 "anode": spectrum_metadata.get("TargetName"), "operator": spectrum_metadata.get("Operator"),
             }
     if not spectra:
-        raise FormatError("The RASX archive contains no profile.")
+        raise FormatError(_("The RASX archive contains no profile."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
     return FormatResult(spectra, metadata=metadata)
@@ -440,7 +441,7 @@ def read_gsas(path: Path, config: Any = None) -> FormatResult:
         check_size(points)
         style = rest[-1] if rest and rest[-1] in ("STD", "ESD", "ALT", "FXYE") else "STD"
         if binning != "CONS" or style == "ALT":
-            raise FormatError(f"GSAS {binning}/{style} banks are not supported (CONS STD, ESD and FXYE are).")
+            raise FormatError(_("GSAS {binning}/{style} banks are not supported (CONS STD, ESD and FXYE are).").format(binning=binning, style=style))
         start, step = float(rest[0]) / 100, float(rest[1]) / 100
         body = lines[index + 1:index + 1 + records]
         index += 1 + records
@@ -468,11 +469,11 @@ def read_gsas(path: Path, config: Any = None) -> FormatResult:
             sigma = np.sqrt(np.clip(y, 0, None))
             x = start + step * np.arange(len(y))
         if len(y) != points:
-            raise FormatError(f"GSAS bank {bank} declares {points} points but holds {len(y)}.")
+            raise FormatError(_("GSAS bank {bank} declares {points} points but holds {count}.").format(bank=bank, points=points, count=len(y)))
         spectra.append(Spectrum(x, y, name=f"Bank {bank}", sigma=sigma, x_label="2θ", x_unit="°",
                                 y_label="Intensity", metadata={"bank": bank, "style": style}))
     if not spectra:
-        raise FormatError("No BANK record was found.")
+        raise FormatError(_("No BANK record was found."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
     return FormatResult(spectra, metadata={"title": title})
@@ -489,11 +490,11 @@ def sniff_chi(head: bytes, path: Path) -> bool:
 def read_chi(path: Path, config: Any = None) -> FormatResult:
     lines = read_text(path).splitlines()
     if len(lines) < 5 or not lines[3].strip().isdigit():
-        raise FormatError("A Fit2D .chi file needs four header lines (title, X label, Y label, points).")
+        raise FormatError(_("A Fit2D .chi file needs four header lines (title, X label, Y label, points)."))
     points = int(lines[3])
     table = numeric_table(lines[4:], delimiter=None)
     if len(table) != points:
-        raise FormatError(f"The .chi header declares {points} points but the file holds {len(table)}.")
+        raise FormatError(_("The .chi header declares {points} points but the file holds {count}.").format(points=points, count=len(table)))
     x_text = lines[1].strip()
     match = re.match(r"^(.*?)\s*\(([^)]*)\)\s*$", x_text)
     x_label, x_unit = (match[1], match[2]) if match else (x_text or "x", "")
@@ -524,49 +525,49 @@ def read_xye(path: Path, config: Any = None) -> FormatResult:
 
 register(FormatReader(
     key="xrdml", label="PANalytical XRDML", category="XRD", extensions=(".xrdml",),
-    sniff=sniff_xrdml, read=read_xrdml, versions="XRDML 1.0-2.x (start/end and listed positions; several scans)",
-    metadata_fields="wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time",
+    sniff=sniff_xrdml, read=read_xrdml, versions=N_("XRDML 1.0-2.x (start/end and listed positions; several scans)"),
+    metadata_fields=N_("wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time"),
     provenance="documented", priority=20,
 ))
 register(FormatReader(
     key="bruker_raw", label="Bruker RAW", category="XRD", extensions=(".raw",),
-    sniff=sniff_raw, read=read_raw, versions="v1 (RAW ), v2 (RAW2), v3 (RAW1.01); v4 (RAW4.00) recognised but not supported",
-    metadata_fields="date, time, user, site, sample, comment, anode, wavelengths, time per step",
+    sniff=sniff_raw, read=read_raw, versions=N_("v1 (RAW ), v2 (RAW2), v3 (RAW1.01); v4 (RAW4.00) recognised but not supported"),
+    metadata_fields=N_("date, time, user, site, sample, comment, anode, wavelengths, time per step"),
     provenance="reverse-engineered", priority=20,
 ))
 register(FormatReader(
     key="brml", label="Bruker BRML", category="XRD", extensions=(".brml",),
-    sniff=sniff_brml, read=read_brml, versions="DIFFRAC.SUITE .brml (zip + RawData XML)",
-    metadata_fields="wavelengths, start time, time per step",
+    sniff=sniff_brml, read=read_brml, versions=N_("DIFFRAC.SUITE .brml (zip + RawData XML)"),
+    metadata_fields=N_("wavelengths, start time, time per step"),
     provenance="reverse-engineered", priority=31,
 ))
 register(FormatReader(
     key="ras", label="Rigaku RAS", category="XRD", extensions=(".ras",),
-    sniff=sniff_ras, read=read_ras, versions="RAS text (several scans); intensity × attenuation factor",
-    metadata_fields="sample, comment, operator, start time, target, wavelengths, goniometer, scan axis/speed",
+    sniff=sniff_ras, read=read_ras, versions=N_("RAS text (several scans); intensity × attenuation factor"),
+    metadata_fields=N_("sample, comment, operator, start time, target, wavelengths, goniometer, scan axis/speed"),
     provenance="reverse-engineered", text=True, priority=20,
 ))
 register(FormatReader(
     key="rasx", label="Rigaku RASX", category="XRD", extensions=(".rasx",),
-    sniff=sniff_rasx, read=read_rasx, versions="SmartLab Studio II .rasx (zip with Profile text + XML)",
-    metadata_fields="sample, start time, target, wavelength, operator",
+    sniff=sniff_rasx, read=read_rasx, versions=N_("SmartLab Studio II .rasx (zip with Profile text + XML)"),
+    metadata_fields=N_("sample, start time, target, wavelength, operator"),
     provenance="reverse-engineered", priority=31,
 ))
 register(FormatReader(
-    key="gsas", label="GSAS powder data", category="XRD", extensions=(".gsa", ".gss", ".fxye", ".gsas"),
-    sniff=sniff_gsas, read=read_gsas, versions="BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees)",
-    metadata_fields="title, bank, style; uncertainties (ESD, or √counts for STD)",
+    key="gsas", label=N_("GSAS powder data"), category="XRD", extensions=(".gsa", ".gss", ".fxye", ".gsas"),
+    sniff=sniff_gsas, read=read_gsas, versions=N_("BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees)"),
+    metadata_fields=N_("title, bank, style; uncertainties (ESD, or √counts for STD)"),
     provenance="documented", text=True, priority=20,
 ))
 register(FormatReader(
     key="chi", label="Fit2D CHI", category="XRD", extensions=(".chi",),
-    sniff=sniff_chi, read=read_chi, versions="Fit2D/pyFAI .chi (4 header lines)",
-    metadata_fields="title, axis labels",
+    sniff=sniff_chi, read=read_chi, versions=N_("Fit2D/pyFAI .chi (4 header lines)"),
+    metadata_fields=N_("title, axis labels"),
     provenance="documented", text=True, priority=62,
 ))
 register(FormatReader(
-    key="xye", label="XYE powder data", category="XRD", extensions=(".xye",),
-    sniff=sniff_xye, read=read_xye, versions="three columns: 2θ, intensity, standard uncertainty",
-    metadata_fields="uncertainties (third column)",
+    key="xye", label=N_("XYE powder data"), category="XRD", extensions=(".xye",),
+    sniff=sniff_xye, read=read_xye, versions=N_("three columns: 2θ, intensity, standard uncertainty"),
+    metadata_fields=N_("uncertainties (third column)"),
     provenance="documented", text=True, priority=62,
 ))

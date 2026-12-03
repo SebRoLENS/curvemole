@@ -92,3 +92,6 @@ from curvemole.gui import (  # noqa: F401,E402
 # MainWindow, including those built by tests and plugins, has the same behaviour
 # as the desktop application, whether or not gui.app was imported explicitly.
 from curvemole.gui import app as _app  # noqa: F401,E402
+
+# View → Language: the interface language preference (applied after a restart).
+from curvemole.gui import language_menu as _language_menu  # noqa: F401,E402

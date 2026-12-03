@@ -65,9 +65,9 @@ class PluginUpdateController(QObject):
         self.catalog_queue = []
         self.catalog_destination = None
         self.catalog_errors = []
-        self.message = "Check for updates to loaded plugins."
+        self.message = self.tr("Check for updates to loaded plugins.")
         self.badge = QToolButton(window)
-        self.badge.setText("Plugins")
+        self.badge.setText(self.tr("Plugins"))
         self.badge.clicked.connect(self.open)
         window.statusBar().addPermanentWidget(self.badge)
         self._refresh_badge()
@@ -103,8 +103,8 @@ class PluginUpdateController(QObject):
         elif pending:
             state = "patch"
         self.badge.setStyleSheet(UpdateController._BADGE_STYLES[state])
-        self.badge.setText(f"Plugins: {len(self.updates)} updates" if self.updates else
-                           "Plugins: restart required" if pending else "Plugins")
+        self.badge.setText(self.tr("Plugins: %n updates", "", len(self.updates)) if self.updates else
+                           self.tr("Plugins: restart required") if pending else self.tr("Plugins"))
         self.badge.setToolTip(self.message)
 
     def _fetch(self, url, limit, callback):
@@ -125,7 +125,7 @@ class PluginUpdateController(QObject):
 
         def finished():
             consume()
-            error = ("Download exceeds the size limit." if too_large else reply.errorString()
+            error = (self.tr("Download exceeds the size limit.") if too_large else reply.errorString()
                      if reply.error() != QNetworkReply.NetworkError.NoError else "")
             self.reply = None
             reply.deleteLater()
@@ -144,11 +144,11 @@ class PluginUpdateController(QObject):
             return
         if not any(key not in self.plugins.errors for key in self.plugins.loaded):
             self.updates, self.unsupported = [], []
-            self.message = "No loaded plugins to check."
+            self.message = self.tr("No loaded plugins to check.")
             self._refresh()
             return
         self.busy = True
-        self.message = "Checking updates for loaded plugins…"
+        self.message = self.tr("Checking updates for loaded plugins…")
         self._refresh()
         self._fetch(CATALOG_URL, 1024 * 1024,
                     lambda data, error: self._checked(data, error, force))
@@ -161,9 +161,9 @@ class PluginUpdateController(QObject):
             payload = json.loads(data)
             self.catalog_entries = community_plugins(payload)
             self.updates, self.unsupported = available_updates(self.plugins, payload)
-            self.message = (f"{len(self.updates)} plugin update(s) available." if self.updates else
-                            "Loaded community plugins are up to date." if not self.unsupported else
-                            "No updates available for supported loaded plugins.")
+            self.message = (self.tr("%n plugin update(s) available.", "", len(self.updates)) if self.updates else
+                            self.tr("Loaded community plugins are up to date.") if not self.unsupported else
+                            self.tr("No updates available for supported loaded plugins."))
             unseen = [u for u in self.updates if self.settings.value(
                 f"plugin_updates/notified/{u.identifier}", "") != u.latest]
             self._refresh()
@@ -172,7 +172,7 @@ class PluginUpdateController(QObject):
                 for update in self.updates:
                     self.settings.setValue(f"plugin_updates/notified/{update.identifier}", update.latest)
         except Exception as exc:
-            self.message = f"Could not check plugin updates: {exc}"
+            self.message = self.tr("Could not check plugin updates: {error}").format(error=exc)
             self.window._log(self.message)
             self._refresh(error=True)
             if force:
@@ -183,29 +183,30 @@ class PluginUpdateController(QObject):
             dialog = QDialog(secondary_window_parent(self.window))
             self.dialog = dialog
             dialog.destroyed.connect(self._update_dialog_destroyed)
-            dialog.setWindowTitle("Plugin updates")
+            dialog.setWindowTitle(self.tr("Plugin updates"))
             dialog.resize(800, 440)
             layout = QVBoxLayout(dialog)
-            help_text = QLabel(
+            help_text = QLabel(self.tr(
                 "Only loaded plugins are checked against the validated plugins catalog. "
                 "Update selected downloads and trusts the listed versions. They become active when "
                 "you reopen CurveMole; current fits and monitoring continue with the running versions."
-            )
+            ))
             help_text.setWordWrap(True)
             layout.addWidget(help_text)
             self.status = QLabel()
             self.status.setWordWrap(True)
             layout.addWidget(self.status)
             self.table = QTableWidget(0, 4)
-            self.table.setHorizontalHeaderLabels(["Plugin", "Running", "Available", "Status"])
+            self.table.setHorizontalHeaderLabels(
+                [self.tr("Plugin"), self.tr("Running"), self.tr("Available"), self.tr("Status")])
             self.table.horizontalHeader().setStretchLastSection(True)
             layout.addWidget(self.table)
             buttons = QHBoxLayout()
-            self.check_button = QPushButton("Check now")
+            self.check_button = QPushButton(self.tr("Check now"))
             self.check_button.clicked.connect(lambda: self.check(force=True))
-            self.update_button = QPushButton("Update selected")
+            self.update_button = QPushButton(self.tr("Update selected"))
             self.update_button.clicked.connect(self.install_selected)
-            close = QPushButton("Close")
+            close = QPushButton(self.tr("Close"))
             close.clicked.connect(dialog.accept)
             for button in (self.check_button, self.update_button, close):
                 buttons.addWidget(button)
@@ -231,22 +232,24 @@ class PluginUpdateController(QObject):
         pending = self._pending()
         message = self.message
         if pending:
-            message += "\nSave your project and reopen CurveMole to use installed updates."
+            message += "\n" + self.tr("Save your project and reopen CurveMole to use installed updates.")
         if self.unsupported:
-            message += "\nNo automatic update source: " + ", ".join(self.unsupported)
+            message += "\n" + self.tr("No automatic update source: {plugins}").format(
+                plugins=", ".join(self.unsupported))
         self.status.setText(message)
         self.check_button.setEnabled(not self.busy)
         self.update_button.setEnabled(not self.busy and any(u.compatible for u in self.updates))
         self.table.setRowCount(0)
         for update in self.updates:
-            status = "Ready to update"
+            status = self.tr("Ready to update")
             if semantic_version(update.latest)[0] != semantic_version(update.current)[0]:
-                status = "Major update — review compatibility"
+                status = self.tr("Major update — review compatibility")
             if not update.compatible:
-                status = "Update CurveMole first"
+                status = self.tr("Update CurveMole first")
             self._add_row(update.identifier, update.current, update.latest, status, update.compatible)
         for key, latest in pending.items():
-            self._add_row(key, self.plugins.loaded[key].version, latest, "Installed — restart required", False)
+            self._add_row(key, self.plugins.loaded[key].version, latest,
+                          self.tr("Installed — restart required"), False)
         self.table.resizeColumnsToContents()
 
     def _add_row(self, identifier, current, latest, status, selectable):
@@ -273,7 +276,7 @@ class PluginUpdateController(QObject):
                     if self.table.item(row, 0).checkState() == Qt.CheckState.Checked}
         self.queue = [u for u in self.updates if u.identifier in selected and u.compatible]
         if not self.queue:
-            self.message = "Select at least one compatible plugin update."
+            self.message = self.tr("Select at least one compatible plugin update.")
             self._refresh()
             return
         self.errors = []
@@ -285,24 +288,24 @@ class PluginUpdateController(QObject):
             dialog = QDialog(secondary_window_parent(self.window))
             self.catalog_dialog = dialog
             dialog.destroyed.connect(self._catalog_dialog_destroyed)
-            dialog.setWindowTitle("Validated Plugins")
+            dialog.setWindowTitle(self.tr("Validated Plugins"))
             dialog.resize(950, 520)
             layout = QVBoxLayout(dialog)
-            help_text = QLabel(
+            help_text = QLabel(self.tr(
                 "Browse plugins that passed CurveMole's Linux, Windows and macOS validation. "
                 "Choose where their folders will be retained, then select plugins to download "
                 "and load. Python plugins run with your user permissions."
-            )
+            ))
             help_text.setWordWrap(True)
             layout.addWidget(help_text)
             folder_row = QHBoxLayout()
             self.catalog_folder = QLineEdit(
                 str(library_directory(self.settings, "plugins", community=True))
             )
-            choose = QPushButton("Choose storage folder…")
+            choose = QPushButton(self.tr("Choose storage folder…"))
             self.catalog_choose = choose
             choose.clicked.connect(self._choose_catalog_folder)
-            folder_row.addWidget(QLabel("Plugin storage"))
+            folder_row.addWidget(QLabel(self.tr("Plugin storage")))
             folder_row.addWidget(self.catalog_folder, 1)
             folder_row.addWidget(choose)
             layout.addLayout(folder_row)
@@ -311,18 +314,19 @@ class PluginUpdateController(QObject):
             layout.addWidget(self.catalog_status)
             self.catalog_table = QTableWidget(0, 7)
             self.catalog_table.setHorizontalHeaderLabels(
-                ["Install", "Plugin", "Source", "Author", "Version", "Description", "Status"]
+                [self.tr("Install"), self.tr("Plugin"), self.tr("Source"), self.tr("Author"),
+                 self.tr("Version"), self.tr("Description"), self.tr("Status")]
             )
             self.catalog_table.horizontalHeader().setSectionResizeMode(
                 5, QHeaderView.ResizeMode.Stretch
             )
             layout.addWidget(self.catalog_table, 1)
             buttons = QHBoxLayout()
-            self.catalog_check = QPushButton("Refresh catalog")
+            self.catalog_check = QPushButton(self.tr("Refresh catalog"))
             self.catalog_check.clicked.connect(self.check_catalog)
-            self.catalog_install = QPushButton("Install selected")
+            self.catalog_install = QPushButton(self.tr("Install selected"))
             self.catalog_install.clicked.connect(self.install_catalog_selected)
-            close = QPushButton("Close")
+            close = QPushButton(self.tr("Close"))
             close.clicked.connect(dialog.accept)
             for button in (self.catalog_check, self.catalog_install, close):
                 buttons.addWidget(button)
@@ -343,7 +347,7 @@ class PluginUpdateController(QObject):
 
     def _choose_catalog_folder(self):
         selected = QFileDialog.getExistingDirectory(
-            self.catalog_dialog, "Choose plugin storage folder", self.catalog_folder.text()
+            self.catalog_dialog, self.tr("Choose plugin storage folder"), self.catalog_folder.text()
         )
         if selected:
             self.catalog_folder.setText(selected)
@@ -353,7 +357,7 @@ class PluginUpdateController(QObject):
         if self.catalog_busy:
             return
         self.catalog_busy = True
-        self.catalog_status.setText("Downloading validated plugin catalog…")
+        self.catalog_status.setText(self.tr("Downloading validated plugin catalog…"))
         self._refresh_catalog()
         self._fetch(CATALOG_URL, 1024 * 1024, self._catalog_checked)
 
@@ -364,10 +368,10 @@ class PluginUpdateController(QObject):
                 raise ValueError(error)
             self.catalog_entries = community_plugins(json.loads(data))
             self.catalog_status.setText(
-                f"{len(self.catalog_entries)} validated plugin(s) available online."
+                self.tr("%n validated plugin(s) available online.", "", len(self.catalog_entries))
             )
         except Exception as exc:
-            self.catalog_status.setText(f"Could not load the catalog: {exc}")
+            self.catalog_status.setText(self.tr("Could not load the catalog: {error}").format(error=exc))
         self._refresh_catalog()
 
     def _refresh_catalog(self):
@@ -380,8 +384,8 @@ class PluginUpdateController(QObject):
         self.catalog_choose.setEnabled(not self.catalog_busy)
         available = False
         self.catalog_table.setRowCount(0)
-        for category, heading in (("by_main_developer", "by main developer"),
-                                  ("by_community", "by community")):
+        for category, heading in (("by_main_developer", self.tr("by main developer")),
+                                  ("by_community", self.tr("by community"))):
             entries = sorted((plugin for plugin in self.catalog_entries
                               if plugin.category == category), key=lambda plugin: plugin.name.casefold())
             if not entries:
@@ -400,8 +404,9 @@ class PluginUpdateController(QObject):
                 self.catalog_table.insertRow(row)
                 installed = self.plugins.installed.get(plugin.identifier)
                 status = (
-                    f"Installed {installed['metadata']['version']}"
-                    if installed else "Update CurveMole first" if not plugin.compatible else "Available"
+                    self.tr("Installed {version}").format(version=installed["metadata"]["version"])
+                    if installed else self.tr("Update CurveMole first") if not plugin.compatible
+                    else self.tr("Available")
                 )
                 values = ("", plugin.name, heading,
                           plugin.author if category == "by_community" else "",
@@ -417,8 +422,10 @@ class PluginUpdateController(QObject):
                             available = True
                     if column == 1:
                         item.setToolTip(
-                            f"{plugin.identifier}\n{heading}\nAuthor: {plugin.author}\n"
-                            f"Licence: {plugin.licence}\nCapabilities: {', '.join(plugin.capabilities)}"
+                            self.tr("{identifier}\n{category}\nAuthor: {author}\n"
+                                    "Licence: {licence}\nCapabilities: {capabilities}").format(
+                                identifier=plugin.identifier, category=heading, author=plugin.author,
+                                licence=plugin.licence, capabilities=", ".join(plugin.capabilities))
                         )
                     self.catalog_table.setItem(row, column, item)
         self.catalog_table.resizeColumnsToContents()
@@ -437,7 +444,7 @@ class PluginUpdateController(QObject):
             folder = plugin_installation_root(self.plugins, self.catalog_folder.text())
         except Exception as exc:
             QMessageBox.warning(
-                self.catalog_dialog, "Community plugins", str(exc)
+                self.catalog_dialog, self.tr("Community plugins"), str(exc)
             )
             return
         selected = {
@@ -450,14 +457,14 @@ class PluginUpdateController(QObject):
             plugin for plugin in self.catalog_entries if plugin.identifier in selected
         ]
         if not plugins:
-            self.catalog_status.setText("Select at least one available plugin.")
+            self.catalog_status.setText(self.tr("Select at least one available plugin."))
             return
         if any(plugin.category != "by_main_developer" for plugin in plugins):
             answer = QMessageBox.warning(
                 self.catalog_dialog,
-                "Install community plugins",
-                "Loading the selected community plugins executes Python code with your user "
-                "permissions. Download and load the selection now?",
+                self.tr("Install community plugins"),
+                self.tr("Loading the selected community plugins executes Python code with your user "
+                        "permissions. Download and load the selection now?"),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,
             )
@@ -477,14 +484,15 @@ class PluginUpdateController(QObject):
             self.catalog_status.setText(
                 "\n".join(self.catalog_errors)
                 if self.catalog_errors
-                else "Selected plugins installed and loaded."
+                else self.tr("Selected plugins installed and loaded.")
             )
             if hasattr(self.window, "plugin_host"):
                 self.window.plugin_host.refresh()
             self._refresh_catalog()
             return
         plugin = self.catalog_queue.pop(0)
-        self.catalog_status.setText(f"Downloading {plugin.name} {plugin.latest}…")
+        self.catalog_status.setText(
+            self.tr("Downloading {plugin} {version}…").format(plugin=plugin.name, version=plugin.latest))
         self._refresh_catalog()
         self._fetch(
             plugin.url,
@@ -509,11 +517,12 @@ class PluginUpdateController(QObject):
         if not self.queue:
             self.busy = False
             self.message = ("\n".join(self.errors) if self.errors else
-                            "Selected updates installed. Reopen CurveMole to activate them.")
+                            self.tr("Selected updates installed. Reopen CurveMole to activate them."))
             self._refresh(error=bool(self.errors))
             return
         update = self.queue.pop(0)
-        self.message = f"Downloading {update.name} {update.latest}…"
+        self.message = self.tr("Downloading {plugin} {version}…").format(
+            plugin=update.name, version=update.latest)
         self._refresh()
         self._fetch(update.url, MAX_ARCHIVE_BYTES,
                     lambda data, error: self._downloaded(update, data, error))
@@ -527,11 +536,12 @@ class PluginUpdateController(QObject):
             except PluginUpdateLocationError:
                 destination = QFileDialog.getExistingDirectory(
                     self.dialog or self.window,
-                    "Choose a writable folder for the updated plugin",
+                    self.tr("Choose a writable folder for the updated plugin"),
                     self.settings.value("community_plugins/folder", "", type=str),
                 )
                 if not destination:
-                    raise ValueError("Plugin update cancelled; the previous installation was retained.") from None
+                    raise ValueError(
+                        self.tr("Plugin update cancelled; the previous installation was retained.")) from None
                 stage_update(self.plugins, update, data, destination=destination)
                 self.settings.setValue("community_plugins/folder", destination)
             self.updates = [u for u in self.updates if u.identifier != update.identifier]

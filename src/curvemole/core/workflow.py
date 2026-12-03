@@ -26,6 +26,7 @@ from curvemole.core.workflow_inputs import format_import_name, resolve_import_pa
 from curvemole.core.workflow_selection import SELECTOR_KEYS, select_curve_ids
 from curvemole.core.workflow_steps import apply_preprocessing
 from curvemole.core.workflow_validation import validate_workflow_structure
+from curvemole.i18n import _
 from curvemole.version import WORKFLOW_SCHEMA_VERSION
 
 
@@ -46,13 +47,13 @@ def load_workflow(path: str | Path) -> dict[str, Any]:
     try:
         value = yaml.safe_load(source.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as exc:
-        raise DataValidationError(f"Cannot read workflow '{source}': {exc}") from exc
+        raise DataValidationError(_("Cannot read workflow '{source}': {exc}").format(source=source, exc=exc)) from exc
     if not isinstance(value, dict):
-        raise DataValidationError("Workflow root must be a mapping.")
+        raise DataValidationError(_("Workflow root must be a mapping."))
     schema = value.get("schema_version")
     if isinstance(schema, bool) or not isinstance(schema, int) or schema not in {1, 2, WORKFLOW_SCHEMA_VERSION}:
         raise DataValidationError(
-            f"Unsupported workflow schema {schema}; expected {WORKFLOW_SCHEMA_VERSION}."
+            _("Unsupported workflow schema {schema}; expected {expected}.").format(schema=schema, expected=WORKFLOW_SCHEMA_VERSION)
         )
     return value
 
@@ -74,7 +75,7 @@ def _suggest(name: str, choices) -> str:
     import difflib
 
     match = difflib.get_close_matches(str(name), [str(choice) for choice in choices], n=1)
-    return f" Did you mean '{match[0]}'?" if match else ""
+    return _(" Did you mean '{name}'?").format(name=match[0]) if match else ""
 
 
 def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
@@ -89,7 +90,7 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
                 derived_formulas=custom.get("derived", {}),
             ), replace=True)
         except Exception as exc:  # noqa: BLE001 - reported, not raised
-            errors.append(f"custom function '{custom.get('identifier')}': {exc}")
+            errors.append(_("custom function '{identifier}': {exc}").format(identifier=custom.get('identifier'), exc=exc))
     # Plugins may register further functions; those can only be checked by run.
     check_functions = not workflow.get("plugins")
     known = registry.identifiers()
@@ -103,20 +104,23 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
             function = spec.get("function")
             if function not in known:
                 if check_functions:
-                    errors.append(f"{label}.function '{function}' is not a registered function."
-                                  + _suggest(function, known))
+                    errors.append(_("{label}.function '{function}' is not a registered function.").format(
+                        label=label, function=function) + _suggest(function, known))
                 continue
             try:
                 component = Component.create(function, registry=registry, metadata=spec.get("metadata"))
             except Exception as exc:  # noqa: BLE001 - reported, not raised
-                errors.append(f"{label}: {exc}")
+                errors.append(_("{label}: {exc}").format(label=label, exc=exc))
                 continue
             names = list(component.parameters)
             for key in ("parameters", "constraints"):
                 for name in spec.get(key, {}):
                     if name not in component.parameters:
-                        errors.append(f"{label}.{key}.{name}: unknown parameter for '{function}'."
-                                      + _suggest(name, names) + " Available: " + ", ".join(names))
+                        errors.append(
+                            _("{label}.{key}.{name}: unknown parameter for '{function}'.").format(
+                                label=label, key=key, name=name, function=function)
+                            + _suggest(name, names)
+                            + _(" Available: {names}").format(names=", ".join(names)))
     imports = workflow.get("imports", [])
     if imports and all("aliases" in item or "curve_ids" in item for item in imports):
         declared = [name for item in imports for key in ("aliases", "curve_ids") for name in item.get(key, [])]
@@ -135,7 +139,8 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
                 references.extend(spec["curves"])
             for reference in references:
                 if reference not in declared:
-                    errors.append(f"{label}: unknown curve '{reference}'." + _suggest(reference, declared))
+                    errors.append(_("{label}: unknown curve '{reference}'.").format(
+                        label=label, reference=reference) + _suggest(reference, declared))
     return errors
 
 
@@ -149,7 +154,7 @@ def run_workflow(
     workflow = load_workflow(source)
     errors = validate_workflow(workflow)
     if errors:
-        raise DataValidationError("Invalid workflow: " + "; ".join(errors))
+        raise DataValidationError(_("Invalid workflow: {errors}").format(errors="; ".join(errors)))
     root = source.parent
     export_spec = workflow.get("export", {})
     project_output = None
@@ -158,7 +163,7 @@ def run_workflow(
         if project_output.suffix.lower() != ".fitproj":
             project_output = project_output.with_suffix(".fitproj")
         if project_output.exists() and not export_spec.get("project_overwrite", True):
-            raise CurveMoleError(f"Project output already exists (project_overwrite is false): {project_output}")
+            raise CurveMoleError(_("Project output already exists (project_overwrite is false): {project_output}").format(project_output=project_output))
 
     registry = registry if registry is not None else default_registry().copy()
     custom_specs = []
@@ -192,7 +197,7 @@ def run_workflow(
         candidates = manager.discover_local(manifest.parent)
         candidate = next((item for item in candidates if Path(item.reference) == manifest), None)
         if candidate is None:
-            raise CurveMoleError(f"Plugin manifest was not discovered: {manifest}")
+            raise CurveMoleError(_("Plugin manifest was not discovered: {manifest}").format(manifest=manifest))
         manager.load(candidate, trust=candidate.metadata.identifier in (trust_plugins or set()))
 
     project = Project(name=str(workflow.get("name", source.stem)))
@@ -206,7 +211,7 @@ def run_workflow(
     for item_index, item in enumerate(workflow["imports"]):
         paths = resolve_import_paths(item, root)
         if not paths:
-            warnings.append(f"imports[{item_index}] matched no files; allow_empty is true")
+            warnings.append(_("imports[{item_index}] matched no files; allow_empty is true").format(item_index=item_index))
         config = ImportConfig(**item["config"]) if "config" in item else None
         mapping = _column_mapping(item["columns"])
         aliases = item.get("aliases", [])
@@ -216,7 +221,7 @@ def run_workflow(
             try:
                 curves = import_file(input_path, mapping, config)
             except CurveMoleError as exc:
-                raise type(exc)(f"imports[{item_index}] file '{input_path}': {exc}") from exc
+                raise type(exc)(_("imports[{item_index}] file '{input_path}': {exc}").format(item_index=item_index, input_path=input_path, exc=exc)) from exc
             imported_files.append(input_path)
             for curve_index, curve in enumerate(curves, 1):
                 name_arguments = {
@@ -238,11 +243,11 @@ def run_workflow(
                 if identity is not None:
                     if any(character.isspace() or character in ".{}" for character in identity):
                         raise CurveMoleError(
-                            f"Workflow curve identity '{identity}' contains a dot, brace or whitespace. "
-                            "Use a curve_id_template such as batch_{file_index}_{curve_index}."
+                            _("Workflow curve identity '{identity}' contains a dot, brace or whitespace. "
+                            "Use a curve_id_template such as batch_{{file_index}}_{{curve_index}}.").format(identity=identity)
                         )
                     if identity in identities:
-                        raise CurveMoleError(f"Duplicate workflow curve identity: {identity}")
+                        raise CurveMoleError(_("Duplicate workflow curve identity: {identity}").format(identity=identity))
                     identities[identity] = curve.id
                 imported_series.add(curve)
                 alias_index += 1
@@ -339,8 +344,8 @@ def _run_model_comparison(
             result = fitter.fit(plan, {curve_id: work}, {curve_id: model})
             if not result.success:
                 raise CurveMoleError(
-                    f"compare_models: candidate '{candidate_spec['name']}' did not converge on "
-                    f"'{curve.name}': {result.message}")
+                    _("compare_models: candidate '{name}' did not converge on "
+                    "'{name2}': {message}").format(name=candidate_spec['name'], name2=curve.name, message=result.message))
             fitted.append(candidate_from_fit(result, work, str(candidate_spec["name"]), origin="workflow"))
         store_candidates(project, {curve_id: fitted})
     project.touch()
@@ -413,9 +418,10 @@ def _build_components(
         unknown |= set(component_spec.get("constraints", {})) - component.parameters.keys()
         if unknown:
             raise CurveMoleError(
-                f"{label} function '{component.function_id}' has unknown parameter(s): "
-                + ", ".join(sorted(unknown))
-                + ". Available: " + ", ".join(component.parameters)
+                _("{label} function '{function}' has unknown parameter(s): {unknown}. "
+                  "Available: {available}").format(
+                    label=label, function=component.function_id, unknown=", ".join(sorted(unknown)),
+                    available=", ".join(component.parameters))
             )
         component.id = component_spec.get("id", component.id)
         component.enabled = component_spec.get("enabled", True)
@@ -444,7 +450,7 @@ def _build_components(
         order = list(model_spec["operation_order"])
         unknown = set(order) - {component.id for component in model.components}
         if unknown or len(order) != len(set(order)):
-            raise CurveMoleError(f"{label} has unknown or duplicate operation_order IDs")
+            raise CurveMoleError(_("{label} has unknown or duplicate operation_order IDs").format(label=label))
         model.operation_order = order
     model.validate_composition()
 

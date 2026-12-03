@@ -18,6 +18,8 @@ APPLICATION = "CurveMole"
 
 class SettingKey:
     THEME = "theme"
+    #: Interface language: "system" (default) or a language code such as "it".
+    LANGUAGE = "ui/language"
     GEOMETRY = "geometry"
     WINDOW_STATE = "window_state"
     LAYOUT_SCHEMA_VERSION = "layout/schema_version"

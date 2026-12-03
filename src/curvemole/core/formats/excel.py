@@ -14,6 +14,7 @@ from typing import Any
 
 from curvemole.core.formats.base import FormatError, FormatReader, FormatResult, TableNotFoundError
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 MAX_ROWS = 2_000_000
 
@@ -33,7 +34,7 @@ def _workbook(path: Path):
     try:
         from openpyxl import load_workbook
     except ImportError as exc:  # pragma: no cover - dependency is required
-        raise FormatError("Reading Excel files requires the 'openpyxl' package.") from exc
+        raise FormatError(_("Reading Excel files requires the 'openpyxl' package.")) from exc
     return load_workbook(path, read_only=True, data_only=True, keep_links=False)
 
 
@@ -64,15 +65,15 @@ def _rows(path: Path, table: str | None) -> tuple[list[list[str]], str, list[str
     try:
         names = [sheet.title for sheet in workbook.worksheets]
         if not names:
-            raise FormatError("The workbook has no worksheets.")
+            raise FormatError(_("The workbook has no worksheets."))
         name = table if table is not None else names[0]
         if name not in names:
-            raise TableNotFoundError(f"The workbook has no sheet named '{name}'. Sheets: {', '.join(names)}.")
+            raise TableNotFoundError(_("The workbook has no sheet named '{name}'. Sheets: {names}.").format(name=name, names=', '.join(names)))
         rows = []
         for row in workbook[name].iter_rows(values_only=True):
             rows.append([_cell_text(value) for value in row])
             if len(rows) > MAX_ROWS:
-                raise FormatError(f"Sheet '{name}' exceeds {MAX_ROWS:,} rows.")
+                raise FormatError(_("Sheet '{name}' exceeds {limit:,} rows.").format(name=name, limit=MAX_ROWS))
     finally:
         workbook.close()
     while rows and not any(rows[-1]):
@@ -121,14 +122,14 @@ def read(path: Path, config: Any = None) -> FormatResult:
         header, skip = bool(config.header), int(getattr(config, "skip_rows", 0) or 0)
     body = [row for row in rows[skip:] if any(row)]
     if not body:
-        raise FormatError(f"Sheet '{name}' contains no readable table rows.")
+        raise FormatError(_("Sheet '{name}' contains no readable table rows.").format(name=name))
     if header:
         columns, body = body[0], body[1:]
     else:
         columns = [f"Column {index + 1}" for index in range(len(body[0]))]
     columns = [cell or f"Column {index + 1}" for index, cell in enumerate(columns)]
     if len(columns) < 2:
-        raise FormatError(f"Sheet '{name}' produced only one column.")
+        raise FormatError(_("Sheet '{name}' produced only one column.").format(name=name))
     from curvemole.core.importers import _unique_columns
 
     frame = pd.DataFrame(body, columns=_unique_columns(columns), dtype=str)
@@ -138,8 +139,8 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 
 READER = register(FormatReader(
-    key="excel", label="Excel workbook", category="Generic", extensions=(".xlsx", ".xlsm"),
-    sniff=sniff, read=read, versions="Office Open XML (Excel 2007 and later)",
-    metadata_fields="sheet name; columns are chosen like text files",
+    key="excel", label=N_("Excel workbook"), category=N_("Generic"), extensions=(".xlsx", ".xlsm"),
+    sniff=sniff, read=read, versions=N_("Office Open XML (Excel 2007 and later)"),
+    metadata_fields=N_("sheet name; columns are chosen like text files"),
     provenance="documented", tabular=True, priority=30, list_tables=list_tables, configure=configure,
 ))

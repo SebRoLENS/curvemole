@@ -53,6 +53,7 @@ import numpy as np
 
 from curvemole.core.errors import FitError
 from curvemole.core.method_docs import MethodDoc
+from curvemole.i18n import N_, _
 
 IGNORE = "ignore"
 EFFECTIVE_VARIANCE = "effective_variance"
@@ -67,9 +68,9 @@ _NONLINEARITY_WARNING = 1.0
 _DENSE_ODR_ENTRIES = 4_000_000
 
 METHOD_LABELS = {
-    IGNORE: "Ignore",
-    EFFECTIVE_VARIANCE: "Effective variance",
-    ODR: "Full ODR",
+    IGNORE: N_("Ignore"),
+    EFFECTIVE_VARIANCE: N_("Effective variance"),
+    ODR: N_("Full ODR"),
 }
 
 METHOD_DOCS: dict[str, MethodDoc] = {
@@ -185,16 +186,16 @@ def prepare_x_errors(curves: Sequence[Any], models: Mapping[str, Any], data: Map
             sigma[curve.id] = values
         elif has_usable_sigma_x(curve) and not has_y_scale(curve):
             warnings.append(
-                f"X uncertainties of '{curve.name}' were ignored: they need Y uncertainties or "
-                "inverse-variance weights to be combined with the Y residuals.")
+                _("X uncertainties of '{name}' were ignored: they need Y uncertainties or "
+                "inverse-variance weights to be combined with the Y residuals.").format(name=curve.name))
     odr = method == ODR and bool(sigma)
     if odr:
         if settings.loss != "linear":
-            raise FitError("Full ODR supports only the linear loss; use effective variance with robust losses.")
+            raise FitError(_("Full ODR supports only the linear loss; use effective variance with robust losses."))
         for curve in curves:
             if curve.id in sigma and has_convolution(models[curve.id]):
-                raise FitError(f"Full ODR is unavailable for '{curve.name}' because its model contains a "
-                               "convolution; use effective variance.")
+                raise FitError(_("Full ODR is unavailable for '{name}' because its model contains a "
+                               "convolution; use effective variance.").format(name=curve.name))
     return sigma, warnings, odr
 
 
@@ -236,12 +237,12 @@ def model_slope(model: Any, curve: Any, indices: np.ndarray, values: Mapping[str
     """df/dx of the current model at the fitted rows (or at abscissae ``x``)."""
     if has_convolution(model):
         if x is not None:
-            raise FitError("Shifted abscissae are unavailable for convolution models.")
+            raise FitError(_("Shifted abscissae are unavailable for convolution models."))
         grid = np.asarray(curve.x, dtype=float)
         steps = np.diff(grid)
         if len(grid) < 3 or not (np.all(steps > 0) or np.all(steps < 0)):
-            raise FitError(f"X uncertainties of '{curve.name}' need strictly monotonic x for a "
-                           "convolution model.")
+            raise FitError(_("X uncertainties of '{name}' need strictly monotonic x for a "
+                           "convolution model.").format(name=curve.name))
         full = model.evaluate(grid, curve_id=curve.id, values=values, registry=registry,
                               component_cache=component_cache)
         slope = np.gradient(full, grid)
@@ -256,7 +257,7 @@ def model_slope(model: Any, curve: Any, indices: np.ndarray, values: Mapping[str
                                       component_cache=minus_cache))
     slope = (plus - minus) / (upper - lower)
     if not np.all(np.isfinite(slope)):
-        raise FitError(f"The model slope for '{curve.name}' is not finite; X uncertainties cannot be used.")
+        raise FitError(_("The model slope for '{name}' is not finite; X uncertainties cannot be used.").format(name=curve.name))
     if curvature:
         centre = np.asarray(model.evaluate(points, curve_id=curve.id, values=values, registry=registry))
         return slope, (plus - 2 * centre + minus) / step ** 2
@@ -274,7 +275,7 @@ def x_error_terms(problem: Any, curve: Any, values: Mapping[str, float], observe
     from curvemole.core.fitting import weighted_residual
     sigma = problem._sigma_x[curve.id]
     model = problem.models[curve.id]
-    x, _, base_scale, indices = problem._data[curve.id]
+    x, _unused, base_scale, indices = problem._data[curve.id]
     weight = problem.objective_weight(curve)
     method = problem.plan.settings.x_uncertainty
     shifts = None if problem.x_shifts is None else problem.x_shifts.get(curve.id)
@@ -288,8 +289,9 @@ def x_error_terms(problem: Any, curve: Any, values: Mapping[str, float], observe
         statistics["x_nonlinearity"] = nonlinearity
         if nonlinearity > _NONLINEARITY_WARNING and method == EFFECTIVE_VARIANCE:
             problem.x_warnings.append(
-                f"X uncertainties of '{curve.name}' are large compared with the model curvature "
-                f"(second-order term up to {nonlinearity:.2g} sigma_eff); Full ODR is more accurate.")
+                _("X uncertainties of '{name}' are large compared with the model curvature "
+                  "(second-order term up to {nonlinearity:.2g} sigma_eff); Full ODR is more accurate.").format(
+                    name=curve.name, nonlinearity=nonlinearity))
         return weighted_residual(observed - fitted, scale, weight), scale, statistics
     shifted = x + shifts
     fitted_shifted = np.asarray(model.evaluate(shifted, curve_id=curve.id, values=values,
@@ -310,7 +312,7 @@ def odr_method(settings: Any, lower: np.ndarray, upper: np.ndarray) -> str:
     method = settings.solver if settings.solver in {"trf", "dogbox", "lm"} else settings.local_method
     method = "trf" if method == "auto" else method
     if method == "lm" and (np.any(np.isfinite(lower)) or np.any(np.isfinite(upper))):
-        raise FitError("Levenberg-Marquardt requires no bounds and linear loss.")
+        raise FitError(_("Levenberg-Marquardt requires no bounds and linear loss."))
     return method
 
 
@@ -364,7 +366,7 @@ def solve_odr(problem: Any, settings: Any, initial: np.ndarray, scales: np.ndarr
             fitted = np.asarray(block.model.evaluate(points, curve_id=block.curve.id, values=values,
                                                      registry=problem.registry))
             if not np.all(np.isfinite(fitted)):
-                raise FitError(f"Model for curve '{block.curve.name}' returned non-finite values.")
+                raise FitError(_("Model for curve '{name}' returned non-finite values.").format(name=block.curve.name))
             scale = problem._point_scale(block.curve, fitted, block.indices, block.base_scale)
             residuals.append(weighted_residual(fitted - block.observed, scale, block.objective_weight))
             if slopes:
@@ -384,6 +386,7 @@ def solve_odr(problem: Any, settings: Any, initial: np.ndarray, scales: np.ndarr
         result = np.concatenate((y_rows(theta, shifts)[0], x_rows(shifts)))
         if problem.progress and (problem.evaluations % LIVE_REFRESH_EVERY == 0
                                  or problem.evaluations == settings.max_nfev):
+            # Untranslated on purpose: the GUI matches the "Evaluation " prefix.
             problem.progress(min(problem.evaluations / max(1, settings.max_nfev), 1.0),
                              f"Evaluation {problem.evaluations}")
         return result
@@ -405,7 +408,7 @@ def solve_odr(problem: Any, settings: Any, initial: np.ndarray, scales: np.ndarr
         problem.cancellation.raise_if_cancelled()
         theta, shifts = unpack(z)
         parameters = parameter_jacobian(theta, shifts)
-        _, derivatives = y_rows(theta, shifts, slopes=True)
+        _unused, derivatives = y_rows(theta, shifts, slopes=True)
         parameters = (sparse.csr_matrix(parameters).multiply(scales) if sparse.issparse(parameters)
                       else np.asarray(parameters) * scales)
         shift_block = sparse.coo_matrix((derivatives * sigma_all, (shift_rows, shift_columns)),

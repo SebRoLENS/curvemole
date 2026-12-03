@@ -18,6 +18,7 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.errors import ExpressionError
+from curvemole.i18n import _
 
 # Bounds apply to mathematical work, independently of the syntax whitelist.
 MAX_EXPRESSION_CHARACTERS = 16_384
@@ -36,7 +37,7 @@ def formula_source(formula: str, target: str) -> str:
     assignment = re.match(r"^([A-Za-z][A-Za-z0-9_]*)\s*=(?!=)(.*)$", source, re.S)
     if assignment:
         if assignment[1].lower() != target.lower():
-            raise ExpressionError(f"Formula assignment must target {target.upper()}.")
+            raise ExpressionError(_("Formula assignment must target {target}.").format(target=target.upper()))
         source = assignment[2].strip()
     return source
 
@@ -107,16 +108,16 @@ class SafeExpression:
     @lru_cache(maxsize=2048)
     def compile(cls, source: str) -> SafeExpression:
         if not source or not source.strip():
-            raise ExpressionError("Expression is empty.")
+            raise ExpressionError(_("Expression is empty."))
         if len(source) > MAX_EXPRESSION_CHARACTERS:
-            raise ExpressionError("Expression exceeds the source-size limit.")
+            raise ExpressionError(_("Expression exceeds the source-size limit."))
         references: list[tuple[str, str]] = []
 
         def replace(match: re.Match[str]) -> str:
             name = f"__ref_{len(references)}"
             path = match.group(1).strip()
             if not path:
-                raise ExpressionError("An empty ${...} parameter reference was found.")
+                raise ExpressionError(_("An empty ${...} parameter reference was found."))
             references.append((name, path))
             return name
 
@@ -124,23 +125,24 @@ class SafeExpression:
         try:
             tree = ast.parse(rewritten, mode="eval")
         except RecursionError as exc:
-            raise ExpressionError("Expression exceeds the parser complexity limit.") from exc
+            raise ExpressionError(_("Expression exceeds the parser complexity limit.")) from exc
         except SyntaxError as exc:
-            raise ExpressionError(f"Invalid expression at column {exc.offset}: {exc.msg}") from exc
+            raise ExpressionError(_("Invalid expression at column {column}: {error}").format(
+                column=exc.offset, error=exc.msg)) from exc
         pending = [(tree, 0)]
         count = 0
         while pending:
             node, depth = pending.pop()
             count += 1
             if count > MAX_EXPRESSION_NODES or depth > MAX_EXPRESSION_DEPTH:
-                raise ExpressionError("Expression exceeds the complexity limit.")
+                raise ExpressionError(_("Expression exceeds the complexity limit."))
             pending.extend((child, depth + 1) for child in ast.iter_child_nodes(node))
         _Validator().visit(tree)
         return cls(source=source, _tree=tree, _references=tuple(references))
 
     @property
     def references(self) -> tuple[str, ...]:
-        return tuple(path for _, path in self._references)
+        return tuple(path for _name, path in self._references)
 
     @property
     def variables(self) -> tuple[str, ...]:
@@ -200,14 +202,14 @@ class SafeExpression:
         reference_values = references or {}
         for internal, path in self._references:
             if path not in reference_values:
-                raise ExpressionError(f"Unknown parameter reference: {path}")
+                raise ExpressionError(_("Unknown parameter reference: {path}").format(path=path))
             environment[internal] = reference_values[path]
         try:
             return _Interpreter(environment).visit(self._tree.body)
         except ExpressionError:
             raise
         except Exception as exc:
-            raise ExpressionError(f"Expression failed: {exc}") from exc
+            raise ExpressionError(_("Expression failed: {error}").format(error=exc)) from exc
 
 
 class _Validator(ast.NodeVisitor):
@@ -231,21 +233,22 @@ class _Validator(ast.NodeVisitor):
 
     def generic_visit(self, node: ast.AST) -> None:
         if not isinstance(node, self._allowed):
-            raise ExpressionError(f"Unsupported or unsafe syntax: {type(node).__name__}")
+            raise ExpressionError(_("Unsupported or unsafe syntax: {syntax}").format(
+                syntax=type(node).__name__))
         super().generic_visit(node)
 
     def visit_Call(self, node: ast.Call) -> None:
         if not isinstance(node.func, ast.Name) or node.func.id not in _FUNCTIONS:
-            raise ExpressionError("Only documented mathematical functions may be called.")
+            raise ExpressionError(_("Only documented mathematical functions may be called."))
         if node.keywords:
-            raise ExpressionError("Keyword arguments are not supported in formulas.")
+            raise ExpressionError(_("Keyword arguments are not supported in formulas."))
         self.generic_visit(node)
 
     def visit_Constant(self, node: ast.Constant) -> None:
         if not isinstance(node.value, (int, float, bool)):
-            raise ExpressionError("Only numeric and boolean constants are allowed.")
+            raise ExpressionError(_("Only numeric and boolean constants are allowed."))
         if isinstance(node.value, int) and node.value.bit_length() > MAX_INTEGER_BITS:
-            raise ExpressionError("Integer constant exceeds the arithmetic-size limit.")
+            raise ExpressionError(_("Integer constant exceeds the arithmetic-size limit."))
 
 
 class _Interpreter(ast.NodeVisitor):
@@ -256,29 +259,29 @@ class _Interpreter(ast.NodeVisitor):
     def visit(self, node):
         value = super().visit(node)
         if isinstance(value, int) and value.bit_length() > MAX_INTEGER_BITS:
-            raise ExpressionError("Integer result exceeds the arithmetic-size limit.")
+            raise ExpressionError(_("Integer result exceeds the arithmetic-size limit."))
         if isinstance(value, np.ndarray):
             if value.dtype.hasobject or value.size > MAX_ARRAY_ELEMENTS:
-                raise ExpressionError("Expression array exceeds the supported numeric-size limit.")
+                raise ExpressionError(_("Expression array exceeds the supported numeric-size limit."))
             self.remaining_elements -= value.size
             if self.remaining_elements < 0:
-                raise ExpressionError("Expression exceeds the evaluation-work limit.")
+                raise ExpressionError(_("Expression exceeds the evaluation-work limit."))
         return value
 
     def _check_broadcast(self, values):
         try:
             shape = np.broadcast_shapes(*(np.shape(v) for v in values))
         except ValueError as exc:
-            raise ExpressionError(f"Incompatible expression shapes: {exc}") from exc
+            raise ExpressionError(_("Incompatible expression shapes: {error}").format(error=exc)) from exc
         if math.prod(shape) > MAX_ARRAY_ELEMENTS:
-            raise ExpressionError("Expression broadcast exceeds the array-size limit.")
+            raise ExpressionError(_("Expression broadcast exceeds the array-size limit."))
 
     def visit_Name(self, node: ast.Name) -> Any:
         if node.id in self.environment:
             return self.environment[node.id]
         if node.id in _FUNCTIONS:
             return _FUNCTIONS[node.id]
-        raise ExpressionError(f"Unknown symbol: {node.id}")
+        raise ExpressionError(_("Unknown symbol: {symbol}").format(symbol=node.id))
 
     def visit_Constant(self, node: ast.Constant) -> Any:
         return node.value
@@ -286,19 +289,21 @@ class _Interpreter(ast.NodeVisitor):
     def visit_BinOp(self, node: ast.BinOp) -> Any:
         operation = _BINOPS.get(type(node.op))
         if operation is None:
-            raise ExpressionError(f"Unsupported operator: {type(node.op).__name__}")
+            raise ExpressionError(_("Unsupported operator: {operator}").format(
+                operator=type(node.op).__name__))
         left, right = self.visit(node.left), self.visit(node.right)
         self._check_broadcast([left, right])
         if (isinstance(node.op, ast.Pow) and isinstance(left, int) and isinstance(right, int)
                 and right > 0 and abs(left) > 1
                 and (abs(left).bit_length() - 1) * right > MAX_INTEGER_BITS):
-            raise ExpressionError("Power exceeds the arithmetic-size limit.")
+            raise ExpressionError(_("Power exceeds the arithmetic-size limit."))
         return operation(left, right)
 
     def visit_UnaryOp(self, node: ast.UnaryOp) -> Any:
         operation = _UNARYOPS.get(type(node.op))
         if operation is None:
-            raise ExpressionError(f"Unsupported unary operator: {type(node.op).__name__}")
+            raise ExpressionError(_("Unsupported unary operator: {operator}").format(
+                operator=type(node.op).__name__))
         return operation(self.visit(node.operand))
 
     def visit_Call(self, node: ast.Call) -> Any:
@@ -336,7 +341,7 @@ class _Interpreter(ast.NodeVisitor):
         return self.visit(node.body) if bool(condition) else self.visit(node.orelse)
 
     def generic_visit(self, node: ast.AST) -> Any:
-        raise ExpressionError(f"Unsupported expression node: {type(node).__name__}")
+        raise ExpressionError(_("Unsupported expression node: {node}").format(node=type(node).__name__))
 
 
 def expression_parameters(source: str, *, independent: str = "x") -> tuple[str, ...]:

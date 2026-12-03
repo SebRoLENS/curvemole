@@ -256,11 +256,7 @@ def _export_spectra_data(window: MainWindow) -> None:
                 created = export_spectra(window.project, destination,
                     dialog.selected_curve_ids(), overwrite=True, **arguments)
             window.settings.setValue("spectrum_export_directory", destination)
-            window._notify(
-                window.tr("Spectrum export complete: ")
-                + f"{len(created)} "
-                + window.tr("file(s) written.")
-            )
+            window._notify(window.tr("Spectrum export complete: %n file(s) written.", "", len(created)))
         except Exception as exc:
             window._show_error(window.tr("Export spectra"), exc)
 

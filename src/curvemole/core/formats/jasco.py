@@ -24,6 +24,7 @@ from curvemole.core.formats.base import (
 )
 from curvemole.core.formats.ole2 import SIGNATURE, CompoundFile
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 
 def sniff(head: bytes, path: Path) -> bool:
@@ -49,7 +50,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
     container = CompoundFile(path.read_bytes())
     streams = container.streams()
     if "Y-Data" not in streams or "DataInfo" not in streams:
-        raise FormatError("The JASCO file has no 'Y-Data' or 'DataInfo' stream.")
+        raise FormatError(_("The JASCO file has no 'Y-Data' or 'DataInfo' stream."))
     values = container.read("Y-Data")
     info = container.read("DataInfo")
     total = len(values) // 4
@@ -62,8 +63,8 @@ def read(path: Path, config: Any = None) -> FormatResult:
         if axis is not None and points >= 2:
             break
     else:
-        raise FormatError("Cannot locate a spectral axis consistent with the JASCO data (unsupported version).")
-    first, last, _ = axis
+        raise FormatError(_("Cannot locate a spectral axis consistent with the JASCO data (unsupported version)."))
+    first, last, _unused = axis
     x = np.linspace(first, last, points)
     data = np.frombuffer(values, dtype="<f4", count=total).astype(float).reshape(channels, points)
     x_label, x_unit = ("Wavelength", "nm") if min(first, last) >= 100 and max(first, last) <= 3300 else ("x", "")
@@ -75,8 +76,8 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 
 READER = register(FormatReader(
-    key="jasco", label="JASCO JWS", category="UV-Vis/fluorescence", extensions=(".jws",),
-    sniff=sniff, read=read, versions="Spectra Manager 1.x/2.x .jws (OLE2); one to four channels",
-    metadata_fields="channel count, stream list (axis units are not stored in a documented form)",
+    key="jasco", label="JASCO JWS", category=N_("UV-Vis/fluorescence"), extensions=(".jws",),
+    sniff=sniff, read=read, versions=N_("Spectra Manager 1.x/2.x .jws (OLE2); one to four channels"),
+    metadata_fields=N_("channel count, stream list (axis units are not stored in a documented form)"),
     provenance="reverse-engineered", priority=24,
 ))

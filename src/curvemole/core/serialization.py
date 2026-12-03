@@ -52,6 +52,7 @@ from curvemole.core.numerics import decode_json_float
 from curvemole.core.process import process_alive
 from curvemole.core.project import Project
 from curvemole.core.uncertainty import ResamplingResult
+from curvemole.i18n import _
 from curvemole.version import FITMODEL_SCHEMA_VERSION, PROJECT_SCHEMA_VERSION, __version__
 
 
@@ -177,19 +178,19 @@ def _archive_values(value, archive, cache):
     if isinstance(value, dict):
         if set(value) == {_LITERAL_DICT}:
             if not isinstance(value[_LITERAL_DICT], dict):
-                raise ProjectFormatError("Invalid literal metadata dictionary.")
+                raise ProjectFormatError(_("Invalid literal metadata dictionary."))
             return {key: _archive_values(item, archive, cache)
                     for key, item in value[_LITERAL_DICT].items()}
         if set(value) == {_ARRAY_REF}:
             name = value[_ARRAY_REF]
             if (not isinstance(name, str) or not name.startswith("results/arrays/")
                     or not name.endswith(".npy") or ".." in name.split("/")):
-                raise ProjectFormatError("Invalid numerical-result array reference.")
+                raise ProjectFormatError(_("Invalid numerical-result array reference."))
             if name not in cache:
                 try:
                     cache[name] = _read_array(archive, name)
                 except (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error) as exc:
-                    raise ProjectFormatError(f"Cannot read result array: {name}") from exc
+                    raise ProjectFormatError(_("Cannot read result array: {name}").format(name=name)) from exc
             return cache[name]
         return {key: _archive_values(item, archive, cache) for key, item in value.items()}
     if isinstance(value, list):
@@ -220,7 +221,7 @@ def _load_history(value, archive, schema, *, partial_recovery=False, failures=No
     if schema < 3 or isinstance(value, list):
         return CompactHistory(value)
     if not isinstance(value, dict) or value.get("storage") != _HISTORY_PATH:
-        problem("Invalid fit-history storage descriptor.")
+        problem(_("Invalid fit-history storage descriptor."))
         return CompactHistory()
     history = CompactHistory()
     try:
@@ -229,16 +230,16 @@ def _load_history(value, archive, schema, *, partial_recovery=False, failures=No
                 try:
                     record = json.loads(line)
                 except (ValueError, UnicodeError) as exc:
-                    problem(f"Invalid fit-history record: {exc}")
+                    problem(_("Invalid fit-history record: {exc}").format(exc=exc))
                     continue
                 if not isinstance(record, dict):
-                    problem("Invalid fit-history record.")
+                    problem(_("Invalid fit-history record."))
                     continue
                 history.append_record(record)
     except (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error) as exc:
-        problem(f"Cannot read fit history: {exc}")
+        problem(_("Cannot read fit history: {exc}").format(exc=exc))
     if len(history) != value.get("count"):
-        problem("Fit-history record count does not match its descriptor.")
+        problem(_("Fit-history record count does not match its descriptor."))
     return history
 
 
@@ -315,7 +316,7 @@ def save_project(
     pre_commit_check: Callable[[], None] | None = None,
 ) -> Path:
     if isinstance(project, ProjectSaveSnapshot) and update_project_path:
-        raise ValueError("Saving a detached snapshot cannot mark the live project as saved.")
+        raise ValueError(_("Saving a detached snapshot cannot mark the live project as saved."))
     destination = Path(path)
     if destination.suffix.lower() != ".fitproj":
         destination = destination.with_suffix(".fitproj")
@@ -382,18 +383,18 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                  limits: ArchiveLimits | None = None, cancellation=None) -> Project:
     source = Path(path)
     if not source.is_file():
-        raise ProjectFormatError(f"Project does not exist: {source}")
+        raise ProjectFormatError(_("Project does not exist: {source}").format(source=source))
     try:
         with zipfile.ZipFile(source, "r") as archive:
             archive._curvemole_cancellation = cancellation
             manifest, failures = _validate_archive(archive, limits=limits)
             if not isinstance(manifest.get("project"), dict):
-                raise ProjectFormatError("Manifest project must be an object")
+                raise ProjectFormatError(_("Manifest project must be an object"))
             if failures and not partial_recovery:
-                raise ProjectFormatError("Project validation failed: " + "; ".join(failures))
+                raise ProjectFormatError(_("Project validation failed: {failures}").format(failures="; ".join(failures)))
             schema = int(manifest.get("schema_version", -1))
             if schema < 1:
-                raise ProjectFormatError(f"Unsupported project schema: {schema}")
+                raise ProjectFormatError(_("Unsupported project schema: {schema}").format(schema=schema))
             future = schema > PROJECT_SCHEMA_VERSION
             metadata = manifest["project"]
             if schema >= 3:
@@ -409,7 +410,7 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                             except ProjectFormatError as exc:
                                 if not partial_recovery:
                                     raise
-                                failures.append(f"Result '{name}' could not be recovered: {exc}")
+                                failures.append(_("Result '{name}' could not be recovered: {exc}").format(name=name, exc=exc))
                         decoded[key] = results
                     else:
                         try:
@@ -417,7 +418,7 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                         except ProjectFormatError as exc:
                             if not partial_recovery:
                                 raise
-                            failures.append(f"Metadata '{key}' could not be fully recovered: {exc}")
+                            failures.append(_("Metadata '{key}' could not be fully recovered: {exc}").format(key=key, exc=exc))
                 metadata = decoded
             history = _load_history(metadata.get("fit_history", []), archive, schema,
                                     partial_recovery=partial_recovery, failures=failures)
@@ -441,7 +442,7 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                 except (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error) as exc:
                     if partial_recovery:
                         continue
-                    raise ProjectFormatError(f"Cannot recover data for curve '{curve_id}': {exc}") from exc
+                    raise ProjectFormatError(_("Cannot recover data for curve '{curve_id}': {exc}").format(curve_id=curve_id, exc=exc)) from exc
                 optional = {
                     name: _try_array(archive, f"{prefix}/{name}.npy")
                     for name in ("sigma_x", "sigma_y", "weights", "error_y_minus", "error_y_plus")
@@ -453,7 +454,7 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                     if excluded is None:
                         if partial_recovery:
                             continue
-                        raise ProjectFormatError(f"Missing mask data: {mask_path}")
+                        raise ProjectFormatError(_("Missing mask data: {mask_path}").format(mask_path=mask_path))
                     mask = Mask(
                         id=str(mask_meta["id"]),
                         name=str(mask_meta["name"]),
@@ -557,9 +558,9 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
             restore_background_history(project)
             return project
     except zipfile.BadZipFile as exc:
-        raise ProjectFormatError(f"'{source}' is not a valid .fitproj ZIP archive.") from exc
+        raise ProjectFormatError(_("'{source}' is not a valid .fitproj ZIP archive.").format(source=source)) from exc
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError, RecursionError) as exc:
-        raise ProjectFormatError(f"Invalid project structure: {exc}") from exc
+        raise ProjectFormatError(_("Invalid project structure: {exc}").format(exc=exc)) from exc
 
 
 def validate_project_archive(
@@ -571,7 +572,7 @@ def validate_project_archive(
     except (OSError, zipfile.BadZipFile, ProjectFormatError) as exc:
         failures = [str(exc)]
     if failures and raise_on_error:
-        raise ProjectFormatError("Project validation failed: " + "; ".join(failures))
+        raise ProjectFormatError(_("Project validation failed: {failures}").format(failures="; ".join(failures)))
     return failures
 
 
@@ -584,23 +585,23 @@ def _validate_archive(archive, *, limits=None):
         with archive.open("manifest.json") as stream:
             manifest = json.load(stream)
     except KeyError:
-        failures.append("Missing manifest.json")
+        failures.append(_("Missing manifest.json"))
         manifest = {}
     except (ValueError, UnicodeError, EOFError, OSError, zipfile.BadZipFile, zlib.error, RecursionError) as exc:
-        failures.append(f"Invalid manifest JSON: {exc}")
+        failures.append(_("Invalid manifest JSON: {exc}").format(exc=exc))
         manifest = {}
     if not isinstance(manifest, dict):
-        failures.append("Manifest must be a JSON object")
+        failures.append(_("Manifest must be a JSON object"))
         manifest = {}
     checksums = manifest.get("checksums", {})
     if not isinstance(checksums, dict):
-        failures.append("Manifest checksums must be an object")
+        failures.append(_("Manifest checksums must be an object"))
         checksums = {}
     names = set(archive.namelist())
     if len(names) != len(archive.infolist()):
-        failures.append("Duplicate ZIP members")
+        failures.append(_("Duplicate ZIP members"))
     failures.extend(validate_manifest(manifest, names))
-    failures.extend(f"Missing entry: {name}" for name in checksums if name not in names)
+    failures.extend(_("Missing entry: {name}").format(name=name) for name in checksums if name not in names)
     for member in archive.infolist():
         if member.filename == "manifest.json" or member.is_dir():
             continue
@@ -614,18 +615,18 @@ def _validate_archive(archive, *, limits=None):
                     with archive.open(member) as header:
                         read_array_header(header, member.file_size, limits)
                 except (ValueError, EOFError) as exc:
-                    failures.append(f"Invalid NumPy header: {member.filename}: {exc}")
+                    failures.append(_("Invalid NumPy header: {filename}: {exc}").format(filename=member.filename, exc=exc))
             with archive.open(member) as stream:
                 while chunk := stream.read(1024 * 1024):
                     if token is not None:
                         token.raise_if_cancelled()
                     digest.update(chunk)
         except (zipfile.BadZipFile, EOFError, OSError, zlib.error, ValueError) as exc:
-            failures.append(f"ZIP CRC/read failed: {member.filename}: {exc}")
+            failures.append(_("ZIP CRC/read failed: {filename}: {exc}").format(filename=member.filename, exc=exc))
             continue
         expected = checksums.get(member.filename)
         if expected is not None and digest.hexdigest() != expected:
-            failures.append(f"Checksum mismatch: {member.filename}")
+            failures.append(_("Checksum mismatch: {filename}").format(filename=member.filename))
     return manifest, failures
 
 
@@ -654,23 +655,23 @@ def load_fitmodel(path: str | Path) -> tuple[Model, list[dict[str, Any]]]:
     try:
         payload = json.loads(source.read_text(encoding="utf-8"))
     except (OSError, ValueError, RecursionError) as exc:
-        raise ProjectFormatError(f"Cannot read fit model '{source}': {exc}") from exc
+        raise ProjectFormatError(_("Cannot read fit model '{source}': {exc}").format(source=source, exc=exc)) from exc
     if not isinstance(payload, dict) or payload.get("format") != "CurveMole fit model":
-        raise ProjectFormatError("The selected file is not a CurveMole .fitmodel file.")
+        raise ProjectFormatError(_("The selected file is not a CurveMole .fitmodel file."))
     schema = payload.get("schema_version", -1)
     # Historical readers also accepted integer versions encoded as strings.
     if isinstance(schema, str) and schema in {str(v) for v in range(1, FITMODEL_SCHEMA_VERSION + 1)}:
         schema = int(schema)
     if type(schema) is not int or not 1 <= schema <= FITMODEL_SCHEMA_VERSION:
-        raise ProjectFormatError(f"Unsupported fit-model schema: {schema}")
+        raise ProjectFormatError(_("Unsupported fit-model schema: {schema}").format(schema=schema))
     custom = payload.get("custom_functions", [])
     if not isinstance(custom, list) or any(not isinstance(item, dict) for item in custom):
-        raise ProjectFormatError("Fit-model custom functions must be a list of objects.")
+        raise ProjectFormatError(_("Fit-model custom functions must be a list of objects."))
     try:
         model = Model.from_dict(payload["model"])
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError,
             ConstraintError, DataValidationError, ExpressionError) as exc:
-        raise ProjectFormatError(f"Invalid fit model '{source}': {exc}") from exc
+        raise ProjectFormatError(_("Invalid fit model '{source}': {exc}").format(source=source, exc=exc)) from exc
     return model, custom
 
 
@@ -755,7 +756,7 @@ class ProjectLock(AbstractContextManager["ProjectLock"]):
             "project": str(self.project_path.resolve()),
         }
         self.acquired = False
-        for _ in range(2):
+        for _unused in range(2):
             try:
                 descriptor = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
             except FileExistsError:
@@ -962,9 +963,9 @@ def _load_model_candidates(value, curve_values, *, partial_recovery=False, failu
         return load_candidates(value, curve_values)
     except (KeyError, TypeError, ValueError, AttributeError) as exc:
         if not partial_recovery:
-            raise ProjectFormatError(f"Invalid model candidates: {exc}") from exc
+            raise ProjectFormatError(_("Invalid model candidates: {exc}").format(exc=exc)) from exc
         if failures is not None:
-            failures.append(f"Model candidates could not be recovered: {exc}")
+            failures.append(_("Model candidates could not be recovered: {exc}").format(exc=exc))
         return {}
 
 

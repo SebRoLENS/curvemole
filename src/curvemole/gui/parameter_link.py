@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QT_TR_NOOP, Qt
 from PySide6.QtGui import QTextCursor
 from PySide6.QtWidgets import (
     QComboBox,
@@ -92,9 +92,11 @@ class ParameterLinkDialog(QDialog):
 
         form = QFormLayout()
         self.mode = QComboBox()
-        for label, value in (("Equal to source (=)", "equal"), ("At least source (≥)", "lower"),
-                             ("At most source (≤)", "upper"), ("Similar to source (within a range)", "similar"),
-                             ("Advanced expression", "advanced")):
+        for label, value in ((QT_TR_NOOP("Equal to source (=)"), "equal"),
+                             (QT_TR_NOOP("At least source (≥)"), "lower"),
+                             (QT_TR_NOOP("At most source (≤)"), "upper"),
+                             (QT_TR_NOOP("Similar to source (within a range)"), "similar"),
+                             (QT_TR_NOOP("Advanced expression"), "advanced")):
             self.mode.addItem(self.tr(label), value)
         form.addRow(self.tr("Relationship"), self.mode)
         self.source_curve = SourceSpectrumComboBox(project, target_curve_id, self)
@@ -359,13 +361,14 @@ class ParameterLinkDialog(QDialog):
         path = self._source_path()
         relative = self._picker_scope() == "relative"
         if relative:
-            self.copy_help.setText(self.tr("Uses the spectrum containing this parameter. When functions are copied, the reference uses the destination spectrum."))
+            copy_help = [self.tr("Uses the spectrum containing this parameter. When functions are copied, the reference uses the destination spectrum.")]
         else:
             curve_id = self._source_curve_id()
             name = self.project.dataset.curve(curve_id).name if curve_id else ""
-            self.copy_help.setText(self.tr("Keeps {spectrum} as its source, including after copying the functions.").format(spectrum=name))
+            copy_help = [self.tr("Keeps {spectrum} as its source, including after copying the functions.").format(spectrum=name)]
         if mode == "advanced":
-            self.copy_help.setText(self.copy_help.text() + " " + self.tr("Add stores this choice with the inserted reference."))
+            copy_help.append(self.tr("Add stores this choice with the inserted reference."))
+        self.copy_help.setText(" ".join(copy_help))
         self.add_parameter.setEnabled(bool(path))
         operator = {"equal": "=", "advanced": "=", "lower": "≥", "upper": "≤", "similar": "≈"}[mode]
         self.advanced_label.setText(f"{self.target_parameter} {operator}")
@@ -382,13 +385,14 @@ class ParameterLinkDialog(QDialog):
         else:
             self.preview.setText(f"{self._target_name} {operator} {expression}")
         bounded = mode in {"lower", "upper", "similar"}
-        self.constraint_help.setText(self.tr(
+        constraint_help = [self.tr(
             "The parameter remains free within this constraint. Its limits follow the source at every fit iteration. Static bounds also apply."
-            if bounded else "This relationship determines the parameter's value."))
+            if bounded else "This relationship determines the parameter's value.")]
         if self._source_curve_id() != self.target_curve_id or any(
                 path.split(".", 1)[0] != self.target_curve_id
                 for path, _ in (*self._aliases.values(), *self._typed_aliases.values())):
-            self.constraint_help.setText(self.constraint_help.text() + " " + self.tr("References to other spectra require a Global simultaneous fit including their sources."))
+            constraint_help.append(self.tr("References to other spectra require a Global simultaneous fit including their sources."))
+        self.constraint_help.setText(" ".join(constraint_help))
 
     @staticmethod
     def _input_alias(match: re.Match[str]) -> str:

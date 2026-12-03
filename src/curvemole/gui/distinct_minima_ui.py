@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.results_store import ResultKey
 from curvemole.gui import window_extensions
+from curvemole.i18n import _
 
 MAX_PARAMETER_COLUMNS = 12
 
@@ -65,7 +66,7 @@ class DistinctMinimaDialog(QDialog):
         layout.addWidget(explanation)
         self.scope = QComboBox()
         names = {curve.id: curve.name for curve in project.curves}
-        for curve_ids, _ in entries:
+        for curve_ids, _unused in entries:
             self.scope.addItem(", ".join(names.get(cid, cid) for cid in curve_ids))
         self.scope.setVisible(len(entries) > 1)
         self.scope.currentIndexChanged.connect(self._populate)
@@ -88,7 +89,7 @@ class DistinctMinimaDialog(QDialog):
     def _label(self, path: str) -> str:
         from curvemole.core.uncertainty_summary import parameter_label
 
-        spectrum, function, name = parameter_label(self.project, path)
+        spectrum, function, name = (_(part) for part in parameter_label(self.project, path))
         return f"{function} · {name}" if len(self.entries[self.scope.currentIndex()][0]) < 2 else \
             f"{spectrum}: {function} · {name}"
 

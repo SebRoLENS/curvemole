@@ -18,6 +18,7 @@ from curvemole.core.figure_export import (
     _release_export_figure,
     _style_axis,
 )
+from curvemole.i18n import _
 
 MAX_CORNER_PARAMETERS = 12
 
@@ -43,7 +44,7 @@ def draw_corner(figure, analysis: Any, *, labels: Mapping[str, str] | None = Non
     all_paths = list(analysis.get("parameter_paths", []))
     samples = np.asarray(analysis.get("samples") if analysis.get("samples") is not None else [], dtype=float)
     if samples.ndim != 2 or samples.shape[1] != len(all_paths) or len(samples) < 2:
-        raise ValueError("The analysis has no posterior samples to plot. Save projects with uncertainty samples.")
+        raise ValueError(_("The analysis has no posterior samples to plot. Save projects with uncertainty samples."))
     selected = [path for path in (paths or all_paths) if path in all_paths][:MAX_CORNER_PARAMETERS]
     columns = [all_paths.index(path) for path in selected]
     data = samples[:, columns]
@@ -92,10 +93,10 @@ def draw_trace(figure, analysis: Any, *, labels: Mapping[str, str] | None = None
     configuration = analysis.get("configuration", {})
     trace = np.asarray(configuration.get("trace") if configuration.get("trace") is not None else [], dtype=float)
     if trace.ndim != 3 or not trace.size:
-        raise ValueError("The analysis has no stored MCMC trace.")
+        raise ValueError(_("The analysis has no stored MCMC trace."))
     stride = int(configuration.get("trace_stride", 1))
     paths = list(configuration.get("trace_labels", []))[:trace.shape[2]]
-    names = _labels(paths, {**(labels or {}), "noise_scale": "noise scale factor"})
+    names = _labels(paths, {**(labels or {}), "noise_scale": _("noise scale factor")})
     steps = np.arange(trace.shape[0]) * stride
     figure.set_facecolor(palette["paper"])
     axes = figure.subplots(trace.shape[2], 1, sharex=True, squeeze=False)
@@ -108,7 +109,7 @@ def draw_trace(figure, analysis: Any, *, labels: Mapping[str, str] | None = None
             axis.axvspan(0, burn_in, color=palette["mask"], alpha=.18, linewidth=0)
         axis.set_ylabel(names[index] if index < len(names) else str(index), fontsize=8)
         axis.tick_params(labelsize=7)
-    axes[-1][0].set_xlabel("Step")
+    axes[-1][0].set_xlabel(_("Step"))
 
 
 def export_mcmc_figures(analysis: Any, directory: str | Path, stem: str, *,

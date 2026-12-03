@@ -8,6 +8,7 @@ from typing import Any
 
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.project import Project
+from curvemole.i18n import _
 
 SELECTOR_KEYS = frozenset({"curve", "curves", "match"})
 
@@ -18,24 +19,24 @@ def validate_curve_selector(
     """Check selector shape without loading data or evaluating a project."""
     present = [name for name in SELECTOR_KEYS if name in specification]
     if len(present) > 1:
-        return ["choose only one of curve, curves, or match"]
+        return [_("choose only one of curve, curves, or match")]
     if not present:
-        return [] if default_all else ["one of curve, curves, or match is required"]
+        return [] if default_all else [_("one of curve, curves, or match is required")]
     name = present[0]
     value = specification[name]
     if name == "curves":
         if isinstance(value, str):
             return [] if value in {"all", "first", "last"} else [
-                "curves must be 'all', 'first', 'last', or a non-empty list"
+                _("curves must be 'all', 'first', 'last', or a non-empty list")
             ]
         if not isinstance(value, list) or not value:
-            return ["curves must be 'all', 'first', 'last', or a non-empty list"]
+            return [_("curves must be 'all', 'first', 'last', or a non-empty list")]
         if any(not isinstance(item, str) or not item.strip() for item in value):
-            return ["curves must contain non-empty curve names or identities"]
+            return [_("curves must contain non-empty curve names or identities")]
         if len(value) != len(set(value)):
-            return ["curves must not contain duplicate selectors"]
+            return [_("curves must not contain duplicate selectors")]
     elif not isinstance(value, str) or not value.strip():
-        return [f"{name} must be a non-empty string"]
+        return [_("{name} must be a non-empty string").format(name=name)]
     return []
 
 
@@ -61,7 +62,7 @@ def select_curve_ids(
     }
     errors = validate_curve_selector(specification, default_all=default_all)
     if errors:
-        raise CurveMoleError("Invalid curve selector: " + "; ".join(errors))
+        raise CurveMoleError(_("Invalid curve selector: {errors}").format(errors="; ".join(errors)))
     available = project.curves
     identities = {item.id for item in available}
 
@@ -70,7 +71,7 @@ def select_curve_ids(
             identity = aliases[value]
             if identity in identities:
                 return identity
-            raise CurveMoleError(f"Curve selector '{value}' refers to an unavailable curve.")
+            raise CurveMoleError(_("Curve selector '{value}' refers to an unavailable curve.").format(value=value))
         if value in identities:
             return value
         named = [item.id for item in available if item.name == value]
@@ -78,9 +79,9 @@ def select_curve_ids(
             return named[0]
         if named:
             raise CurveMoleError(
-                f"Ambiguous curve selector '{value}'; use a unique alias or workflow identity."
+                _("Ambiguous curve selector '{value}'; use a unique alias or workflow identity.").format(value=value)
             )
-        raise CurveMoleError(f"Unknown curve selector: {value}")
+        raise CurveMoleError(_("Unknown curve selector: {value}").format(value=value))
 
     if match is not None:
         matching = {identity for name, identity in aliases.items() if fnmatchcase(name, match)}
@@ -98,8 +99,9 @@ def select_curve_ids(
         requested = [curve] if curve is not None else curves
         selected = [resolve(value) for value in requested]
     if not selected:
-        suffix = f" pattern '{match}'" if match is not None else ""
-        raise CurveMoleError(f"No curves selected by{suffix or ' the workflow selector'}.")
+        if match is not None:
+            raise CurveMoleError(_("No curves selected by pattern '{pattern}'.").format(pattern=match))
+        raise CurveMoleError(_("No curves selected by the workflow selector."))
     if len(selected) != len(set(selected)):
-        raise CurveMoleError("Curve selectors resolve to the same curve more than once.")
+        raise CurveMoleError(_("Curve selectors resolve to the same curve more than once."))
     return selected

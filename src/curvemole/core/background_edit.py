@@ -7,6 +7,7 @@ import numpy as np
 
 from curvemole.core.background_status import background_component_ids
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import _
 
 
 def updated_background_history(curve, model, component, *, values, registry):
@@ -32,7 +33,7 @@ def updated_background_history(curve, model, component, *, values, registry):
         for identity in requested:
             matches = [c for c in model.components if identity in background_component_ids(c)]
             if len(matches) != 1:
-                raise DataValidationError("Cannot identify all functions in this recorded background subtraction.")
+                raise DataValidationError(_("Cannot identify all functions in this recorded background subtraction."))
             selected.append(matches[0].id)
         stage.transformations = history[:index]
         stage._recompute()
@@ -43,7 +44,8 @@ def updated_background_history(curve, model, component, *, values, registry):
                 or not np.array_equal(stage.row_indices[positions], curve.row_indices)
                 or not np.allclose(stage.x[positions], curve.x, rtol=1e-12, atol=1e-12, equal_nan=True)):
             raise DataValidationError(
-                "The X axis changed after background subtraction. Revert the subtraction before editing its points.")
+                _("The X axis changed after background subtraction. "
+                  "Revert the subtraction before editing its points."))
         evaluation_model = model.clone()
         for identity in selected:
             evaluation_model.component(identity).enabled = True
@@ -51,7 +53,7 @@ def updated_background_history(curve, model, component, *, values, registry):
             registry=registry, component_ids=set(selected))
         usable = np.isfinite(stage.x) & np.isfinite(stage.y)
         if np.any(usable & ~np.isfinite(background)):
-            raise DataValidationError("The edited background produces non-finite values.")
+            raise DataValidationError(_("The edited background produces non-finite values."))
         item.operand = np.asarray(background, dtype=float).copy()
     stage.transformations = history
     stage._recompute()  # Replay subsequent processing before committing anything.

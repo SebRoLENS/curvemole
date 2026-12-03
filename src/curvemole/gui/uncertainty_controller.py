@@ -123,7 +123,7 @@ class UncertaintyController(QObject):
                 "Both choices create a separate analysis without changing the workspace fit."
             )
             if unavailable:
-                explanation += "\n\n" + window.tr("Joint fitting is unavailable.") + "\n" + "\n".join(unavailable)
+                explanation = "\n\n".join((explanation, "\n".join((window.tr("Joint fitting is unavailable."), *unavailable))))
             dialog.setInformativeText(explanation)
             fixed = dialog.addButton(window.tr("Ignore background uncertainty"), QMessageBox.ButtonRole.ActionRole)
             joint = dialog.addButton(window.tr("Refit with background"), QMessageBox.ButtonRole.ActionRole)
@@ -201,8 +201,8 @@ class UncertaintyController(QObject):
             window._notify(window.tr("No usable saved fit for the requested spectra. Refit them first."), warning=True)
             return
         if missing:
-            window._notify(window.tr("Skipped {count} spectra without a usable baseline or required noise data.")
-                         .format(count=len(missing)), warning=True)
+            window._notify(window.tr("Skipped %n spectra without a usable baseline or required noise data.", "",
+                                     len(missing)), warning=True)
         treatment = window._choose_background_uncertainty(
             [curve for cid, curve in available.items() if cid in background_ids]) if background_ids else None
         if background_ids and treatment is None:
@@ -263,6 +263,13 @@ class UncertaintyController(QObject):
                 plan.settings.solver = "differential_evolution"
             return baseline, plan, curves, analysis_models
 
+        # Progress and error texts are translated here, on the GUI thread.
+        batch_progress_text = window.tr("{method}: {count}/%n spectra", "", len(unique_jobs))
+        background_fit_text = window.tr("Fitting {name} for uncertainty analysis…")
+        no_intervals_text = window.tr("No parameter confidence intervals are available.")
+        no_profile_parameter_text = window.tr("Choose a profile parameter.")
+        completed_text = window.tr("Completed {name}")
+
         def operation(progress: Callable[[float | None, str], None], publish=None) -> Any:
             completed = []
             if (method not in {"profile_likelihood", "covariance", "mcmc"}
@@ -272,7 +279,8 @@ class UncertaintyController(QObject):
                     method, batch, replicates=replicates, option=option, adaptive=adaptive,
                     workers=workers, cancellation=cancellation,
                     progress=lambda count: progress(count / len(unique_jobs),
-                                                    f"{method}: {count}/{len(unique_jobs)} spectra"),
+                                                    batch_progress_text.format(
+                                                        method=method, count=count)),
                     on_result=(lambda index, result: publish([
                         (selected_id, batch[index][0], result)
                         for selected_id in grouped[unique_jobs[index][3]]
@@ -286,12 +294,12 @@ class UncertaintyController(QObject):
                 def step(value, message, index=index):
                     progress((index + (value or 0.0)) / len(unique_jobs), message)
                 if background_ids.intersection(plan.curve_ids):
-                    step(None, f"Fitting {curve_map[curve_id].name} for uncertainty analysis…")
+                    step(None, background_fit_text.format(name=curve_map[curve_id].name))
                 baseline, plan, curves, analysis_models = prepare_inputs(baseline, plan)
                 if method == "covariance":
                     if not any(p.ci_low is not None and p.ci_high is not None
                                for p in baseline.parameters.values()):
-                        raise FitError(" ".join(baseline.warnings) or "No parameter confidence intervals are available.")
+                        raise FitError(" ".join(baseline.warnings) or no_intervals_text)
                     result = baseline
                 elif method == "mcmc":
                     result = analyzer.mcmc(
@@ -299,7 +307,7 @@ class UncertaintyController(QObject):
                         workers=workers, cancellation=cancellation, progress=step)
                 elif method == "profile_likelihood":
                     if not option:
-                        raise RuntimeError("Choose a profile parameter.")
+                        raise RuntimeError(no_profile_parameter_text)
                     result = analyzer.profile_parameter(
                         baseline, curves[curve_id], analysis_models[curve_id],
                         str(option), confidence_level=plan.settings.confidence_level,
@@ -323,7 +331,7 @@ class UncertaintyController(QObject):
                 completed.extend((selected_id, baseline, result) for selected_id in grouped[key])
                 if publish:
                     publish([(selected_id, baseline, result) for selected_id in grouped[key]])
-                progress((index + 1) / len(unique_jobs), f"Completed {curve_map[curve_id].name}")
+                progress((index + 1) / len(unique_jobs), completed_text.format(name=curve_map[curve_id].name))
             return completed
 
         if len(unique_jobs) > 1:

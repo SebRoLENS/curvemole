@@ -48,9 +48,9 @@ class AutosaveController(QObject):
             try:
                 path = future.result()
                 if path and self._manager.generation(self._project_id) == self._generation:
-                    self.window._log(f"Recovery saved: {path.name}")
+                    self.window._log(self.window.tr("Recovery saved: {name}").format(name=path.name))
             except Exception as exc:
-                self.window._log(f"Autosave failed: {exc}")
+                self.window._log(self.window.tr("Autosave failed: {error}").format(error=exc))
             self._manager = None
             self._project_id = None
             self._generation = None
@@ -78,7 +78,7 @@ class AutosaveController(QObject):
                     self._generation = generation
                     self._future = self._executor.submit(manager.autosave, snapshot, generation=generation)
             except Exception as exc:
-                self.window._log(f"Autosave failed: {exc}")
+                self.window._log(self.window.tr("Autosave failed: {error}").format(error=exc))
         if self.busy:
             self.timer.start()
         else:

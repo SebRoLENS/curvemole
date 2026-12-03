@@ -137,7 +137,7 @@ def _subtract_current_background(window: Any, dialog_type: Any = BackgroundCompo
             curve,
             background,
             method="model_components",
-            description=window.tr("Subtract marked model background"),
+            description="Subtract marked model background",  # project data: English,
             parameters={
                 "component_ids": list(component_ids),
                 "component_names": [component.name for component in selected],
@@ -253,7 +253,7 @@ def _subtract_all_backgrounds(
                 curve,
                 background,
                 method="model_components_global",
-                description=window.tr("Subtract marked model background (all spectra)"),
+                description="Subtract marked model background (all spectra)",  # project data: English,
                 parameters={
                     "component_ids": component_ids,
                     "component_names": [component.name for component in marked],
@@ -293,9 +293,8 @@ def _subtract_all_backgrounds(
         check_editable=False,
     )
     window._notify(
-        window.tr("Background subtracted from ")
-        + str(len(records))
-        + window.tr(" spectrum/spectra. Marked background functions were disabled.")
+        window.tr("Background subtracted from %n spectrum/spectra. Marked background functions were disabled.",
+                  "", len(records))
     )
 
 
@@ -523,15 +522,12 @@ def _revert_backgrounds(
         refresh=False,
         check_editable=False,
     )
-    window._notify(
-        window.tr("Background subtraction reverted for ")
-        + str(len(records))
-        + window.tr(" spectrum/spectra.")
-    )
+    window._notify(window.tr("Background subtraction reverted for %n spectrum/spectra.", "", len(records)))
 
 
 def find_menu(window: Any, title: str) -> QMenu | None:
-    wanted = window.tr(title)
+    """The top-level menu whose (already translated) title is ``title``; ``&`` is ignored."""
+    wanted = title.replace("&", "")
     for action in window.menuBar().actions():
         menu = action.menu()
         if menu is not None and menu.title().replace("&", "") == wanted:
@@ -580,10 +576,10 @@ class BackgroundController(QObject):
         if background_menu is not None:
             background_menu.addAction(window.revert_background_action)
         else:
-            data_menu = find_menu(window, "Data")
+            data_menu = find_menu(window, window.tr("&Data"))
             if data_menu is not None:
                 data_menu.insertAction(window.calculator_action, window.revert_background_action)
-        view_menu = find_menu(window, "View")
+        view_menu = find_menu(window, window.tr("&View"))
         if view_menu is not None:
             view_menu.insertAction(window.reset_layout_action, window.background_subtracted_view_action)
         toolbar = window.findChild(QToolBar, "Main_toolbar")

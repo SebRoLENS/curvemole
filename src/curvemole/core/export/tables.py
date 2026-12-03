@@ -559,10 +559,12 @@ def uncertainty_dataframe(project: Project) -> pd.DataFrame:
     by_curve = project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {})
     for curve_id, reports in by_curve.items():
         for method, record in reports.items():
-            rows.extend(row for row in summarize(project, record["baseline"], record["analysis"], method)
+            rows.extend(row for row in summarize(project, record["baseline"], record["analysis"], method,
+                                                       translate=False)
                         if row["path"].startswith(curve_id + "."))
     for method, record in project.results.get(ResultKey.LEGACY_UNCERTAINTY_REPORTS, {}).items():
-        rows.extend(row for row in summarize(project, record["baseline"], record["analysis"], method)
+        rows.extend(row for row in summarize(project, record["baseline"], record["analysis"], method,
+                                                       translate=False)
                     if method not in by_curve.get(row["path"].split(".", 1)[0], {}))
     return pd.DataFrame(rows)
 

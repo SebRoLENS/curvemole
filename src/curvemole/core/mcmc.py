@@ -47,6 +47,7 @@ from curvemole.core.errors import (
     FitCancelled,
     FitError,
 )
+from curvemole.i18n import _
 
 MCMC_METHOD = "mcmc"
 _EVALUATION_ERRORS = (FitError, ConstraintError, DataValidationError, ExpressionError,
@@ -67,7 +68,8 @@ class GaussianPrior:
 
     def validate(self, path: str) -> None:
         if not (math.isfinite(self.mean) and math.isfinite(self.sigma) and self.sigma > 0):
-            raise FitError(f"The Gaussian prior on {path} needs a finite mean and a positive width.")
+            raise FitError(_("The Gaussian prior on {path} needs a finite mean and a positive width.").format(
+                path=path))
 
 
 @dataclass(slots=True)
@@ -91,26 +93,28 @@ class McmcSettings:
         for name, minimum in (("max_steps", 10), ("check_interval", 10)):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-                raise FitError(f"MCMC {name} must be an integer of at least {minimum}.")
+                raise FitError(_("MCMC {name} must be an integer of at least {minimum}.").format(
+                    name=name, minimum=minimum))
         for name in ("walkers", "burn_in", "thin"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-                raise FitError(f"MCMC {name} must be a nonnegative integer (0 means automatic).")
+                raise FitError(_("MCMC {name} must be a nonnegative integer (0 means automatic).").format(
+                    name=name))
         if self.walkers and self.walkers % 2:
-            raise FitError("The number of MCMC walkers must be even.")
+            raise FitError(_("The number of MCMC walkers must be even."))
         if self.burn_in and self.burn_in >= self.max_steps:
-            raise FitError("MCMC burn-in must be shorter than the chain.")
+            raise FitError(_("MCMC burn-in must be shorter than the chain."))
         if not (math.isfinite(self.tau_factor) and self.tau_factor >= 1):
-            raise FitError("The autocorrelation-time factor must be at least 1.")
+            raise FitError(_("The autocorrelation-time factor must be at least 1."))
         if not (math.isfinite(self.tau_tolerance) and 0 < self.tau_tolerance < 1):
-            raise FitError("The autocorrelation-time tolerance must be between 0 and 1.")
+            raise FitError(_("The autocorrelation-time tolerance must be between 0 and 1."))
         if not (math.isfinite(self.initial_spread) and self.initial_spread > 0):
-            raise FitError("The initial walker spread must be positive.")
+            raise FitError(_("The initial walker spread must be positive."))
         if self.seed is not None and (isinstance(self.seed, bool) or not isinstance(self.seed, int)
                                       or not 0 <= self.seed <= 2**32 - 1):
-            raise FitError("MCMC seed must be an integer between 0 and 4294967295.")
+            raise FitError(_("MCMC seed must be an integer between 0 and 4294967295."))
         if self.noise_scale not in {"auto", "known", "sample"}:
-            raise FitError("MCMC noise scale must be auto, known or sample.")
+            raise FitError(_("MCMC noise scale must be auto, known or sample."))
         for path, prior in self.priors.items():
             prior.validate(path)
 
@@ -183,11 +187,12 @@ class _Posterior:
         chi_square = 0.0
         normalisation = 0.0
         for curve in problem.curves:
-            _, observed, point_scale, indices = problem._data[curve.id]
+            _curve_x, observed, point_scale, indices = problem._data[curve.id]
             fitted = problem.models[curve.id].evaluate_for_curve(
                 curve, indices, values=values, registry=problem.registry)
             if not np.all(np.isfinite(fitted)):
-                raise FitError(f"Model for curve '{curve.name}' returned non-finite values.")
+                raise FitError(_("Model for curve '{name}' returned non-finite values.").format(
+                    name=curve.name))
             point_scale = problem._point_scale(curve, fitted, indices, point_scale)
             if curve.id in problem._sigma_x:
                 effective = problem._effective_point_scale(curve, indices, values, point_scale)
@@ -258,23 +263,23 @@ class _ProcessMap:
 
 def _validate_inputs(baseline, plan, curves) -> None:
     if set(plan.curve_ids) != set(baseline.curve_outputs):
-        raise FitError("The MCMC plan must include exactly the baseline spectra.")
+        raise FitError(_("The MCMC plan must include exactly the baseline spectra."))
     if plan.settings.loss != "linear":
-        raise FitError("Bayesian MCMC uses a Gaussian likelihood and does not support robust loss. "
-                       "Refit with linear loss or use bootstrap.")
+        raise FitError(_("Bayesian MCMC uses a Gaussian likelihood and does not support robust loss. "
+                       "Refit with linear loss or use bootstrap."))
     if plan.equal_contribution or any(plan.spectrum_weights.get(cid, 1.0) != 1.0 for cid in plan.curve_ids):
-        raise FitError("Bayesian MCMC requires a likelihood without arbitrary spectrum weights or "
-                       "equal-contribution scaling.")
+        raise FitError(_("Bayesian MCMC requires a likelihood without arbitrary spectrum weights or "
+                       "equal-contribution scaling."))
     for cid in plan.curve_ids:
         curve = curves[cid]
         if curve.has_correlated_y_errors:
-            raise FitError(f"Bayesian MCMC for '{curve.name}' requires a model for the correlated errors "
-                           "introduced by preprocessing.")
+            raise FitError(_("Bayesian MCMC for '{name}' requires a model for the correlated errors "
+                           "introduced by preprocessing.").format(name=curve.name))
         output = baseline.curve_outputs[cid]
         if not output.statistics.get("likelihood_supported", 1) and not (
                 plan.settings.use_data_errors and curve.current_error_y_minus is not None):
-            raise FitError(f"Bayesian MCMC for '{curve.name}' requires Gaussian errors or calibrated "
-                           "inverse-variance weights.")
+            raise FitError(_("Bayesian MCMC for '{name}' requires Gaussian errors or calibrated "
+                           "inverse-variance weights.").format(name=curve.name))
 
 
 def _noise_is_known(settings: McmcSettings, baseline, plan, curves) -> bool:
@@ -304,8 +309,8 @@ def _initial_walkers(posterior, centre, spread, walkers, sample_noise, log_scale
                 start[walker] = theta
                 break
         else:
-            raise FitError("Could not place the MCMC walkers around the best fit: the posterior is not "
-                           "finite there. Check bounds, constraints and priors.")
+            raise FitError(_("Could not place the MCMC walkers around the best fit: the posterior is not "
+                           "finite there. Check bounds, constraints and priors."))
     return start
 
 
@@ -340,13 +345,13 @@ def run_mcmc(
     settings = copy.deepcopy(settings or McmcSettings())
     settings.validate()
     if not isinstance(workers, int) or isinstance(workers, bool) or workers < 1:
-        raise FitError("Worker process count must be a positive integer.")
+        raise FitError(_("Worker process count must be a positive integer."))
     fitter = fitter or Fitter(registry)
     registry = fitter.registry
     token = cancellation or CancellationToken()
     curves = curves if isinstance(curves, Mapping) else {curve.id: curve for curve in curves}
     if not baseline.success:
-        raise FitError("Bayesian MCMC requires a successful baseline fit.")
+        raise FitError(_("Bayesian MCMC requires a successful baseline fit."))
     _validate_inputs(baseline, plan, curves)
     level = plan.settings.confidence_level
     analysis_models = {cid: models[cid].clone() for cid in plan.curve_ids}
@@ -360,12 +365,14 @@ def run_mcmc(
     analysis_plan.settings.workers = 1
     problem = _Problem(analysis_curves, analysis_models, analysis_plan, registry, token, None)
     if list(problem.free_paths) != list(baseline.free_parameter_paths):
-        raise FitError("The free parameters have changed since the baseline fit. Refit before analysis.")
+        raise FitError(_("The free parameters have changed since the baseline fit. Refit before analysis."))
     for path in settings.priors:
         if path not in problem.parameters:
-            raise FitError(f"A Gaussian prior refers to an unknown or inactive parameter: {path}")
+            raise FitError(_("A Gaussian prior refers to an unknown or inactive parameter: {path}").format(
+                path=path))
         if problem.parameters[path].fixed:
-            raise FitError(f"A Gaussian prior on the fixed parameter {path} has no effect; remove it.")
+            raise FitError(_("A Gaussian prior on the fixed parameter {path} has no effect; remove it.").format(
+                path=path))
     sample_noise = not _noise_is_known(settings, baseline, plan, curves)
     posterior = _Posterior(problem, settings.priors, sample_noise)
     centre = np.clip(problem.initial, posterior.lower, posterior.upper)
@@ -374,7 +381,8 @@ def run_mcmc(
     walkers = settings.walkers or max(32, 2 * dimensions + 2)
     walkers += walkers % 2
     if walkers < 2 * dimensions:
-        raise FitError(f"MCMC needs at least {2 * dimensions} walkers for {dimensions} sampled dimensions.")
+        raise FitError(_("MCMC needs at least {walkers} walkers for {dimensions} sampled dimensions.").format(
+            walkers=2 * dimensions, dimensions=dimensions))
     seed = plan.settings.seed if settings.seed is None else settings.seed
     rng = np.random.default_rng(seed)
     errors = np.asarray([baseline.parameters[path].standard_error or math.nan for path in problem.free_paths],
@@ -411,7 +419,8 @@ def run_mcmc(
             steps += 1
             if steps % settings.check_interval and steps != settings.max_steps:
                 if progress and steps % 50 == 0:
-                    progress(steps / settings.max_steps, f"MCMC: step {steps}/{settings.max_steps}")
+                    progress(steps / settings.max_steps, _("MCMC: step {step}/{total}").format(
+                        step=steps, total=settings.max_steps))
                 continue
             tau = _autocorrelation(sampler.get_chain())
             largest = float(np.max(tau))
@@ -422,9 +431,10 @@ def run_mcmc(
                             "long_enough": long_enough, "stable": stable})
             previous = tau
             if progress:
-                tau_text = f"{largest:.3g}" if math.isfinite(largest) else "undetermined"
+                tau_text = f"{largest:.3g}" if math.isfinite(largest) else _("undetermined")
                 progress(steps / settings.max_steps,
-                         f"MCMC: step {steps}/{settings.max_steps}, autocorrelation time {tau_text}")
+                         _("MCMC: step {step}/{total}, autocorrelation time {tau}").format(
+                             step=steps, total=settings.max_steps, tau=tau_text))
             if settings.stop_when_converged and long_enough and stable:
                 stopped_converged = True
                 break
@@ -447,7 +457,7 @@ def run_mcmc(
         sampler, steps, history, stopped_converged = sample(None)
     token.raise_if_cancelled()
     if progress:
-        progress(1.0, "MCMC: summarising the posterior")
+        progress(1.0, _("MCMC: summarising the posterior"))
 
     chain = sampler.get_chain()
     tau = _autocorrelation(chain)
@@ -457,26 +467,33 @@ def run_mcmc(
     burn_in = settings.burn_in or (int(math.ceil(2 * largest)) if finite_tau else steps // 2)
     if burn_in >= steps:
         burn_in = steps // 2
-        warnings.append("The automatic burn-in exceeded the chain length; half of the chain was discarded.")
+        warnings.append(_("The automatic burn-in exceeded the chain length; half of the chain was discarded."))
     thin = settings.thin or (max(1, int(0.5 * float(np.min(tau)))) if finite_tau else 1)
     converged = finite_tau and steps >= settings.tau_factor * largest
     if not converged:
-        warnings.append(
-            f"The MCMC chain has not converged: {steps} steps is shorter than {settings.tau_factor:g} times "
-            "the autocorrelation time"
-            + (f" ({settings.tau_factor * largest:.0f} steps)." if finite_tau else " (undetermined).")
-            + " Increase the maximum number of steps before interpreting the intervals.")
+        if finite_tau:
+            text = _("The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times "
+                     "the autocorrelation time ({needed:.0f} steps). Increase the maximum number of steps "
+                     "before interpreting the intervals.")
+        else:
+            text = _("The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times "
+                     "the autocorrelation time (undetermined). Increase the maximum number of steps "
+                     "before interpreting the intervals.")
+        warnings.append(text.format(steps=steps, factor=settings.tau_factor,
+                                    needed=settings.tau_factor * largest if finite_tau else 0.0))
     acceptance = np.asarray(sampler.acceptance_fraction, dtype=float)
     mean_acceptance = float(np.mean(acceptance))
     if mean_acceptance < 0.15:
-        warnings.append(f"The mean acceptance fraction {mean_acceptance:.2f} is below 0.15: the walkers "
-                        "move rarely, so the sampler may be stuck or very inefficient.")
+        warnings.append(_("The mean acceptance fraction {fraction:.2f} is below 0.15: the walkers "
+                          "move rarely, so the sampler may be stuck or very inefficient.").format(
+                              fraction=mean_acceptance))
     elif mean_acceptance > 0.9:
-        warnings.append(f"The mean acceptance fraction {mean_acceptance:.2f} is above 0.9: the posterior "
-                        "may be flat (improper) in some direction. Add bounds or priors.")
+        warnings.append(_("The mean acceptance fraction {fraction:.2f} is above 0.9: the posterior "
+                          "may be flat (improper) in some direction. Add bounds or priors.").format(
+                              fraction=mean_acceptance))
     flat = sampler.get_chain(discard=burn_in, thin=thin, flat=True)
     if not len(flat):
-        raise FitError("No posterior samples remained after burn-in and thinning.")
+        raise FitError(_("No posterior samples remained after burn-in and thinning."))
 
     def physical(vector: np.ndarray) -> dict[str, float]:
         return problem.values(np.asarray(vector[:size], dtype=float))

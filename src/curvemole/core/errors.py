@@ -1,5 +1,7 @@
 """Typed errors used across every CurveMole access surface."""
 
+from curvemole.i18n import _
+
 
 class CurveMoleError(Exception):
     """Base class for actionable user-facing failures."""
@@ -35,14 +37,14 @@ class ProjectResourceLimitError(ProjectFormatError):
     def __init__(self, required_limits: dict[str, int], current_limits: dict[str, int]):
         self.required_limits = required_limits
         self.current_limits = current_limits
-        category = "array-size budget" if "array_bytes" in required_limits else "archive resource budget"
-        super().__init__(
-            f"Project exceeds the {category} (automatic loading thresholds): "
-            + "; ".join(
-                f"{name}: {value:,}; limit {current_limits[name]:,}"
-                for name, value in required_limits.items()
-            )
-        )
+        if "array_bytes" in required_limits:
+            text = _("Project exceeds the array-size budget (automatic loading thresholds): {limits}")
+        else:
+            text = _("Project exceeds the archive resource budget (automatic loading thresholds): {limits}")
+        super().__init__(text.format(limits="; ".join(
+            _("{name}: {value:,}; limit {limit:,}").format(name=name, value=value, limit=current_limits[name])
+            for name, value in required_limits.items()
+        )))
 
 
 class PluginTrustError(CurveMoleError):

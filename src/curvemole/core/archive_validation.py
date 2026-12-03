@@ -14,6 +14,7 @@ from curvemole.core.errors import (
     ProjectFormatError,
     ProjectResourceLimitError,
 )
+from curvemole.i18n import _
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +31,7 @@ class ArchiveLimits:
             isinstance(v, bool) or not isinstance(v, int) or v <= 0
             for v in (self.members, self.expanded_bytes, self.array_bytes, self.manifest_bytes)
         ):
-            raise ValueError("Archive limits must be positive integers.")
+            raise ValueError(_("Archive limits must be positive integers."))
 
 
 def preflight_archive(archive, limits: ArchiveLimits) -> None:
@@ -55,9 +56,10 @@ def read_array_header(stream, member_size: int, limits: ArchiveLimits):
     elif version == (2, 0):
         shape, fortran, dtype = np.lib.format.read_array_header_2_0(stream)
     else:
-        raise ProjectFormatError(f"Unsupported project NumPy array version: {version}")
+        raise ProjectFormatError(_("Unsupported project NumPy array version: {version}").format(
+            version=version))
     if dtype.hasobject or dtype.itemsize <= 0:
-        raise ProjectFormatError("Project arrays must have a fixed-size numeric dtype.")
+        raise ProjectFormatError(_("Project arrays must have a fixed-size numeric dtype."))
     count = math.prod(shape)
     payload = count * dtype.itemsize
     if (
@@ -66,7 +68,7 @@ def read_array_header(stream, member_size: int, limits: ArchiveLimits):
         or payload > member_size - stream.tell()
     ):
         raise ProjectFormatError(
-            "Project array has invalid dimensions or a truncated payload (array-size mismatch)."
+            _("Project array has invalid dimensions or a truncated payload (array-size mismatch).")
         )
     if payload > limits.array_bytes:
         raise ProjectResourceLimitError(
@@ -79,37 +81,39 @@ def validate_manifest(manifest, names) -> list[str]:
     errors = []
     schema = manifest.get("schema_version")
     if isinstance(schema, bool) or not isinstance(schema, int) or schema < 1:
-        errors.append("Invalid or missing project schema_version")
+        errors.append(_("Invalid or missing project schema_version"))
     project = manifest.get("project")
     if not isinstance(project, dict):
-        return errors + ["Manifest project must be an object"]
+        return errors + [_("Manifest project must be an object")]
     if not isinstance(project.get("id"), str) or not project.get("id"):
-        errors.append("Project must have a nonempty identifier")
+        errors.append(_("Project must have a nonempty identifier"))
     for field in ("curves", "models", "results", "ui_state", "export_config", "notebook"):
         if not isinstance(project.get(field, {}), dict):
-            errors.append(f"Project {field} must be an object")
+            errors.append(_("Project {field} must be an object").format(field=field))
     for field in ("series", "custom_functions", "custom_formulas"):
         if not isinstance(project.get(field, []), list) or any(
             not isinstance(v, dict) for v in project.get(field, [])
         ):
-            errors.append(f"Project {field} must be a list of objects")
+            errors.append(_("Project {field} must be a list of objects").format(field=field))
     curves = project.get("curves", {})
     if not isinstance(curves, dict):
         return errors
     for identity, curve in curves.items():
         if not isinstance(curve, dict) or not isinstance(curve.get("name"), str):
-            errors.append(f"Invalid curve metadata: {identity}")
+            errors.append(_("Invalid curve metadata: {identity}").format(identity=identity))
             continue
         if curve.get("id", identity) != identity:
-            errors.append(f"Mismatched curve identifier: {identity}")
+            errors.append(_("Mismatched curve identifier: {identity}").format(identity=identity))
         for axis in ("original_x", "original_y"):
             if f"data/{identity}/{axis}.npy" not in names:
-                errors.append(f"Missing curve array: {identity}/{axis}")
+                errors.append(_("Missing curve array: {identity}/{axis}").format(
+                    identity=identity, axis=axis))
         for field in ("masks", "transformations", "redo_transformations"):
             if not isinstance(curve.get(field, []), list) or any(
                 not isinstance(v, dict) for v in curve.get(field, [])
             ):
-                errors.append(f"Curve {identity} {field} must be a list of objects")
+                errors.append(_("Curve {identity} {field} must be a list of objects").format(
+                    identity=identity, field=field))
     # Construct structural value objects without resolving plugins or evaluating
     # models. A valid archive may contain an unfinished scientific model.
     from curvemole.core.models import Model
@@ -121,10 +125,11 @@ def validate_manifest(manifest, names) -> list[str]:
                 # Orphaned model records can be retained by notebook/undo
                 # history; the loader ignores those whose curves were removed.
                 if not isinstance(model, dict):
-                    raise ValueError("model must be an object")
+                    raise ValueError(_("model must be an object"))
                 Model.from_dict(model)
             except (KeyError, TypeError, ValueError, AttributeError, ConstraintError, ExpressionError) as exc:
-                errors.append(f"Invalid model structure {identity}: {exc}")
+                errors.append(_("Invalid model structure {identity}: {error}").format(
+                    identity=identity, error=exc))
     for identity, curve in curves.items():
         if not isinstance(curve, dict):
             continue
@@ -136,7 +141,7 @@ def validate_manifest(manifest, names) -> list[str]:
                     or not isinstance(mask.get("id"), str)
                     or not isinstance(mask.get("name"), str)
                 ):
-                    errors.append(f"Invalid mask structure: {identity}")
+                    errors.append(_("Invalid mask structure: {identity}").format(identity=identity))
         for field in ("transformations", "redo_transformations"):
             values = curve.get(field, [])
             if isinstance(values, list):
@@ -146,7 +151,8 @@ def validate_manifest(manifest, names) -> list[str]:
                         or not isinstance(value.get("operation"), str)
                         or not isinstance(value.get("parameters", {}), dict)
                     ):
-                        errors.append(f"Invalid transformation structure: {identity}")
+                        errors.append(_("Invalid transformation structure: {identity}").format(
+                            identity=identity))
     custom = project.get("custom_functions", [])
     if isinstance(custom, list):
         for value in custom:
@@ -155,7 +161,7 @@ def validate_manifest(manifest, names) -> list[str]:
                 or not isinstance(value.get("identifier"), str)
                 or not isinstance(value.get("formula"), str)
             ):
-                errors.append("Invalid custom function structure")
+                errors.append(_("Invalid custom function structure"))
     series = project.get("series", [])
     if isinstance(series, list):
         used = []
@@ -168,24 +174,24 @@ def validate_manifest(manifest, names) -> list[str]:
                 or not isinstance(item.get("curve_ids", []), list)
                 or any(not isinstance(i, str) for i in item.get("curve_ids", []))
             ):
-                errors.append("Invalid series metadata")
+                errors.append(_("Invalid series metadata"))
                 continue
             if item["id"] in series_ids:
-                errors.append("Duplicate series identifier")
+                errors.append(_("Duplicate series identifier"))
             series_ids.add(item["id"])
             used.extend(item.get("curve_ids", []))
         if len(set(used)) != len(used) or set(used) != set(curves):
-            errors.append("Series must reference each curve exactly once")
+            errors.append(_("Series must reference each curve exactly once"))
     checksums = manifest.get("checksums", {})
     if isinstance(checksums, dict):
         if any(
             not isinstance(v, str) or re.fullmatch(r"[0-9a-fA-F]{64}", v) is None
             for v in checksums.values()
         ):
-            errors.append("Invalid SHA-256 checksum metadata")
+            errors.append(_("Invalid SHA-256 checksum metadata"))
         if isinstance(schema, int) and schema >= 3:
             errors.extend(
-                f"Missing checksum: {name}"
+                _("Missing checksum: {name}").format(name=name)
                 for name in names
                 if name != "manifest.json" and not name.endswith("/") and name not in checksums
             )

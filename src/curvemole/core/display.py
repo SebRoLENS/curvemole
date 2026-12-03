@@ -8,6 +8,7 @@ import numpy as np
 
 from curvemole.core.data import Curve, Mask, Transformation
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import _
 
 
 def operation_keys(curve: Curve) -> list[str]:
@@ -70,7 +71,8 @@ def display_curve(curve: Curve, options: DisplayOptions) -> Curve:
         preview._recompute()
     except (DataValidationError, ValueError, IndexError, FloatingPointError) as exc:
         raise DataValidationError(
-            f"{curve.name}: these operations cannot be replayed together ({exc}). "
-            "Keep the required earlier operation, or also exclude the dependent operation."
+            _("{name}: these operations cannot be replayed together ({error}). "
+              "Keep the required earlier operation, or also exclude the dependent operation.").format(
+                name=curve.name, error=exc)
         ) from exc
     return preview

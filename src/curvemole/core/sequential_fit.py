@@ -25,6 +25,7 @@ from curvemole.core.fitting import (
 )
 from curvemole.core.models import Model
 from curvemole.core.parameters import Parameter, resolve_parameter_values
+from curvemole.i18n import _
 
 
 @dataclass(slots=True)
@@ -53,11 +54,11 @@ class SequentialFitPlan(FitPlan):
     def validate(self) -> None:
         FitPlan.validate(self)
         if self.residual_ratio_limit <= 1 or not math.isfinite(self.residual_ratio_limit):
-            raise FitError("Sequential residual ratio must be finite and greater than 1.")
+            raise FitError(_("Sequential residual ratio must be finite and greater than 1."))
         if self.residual_nrmse_delta < 0 or not math.isfinite(self.residual_nrmse_delta):
-            raise FitError("Sequential residual increase must be finite and non-negative.")
+            raise FitError(_("Sequential residual increase must be finite and non-negative."))
         if self.parameter_change_limit <= 0 or not math.isfinite(self.parameter_change_limit):
-            raise FitError("Sequential parameter-change threshold must be finite and positive.")
+            raise FitError(_("Sequential parameter-change threshold must be finite and positive."))
 
 
 def _clone_model_for_target(
@@ -132,7 +133,7 @@ def _merge_selected_components(propagated: Model, existing: Model, copied_ids: s
                 continue
             for match in pattern.finditer(parameter.link):
                 if match.group(1) not in present:
-                    raise FitError("A copied relation needs an excluded function missing from the target. Prepare that function or disable link propagation.")
+                    raise FitError(_("A copied relation needs an excluded function missing from the target. Prepare that function or disable link propagation."))
     return result
 
 
@@ -261,7 +262,7 @@ def _fit_sequential_propagating(
     if not curves:
         return _merge_results([], plan.mode, plan.settings)
     if not isinstance(models, MutableMapping):
-        raise FitError("Sequential propagation requires a writable model collection.")
+        raise FitError(_("Sequential propagation requires a writable model collection."))
 
     source_curve = curves[0]
     source_model = models.get(source_curve.id)
@@ -270,8 +271,9 @@ def _fit_sequential_propagating(
             [],
             plan,
             source_curve,
-            f"Sequential fit needs a prepared source model on '{source_curve.name}'. "
-            "Add and adjust the source functions manually, then continue explicitly.",
+            _("Sequential fit needs a prepared source model on '{name}'. "
+              "Add and adjust the source functions manually, then continue explicitly.").format(
+                name=source_curve.name),
             status=-2,
             failed=False,
         )
@@ -327,11 +329,12 @@ def _fit_sequential_propagating(
             except FitError as exc:
                 return _pause_result(
                     results, plan, curve,
-                    f"Sequential fit paused at '{curve.name}'.\n\n"
-                    "The selected source functions could not be combined with the target model. "
-                    "Review excluded functions and links between functions.\n\n"
-                    f"Details: {exc}\n\n"
-                    "Correct the model, then choose Continue sequential fit.",
+                    _("Sequential fit paused at '{name}'.\n\n"
+                      "The selected source functions could not be combined with the target model. "
+                      "Review excluded functions and links between functions.\n\n"
+                      "Details: {details}\n\n"
+                      "Correct the model, then choose Continue sequential fit.").format(
+                        name=curve.name, details=exc),
                     status=-2, failed=True,
                 )
         models[curve.id] = propagated
@@ -340,7 +343,8 @@ def _fit_sequential_propagating(
         if progress:
             progress(
                 (completed + index - 1) / total,
-                f"Sequential fit: copy {previous_curve.name} → {curve.name}, then fit",
+                _("Sequential fit: copy {source} → {target}, then fit").format(
+                    source=previous_curve.name, target=curve.name),
             )
 
         local_plan = FitPlan(
@@ -363,12 +367,12 @@ def _fit_sequential_propagating(
                 results,
                 plan,
                 curve,
-                f"Sequential fit paused at '{curve.name}'.\n\n"
-                "The copied model could not be fitted. Check parameter values, bounds, "
-                "links and usable data points.\n\n"
-                f"Details: {exc}\n\n"
-                "The copied model is retained. Correct and refit this spectrum manually, "
-                "then choose Continue sequential fit.",
+                _("Sequential fit paused at '{name}'.\n\n"
+                  "The copied model could not be fitted. Check parameter values, bounds, "
+                  "links and usable data points.\n\n"
+                  "Details: {details}\n\n"
+                  "The copied model is retained. Correct and refit this spectrum manually, "
+                  "then choose Continue sequential fit.").format(name=curve.name, details=exc),
                 status=-2,
                 failed=True,
             )
@@ -378,18 +382,19 @@ def _fit_sequential_propagating(
                 results,
                 plan,
                 curve,
-                f"Sequential fit paused at '{curve.name}'.\n\n"
-                "The fitting algorithm did not find a satisfactory solution. "
-                "Review starting values, bounds and fitting settings.\n\n"
-                f"Solver details: {current.message}\n\n"
-                "Correct and refit this spectrum manually, then choose Continue sequential fit.",
+                _("Sequential fit paused at '{name}'.\n\n"
+                  "The fitting algorithm did not find a satisfactory solution. "
+                  "Review starting values, bounds and fitting settings.\n\n"
+                  "Solver details: {details}\n\n"
+                  "Correct and refit this spectrum manually, then choose Continue sequential fit.").format(
+                    name=curve.name, details=current.message),
                 status=-2,
                 failed=True,
             )
 
         results.append(current)
         if progress:
-            progress((completed + index) / total, f"Completed {curve.name}")
+            progress((completed + index) / total, _("Completed {name}").format(name=curve.name))
         reasons: list[str] = []
 
         output = current.curve_outputs.get(curve.id)
@@ -407,12 +412,16 @@ def _fit_sequential_propagating(
             and current_nrmse - previous_nrmse >= residual_nrmse_delta
         ):
             reasons.append(
-                "The fit follows the data less closely than on the previous spectrum.\n"
-                f"Residual error relative to signal scale (normalized RMSE): "
-                f"{previous_nrmse:.4g} → {current_nrmse:.4g}.\n"
-                f"Increase: {current_nrmse / max(previous_nrmse, np.finfo(float).eps):.2f}× "
-                f"(limit: {residual_ratio_limit:g}×); absolute increase: "
-                f"{current_nrmse - previous_nrmse:.4g} (limit: {residual_nrmse_delta:g})."
+                _("The fit follows the data less closely than on the previous spectrum.\n"
+                  "Residual error relative to signal scale (normalized RMSE): "
+                  "{previous:.4g} → {current:.4g}.\n"
+                  "Increase: {ratio:.2f}× "
+                  "(limit: {ratio_limit:g}×); absolute increase: "
+                  "{increase:.4g} (limit: {increase_limit:g}).").format(
+                    previous=previous_nrmse, current=current_nrmse,
+                    ratio=current_nrmse / max(previous_nrmse, np.finfo(float).eps),
+                    ratio_limit=residual_ratio_limit, increase=current_nrmse - previous_nrmse,
+                    increase_limit=residual_nrmse_delta)
             )
 
         if monitor_parameters:
@@ -424,13 +433,15 @@ def _fit_sequential_propagating(
             )
             if label is not None and jump >= parameter_change_limit:
                 reasons.append(
-                    f"A fitted parameter moved more than allowed from its starting value.\n"
-                    f"Function and parameter: {label}\n"
-                    f"Starting value: {before:.6g}; fitted value: {after:.6g}.\n"
-                    f"Normalized change: {jump * 100:.1f}% "
-                    f"(limit: {parameter_change_limit * 100:.1f}%). "
-                    "This measure uses the larger value magnitude or a parameter-specific "
-                    "scale near zero; it is not simply the percent of the starting value."
+                    _("A fitted parameter moved more than allowed from its starting value.\n"
+                      "Function and parameter: {label}\n"
+                      "Starting value: {before:.6g}; fitted value: {after:.6g}.\n"
+                      "Normalized change: {change:.1f}% "
+                      "(limit: {limit:.1f}%). "
+                      "This measure uses the larger value magnitude or a parameter-specific "
+                      "scale near zero; it is not simply the percent of the starting value.").format(
+                        label=label, before=before, after=after, change=jump * 100,
+                        limit=parameter_change_limit * 100)
                 )
 
         if reasons:
@@ -439,11 +450,12 @@ def _fit_sequential_propagating(
                 results,
                 plan,
                 curve,
-                f"Sequential fit paused at '{curve.name}' for review.\n\n"
-                + "\n\n".join(reasons)
-                + "\n\nThis spectrum was fitted, but a safety check needs your review. "
-                "Inspect the fit and adjust/refit it if needed. Then choose Continue "
-                "sequential fit to use the corrected spectrum as the next source.",
+                _("Sequential fit paused at '{name}' for review.\n\n"
+                  "{reasons}\n\n"
+                  "This spectrum was fitted, but a safety check needs your review. "
+                  "Inspect the fit and adjust/refit it if needed. Then choose Continue "
+                  "sequential fit to use the corrected spectrum as the next source.").format(
+                    name=curve.name, reasons="\n\n".join(reasons)),
                 status=-3,
                 failed=False,
             )
@@ -455,7 +467,7 @@ def _fit_sequential_propagating(
         return FitResult(
             success=True,
             mode=FitMode.SEQUENTIAL,
-            message="Sequential sequence is complete; there are no subsequent spectra to fit.",
+            message=_("Sequential sequence is complete; there are no subsequent spectra to fit."),
             status=1,
             evaluations=0,
             parameters={},
@@ -466,5 +478,5 @@ def _fit_sequential_propagating(
             free_parameter_paths=[],
         )
     merged = _merge_results(results, FitMode.SEQUENTIAL, plan.settings)
-    merged.message = f"Sequential propagation completed {len(results)} spectrum fit(s)."
+    merged.message = _("Sequential propagation completed {count} spectrum fit(s).").format(count=len(results))
     return merged

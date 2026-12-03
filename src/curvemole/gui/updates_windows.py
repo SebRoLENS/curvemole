@@ -241,7 +241,7 @@ def _download_windows_update(
     controller.window.progress.setVisible(True)
     controller.window.fit_action.setEnabled(False)
     controller.window.statusBar().showMessage(
-        controller.window.tr("Downloading CurveMole ") + latest + "…"
+        controller.window.tr("Downloading CurveMole {version}…").format(version=latest)
     )
     reply.readyRead.connect(controller._drain_download)
     reply.downloadProgress.connect(controller._download_progress)

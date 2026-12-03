@@ -48,8 +48,8 @@ class UpdateChannelDialog(QDialog):
         ), self)
         advanced.setWordWrap(True)
         layout.addWidget(advanced)
-        releases = QLabel('<a href="https://github.com/SebRoLENS/curvemole/releases">'
-                          + self.tr("Browse GitHub downloads") + '</a>', self)
+        releases = QLabel(self.tr('<a href="{url}">Browse GitHub downloads</a>').format(
+            url="https://github.com/SebRoLENS/curvemole/releases"), self)
         releases.linkActivated.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
         layout.addWidget(releases)
         (self.beta if channel == "beta" else self.stable).setChecked(True)

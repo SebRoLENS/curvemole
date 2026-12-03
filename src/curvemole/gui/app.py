@@ -108,11 +108,10 @@ def _install_continuous_peak_placement() -> None:
         workspace.finish_placement_button.show()
         workspace.finish_placement_button.setEnabled(True)
         workspace.placement_label.setText(
-            workspace.tr("Add peaks — ")
-            + name
-            + workspace.tr(
-                ": click/drag to add peaks repeatedly. Right-click or press Enter, Esc, or Finish when done."
-            )
+            workspace.tr(
+                "Add peaks — {name}: click/drag to add peaks repeatedly. "
+                "Right-click or press Enter, Esc, or Finish when done."
+            ).format(name=name)
         )
         workspace.mark_quick_add_placement()
 
@@ -240,11 +239,11 @@ class CurveMoleMainWindow(MainWindow):
                 raise RuntimeError(self.tr("The bundled CurveMole icon could not be found."))
             result = integrate_linux_desktop(icon_source=icon)
         except Exception as exc:
-            self._log(f"Desktop integration failed: {exc}")
+            self._log(self.tr("Desktop integration failed: {error}").format(error=exc))
             QMessageBox.warning(
                 self,
                 self.tr("Desktop integration"),
-                self.tr("CurveMole could not update the desktop integration:\n") + str(exc),
+                self.tr("CurveMole could not update the desktop integration:\n{error}").format(error=exc),
             )
             return
         detail = (
@@ -256,9 +255,8 @@ class CurveMoleMainWindow(MainWindow):
             self,
             self.tr("Desktop integration"),
             self.tr(
-                "CurveMole is now available from the application menu and registered for .fitproj files.\n\n"
-            )
-            + detail,
+                "CurveMole is now available from the application menu and registered for .fitproj files.\n\n{detail}"
+            ).format(detail=detail),
         )
 
     def _fit_finished(self, result: FitResult) -> None:
@@ -372,6 +370,10 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 def run_primary(app, paths, instance, file_open_filter) -> int:
     """Run one desktop session and handle any file-open requests it receives."""
+    # The interface language must be installed before any widget is created.
+    from curvemole.gui.translations import install_translations
+
+    install_translations(app)
     _configure_gui_defaults()
     window = create_main_window()
     app.aboutToQuit.connect(window._finish_session)
@@ -398,7 +400,7 @@ def run_primary(app, paths, instance, file_open_filter) -> int:
             window._recovery_session = RecoverySession(window.recovery.directory)
             window._crashed_recovery_projects = window._recovery_session.crashed_projects
         except OSError as exc:
-            window._log(f"Recovery session tracking failed: {exc}")
+            window._log(window.tr("Recovery session tracking failed: {error}").format(error=exc))
         if window._startup_pending:
             window.plugins_ready.connect(lambda: window.show_recovery_sessions(startup=True))
         else:

@@ -13,6 +13,7 @@ import numpy as np
 from curvemole.core.errors import DataValidationError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.parameters import Parameter
+from curvemole.i18n import N_, _
 
 Evaluator = Callable[[np.ndarray, Mapping[str, float], Mapping[str, Any]], np.ndarray]
 DerivedEvaluator = Callable[[Mapping[str, float], Mapping[str, Any]], float]
@@ -65,13 +66,14 @@ class FunctionOptionSpec:
             "choice": isinstance(value, str) and value in self.choices,
         }
         if not valid.get(self.kind, False):
-            raise DataValidationError(f"Invalid {self.label}: {value!r}.")
+            raise DataValidationError(_("Invalid {label}: {value!r}.").format(
+                label=_(self.label), value=value))
         if self.kind in {"integer", "number"} and (
             not math.isfinite(value)
             or (self.minimum is not None and value < self.minimum)
             or (self.maximum is not None and value > self.maximum)
         ):
-            raise DataValidationError(f"{self.label} is outside its allowed range.")
+            raise DataValidationError(_("{label} is outside its allowed range.").format(label=_(self.label)))
         return value
 
 
@@ -141,7 +143,8 @@ class FunctionDefinition:
                 value = parameters[spec.name]
                 if not math.isfinite(value) or not spec.minimum <= value <= spec.maximum:
                     raise DataValidationError(
-                        f"'{self.display_name}.{spec.name}' is outside its intrinsic domain."
+                        _("'{function}.{parameter}' is outside its intrinsic domain.").format(
+                            function=self.display_name, parameter=spec.name)
                     )
 
     def evaluate(
@@ -159,7 +162,8 @@ class FunctionDefinition:
                 result = np.broadcast_to(result, x.shape).astype(np.float64, copy=True)
             except ValueError as exc:
                 raise DataValidationError(
-                    f"Function '{self.display_name}' returned shape {result.shape}; expected {x.shape}."
+                    _("Function '{function}' returned shape {shape}; expected {expected}.").format(
+                        function=self.display_name, shape=result.shape, expected=x.shape)
                 ) from exc
         return result
 
@@ -223,7 +227,7 @@ def _linear(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any]) -> np.n
 
 def _point_polynomial_degree(x: np.ndarray, y: np.ndarray) -> int:
     if len(np.unique(x)) != len(x):
-        raise DataValidationError("Polynomial points must have distinct x coordinates.")
+        raise DataValidationError(_("Polynomial points must have distinct x coordinates."))
     return len(x) - 1
 
 
@@ -239,20 +243,21 @@ def _point_polynomial_initial(x: np.ndarray, y: np.ndarray, metadata: Mapping[st
                 warnings.simplefilter("error", np.exceptions.RankWarning)
                 coefficients = np.polynomial.Polynomial.fit(x, y, int(metadata["order"])).convert().coef
         except (np.exceptions.RankWarning, np.linalg.LinAlgError) as exc:
-            raise DataValidationError("These points do not define a numerically reliable polynomial.") from exc
+            raise DataValidationError(_("These points do not define a numerically reliable polynomial.")) from exc
     coefficients = np.pad(coefficients, (0, int(metadata["order"]) + 1 - len(coefficients)))
     calculated = np.polynomial.polynomial.polyval(x, coefficients)
     if not np.all(np.isfinite(coefficients)) or not np.allclose(
         calculated, y, rtol=1e-6, atol=max(float(np.max(np.abs(y))), 1.0)*1e-8
     ):
-        raise DataValidationError("These points cannot define a numerically reliable polynomial. Remove points or spread their x coordinates farther apart.")
+        raise DataValidationError(_("These points cannot define a numerically reliable polynomial. "
+                                    "Remove points or spread their x coordinates farther apart."))
     return {f"c{i}": float(value) for i, value in enumerate(coefficients)}
 
 
 def _polynomial_specs(metadata: Mapping[str, Any]) -> tuple[ParameterSpec, ...]:
     order = int(metadata.get("order", 2))
     if not 0 <= order <= 50:
-        raise DataValidationError("Polynomial order must be between 0 and 50.")
+        raise DataValidationError(_("Polynomial order must be between 0 and 50."))
     return tuple(ParameterSpec(f"c{degree}", 0.0) for degree in range(order + 1))
 
 
@@ -264,14 +269,15 @@ def _polynomial(x: np.ndarray, p: Mapping[str, float], metadata: Mapping[str, An
 def _spline_specs(metadata: Mapping[str, Any]) -> tuple[ParameterSpec, ...]:
     nodes = metadata.get("x_nodes", [])
     if len(nodes) < 2:
-        raise DataValidationError("A cubic spline requires at least two x nodes.")
+        raise DataValidationError(_("A cubic spline requires at least two x nodes."))
     return tuple(ParameterSpec(f"y{index}", 0.0) for index in range(len(nodes)))
 
 
 def _spline(x: np.ndarray, p: Mapping[str, float], metadata: Mapping[str, Any]) -> np.ndarray:
     x_nodes = np.asarray(metadata.get("x_nodes", []), dtype=float)
     if len(x_nodes) < 2 or np.any(~np.isfinite(x_nodes)) or np.any(np.diff(x_nodes) <= 0):
-        raise DataValidationError("Spline x nodes must be finite and strictly increasing.")
+        # N_ (not _): evaluator code must not reference the translation state, or provenance cannot verify it.
+        raise DataValidationError(N_("Spline x nodes must be finite and strictly increasing."))
     y_nodes = np.asarray([p[f"y{index}"] for index in range(len(x_nodes))], dtype=float)
     if len(x_nodes) == 2:
         return np.interp(x, x_nodes, y_nodes)
@@ -372,7 +378,7 @@ def _core_definitions() -> tuple[FunctionDefinition, ...]:
             "generic",
             _polynomial,
             parameter_factory=_polynomial_specs,
-            configuration_specs=(FunctionOptionSpec("order", "Polynomial degree", 2, minimum=0, maximum=50, from_points=_point_polynomial_degree),),
+            configuration_specs=(FunctionOptionSpec("order", N_("Polynomial degree"), 2, minimum=0, maximum=50, from_points=_point_polynomial_degree),),
             point_initializer=_point_polynomial_initial,
             minimum_points=2,
         ),

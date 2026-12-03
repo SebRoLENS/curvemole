@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QT_TR_NOOP, Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -26,26 +26,26 @@ from PySide6.QtWidgets import (
 from curvemole.gui.colours import MODEL_SUM_COLOUR
 
 PLOT_STYLES: tuple[tuple[str, str], ...] = (
-    ("lines", "Lines"),
-    ("points", "Points"),
-    ("lines_points", "Lines + points"),
+    ("lines", QT_TR_NOOP("Lines")),
+    ("points", QT_TR_NOOP("Points")),
+    ("lines_points", QT_TR_NOOP("Lines + points")),
 )
 LINE_STYLES: tuple[tuple[str, str], ...] = (
-    ("solid", "Solid"),
-    ("dash", "Dashed"),
-    ("dot", "Dotted"),
-    ("dash_dot", "Dash-dot"),
+    ("solid", QT_TR_NOOP("Solid")),
+    ("dash", QT_TR_NOOP("Dashed")),
+    ("dot", QT_TR_NOOP("Dotted")),
+    ("dash_dot", QT_TR_NOOP("Dash-dot")),
 )
 MARKERS: tuple[tuple[str, str], ...] = (
-    ("o", "Circle"),
-    ("s", "Square"),
-    ("t", "Triangle"),
-    ("d", "Diamond"),
-    ("+", "Plus"),
-    ("x", "Cross"),
-    ("p", "Pentagon"),
-    ("h", "Hexagon"),
-    ("star", "Star"),
+    ("o", QT_TR_NOOP("Circle")),
+    ("s", QT_TR_NOOP("Square")),
+    ("t", QT_TR_NOOP("Triangle")),
+    ("d", QT_TR_NOOP("Diamond")),
+    ("+", QT_TR_NOOP("Plus")),
+    ("x", QT_TR_NOOP("Cross")),
+    ("p", QT_TR_NOOP("Pentagon")),
+    ("h", QT_TR_NOOP("Hexagon")),
+    ("star", QT_TR_NOOP("Star")),
 )
 MARKER_CYCLE: tuple[str, ...] = tuple(symbol for symbol, _ in MARKERS)
 
@@ -296,11 +296,10 @@ class PlotAppearanceDialog(QDialog):
         footer.addWidget(buttons)
         layout.addLayout(footer)
 
-    @staticmethod
-    def _choice(options: tuple[tuple[str, str], ...], *, reverse: bool = False) -> QComboBox:
+    def _choice(self, options: tuple[tuple[str, str], ...], *, reverse: bool = False) -> QComboBox:
         combo = QComboBox()
         for value, label in options:
-            combo.addItem(label if not reverse else label, value)
+            combo.addItem(self.tr(label), value)
         return combo
 
     @staticmethod

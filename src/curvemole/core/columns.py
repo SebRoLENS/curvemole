@@ -7,6 +7,7 @@ import numpy as np
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.expressions import SafeExpression, formula_source
+from curvemole.i18n import _
 
 
 def calculator_column_axes(columns, axes):
@@ -33,20 +34,22 @@ def compile_column_formula(formula: str, target: str) -> SafeExpression:
 def evaluate_columns(formula, target, x, y, columns, labels, axes):
     destination = axes.get(target, target)
     if target not in {"x", "y"} and destination not in columns:
-        raise DataValidationError(f"Column {target!r} is unavailable in this spectrum.")
+        raise DataValidationError(_("Column {column!r} is unavailable in this spectrum.").format(
+            column=target))
     expression = compile_column_formula(formula, target)
     environment = dict(columns, x=x, y=y)
     references = {label: columns[key] for key, label in labels.items() if key in columns}
     missing = set(expression.variables) - environment.keys()
     missing |= set(expression.references) - references.keys()
     if missing:
-        raise DataValidationError(f"Unavailable column(s): {', '.join(sorted(missing))}.")
+        raise DataValidationError(_("Unavailable column(s): {columns}.").format(
+            columns=", ".join(sorted(missing))))
     with np.errstate(all="ignore"):
         result = np.asarray(expression.evaluate(environment, references), dtype=np.float64)
     if result.ndim == 0:
         result = np.full(len(x), float(result))
     if result.shape != x.shape or not np.all(np.isfinite(result)):
-        raise DataValidationError("Column formula must return one finite value per row.")
+        raise DataValidationError(_("Column formula must return one finite value per row."))
     if destination in columns:
         columns[destination] = result.copy()
     if target == "x" or destination == axes.get("x"):

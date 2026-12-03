@@ -32,8 +32,8 @@ class ExternalImportBatch:
             if checkbox.isHidden():
                 checkbox.setChecked(True)
             checkbox.show()
-            checkbox.setText(self.dialog.tr("Apply this mapping to all files in this batch")
-                             + f" ({len(self.paths)})")
+            checkbox.setText(self.dialog.tr("Apply this mapping to all files in this batch ({count})").format(
+                count=len(self.paths)))
 
 
 class ExternalFileController(QObject):

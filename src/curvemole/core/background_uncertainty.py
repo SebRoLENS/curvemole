@@ -10,6 +10,7 @@ from dataclasses import replace
 
 from curvemole.core.background_status import background_component_ids
 from curvemole.core.errors import FitError
+from curvemole.i18n import _
 
 
 def joint_background_components(curve, model):
@@ -18,7 +19,8 @@ def joint_background_components(curve, model):
     if first is None:
         return []
     if any(item.enabled and item.operator not in {"add", "subtract"} for item in model.components):
-        raise FitError(f"'{curve.name}' requires manual setup of the joint fit for its model composition.")
+        raise FitError(_("'{name}' requires manual setup of the joint fit for its model composition.").format(
+            name=curve.name))
 
     components = {}
     scale = 1.0
@@ -26,39 +28,47 @@ def joint_background_components(curve, model):
         if step.operation in {"y_multiply", "y_divide"}:
             scale *= step.target_y_derivative()
             if not math.isfinite(scale) or scale == 0.0:
-                raise FitError(f"'{curve.name}' requires a finite, nonzero Y scaling factor for joint fitting.")
+                raise FitError(_("'{name}' requires a finite, nonzero Y scaling factor for joint fitting.").format(
+                    name=curve.name))
             continue
         if step.operation in {"normalize_max", "normalize_area"}:
-            raise FitError(f"'{curve.name}' was normalized after subtraction using a factor estimated from its data. "
-                           "Analyze before normalization or supply a noise model for it.")
+            raise FitError(_("'{name}' was normalized after subtraction using a factor estimated from its data. "
+                             "Analyze before normalization or supply a noise model for it.").format(name=curve.name))
         if not step.is_estimated_background:
-            raise FitError(f"'{curve.name}' has a later data operation. Undo the subtraction and set up the joint fit manually.")
+            raise FitError(_("'{name}' has a later data operation. "
+                             "Undo the subtraction and set up the joint fit manually.").format(name=curve.name))
         identities = step.parameters.get("component_ids", ())
         if not identities:
-            raise FitError(f"The subtracted functions are missing from the history of '{curve.name}'.")
+            raise FitError(_("The subtracted functions are missing from the history of '{name}'.").format(
+                name=curve.name))
         expected_functions = step.parameters.get("component_functions", {})
         for identity in identities:
             matches = [item for item in model.components if identity in background_component_ids(item)]
             if len(matches) != 1:
-                raise FitError(f"A subtracted function on '{curve.name}' is missing or has been replaced.")
+                raise FitError(_("A subtracted function on '{name}' is missing or has been replaced.").format(
+                    name=curve.name))
             component = matches[0]
             if expected_functions.get(identity, component.function_id) != component.function_id:
-                raise FitError(f"The subtracted function '{component.name}' on '{curve.name}' has been replaced.")
+                raise FitError(_("The subtracted function '{function}' on '{name}' has been replaced.").format(
+                    function=component.name, name=curve.name))
             if component.id in components:
-                raise FitError(f"'{curve.name}' includes repeated subtractions of '{component.name}'.")
+                raise FitError(_("'{name}' includes repeated subtractions of '{function}'.").format(
+                    name=curve.name, function=component.name))
             if component.operator not in {"add", "subtract"}:
-                raise FitError(f"'{curve.name}' requires manual setup of the joint fit for its model composition.")
+                raise FitError(_("'{name}' requires manual setup of the joint fit for its model composition.").format(
+                    name=curve.name))
             components[component.id] = (component, scale)
     if not any(parameter.link or parameter.minimum < parameter.maximum
-               for component, _ in components.values() for parameter in component.parameters.values()):
-        raise FitError(f"The background of '{curve.name}' has no parameter that can vary within its bounds.")
+               for component, _scale in components.values() for parameter in component.parameters.values()):
+        raise FitError(_("The background of '{name}' has no parameter that can vary within its bounds.").format(
+            name=curve.name))
     return list(components.values())
 
 
 def fit_background_uncertainty(fitter, plan, curves, models, mode, cancellation):
     """Refit copies on either the corrected data or the data before subtraction."""
     if mode not in {"fixed", "joint"}:
-        raise FitError("Choose how to handle uncertainty from the subtracted background.")
+        raise FitError(_("Choose how to handle uncertainty from the subtracted background."))
     source_inputs = {cid: _input_identity(curves[cid], models[cid]) for cid in plan.curve_ids}
     curves = {cid: copy.deepcopy(curves[cid]) for cid in plan.curve_ids}
     models = {cid: models[cid].clone() for cid in plan.curve_ids}
@@ -87,7 +97,8 @@ def fit_background_uncertainty(fitter, plan, curves, models, mode, cancellation)
         curve._recompute()
     for curve in curves.values():
         if curve.has_correlated_y_errors:
-            raise FitError(f"'{curve.name}' still has correlated errors from other data operations.")
+            raise FitError(_("'{name}' still has correlated errors from other data operations.").format(
+                name=curve.name))
     baseline = fitter.fit(plan, curves, models, cancellation=cancellation)
     if not baseline.success:
         raise FitError(baseline.message)
@@ -128,14 +139,14 @@ def background_uncertainty_is_current(project, treatment):
 def background_uncertainty_note(baseline):
     treatment = background_uncertainty_record(baseline)
     if treatment.get("mode") == "fixed":
-        return ("Background uncertainty excluded. Intervals from the separate fit are conditional "
-                "on the subtracted background.")
+        return _("Background uncertainty excluded. Intervals from the separate fit are conditional "
+                 "on the subtracted background.")
     if treatment.get("mode") == "joint":
-        note = "Separate joint fit of signal and background on the data before subtraction."
+        note = _("Separate joint fit of signal and background on the data before subtraction.")
         if treatment.get("fixed_spline_positions"):
-            note += " Free spline heights were fitted. Node positions and the choice of nodes were held fixed."
+            note += " " + _("Free spline heights were fitted. Node positions and the choice of nodes were held fixed.")
         if treatment.get("scaled_backgrounds"):
-            note += (" The fit uses the working Y scale. Parameters of rescaled background functions "
-                     "are reported in their units at subtraction.")
+            note += " " + _("The fit uses the working Y scale. Parameters of rescaled background functions "
+                            "are reported in their units at subtraction.")
         return note
     return None

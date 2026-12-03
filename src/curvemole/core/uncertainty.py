@@ -43,6 +43,7 @@ from curvemole.core.models import Model
 from curvemole.core.parameters import resolve_parameter_values
 from curvemole.core.process_pool import bounded_results, managed_process_pool
 from curvemole.core.worker_functions import registry_from_worker_formulas, worker_formula_specs
+from curvemole.i18n import N_, _
 
 DEFAULT_BLOCK_BOOTSTRAP_REPLICATES = 500
 
@@ -61,13 +62,13 @@ class AdaptiveReplicateSettings:
         for value in (self.initial_successes, self.batch_successes,
                       self.consecutive_checks, self.maximum_attempts):
             if isinstance(value, bool) or not isinstance(value, int) or value < 1:
-                raise FitError("Adaptive replicate counts must be positive integers.")
+                raise FitError(_("Adaptive replicate counts must be positive integers."))
         if self.initial_successes < 2:
-            raise FitError("Adaptive analysis requires at least two initial successful replicates.")
+            raise FitError(_("Adaptive analysis requires at least two initial successful replicates."))
         if self.maximum_attempts < self.initial_successes:
-            raise FitError("Maximum attempts must be at least the initial successful replicate count.")
+            raise FitError(_("Maximum attempts must be at least the initial successful replicate count."))
         if not math.isfinite(self.tolerance) or not 0 < self.tolerance < 1:
-            raise FitError("Adaptive tolerance must be finite and between 0 and 1.")
+            raise FitError(_("Adaptive tolerance must be finite and between 0 and 1."))
 
 
 @dataclass(slots=True)
@@ -153,15 +154,23 @@ class _ReplicaCancellation:
             raise ReplicaTimeout(_timeout_message(self.timeout))
 
 
+REPLICA_TIMEOUT_TITLE = N_("Uncertainty replica timeout")
+
+
 def _timeout_message(timeout: float = REPLICA_TIMEOUT_SECONDS) -> str:
-    return (f"Uncertainty replica timeout: a replica exceeded {timeout:g} "
-            "seconds. The analysis was stopped and marked as failed.")
+    return _("{title}: a replica exceeded {timeout:g} seconds. The analysis was stopped and "
+             "marked as failed.").format(title=_(REPLICA_TIMEOUT_TITLE), timeout=timeout)
+
+
+def is_timeout_message(message: str) -> bool:
+    """Whether ``message`` reports a replica timeout, in English or the interface language."""
+    return message.startswith((REPLICA_TIMEOUT_TITLE + ":", _(REPLICA_TIMEOUT_TITLE) + ":"))
 
 
 def _drain_replica_activity(activity: Any) -> None:
     # Results have already been collected. These are only timing notifications,
     # but their Queue feeder can prevent a process from exiting until consumed.
-    for _ in range(1000):
+    for _unused in range(1000):
         try:
             activity.get_nowait()
         except Empty:
@@ -256,30 +265,30 @@ def _resampling_scales(curve, method):
 def _baseline_output(baseline, curve, settings):
     output = baseline.curve_outputs.get(curve.id)
     if not baseline.success or output is None:
-        raise FitError(f"A successful baseline fit is required for '{curve.name}'.")
-    x, observed, _, indices = curve.fit_arrays(use_data_errors=settings.use_data_errors)
+        raise FitError(_("A successful baseline fit is required for '{name}'.").format(name=curve.name))
+    x, observed, _unused, indices = curve.fit_arrays(use_data_errors=settings.use_data_errors)
     if (not np.array_equal(indices, output.indices) or not np.array_equal(x, output.x)
             or not np.array_equal(observed, output.observed)):
-        raise FitError(f"The fitted rows or data have changed for '{curve.name}'. Refit before analysis.")
+        raise FitError(_("The fitted rows or data have changed for '{name}'. Refit before analysis.").format(name=curve.name))
     x_hashes = baseline.provenance.get("x_error_hashes")
     if x_hashes is not None and curve.id in x_hashes:
         from curvemole.core.x_uncertainty import sigma_x_digest
         if sigma_x_digest(curve) != x_hashes[curve.id]:
-            raise FitError(f"The X uncertainties have changed for '{curve.name}'. Refit before analysis.")
+            raise FitError(_("The X uncertainties have changed for '{name}'. Refit before analysis.").format(name=curve.name))
     digest = baseline.provenance.get("input_hashes", {}).get(curve.id)
     if digest is not None and not curve.matches_fit_input_hash(
             digest, baseline.provenance.get("schema_version", 1)):
-        raise FitError(f"The fit inputs have changed for '{curve.name}'. Refit before analysis.")
+        raise FitError(_("The fit inputs have changed for '{name}'. Refit before analysis.").format(name=curve.name))
     return output
 
 
 def _check_model_at_baseline(baseline, curve, model, values, registry, output):
     if not fit_model_matches(baseline, curve.id, model, values):
-        raise FitError(f"The model parameters or definition have changed for '{curve.name}'. Refit before analysis.")
+        raise FitError(_("The model parameters or definition have changed for '{name}'. Refit before analysis.").format(name=curve.name))
     evaluated = model.evaluate_for_curve(curve, output.indices, values=values, registry=registry)
     scale = np.max(np.abs(output.fitted), initial=0.)
     if not np.allclose(evaluated, output.fitted, rtol=1e-10, atol=1e-12 * scale):
-        raise FitError(f"The model no longer reproduces the fit for '{curve.name}'. Refit before analysis.")
+        raise FitError(_("The model no longer reproduces the fit for '{name}'. Refit before analysis.").format(name=curve.name))
 
 
 def _parametric_noise(rng, minus, plus, *, weighted):
@@ -418,13 +427,13 @@ def _prepare_resampling(baseline, plan, curves, models, fitter, *, method="resid
             scales = None  # Relative precision does not supply the amplitude of simulated noise.
         if scales is None and method == "parametric_monte_carlo":
             raise FitError(
-                f"Parametric Monte Carlo requires calibrated Y errors or absolute inverse variance for '{curve.name}'."
+                _("Parametric Monte Carlo requires calibrated Y errors or absolute inverse variance for '{name}'.").format(name=curve.name)
             )
         if scales is not None and cid in noise_scale:
             scales = tuple(np.asarray(side, dtype=float) * noise_scale[cid] for side in scales)
         if scales is not None and any(np.any(~np.isfinite(side[output.indices]) |
                                               (side[output.indices] <= 0)) for side in scales):
-            raise FitError(f"Resampling requires finite positive Y errors on fitted rows for '{curve.name}'.")
+            raise FitError(_("Resampling requires finite positive Y errors on fitted rows for '{name}'.").format(name=curve.name))
         standardising, scales, x_noise = _x_error_resampling(
             plan, curve, models[cid], resolved, fitter.registry, output.indices, scales)
         if x_noise is not None and cid in noise_scale:
@@ -671,7 +680,7 @@ class UncertaintyAnalyzer:
         self.fitter = fitter or Fitter()
         timeout = REPLICA_TIMEOUT_SECONDS if replica_timeout_seconds is None else replica_timeout_seconds
         if not math.isfinite(timeout) or timeout <= 0:
-            raise FitError("Replica timeout must be a positive, finite number of seconds.")
+            raise FitError(_("Replica timeout must be a positive, finite number of seconds."))
         self.replica_timeout_seconds = float(timeout)
 
     @with_owner_extensions
@@ -690,19 +699,19 @@ class UncertaintyAnalyzer:
         is one job, so its replicates also run on one core.
         """
         if method not in {"monte_carlo", "block_bootstrap", "residual_bootstrap"}:
-            raise FitError(f"Unknown resampling method: {method}")
+            raise FitError(_("Unknown resampling method: {method}").format(method=method))
         if not isinstance(workers, int) or workers < 1:
-            raise FitError("Worker process count must be a positive integer.")
+            raise FitError(_("Worker process count must be a positive integer."))
         if adaptive is not None:
             adaptive.validate()
         token = cancellation or CancellationToken()
         parallel = (workers > 1 and len(jobs) > 1 and all(
             _parallel_safe(self.fitter, models, plan.curve_ids, plan.settings.solver)
-            for _, plan, _, models in jobs
+            for _unused, plan, _unused, models in jobs
         ))
         if parallel:
             formulas = {}
-            for _, plan, _, models in jobs:
+            for _unused, plan, _unused, models in jobs:
                 formulas.update(_worker_formulas(self.fitter, models, plan.curve_ids) or {})
             payloads = [(method, baseline, plan, curves, models, replicates, option, adaptive)
                         for baseline, plan, curves, models in jobs]
@@ -855,26 +864,26 @@ class UncertaintyAnalyzer:
                     for reference in SafeExpression.compile(estimate.link).references
                 ):
                     raise FitError(
-                        "Profile likelihood for linked spectra requires a joint profile. "
-                        "Use Monte Carlo or bootstrap for this global fit."
+                        _("Profile likelihood for linked spectra requires a joint profile. "
+                        "Use Monte Carlo or bootstrap for this global fit.")
                     )
         if baseline.settings.loss != "linear":
-            raise FitError("Gaussian profile likelihood does not support robust loss. Use bootstrap instead.")
+            raise FitError(_("Gaussian profile likelihood does not support robust loss. Use bootstrap instead."))
         if ((baseline.settings.use_data_errors and curve.current_error_y_minus is not None)
                 or equal_contribution or spectrum_weight != 1.0
                 or any(not item.statistics.get("likelihood_supported", 1)
                        for item in baseline.curve_outputs.values())):
-            raise FitError("Profile likelihood requires Gaussian errors without arbitrary spectrum balancing.")
+            raise FitError(_("Profile likelihood requires Gaussian errors without arbitrary spectrum balancing."))
         if parameter_path not in model.parameter_map(curve.id):
-            raise FitError(f"Unknown profile parameter: {parameter_path}")
+            raise FitError(_("Unknown profile parameter: {parameter_path}").format(parameter_path=parameter_path))
         parameter = model.parameter_map(curve.id)[parameter_path]
         if parameter.fixed:
-            raise FitError("Profile likelihood requires a free parameter, not a fixed parameter.")
+            raise FitError(_("Profile likelihood requires a free parameter, not a fixed parameter."))
         if parameter.link and parameter.link_relation == "equal":
-            raise FitError("Profile likelihood requires a free parameter, not an equality-linked parameter.")
+            raise FitError(_("Profile likelihood requires a free parameter, not an equality-linked parameter."))
         estimate = baseline.parameters.get(parameter_path)
         if estimate is None or parameter_path not in baseline.free_parameter_paths:
-            raise FitError("The parameter was not free in the baseline fit.")
+            raise FitError(_("The parameter was not free in the baseline fit."))
         output = _baseline_output(baseline, curve, baseline.settings)
         resolved = resolve_parameter_values(model.parameter_map(curve.id))
         _check_model_at_baseline(baseline, curve, model, resolved, self.fitter.registry, output)
@@ -883,15 +892,15 @@ class UncertaintyAnalyzer:
         lo = max(parameter.minimum, parameter.value - span) if lower is None else lower
         hi = min(parameter.maximum, parameter.value + span) if upper is None else upper
         if not math.isfinite(spectrum_weight) or spectrum_weight <= 0:
-            raise FitError("Profile spectrum weight must be positive and finite.")
+            raise FitError(_("Profile spectrum weight must be positive and finite."))
         if not 0 < confidence_level < 1 or points < 3:
-            raise FitError("Profile requires 0 < confidence < 1 and at least three grid points.")
+            raise FitError(_("Profile requires 0 < confidence < 1 and at least three grid points."))
         if not isinstance(workers, int) or workers < 1:
-            raise FitError("Worker process count must be a positive integer.")
+            raise FitError(_("Worker process count must be a positive integer."))
         if lo < parameter.minimum or hi > parameter.maximum:
-            raise FitError("Profile scan limits must respect parameter bounds.")
+            raise FitError(_("Profile scan limits must respect parameter bounds."))
         if not math.isfinite(lo) or not math.isfinite(hi) or lo >= hi:
-            raise FitError("Profile likelihood needs a finite, increasing interval.")
+            raise FitError(_("Profile likelihood needs a finite, increasing interval."))
         grid = np.linspace(lo, hi, points)
         delta = np.full(points, np.nan)
         token = cancellation or CancellationToken()
@@ -900,10 +909,10 @@ class UncertaintyAnalyzer:
         baseline_chi = float(np.dot(baseline_weighted, baseline_weighted))
         noise_chi, count = _profile_noise_baseline(baseline, curve, baseline_chi)
         if not _profile_scale_known(baseline, curve) and noise_chi <= np.finfo(float).tiny:
-            raise FitError("Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma.")
+            raise FitError(_("Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma."))
         def report(count: int) -> None:
             if progress:
-                progress(count / points, f"Profile point {count}/{points}")
+                progress(count / points, _("Profile point {count}/{points}").format(count=count, points=points))
 
         if workers > 1 and _parallel_safe(self.fitter, {curve.id: model}, [curve.id], baseline.settings.solver):
             values = _parallel_map(
@@ -925,7 +934,7 @@ class UncertaintyAnalyzer:
             else:
                 delta[index] = value
         if np.any(delta < 0):
-            raise FitError("The profile found a better fit than its baseline. Refit before interpreting intervals.")
+            raise FitError(_("The profile found a better fit than its baseline. Refit before interpreting intervals."))
         warnings = []
         threshold = _chi2_one(confidence_level)
         if not _profile_scale_known(baseline, curve):
@@ -933,12 +942,12 @@ class UncertaintyAnalyzer:
 
             dof = count - len(baseline.free_parameter_paths)
             if dof <= 0:
-                raise FitError("Profiling an unknown noise scale requires positive residual degrees of freedom.")
+                raise FitError(_("Profiling an unknown noise scale requires positive residual degrees of freedom."))
             threshold = count * math.log1p(f.ppf(confidence_level, 1, dof) / dof)
         nonregular = any(item.at_bound for item in baseline.parameters.values())
         if nonregular:
-            warnings.append("A fit parameter is at a bound. Profile regions are shown for inspection without "
-                            "calibrated confidence limits; use simulations to calibrate coverage.")
+            warnings.append(N_("A fit parameter is at a bound. Profile regions are shown for inspection without "
+                            "calibrated confidence limits; use simulations to calibrate coverage."))
         inside = np.isfinite(delta) & (delta <= threshold)
         regions = []
         from scipy.optimize import brentq
@@ -949,16 +958,16 @@ class UncertaintyAnalyzer:
                                        baseline_chi, spectrum_weight, equal_contribution,
                                        self.fitter, token)
                 if trial is None or not math.isfinite(trial):
-                    raise ValueError("Profile refit failed during endpoint refinement.")
+                    raise ValueError(_("Profile refit failed during endpoint refinement."))
                 if trial < 0:
-                    raise FitError("The profile found a better fit during endpoint refinement. Refit before analysis.")
+                    raise FitError(_("The profile found a better fit during endpoint refinement. Refit before analysis."))
                 return trial - threshold
             try:
                 return float(brentq(objective, left, right,
                                     xtol=max(np.finfo(float).tiny, (right-left)*1e-10),
                                     rtol=8*np.finfo(float).eps))
             except ValueError:
-                warnings.append("A confidence endpoint could not be refined; extend or repeat the scan.")
+                warnings.append(N_("A confidence endpoint could not be refined; extend or repeat the scan."))
                 return None
 
         indices = np.flatnonzero(inside)
@@ -973,11 +982,11 @@ class UncertaintyAnalyzer:
             if first > 0 and np.isfinite(delta[first-1]):
                 calibrated_left = crossing(float(grid[first-1]), left)
             elif calibrated_left is None:
-                warnings.append("A confidence region reaches the scan boundary or a failed grid point.")
+                warnings.append(N_("A confidence region reaches the scan boundary or a failed grid point."))
             if last < points-1 and np.isfinite(delta[last+1]):
                 calibrated_right = crossing(right, float(grid[last+1]))
             elif calibrated_right is None:
-                warnings.append("A confidence region reaches the scan boundary or a failed grid point.")
+                warnings.append(N_("A confidence region reaches the scan boundary or a failed grid point."))
             # Preserve the observed region for inspection and distinguish
             # unresolved endpoints from calibrated limits in exported intervals.
             region = (left if calibrated_left is None else calibrated_left,
@@ -986,9 +995,9 @@ class UncertaintyAnalyzer:
             if not nonregular and region[0] <= estimate.value <= region[1]:
                 interval = (calibrated_left, calibrated_right)
         if len(regions) > 1:
-            warnings.append("The confidence set is disconnected; inspect every confidence region.")
+            warnings.append(N_("The confidence set is disconnected; inspect every confidence region."))
         if failed:
-            warnings.append("Some grid fits failed; undiscovered confidence regions may exist.")
+            warnings.append(N_("Some grid fits failed; undiscovered confidence regions may exist."))
         from curvemole.core.provenance import analysis_record
         plan = FitPlan([curve.id], FitMode.INDEPENDENT, copy.deepcopy(baseline.settings),
                        {curve.id: spectrum_weight}, equal_contribution)
@@ -1035,23 +1044,23 @@ class UncertaintyAnalyzer:
         adaptive: AdaptiveReplicateSettings | None = None,
     ) -> ResamplingResult:
         if set(plan.curve_ids) != set(baseline.curve_outputs):
-            raise FitError("The resampling plan must include exactly the baseline spectra.")
+            raise FitError(_("The resampling plan must include exactly the baseline spectra."))
         if (plan.mode == FitMode.GLOBAL) != (baseline.mode == FitMode.GLOBAL):
-            raise FitError("The resampling plan must preserve the baseline's global coupling.")
+            raise FitError(_("The resampling plan must preserve the baseline's global coupling."))
         if plan.settings.use_data_errors != baseline.settings.use_data_errors or plan.settings.loss != baseline.settings.loss:
-            raise FitError("Resampling must use the baseline's data weighting and loss.")
+            raise FitError(_("Resampling must use the baseline's data weighting and loss."))
         if plan.settings.loss != "linear" and plan.settings.f_scale != baseline.settings.f_scale:
-            raise FitError("Resampling must use the baseline's robust loss scale.")
+            raise FitError(_("Resampling must use the baseline's robust loss scale."))
         saved = baseline.provenance.get("plan")
         if saved and (plan.equal_contribution != saved["equal_contribution"] or any(
                 plan.spectrum_weights.get(cid, 1.0) != saved["spectrum_weights"].get(cid, 1.0)
                 for cid in plan.curve_ids)):
-            raise FitError("Resampling must use the baseline's spectrum weights.")
+            raise FitError(_("Resampling must use the baseline's spectrum weights."))
         for curve_id in plan.curve_ids:
             curve = curves[curve_id]
             if curve.has_correlated_y_errors:
                 raise FitError(
-                    f"Resampling '{curve.name}' requires a model for the correlated errors introduced by preprocessing."
+                    _("Resampling '{name}' requires a model for the correlated errors introduced by preprocessing.").format(name=curve.name)
                 )
         extra_configuration = {
             **extra_configuration,
@@ -1078,9 +1087,9 @@ class UncertaintyAnalyzer:
         if adaptive is not None:
             adaptive.validate()
         elif replicates <= 0:
-            raise FitError("The requested number of replicates must be positive.")
+            raise FitError(_("The requested number of replicates must be positive."))
         if not isinstance(workers, int) or workers < 1:
-            raise FitError("Worker process count must be a positive integer.")
+            raise FitError(_("Worker process count must be a positive integer."))
         token = cancellation or CancellationToken()
         selected_seed = baseline.settings.seed if seed is None else seed
         rng = np.random.default_rng(selected_seed)
@@ -1120,8 +1129,8 @@ class UncertaintyAnalyzer:
                 # silently collapses the replicate spread towards zero.
                 if not usable or usable < 0.5 * total:
                     raise FitError(
-                        "Block bootstrap requires most fitted samples to be adjacent on a regular X "
-                        "or detector grid; the selected data is fragmented by gaps or irregular X steps.")
+                        _("Block bootstrap requires most fitted samples to be adjacent on a regular X "
+                        "or detector grid; the selected data is fragmented by gaps or irregular X steps."))
         lengths["_prepared"] = prepared
         from curvemole.core.provenance import analysis_record
         provenance = analysis_record(method, baseline, trial_plan, curves, models, self.fitter.registry,
@@ -1131,7 +1140,7 @@ class UncertaintyAnalyzer:
                                      extra_configuration=extra_configuration)
         if adaptive is not None:
             if not paths:
-                raise FitError("Adaptive uncertainty analysis requires at least one free parameter.")
+                raise FitError(_("Adaptive uncertainty analysis requires at least one free parameter."))
             result = self._adaptive_resample(
                 method, baseline, trial_plan, curves, base_models, adaptive,
                 selected_seed, workers, token, progress, extra_configuration, lengths,
@@ -1161,8 +1170,8 @@ class UncertaintyAnalyzer:
                     trial_seed, method, baseline, trial_plan, curves, base_models,
                     lengths, self.fitter, token, self.replica_timeout_seconds))
                 report(replicate + 1)
-        collected = [sample for sample, _ in outcomes if sample is not None]
-        failures = [message for _, message in outcomes if message is not None]
+        collected = [sample for sample, _unused in outcomes if sample is not None]
+        failures = [message for _unused, message in outcomes if message is not None]
         samples = np.asarray(collected, dtype=float)
         if samples.size == 0:
             samples = np.empty((0, len(paths)), dtype=float)
@@ -1252,7 +1261,7 @@ class UncertaintyAnalyzer:
                             and np.all(np.isfinite(sample))):
                         collected.append(sample)
                     else:
-                        failures.append(message or "Replica returned no finite parameter sample.")
+                        failures.append(message or _("Replica returned no finite parameter sample."))
                     report()
 
                 if parallel or isolated:

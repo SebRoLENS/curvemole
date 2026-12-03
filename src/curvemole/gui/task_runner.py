@@ -117,7 +117,7 @@ class TaskCallbacks(QObject):
         self.closed = True
         self.report_failure(
             self.window.tr("Task cancelled: the calculation did not respond. Previous valid results were retained."),
-            "Task retired after cancellation grace period; late callbacks are ignored.",
+            self.window.tr("Task retired after cancellation grace period; late callbacks are ignored."),
         )
         self.cleanup()
 

@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from curvemole.i18n import _
+
 
 @dataclass(frozen=True, order=True)
 class ReleaseVersion:
@@ -46,13 +48,13 @@ def default_channel(version: str) -> str:
 def select_release(payload: Any, channel: str) -> dict[str, Any] | None:
     """Choose by version, never API ordering; stable excludes all prereleases."""
     if channel not in {"stable", "beta"}:
-        raise ValueError("Unknown update channel")
+        raise ValueError(_("Unknown update channel"))
     if isinstance(payload, dict):
         candidates = [payload] if "tag_name" in payload else []
     elif isinstance(payload, list):
         candidates = payload
     else:
-        raise ValueError("GitHub returned invalid release data")
+        raise ValueError(_("GitHub returned invalid release data"))
     eligible = []
     for release in candidates:
         if not isinstance(release, dict) or release.get("draft"):

@@ -177,13 +177,13 @@ class ProjectSession(QObject):
         try:
             window.recovery.clear(window.project.id)
         except OSError as exc:
-            window._notify(window.tr("Could not remove recovery copies: ") + str(exc), warning=True)
+            window._notify(window.tr("Could not remove recovery copies: {error}").format(error=exc), warning=True)
         try:
             session = getattr(window, "_recovery_session", None)
             if session is not None and hasattr(session, "resolve"):
                 session.resolve(window.project.id)
         except OSError as exc:
-            window._notify(window.tr("Could not update recovery session: ") + str(exc), warning=True)
+            window._notify(window.tr("Could not update recovery session: {error}").format(error=exc), warning=True)
 
     def _remember_recent_project(self, path) -> None:
         window = self.window
@@ -225,10 +225,10 @@ class ProjectSession(QObject):
             warning = should_warn(window.settings, len(paths), announce=startup)
             if warning:
                 QMessageBox.warning(window, window.tr("Recovery backup cleanup"), window.tr(
-                    "There are {count} recovery copies. You may keep all of them, but periodic cleanup "
+                    "There are %n recovery copies. You may keep all of them, but periodic cleanup "
                     "is recommended to limit disk usage. Use the backup manager to manually delete old "
-                    "copies or copies you no longer need."
-                ).format(count=len(paths)))
+                    "copies or copies you no longer need.", "", len(paths)
+                ))
             if startup:
                 crashed = getattr(window, "_crashed_recovery_projects", set())
                 if not warning:
@@ -281,10 +281,10 @@ class ProjectSession(QObject):
         try:
             should_warn(window.settings, len(window.recovery.files()))
             for message in window.recovery.cleanup_errors:
-                window._log(f"Recovery temporary-file cleanup failed: {message}")
+                window._log(window.tr("Recovery temporary-file cleanup failed: {error}").format(error=message))
             window.recovery.cleanup_errors.clear()
         except OSError as exc:
-            window._log(f"Recovery count failed: {exc}")
+            window._log(window.tr("Recovery count failed: {error}").format(error=exc))
 
     def _confirm_discard_or_save(self) -> bool:
         window = self.window
@@ -321,10 +321,10 @@ class ProjectSession(QObject):
     def _check_project_file_unchanged(self, path: Path, expected: str | None) -> None:
         actual = file_digest(path)
         if actual != expected:
-            raise RuntimeError(
+            raise RuntimeError(self.window.tr(
                 "Project changed on disk (possibly through synchronization). "
                 "Saving over that version was blocked. Use Save As to preserve your changes."
-            )
+            ))
 
     def _prepare_project_save_lock(self, path: Path):
         window = self.window
@@ -336,7 +336,7 @@ class ProjectSession(QObject):
         existing = window._project_lock
         if existing is not None and existing.acquired and existing.project_path == path:
             if not existing.owns():
-                raise RuntimeError("Project control was transferred. Save As to keep your work.")
+                raise RuntimeError(window.tr("Project control was transferred. Save As to keep your work."))
             expected = window._project_disk_digest
             window._check_project_file_unchanged(path, expected)
             return existing, lambda: window._guard_project_commit(existing, path, expected)
@@ -344,14 +344,14 @@ class ProjectSession(QObject):
         proposed = ProjectLock(path)
         proposed.__enter__()
         if not proposed.acquired:
-            raise RuntimeError(f"Cannot save '{path.name}': another session holds its lock.")
+            raise RuntimeError(window.tr("Cannot save '{name}': another session holds its lock.").format(name=path.name))
         expected = file_digest(path)
         return proposed, lambda: window._guard_project_commit(proposed, path, expected)
 
     def _guard_project_commit(self, lock: ProjectLock, path: Path, expected: str | None) -> None:
         window = self.window
         if not lock.owns():
-            raise RuntimeError("Project lock changed before save completed; write was cancelled.")
+            raise RuntimeError(window.tr("Project lock changed before save completed; write was cancelled."))
         window._check_project_file_unchanged(path, expected)
 
     def _adopt_saved_project_lock(self, lock: ProjectLock, path: Path) -> None:
@@ -388,7 +388,7 @@ class ProjectSession(QObject):
                         lock.project_path, window._project_disk_digest
                     )
                     if window.project.dirty and not window.save_project():
-                        raise RuntimeError("Unable to save pending modifications.")
+                        raise RuntimeError(window.tr("Unable to save pending modifications."))
                     if window.project.dirty:
                         # Saving runs a nested event loop; edits made meanwhile are
                         # not on disk yet. Keep control and retry on the next poll.
@@ -398,10 +398,10 @@ class ProjectSession(QObject):
                         lock.project_path, window._project_disk_digest
                     )
                     if not lock.owns():
-                        raise RuntimeError("Project control already changed.")
+                        raise RuntimeError(window.tr("Project control already changed."))
                     digest = file_digest(lock.project_path)
                     if digest is None:
-                        raise RuntimeError("Project file is unavailable.")
+                        raise RuntimeError(window.tr("Project file is unavailable."))
                     # Once acknowledged, no further edits can be saved by this session.
                     reply_to_request(
                         lock.project_path, request, accepted=True, digest=digest
@@ -415,7 +415,7 @@ class ProjectSession(QObject):
                                 reason="Another request acquired control first.",
                             )
                         except OSError as exc:
-                            window._log(f"Could not reject concurrent request: {exc}")
+                            window._log(window.tr("Could not reject concurrent request: {error}").format(error=exc))
                     window.refresh_all()
                     window._notify(
                         window.tr("Project control released to another computer.")
@@ -425,11 +425,11 @@ class ProjectSession(QObject):
                     reply_to_request(
                         lock.project_path, request, accepted=False, reason=str(exc)
                     )
-                    window._log(f"Project handoff declined: {exc}")
+                    window._log(window.tr("Project handoff declined: {reason}").format(reason=exc))
             else:
                 lock.heartbeat()
         except OSError as exc:
-            window._log(f"Project lock monitor could not update: {exc}")
+            window._log(window.tr("Project lock monitor could not update: {error}").format(error=exc))
 
     def _poll_project_transfer(self) -> None:
         window = self.window
@@ -506,7 +506,7 @@ class ProjectSession(QObject):
         except FitCancelled:
             window._cancel_project_transfer()
         except Exception as exc:
-            window._log(f"Project handoff check failed: {exc}")
+            window._log(window.tr("Project handoff check failed: {error}").format(error=exc))
 
     def _release_lock(self) -> None:
         window = self.window

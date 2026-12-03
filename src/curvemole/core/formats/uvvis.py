@@ -28,6 +28,7 @@ from curvemole.core.formats.base import (
 )
 from curvemole.core.formats.registry import register
 from curvemole.core.formats.textual import key_values, number, numeric_table
+from curvemole.i18n import N_, _
 
 # ---------------------------------------------------------------------------
 # Ocean Optics / Ocean Insight text (SpectraSuite, OceanView)
@@ -61,7 +62,7 @@ def read_ocean(path: Path, config: Any = None) -> FormatResult:
     lines = read_text(path).splitlines()
     start = next((index for index, line in enumerate(lines) if line.startswith(">>>>>Begin")), None)
     if start is None:
-        raise FormatError("No '>>>>>Begin Spectral Data<<<<<' marker was found.")
+        raise FormatError(_("No '>>>>>Begin Spectral Data<<<<<' marker was found."))
     end = next((index for index in range(start + 1, len(lines)) if lines[index].startswith(">>>>>End")), len(lines))
     header = key_values(lines[:start], (":",))
     table = numeric_table(lines[start + 1:end])
@@ -116,12 +117,12 @@ def read_procspec(path: Path, config: Any = None) -> FormatResult:
     with zipfile.ZipFile(path) as archive:
         names = sorted(name for name in archive.namelist() if re.fullmatch(r"ps_\d+\.xml", name))
         if not names:
-            raise FormatError("The .ProcSpec archive contains no ps_N.xml spectrum.")
+            raise FormatError(_("The .ProcSpec archive contains no ps_N.xml spectrum."))
         documents = []
         for name in names:
             info = archive.getinfo(name)
             if info.file_size > 256 * 1024 * 1024:
-                raise FormatError("A .ProcSpec spectrum exceeds the size limit.")
+                raise FormatError(_("A .ProcSpec spectrum exceeds the size limit."))
             documents.append((name, archive.read(name)))
     spectra = []
     metadata: dict[str, Any] = {}
@@ -131,9 +132,9 @@ def read_procspec(path: Path, config: Any = None) -> FormatResult:
         y = _doubles(top.get("pixelValues"))
         x = _doubles(top.get("channelWavelengths"))
         if y is None or x is None:
-            raise FormatError(f"{name} has no pixelValues or channelWavelengths.")
+            raise FormatError(_("{name} has no pixelValues or channelWavelengths.").format(name=name))
         if len(x) != len(y):
-            raise FormatError(f"{name} has {len(x)} wavelengths for {len(y)} pixel values.")
+            raise FormatError(_("{name} has {count} wavelengths for {count2} pixel values.").format(name=name, count=len(x), count2=len(y)))
         check_size(len(y))
         integration = number(_child_text(root, "integrationTime") or "")
         spectrum_metadata = {
@@ -250,7 +251,7 @@ def read_fls(path: Path, config: Any = None) -> FormatResult:
         elif not data_lines:
             header[cells[0]] = cells[1:]
     if not data_lines:
-        raise FormatError("The FLS export contains no data rows.")
+        raise FormatError(_("The FLS export contains no data rows."))
     table = numeric_table(data_lines, delimiter=delimiter, decimal_comma=False)
     labels = header.get("Labels", [])
     x_axis = (header.get("XAxis") or ["Wavelength"])[0] or "Wavelength"
@@ -273,26 +274,26 @@ def read_fls(path: Path, config: Any = None) -> FormatResult:
 
 
 register(FormatReader(
-    key="ocean", label="Ocean Optics text", category="UV-Vis/fluorescence", extensions=(".txt",),
-    sniff=sniff_ocean, read=read_ocean, versions="SpectraSuite and OceanView text exports",
-    metadata_fields="date, user, spectrometer, integration time, scans to average, boxcar, corrections",
+    key="ocean", label=N_("Ocean Optics text"), category=N_("UV-Vis/fluorescence"), extensions=(".txt",),
+    sniff=sniff_ocean, read=read_ocean, versions=N_("SpectraSuite and OceanView text exports"),
+    metadata_fields=N_("date, user, spectrometer, integration time, scans to average, boxcar, corrections"),
     provenance="reverse-engineered", text=True, priority=55,
 ))
 register(FormatReader(
-    key="procspec", label="Ocean Optics ProcSpec", category="UV-Vis/fluorescence", extensions=(".procspec",),
-    sniff=sniff_procspec, read=read_procspec, versions="OceanView/SpectraSuite .ProcSpec (zip + XML)",
-    metadata_fields="serial number, integration time, scans to average, boxcar, dark/reference spectra",
+    key="procspec", label="Ocean Optics ProcSpec", category=N_("UV-Vis/fluorescence"), extensions=(".procspec",),
+    sniff=sniff_procspec, read=read_procspec, versions=N_("OceanView/SpectraSuite .ProcSpec (zip + XML)"),
+    metadata_fields=N_("serial number, integration time, scans to average, boxcar, dark/reference spectra"),
     provenance="reverse-engineered", priority=31,
 ))
 register(FormatReader(
-    key="cary", label="Agilent Cary CSV", category="UV-Vis/fluorescence", extensions=(".csv",),
-    sniff=sniff_cary, read=read_cary, versions="Cary WinUV/UV Workstation CSV (paired columns + method trailer)",
-    metadata_fields="sample names, collection time, instrument, method, scan rate, SBW, averaging time",
+    key="cary", label="Agilent Cary CSV", category=N_("UV-Vis/fluorescence"), extensions=(".csv",),
+    sniff=sniff_cary, read=read_cary, versions=N_("Cary WinUV/UV Workstation CSV (paired columns + method trailer)"),
+    metadata_fields=N_("sample names, collection time, instrument, method, scan rate, SBW, averaging time"),
     provenance="reverse-engineered", text=True, priority=55,
 ))
 register(FormatReader(
-    key="fls", label="Edinburgh Instruments FLS text", category="UV-Vis/fluorescence", extensions=(".txt", ".csv"),
-    sniff=sniff_fls, read=read_fls, versions="F900/Fluoracle text/CSV exports (Labels/Type/XAxis/YAxis header)",
-    metadata_fields="labels, scan type, start/stop/step, fixed/offset, repeats, dwell time, corrections",
+    key="fls", label=N_("Edinburgh Instruments FLS text"), category=N_("UV-Vis/fluorescence"), extensions=(".txt", ".csv"),
+    sniff=sniff_fls, read=read_fls, versions=N_("F900/Fluoracle text/CSV exports (Labels/Type/XAxis/YAxis header)"),
+    metadata_fields=N_("labels, scan type, start/stop/step, fixed/offset, repeats, dwell time, corrections"),
     provenance="reverse-engineered", text=True, priority=55,
 ))

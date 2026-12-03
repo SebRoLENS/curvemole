@@ -13,6 +13,8 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+from curvemole.i18n import _
+
 if TYPE_CHECKING:
     import pandas as pd
 
@@ -152,10 +154,10 @@ def export_spectra(
 ) -> list[Path]:
     """Write one wide numeric file per selected spectrum."""
     if not curve_ids:
-        raise CurveMoleError("Select at least one spectrum to export.")
+        raise CurveMoleError(_("Select at least one spectrum to export."))
     root = Path(directory).expanduser()
     if not str(root):
-        raise CurveMoleError("Choose an export folder.")
+        raise CurveMoleError(_("Choose an export folder."))
     root.mkdir(parents=True, exist_ok=True)
 
     options = options or SpectrumExportOptions()
@@ -172,9 +174,9 @@ def export_spectra(
         used_names.add(filename.casefold())
         destination = root / filename
         if destination.is_symlink():
-            raise CurveMoleError(f"Refusing a symbolic-link export destination: {destination}")
+            raise CurveMoleError(_("Refusing a symbolic-link export destination: {destination}").format(destination=destination))
         if destination.exists() and (not overwrite or not destination.is_file()):
-            raise FileExistsError(f"Export destination already exists: {destination}")
+            raise FileExistsError(_("Export destination already exists: {destination}").format(destination=destination))
         destinations.append(destination)
     # Stage all numeric conversions before committing any destination.
     staged = []
@@ -203,7 +205,7 @@ def export_spectra(
                 os.fsync(stream.fileno())
         for temporary, destination in staged:
             if destination.is_symlink():
-                raise CurveMoleError(f"Refusing a symbolic-link export destination: {destination}")
+                raise CurveMoleError(_("Refusing a symbolic-link export destination: {destination}").format(destination=destination))
             if overwrite:
                 os.replace(temporary, destination)
             else:
@@ -226,7 +228,7 @@ def export_spectra(
                         raise
             created.append(destination)
     finally:
-        for temporary, _ in staged:
+        for temporary, _unused in staged:
             temporary.unlink(missing_ok=True)
     return created
 
@@ -250,7 +252,7 @@ def _write_spectrum_workbook(curve: Curve, frame: pd.DataFrame, path: Path) -> N
 def spectrum_export_filename(curve: Curve, file_format: str = "source") -> str:
     """Return '<spectrum>_curvemole.<extension>' (the original text extension by default)."""
     if file_format not in {"source", "csv", "xlsx"}:
-        raise CurveMoleError(f"Unknown spectrum export format '{file_format}'.")
+        raise CurveMoleError(_("Unknown spectrum export format '{file_format}'.").format(file_format=file_format))
     suffix = {"csv": ".csv", "xlsx": ".xlsx"}.get(file_format) or _source_suffix(curve) or ".txt"
     safe_name = re.sub(r"[\\/:*?\"<>|]+", "_", curve.name).strip().rstrip(".")
     safe_name = safe_name or "spectrum"
@@ -311,4 +313,4 @@ def _deduplicate_filename(filename: str, used_names: set[str]) -> str:
         candidate = f"{path.stem}-{number}{path.suffix}"
         if candidate.casefold() not in used_names:
             return candidate
-    raise CurveMoleError(f"Too many duplicate spectrum names for '{filename}'.")
+    raise CurveMoleError(_("Too many duplicate spectrum names for '{filename}'.").format(filename=filename))

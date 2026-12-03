@@ -20,6 +20,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from curvemole.core.errors import CurveMoleError
+from curvemole.i18n import _
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -38,7 +39,7 @@ def _openpyxl():
     try:
         import openpyxl
     except ImportError as exc:  # pragma: no cover - required dependency
-        raise CurveMoleError("Writing Excel files requires the 'openpyxl' package.") from exc
+        raise CurveMoleError(_("Writing Excel files requires the 'openpyxl' package.")) from exc
     return openpyxl
 
 
@@ -97,7 +98,7 @@ def write_workbook(path: str | Path, sheets: Mapping[str, Table], *,
     from openpyxl.styles import Font
 
     if not sheets:
-        raise CurveMoleError("An Excel workbook needs at least one table.")
+        raise CurveMoleError(_("An Excel workbook needs at least one table."))
     workbook = openpyxl.Workbook(write_only=True)
     workbook.properties.creator = "CurveMole"
     workbook.properties.created = workbook.properties.modified = _FIXED_TIME

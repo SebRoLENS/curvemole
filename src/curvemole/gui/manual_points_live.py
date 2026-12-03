@@ -26,6 +26,7 @@ from curvemole.gui.point_initialisation import (  # noqa: E402,F401 - compatibil
     _stored_points,
     preview_component_from_points,
 )
+from curvemole.i18n import _
 
 
 def _preview_x(workspace: PlotWorkspace, point_x: np.ndarray) -> np.ndarray:
@@ -94,7 +95,7 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
             return
         definition = workspace.registry.get(fitted.function_id)
         workspace._manual_points_configuration = "; ".join(
-            f"{option.label}: {fitted.metadata[option.name]}"
+            f"{_(option.label)}: {fitted.metadata[option.name]}"
             for option in definition.configuration_specs if option.from_points is not None
         )
         if definition.has_point_configuration and len(selected) > 1:

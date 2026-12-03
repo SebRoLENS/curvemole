@@ -7,7 +7,7 @@ import json
 import math
 
 import numpy as np
-from PySide6.QtCore import QSettings, Qt, Signal
+from PySide6.QtCore import QCoreApplication, QSettings, Qt, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -29,6 +29,11 @@ from curvemole.core.errors import CurveMoleError
 from curvemole.core.parameters import Parameter
 from curvemole.gui.app_settings import settings_for
 from curvemole.gui.parameter_limits import _NUMERICAL_FLOORS
+from curvemole.i18n import _
+
+
+def _translate(text: str) -> str:
+    return QCoreApplication.translate("CurveMole", text)
 
 
 def curve_data(curve):
@@ -93,9 +98,9 @@ class FunctionOptionsWidget(QWidget):
             else:
                 raise ValueError(f"Unsupported construction option: {spec.kind}")
             control.setObjectName(f"function_option_{spec.name}")
-            control.setToolTip(spec.description)
+            control.setToolTip(_(spec.description) if spec.description else "")
             self.controls[spec.name] = control
-            form.addRow(self.tr(spec.label), control)
+            form.addRow(_(spec.label), control)
 
         self.point_help = QLabel(self.tr("Options derived from graph points will be determined while placing points."))
         self.point_help.setWordWrap(True)
@@ -147,7 +152,8 @@ class FunctionOptionsWidget(QWidget):
 class FunctionOptionsDialog(QDialog):
     def __init__(self, definition, parent=None, *, point_mode=False, data=None):
         super().__init__(parent)
-        self.setWindowTitle(self.tr("Configure function") + " — " + definition.display_name)
+        self.setWindowTitle(self.tr("Configure function — {function}").format(
+            function=_(definition.display_name)))
         layout = QVBoxLayout(self)
         self.options = FunctionOptionsWidget(definition, self, getattr(parent, "settings", None), data=data)
         self.options.set_point_mode(point_mode)
@@ -181,7 +187,8 @@ class InitialParametersTable(QTableWidget):
     def __init__(self, parent=None):
         super().__init__(0, 5, parent)
         self.setObjectName("initial_parameters_table")
-        self.setHorizontalHeaderLabels([self.tr(s) for s in ("Parameter", "Initial value", "Minimum", "Maximum", "Fixed")])
+        self.setHorizontalHeaderLabels([self.tr("Parameter"), self.tr("Initial value"), self.tr("Minimum"),
+                                        self.tr("Maximum"), self.tr("Fixed")])
         self.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.setMinimumHeight(190)
         self.setToolTip(self.tr("Use -inf and inf for unbounded limits. Bounds also apply during fitting."))
@@ -231,7 +238,7 @@ class InitialParametersTable(QTableWidget):
                                       unit=spec.unit)
                 component.parameters[name] = parameter
             except (ValueError, CurveMoleError) as exc:
-                errors.append(f"{name}: {exc}")
+                errors.append(self.tr("{parameter}: {error}").format(parameter=name, error=exc))
                 for col in (1, 2, 3):
                     self.item(row, col).setToolTip(str(exc))
                     self.item(row, col).setBackground(Qt.GlobalColor.red)
@@ -254,7 +261,7 @@ def estimate_initial_parameters(component, curve, registry):
     keep = ~curve.effective_mask & np.isfinite(curve.x) & np.isfinite(curve.y)
     x, y = curve.x[keep], curve.y[keep]
     if not len(x):
-        raise ValueError("The active curve has no usable points.")
+        raise ValueError(_translate("The active curve has no usable points."))
     estimated = copy.deepcopy(component)
     free = [p for p in estimated.parameters.values() if not p.fixed and p.minimum < p.maximum]
     if not free:
@@ -275,14 +282,15 @@ def estimate_initial_parameters(component, curve, registry):
         mapping = dict(values, **dict(zip(names, vector, strict=True)))
         result = (definition.evaluate(x, mapping, estimated.metadata) - y) / scale
         if not np.all(np.isfinite(result)):
-            raise ValueError("The function produced non-finite values during estimation.")
+            raise ValueError(_translate("The function produced non-finite values during estimation."))
         return result
 
     result = least_squares(residual, [p.value for p in free],
                            bounds=([p.minimum for p in free], [p.maximum for p in free]),
                            max_nfev=1000)
     if not result.success:
-        raise ValueError(f"Initial estimation did not converge: {result.message}")
+        raise ValueError(_translate("Initial estimation did not converge: {reason}").format(
+            reason=result.message))
     for parameter, value in zip(free, result.x, strict=True):
         parameter.value = float(value)
         parameter.validate()

@@ -22,6 +22,7 @@ from curvemole.core.plugins import export_custom_function
 from curvemole.core.registry import FunctionRegistry
 from curvemole.gui.main_window import MainWindow
 from curvemole.gui.panels import FunctionBuilderPanel
+from curvemole.i18n import _
 
 _ORIGINAL_PANEL_INIT = FunctionBuilderPanel.__init__
 _ORIGINAL_PANEL_VALIDATE = FunctionBuilderPanel._validate
@@ -44,13 +45,9 @@ def _roles_from_table(panel: FunctionBuilderPanel) -> dict[str, str]:
             continue
         if role in used:
             raise ValueError(
-                panel.tr("The role '")
-                + combo.currentText()
-                + panel.tr("' is assigned to more than one parameter: ")
-                + used[role]
-                + ", "
-                + name
-                + "."
+                panel.tr("The role '{role}' is assigned to more than one parameter: {first}, {second}.").format(
+                    role=combo.currentText(), first=used[role], second=name
+                )
             )
         used[role] = name
         result[name] = role
@@ -85,7 +82,7 @@ def _refresh_role_table(panel: FunctionBuilderPanel, parameter_names: tuple[str,
 
         combo = QComboBox(table)
         for identifier, label in _ROLE_CHOICES:
-            combo.addItem(panel.tr(label), identifier)
+            combo.addItem(_(label), identifier)
         index = combo.findData(previous.get(name, ""))
         combo.setCurrentIndex(max(0, index))
         table.setCellWidget(row, 1, combo)
@@ -249,7 +246,7 @@ def _builder_add(panel: FunctionBuilderPanel) -> None:
         QMessageBox.information(
             panel,
             panel.tr("Function Builder"),
-            panel.tr("Function added and saved in the reusable library:") + f"\n{destination}",
+            panel.tr("Function added and saved in the reusable library:\n{path}").format(path=destination),
         )
     except Exception as exc:
         QMessageBox.warning(panel, panel.tr("Function Builder"), str(exc))

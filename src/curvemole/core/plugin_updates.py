@@ -15,6 +15,7 @@ from typing import Any
 
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.plugins import PluginCandidate, PluginManager, PluginMetadata
+from curvemole.i18n import _
 from curvemole.version import PLUGIN_API_VERSION
 
 DOWNLOAD_ROOT = "https://github.com/SebRoLENS/curvemole/releases/download/community-plugins-latest"
@@ -83,7 +84,7 @@ class CommunityPlugin:
 def community_plugins(payload: Any) -> list[CommunityPlugin]:
     """Validate and return every entry in the signed-off community catalog."""
     if not isinstance(payload, dict) or not isinstance(payload.get("plugins"), list):
-        raise CurveMoleError("Invalid community plugin catalog.")
+        raise CurveMoleError(_("Invalid community plugin catalog."))
     result, identifiers = [], set()
     for item in payload["plugins"]:
         required = ("identifier", "name", "description", "author", "version", "folder",
@@ -99,9 +100,9 @@ def community_plugins(payload: Any) -> list[CommunityPlugin]:
                 or not isinstance(item.get("category", "by_community"), str)
                 or item.get("category", "by_community") not in
                 {"by_main_developer", "by_community"}):
-            raise CurveMoleError("Invalid community plugin catalog entry.")
+            raise CurveMoleError(_("Invalid community plugin catalog entry."))
         if item["identifier"] in identifiers:
-            raise CurveMoleError("Duplicate plugin identifier in catalog.")
+            raise CurveMoleError(_("Duplicate plugin identifier in catalog."))
         identifiers.add(item["identifier"])
         result.append(CommunityPlugin(
             item["identifier"], item["name"], item["description"], item["author"],
@@ -138,11 +139,11 @@ def available_updates(manager: PluginManager, payload: Any) -> tuple[list[Plugin
 
 def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
     if len(archive) > MAX_ARCHIVE_BYTES:
-        raise CurveMoleError("Plugin download exceeds the size limit.")
+        raise CurveMoleError(_("Plugin download exceeds the size limit."))
     with zipfile.ZipFile(io.BytesIO(archive)) as bundle:
         members = bundle.infolist()
         if len(members) > 2000 or sum(item.file_size for item in members) > MAX_EXTRACTED_BYTES:
-            raise CurveMoleError("Plugin archive exceeds the extraction limit.")
+            raise CurveMoleError(_("Plugin archive exceeds the extraction limit."))
         seen = set()
         for member in members:
             path = PurePosixPath(member.filename)
@@ -151,7 +152,7 @@ def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
                     or any(part in (".", "..") or ":" in part for part in path.parts)
                     or "\\" in member.filename or stat.S_ISLNK(mode)
                     or path.as_posix().casefold() in seen):
-                raise CurveMoleError("Unsafe or duplicate path in plugin archive.")
+                raise CurveMoleError(_("Unsafe or duplicate path in plugin archive."))
             seen.add(path.as_posix().casefold())
             destination = root.joinpath(*path.parts)
             if member.is_dir():
@@ -163,7 +164,7 @@ def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
     folder = root / update.folder
     from curvemole.plugin_fingerprint import fingerprint
     if fingerprint(folder) != update.sha256:
-        raise CurveMoleError("Plugin checksum mismatch. Check for updates again and retry.")
+        raise CurveMoleError(_("Plugin checksum mismatch. Check for updates again and retry."))
     return folder
 
 
@@ -221,10 +222,10 @@ def _replace_source(record: dict, folder: Path, metadata: PluginMetadata):
             destination = replacement / source.relative_to(folder)
             if any(parent.is_symlink() for parent in destination.parents
                    if parent != replacement and replacement in parent.parents):
-                raise OSError("Plugin payload overlaps a symbolic-link directory.")
+                raise OSError(_("Plugin payload overlaps a symbolic-link directory."))
             if source.is_dir():
                 if destination.is_symlink():
-                    raise OSError("Plugin payload overlaps a symbolic-link directory.")
+                    raise OSError(_("Plugin payload overlaps a symbolic-link directory."))
                 destination.mkdir(parents=True, exist_ok=True)
             else:
                 destination.parent.mkdir(parents=True, exist_ok=True)
@@ -250,7 +251,7 @@ def _relocate_source(record: dict, folder: Path, metadata: PluginMetadata, desti
     """Retain the update only in a directory explicitly chosen by the user."""
     root = Path(destination).expanduser().resolve()
     if not root.is_dir():
-        raise PluginUpdateLocationError("Choose an existing writable folder for plugin updates.")
+        raise PluginUpdateLocationError(_("Choose an existing writable folder for plugin updates."))
     target = root / folder.name
     if target.exists():
         manifests = list(target.glob("*.curvemole-plugin.json"))
@@ -258,7 +259,7 @@ def _relocate_source(record: dict, folder: Path, metadata: PluginMetadata, desti
             replacement = _replace_source({**record, "reference": str(manifests[0])}, folder, metadata)
             if replacement:
                 return replacement
-        raise PluginUpdateLocationError(f"The chosen plugin destination cannot be replaced: {target}")
+        raise PluginUpdateLocationError(_("The chosen plugin destination cannot be replaced: {target}").format(target=target))
     temporary = Path(tempfile.mkdtemp(prefix=".curvemole-plugin-update-", dir=root))
     try:
         shutil.copytree(folder, temporary / "replacement")
@@ -277,17 +278,17 @@ def stage_update(manager: PluginManager, update: PluginUpdate, archive: bytes,
     if (current is None or current.version != update.current or not record
             or not record.get("enabled") or update.identifier in manager.errors
             or record.get("kind") != "local"):
-        raise CurveMoleError("Plugin is no longer loaded; check for updates again.")
+        raise CurveMoleError(_("Plugin is no longer loaded; check for updates again."))
     if not update.compatible:
-        raise CurveMoleError("Update CurveMole first: this plugin requires a different plugin API.")
+        raise CurveMoleError(_("Update CurveMole first: this plugin requires a different plugin API."))
     installed_version = version(str(record["metadata"]["version"]))
     if version(update.latest) is None or version(update.latest) <= (installed_version or ()):
-        raise CurveMoleError("This plugin version is already installed or newer.")
+        raise CurveMoleError(_("This plugin version is already installed or newer."))
     if manager.storage is None:
-        raise CurveMoleError("Persistent plugin storage is unavailable.")
+        raise CurveMoleError(_("Persistent plugin storage is unavailable."))
     internal = manager.storage.resolve()
     if destination is not None and Path(destination).expanduser().resolve().is_relative_to(internal):
-        raise PluginUpdateLocationError("Choose a plugin folder outside CurveMole's internal storage.")
+        raise PluginUpdateLocationError(_("Choose a plugin folder outside CurveMole's internal storage."))
     temporary = Path(tempfile.mkdtemp(prefix="curvemole-plugin-download-"))
     original = copy.deepcopy(record)
     committed = False
@@ -296,7 +297,7 @@ def stage_update(manager: PluginManager, update: PluginUpdate, archive: bytes,
         folder = _unpack(archive, temporary, update)
         manifests = list(folder.glob("*.curvemole-plugin.json"))
         if len(manifests) != 1:
-            raise CurveMoleError("Update must contain exactly one plugin manifest.")
+            raise CurveMoleError(_("Update must contain exactly one plugin manifest."))
         manifest = manifests[0]
         metadata = PluginMetadata.from_mapping(json.loads(manifest.read_text(encoding="utf-8")),
                                                source=str(manifest))
@@ -305,15 +306,15 @@ def stage_update(manager: PluginManager, update: PluginUpdate, archive: bytes,
                 or metadata.capabilities != update.capabilities
                 or not re.fullmatch(r"[a-zA-Z0-9_]+\.py", metadata.module or "")
                 or not (folder / metadata.module).is_file()):
-            raise CurveMoleError("Plugin manifest does not match the validated catalog.")
+            raise CurveMoleError(_("Plugin manifest does not match the validated catalog."))
         if destination is not None:
             replacement = _relocate_source(record, folder, metadata, destination)
         elif not Path(record["reference"]).resolve().is_relative_to(internal):
             replacement = _replace_source(record, folder, metadata)
         if replacement is None:
             raise PluginUpdateLocationError(
-                "The installed plugin folder cannot be replaced. Choose another writable folder "
-                "to retain this update.")
+                _("The installed plugin folder cannot be replaced. Choose another writable folder "
+                "to retain this update."))
         retained_manifest = replacement.target / manifest.name
         metadata = replace(metadata, source=str(retained_manifest))
         candidate = PluginCandidate(metadata, str(retained_manifest), "local")
@@ -337,12 +338,12 @@ def stage_update(manager: PluginManager, update: PluginUpdate, archive: bytes,
 def plugin_installation_root(manager: PluginManager, destination: str | Path) -> Path:
     """Require an explicit permanent folder outside the host's internal storage."""
     if not str(destination).strip():
-        raise CurveMoleError("Choose an existing storage folder for downloaded plugins first.")
+        raise CurveMoleError(_("Choose an existing storage folder for downloaded plugins first."))
     root = Path(destination).expanduser().resolve()
     if not root.is_dir():
-        raise CurveMoleError("Choose an existing storage folder for downloaded plugins first.")
+        raise CurveMoleError(_("Choose an existing storage folder for downloaded plugins first."))
     if manager.storage is not None and root.is_relative_to(manager.storage.resolve()):
-        raise CurveMoleError("Choose a plugin folder outside CurveMole's internal storage.")
+        raise CurveMoleError(_("Choose a plugin folder outside CurveMole's internal storage."))
     return root
 
 
@@ -352,19 +353,19 @@ def install_community_plugin(
     """Verify, retain and load one previously uninstalled validated plugin."""
     manager.prune_missing_local_plugins()
     if plugin.identifier in manager.installed or plugin.identifier in manager.loaded:
-        raise CurveMoleError("This plugin is already installed; use Plugin updates instead.")
+        raise CurveMoleError(_("This plugin is already installed; use Plugin updates instead."))
     if not plugin.compatible:
-        raise CurveMoleError("Update CurveMole first: this plugin requires a different plugin API.")
+        raise CurveMoleError(_("Update CurveMole first: this plugin requires a different plugin API."))
     root = plugin_installation_root(manager, destination)
     category_root = root / plugin.category
     final = category_root / plugin.folder
     resolved = final.resolve()
     if (not resolved.is_relative_to(root) or manager.storage is not None
             and resolved.is_relative_to(manager.storage.resolve())):
-        raise CurveMoleError("Plugin destination must stay inside the selected folder "
-                             "and outside CurveMole's internal storage.")
+        raise CurveMoleError(_("Plugin destination must stay inside the selected folder "
+                             "and outside CurveMole's internal storage."))
     if final.exists():
-        raise CurveMoleError(f"Destination already exists: {final}")
+        raise CurveMoleError(_("Destination already exists: {final}").format(final=final))
     category_root.mkdir(exist_ok=True)
     temporary = Path(tempfile.mkdtemp(prefix=".curvemole-plugin-", dir=root))
     moved = False
@@ -372,7 +373,7 @@ def install_community_plugin(
         folder = _unpack(archive, temporary, plugin)
         manifests = list(folder.glob("*.curvemole-plugin.json"))
         if len(manifests) != 1:
-            raise CurveMoleError("Plugin must contain exactly one manifest.")
+            raise CurveMoleError(_("Plugin must contain exactly one manifest."))
         manifest = manifests[0]
         metadata = PluginMetadata.from_mapping(
             json.loads(manifest.read_text(encoding="utf-8")), source=str(final / manifest.name)
@@ -382,7 +383,7 @@ def install_community_plugin(
                 or metadata.capabilities != plugin.capabilities
                 or not re.fullmatch(r"[a-zA-Z0-9_]+\.py", metadata.module or "")
                 or not (folder / metadata.module).is_file()):
-            raise CurveMoleError("Plugin manifest does not match the validated catalog.")
+            raise CurveMoleError(_("Plugin manifest does not match the validated catalog."))
         folder.rename(final)
         moved = True
         candidate = PluginCandidate(metadata, str(final / manifest.name), "local")

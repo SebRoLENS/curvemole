@@ -33,6 +33,6 @@ class WorksheetPanel(QWidget):
             return
         rows = self._model.rowCount()
         self.label.setText(
-            f"{curve.name} — {rows}/{len(curve)} " + self.tr("rows shown")
+            self.tr("{name} — {shown}/{total} rows shown").format(name=curve.name, shown=rows, total=len(curve))
         )
 

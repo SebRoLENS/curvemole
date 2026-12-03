@@ -26,6 +26,7 @@ from curvemole.core.initialization import (
 from curvemole.core.models import Component
 from curvemole.core.parameters import Parameter, resolve_parameter_values
 from curvemole.core.registry import default_registry
+from curvemole.i18n import _
 
 
 def manual_points_default(definition: Any) -> bool:
@@ -308,7 +309,7 @@ def _generic_fit_component(
             raise
         return Component.from_dict(copy.deepcopy(component.to_dict())) if context is not None else fitted
     if strict and (not result.success or not np.all(np.isfinite(result.x))):
-        raise DataValidationError("Could not fit this peak to its control points. Move or add points and retry.")
+        raise DataValidationError(_("Could not fit this peak to its control points. Move or add points and retry."))
     if result.success and np.all(np.isfinite(result.x)):
         final_values = physical_values(result.x)
         for name, value in final_values.items():

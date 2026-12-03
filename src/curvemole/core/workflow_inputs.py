@@ -13,6 +13,7 @@ from string import Formatter
 from typing import Any
 
 from curvemole.core.errors import CurveMoleError
+from curvemole.i18n import _
 
 _SOURCES = ("path", "glob", "directory")
 _BATCH_OPTIONS = ("pattern", "recursive", "exclude", "sort", "allow_empty")
@@ -25,65 +26,65 @@ _TEMPLATE_FIELDS = frozenset(
 def validate_name_template(template: Any) -> list[str]:
     """Return static errors for the supported plain ``{field}`` placeholders."""
     if not isinstance(template, str) or not template.strip():
-        return ["name template must be a nonempty string"]
+        return [_("name template must be a nonempty string")]
     errors: list[str] = []
     try:
         for _literal, name, spec, conversion in Formatter().parse(template):
             if name is None:
                 continue
             if name not in _TEMPLATE_FIELDS:
-                errors.append(f"unknown name-template field {name!r}")
+                errors.append(_("unknown name-template field {name!r}").format(name=name))
             if spec or conversion:
-                errors.append("name templates do not accept format specifications or conversions")
+                errors.append(_("name templates do not accept format specifications or conversions"))
     except ValueError as exc:
-        errors.append(f"invalid name template: {exc}")
+        errors.append(_("invalid name template: {exc}").format(exc=exc))
     return errors
 
 
 def validate_import_source(item: Mapping[str, Any]) -> list[str]:
     """Validate source-selection options without opening files or executing plugins."""
     if not isinstance(item, Mapping):
-        return ["import must be a mapping"]
+        return [_("import must be a mapping")]
     errors: list[str] = []
     sources = [key for key in _SOURCES if key in item]
     if len(sources) != 1:
-        errors.append("import must specify exactly one of path, glob, directory")
+        errors.append(_("import must specify exactly one of path, glob, directory"))
     for key in sources:
         if not isinstance(item[key], str) or not item[key].strip():
-            errors.append(f"{key} must be a nonempty string")
+            errors.append(_("{key} must be a nonempty string").format(key=key))
         elif "\x00" in item[key]:
-            errors.append(f"{key} must not contain a null character")
+            errors.append(_("{key} must not contain a null character").format(key=key))
     if "path" in item:
         for key in _BATCH_OPTIONS:
             if key in item:
-                errors.append(f"{key} is only supported with glob or directory")
+                errors.append(_("{key} is only supported with glob or directory").format(key=key))
     if "pattern" in item:
         if "directory" not in item:
-            errors.append("pattern is only supported with directory")
+            errors.append(_("pattern is only supported with directory"))
         pattern = item["pattern"]
         if not isinstance(pattern, str) or not pattern.strip():
-            errors.append("pattern must be a nonempty relative glob string")
+            errors.append(_("pattern must be a nonempty relative glob string"))
         elif "\x00" in pattern or Path(pattern).is_absolute() or ".." in Path(pattern).parts:
-            errors.append("directory pattern must stay relative to its directory")
+            errors.append(_("directory pattern must stay relative to its directory"))
     for key in ("recursive", "allow_empty"):
         if key in item and not isinstance(item[key], bool):
-            errors.append(f"{key} must be a boolean")
+            errors.append(_("{key} must be a boolean").format(key=key))
     if "sort" in item and (
         not isinstance(item["sort"], str) or item["sort"] not in {"natural", "lexical", "none"}
     ):
-        errors.append("sort must be natural, lexical, or none")
+        errors.append(_("sort must be natural, lexical, or none"))
     if "exclude" in item:
         excluded = item["exclude"]
         if not isinstance(excluded, list) or any(
             not isinstance(value, str) or not value.strip() for value in excluded
         ):
-            errors.append("exclude must be a list of nonempty glob strings")
+            errors.append(_("exclude must be a list of nonempty glob strings"))
         elif any("\x00" in value or Path(value).is_absolute() or ".." in Path(value).parts
                  for value in excluded):
-            errors.append("exclude patterns must stay relative to the source directory")
+            errors.append(_("exclude patterns must stay relative to the source directory"))
     pattern = item.get("glob", item.get("pattern", "*.csv"))
     if isinstance(pattern, str) and "**" in Path(pattern).parts and not item.get("recursive", False):
-        errors.append("recursive: true is required for a '**' pattern")
+        errors.append(_("recursive: true is required for a '**' pattern"))
     for key in ("alias_template", "curve_id_template"):
         if key in item:
             errors.extend(f"{key}: {error}" for error in validate_name_template(item[key]))
@@ -100,7 +101,7 @@ def resolve_import_paths(item: Mapping[str, Any], root: Path) -> list[Path]:
     """
     errors = validate_import_source(item)
     if errors:
-        raise CurveMoleError("Invalid workflow import source: " + "; ".join(errors))
+        raise CurveMoleError(_("Invalid workflow import source: {errors}").format(errors="; ".join(errors)))
     root = Path(root).resolve()
     try:
         if "path" in item:
@@ -108,15 +109,15 @@ def resolve_import_paths(item: Mapping[str, Any], root: Path) -> list[Path]:
             if path.is_file():
                 return [path.resolve()]
             if path.is_dir():
-                raise CurveMoleError(f"Import path is a directory; use directory instead: {path}")
+                raise CurveMoleError(_("Import path is a directory; use directory instead: {path}").format(path=path))
             suggestion = "; use glob for wildcard patterns" if glob.has_magic(item["path"]) else ""
-            raise CurveMoleError(f"Import file does not exist: {path}{suggestion}")
+            raise CurveMoleError(_("Import file does not exist: {path}{suggestion}").format(path=path, suggestion=suggestion))
 
         if "directory" in item:
             base = _resolve(root, item["directory"])
             _reject_symlink_prefix(base, root)
             if not base.is_dir():
-                raise CurveMoleError(f"Import directory does not exist: {base}")
+                raise CurveMoleError(_("Import directory does not exist: {base}").format(base=base))
             parts = Path(item.get("pattern", "*.csv")).parts
             if item.get("recursive", False):
                 parts = ("**", *parts)
@@ -147,10 +148,10 @@ def resolve_import_paths(item: Mapping[str, Any], root: Path) -> list[Path]:
             paths.sort(key=lambda path: _natural_key(path.relative_to(base.resolve()).as_posix()))
         if not paths and not item.get("allow_empty", False):
             selector = item.get("glob", str(base / item.get("pattern", "*.csv")))
-            raise CurveMoleError(f"Workflow import matched no files: {selector}")
+            raise CurveMoleError(_("Workflow import matched no files: {selector}").format(selector=selector))
         return paths
     except OSError as exc:
-        raise CurveMoleError(f"Cannot enumerate workflow imports: {exc}") from exc
+        raise CurveMoleError(_("Cannot enumerate workflow imports: {exc}").format(exc=exc)) from exc
 
 
 def format_import_name(
@@ -165,10 +166,10 @@ def format_import_name(
     """Format a curve alias/identity; indices are one-based within one import item."""
     errors = validate_name_template(template)
     if errors:
-        raise CurveMoleError("Invalid workflow name template: " + "; ".join(errors))
+        raise CurveMoleError(_("Invalid workflow name template: {errors}").format(errors="; ".join(errors)))
     if any(not isinstance(value, int) or isinstance(value, bool) or value < 1
            for value in (file_index, curve_index)):
-        raise CurveMoleError("Workflow file and curve template indices must be positive integers")
+        raise CurveMoleError(_("Workflow file and curve template indices must be positive integers"))
     path = Path(path).resolve()
     try:
         relative = Path(os.path.relpath(path, Path(root).resolve()))
@@ -186,7 +187,7 @@ def format_import_name(
     }
     result = template.format_map(values)
     if not result.strip():
-        raise CurveMoleError("Workflow name template produced an empty name")
+        raise CurveMoleError(_("Workflow name template produced an empty name"))
     return result
 
 
@@ -201,7 +202,7 @@ def _reject_symlink_prefix(base: Path, root: Path) -> None:
     candidate = Path(os.path.abspath(base))
     while candidate != root:
         if candidate.is_symlink():
-            raise CurveMoleError(f"Import directory must not traverse a symbolic link: {candidate}")
+            raise CurveMoleError(_("Import directory must not traverse a symbolic link: {candidate}").format(candidate=candidate))
         if candidate == candidate.parent:
             break
         candidate = candidate.parent

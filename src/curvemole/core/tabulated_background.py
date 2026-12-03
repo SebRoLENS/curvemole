@@ -27,6 +27,7 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import N_, _
 
 FUNCTION_ID = "tabulated_background"
 METADATA_FORMAT = 1
@@ -37,12 +38,13 @@ METADATA_FORMAT = 1
 def _table(metadata: Mapping[str, Any]) -> tuple[np.ndarray, np.ndarray]:
     # Imported here so fit provenance can verify the evaluator (no class globals).
     from curvemole.core.errors import DataValidationError
+    from curvemole.i18n import _  # local: evaluator globals are hashed for provenance
 
     xs = np.asarray(metadata.get("x", ()), dtype=float).reshape(-1)
     ys = np.asarray(metadata.get("y", ()), dtype=float).reshape(-1)
     if len(xs) < 2 or xs.shape != ys.shape:
         raise DataValidationError(
-            "This automatic background has no tabulated values. Recompute it from its spectrum.")
+            _("This automatic background has no tabulated values. Recompute it from its spectrum."))
     order = np.argsort(xs, kind="stable")
     return xs[order], ys[order]
 
@@ -67,13 +69,13 @@ def tabulated_definition():
 
     return FunctionDefinition(
         FUNCTION_ID,
-        "Automatic background",
+        N_("Automatic background"),
         "generic",
         evaluate_tabulated,
         parameter_factory=tabulated_specs,
-        description=("Frozen background estimated by an automatic algorithm (ALS, arPLS, airPLS, SNIP, "
-                     "rolling ball, Shirley or Tougaard): f(x) = scale·b(x) + offset. Create it with "
-                     "Data > Background > Automatic background…"),
+        description=N_("Frozen background estimated by an automatic algorithm (ALS, arPLS, airPLS, SNIP, "
+                       "rolling ball, Shirley or Tougaard): f(x) = scale·b(x) + offset. Create it with "
+                       "Data > Background > Automatic background…"),
         # Not offered by function pickers: it needs a tabulated curve.
         custom_metadata={"selectable": False},
         category=BACKGROUNDS,
@@ -136,7 +138,7 @@ def estimate_for_curve(curve, method: str, parameters: Mapping[str, Any] | None 
 def _finite_table(x: np.ndarray, baseline: np.ndarray) -> tuple[list[float], list[float]]:
     usable = np.isfinite(x) & np.isfinite(baseline)
     if np.count_nonzero(usable) < 2:
-        raise DataValidationError("The estimated background has fewer than two finite points.")
+        raise DataValidationError(_("The estimated background has fewer than two finite points."))
     order = np.argsort(x[usable], kind="stable")
     return x[usable][order].tolist(), baseline[usable][order].tolist()
 
@@ -204,11 +206,11 @@ def component_status(curve, component) -> str:
 def recompute_component(curve, component) -> None:
     """Re-run the stored algorithm on the current data, in place."""
     if not is_automatic(component):
-        raise DataValidationError(f"'{component.name}' is not an automatic background.")
+        raise DataValidationError(_("'{name}' is not an automatic background.").format(name=component.name))
     if component_status(curve, component) == "subtracted":
         raise DataValidationError(
-            f"'{component.name}' has been subtracted from '{curve.name}'. Revert the subtraction before "
-            "recomputing it.")
+            _("'{name}' has been subtracted from '{spectrum}'. Revert the subtraction before "
+            "recomputing it.").format(name=component.name, spectrum=curve.name))
     metadata = component.metadata
     method = metadata.get("algorithm")
     parameters = dict(metadata.get("algorithm_parameters", {}))

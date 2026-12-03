@@ -19,7 +19,7 @@ class SpectrumImportPreview(QWidget):
         self.cache_key = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        self.label = QLabel("Spectrum preview")
+        self.label = QLabel(self.tr("Spectrum preview"))
         layout.addWidget(self.label)
         self.graph = pg.PlotWidget()
         self.graph.setMinimumHeight(150)
@@ -55,7 +55,7 @@ class SpectrumImportPreview(QWidget):
         try:
             mapping = dialog.mapping()
             if not mapping.y and not mapping.pairs and not mapping.spectra:
-                self.label.setText("Spectrum preview — select at least one Y column")
+                self.label.setText(self.tr("Spectrum preview — select at least one Y column"))
                 return
             config = dialog.config()
             info = dialog.path.stat()
@@ -98,12 +98,12 @@ class SpectrumImportPreview(QWidget):
                 # Range comes from full arrays, never the clipped/downsampled line.
                 self.graph.setRange(xRange=(min(all_x), max(all_x)),
                                     yRange=(min(all_y), max(all_y)), padding=0.04)
-                self.label.setText(f"Spectrum preview — {dialog.path.name}")
+                self.label.setText(self.tr("Spectrum preview — {file}").format(file=dialog.path.name))
             else:
-                self.label.setText("Spectrum preview — no finite X/Y pairs")
+                self.label.setText(self.tr("Spectrum preview — no finite X/Y pairs"))
             x_labels = list(dict.fromkeys(curve.x_label for curve in curves))
-            self.graph.setLabel("bottom", x_labels[0] if len(x_labels) == 1 else "X (per spectrum)")
+            self.graph.setLabel("bottom", x_labels[0] if len(x_labels) == 1 else self.tr("X (per spectrum)"))
             self.graph.setLabel("left", ", ".join(curve.y_label for curve in curves))
         except Exception as exc:
-            self.label.setText("Spectrum preview unavailable")
+            self.label.setText(self.tr("Spectrum preview unavailable"))
             self.label.setToolTip(str(exc))

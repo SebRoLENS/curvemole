@@ -251,7 +251,7 @@ def _duplicate_data(window: MainWindow, curve_ids: list[str], series_ids: list[s
         added_ids = added_series_ids | copied_models.keys()
         num_copies = len(copied_curves) + sum(len(curves) for _, curves in copied_series.values())
         if len(added_ids) != len(copied_series) + num_copies or added_ids & existing_ids:
-            raise DataValidationError("The copies conflict with existing dataset identifiers.")
+            raise DataValidationError(window.tr("The copies conflict with existing dataset identifiers."))
     except (DataValidationError, ValueError, ArithmeticError) as exc:
         window._show_error(title, exc)
         return
@@ -353,7 +353,7 @@ def _show_context_menu(tree: CurveTree, position: Any) -> None:
                 palette_menu = menu.addMenu(tree.tr("Selected spectra palette"))
                 palette_menu.setEnabled(not project.read_only)
                 for palette_name in SERIES_PALETTES:
-                    action = palette_menu.addAction(palette_name)
+                    action = palette_menu.addAction(tree.tr(palette_name))
                     action.triggered.connect(
                         lambda checked=False, ids=tuple(selected_ids), name=palette_name: (
                             tree.curvesPaletteRequested.emit(list(ids), name)
@@ -374,7 +374,7 @@ def _show_context_menu(tree: CurveTree, position: Any) -> None:
             tree._add_series_merge_menu(menu, series_id)
             palette_menu = menu.addMenu(tree.tr("Series palette"))
             for palette_name in SERIES_PALETTES:
-                action = palette_menu.addAction(palette_name)
+                action = palette_menu.addAction(tree.tr(palette_name))
                 action.triggered.connect(
                     lambda checked=False, series_id=series_id, palette_name=palette_name: (
                         tree.seriesPaletteRequested.emit(series_id, palette_name)

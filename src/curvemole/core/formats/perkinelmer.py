@@ -25,6 +25,7 @@ from curvemole.core.formats.base import (
     evenly_spaced,
 )
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 DATA_SET = 120
 ABSCISSA_RANGE, INTERVAL, POINTS = -29835, -29833, -29832
@@ -49,7 +50,7 @@ def _members(data: bytes, start: int, end: int, found: dict[str, Any]) -> None:
         block, size = struct.unpack_from("<hi", data, position)
         position += 6
         if size < 0 or position + size > end:
-            raise FormatError("A PerkinElmer block extends past the end of the file (truncated file).")
+            raise FormatError(_("A PerkinElmer block extends past the end of the file (truncated file)."))
         payload = data[position:position + size]
         if block == DATA_SET:
             _members(data, position, position + size, found)
@@ -74,23 +75,23 @@ def _members(data: bytes, start: int, end: int, found: dict[str, Any]) -> None:
 def read(path: Path, config: Any = None) -> FormatResult:
     data = path.read_bytes()
     if not data.startswith(b"PEPE") or len(data) < 44:
-        raise FormatError("Missing PerkinElmer PEPE header.")
+        raise FormatError(_("Missing PerkinElmer PEPE header."))
     description = decode_text(data[4:44])
     found: dict[str, Any] = {}
     _members(data, 44, len(data), found)
     y = found.get("data")
     if y is None:
-        raise FormatError("The PerkinElmer file contains no ordinate data block.")
+        raise FormatError(_("The PerkinElmer file contains no ordinate data block."))
     count = int(found.get("points", len(y)))
     check_size(count)
     if count != len(y):
-        raise FormatError(f"PerkinElmer header declares {count} points but the data block holds {len(y)}.")
+        raise FormatError(_("PerkinElmer header declares {count} points but the data block holds {count2}.").format(count=count, count2=len(y)))
     if "first" in found and "last" in found:
         x = evenly_spaced(found["first"], found["last"], count)
     elif "first" in found and "interval" in found:
         x = found["first"] + found["interval"] * np.arange(count)
     else:
-        raise FormatError("The PerkinElmer file has no abscissa range.")
+        raise FormatError(_("The PerkinElmer file has no abscissa range."))
     x_text = found.get("x_label", "")
     x_label, x_unit = ("Wavenumber", "cm⁻¹") if "cm" in x_text.casefold() else (x_text or "x", "")
     if "nm" in x_text.casefold():
@@ -105,7 +106,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 READER = register(FormatReader(
     key="perkinelmer", label="PerkinElmer SP", category="FTIR", extensions=(".sp",),
-    sniff=sniff, read=read, versions="PEPE block format (Spectrum, IR and UV/Vis software)",
-    metadata_fields="description, name/alias, axis labels",
+    sniff=sniff, read=read, versions=N_("PEPE block format (Spectrum, IR and UV/Vis software)"),
+    metadata_fields=N_("description, name/alias, axis labels"),
     provenance="reverse-engineered", priority=26,
 ))

@@ -27,6 +27,7 @@ from curvemole.core.formats.base import (
     evenly_spaced,
 )
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 NEW_HEADER = "BBBbIddIBBBBI9s9sH32s130s30sIIBBHf48sfIfB187s"
 OLD_HEADER = "<BBhfffBBHBBBB8sHH28s130s30s"
@@ -105,7 +106,7 @@ def _scaled(raw: bytes, count: int, exponent: int, flags: int, order: str, *, ol
 
 def _take(data: bytes, offset: int, size: int) -> bytes:
     if offset < 0 or offset + size > len(data):
-        raise FormatError("The SPC file is truncated.")
+        raise FormatError(_("The SPC file is truncated."))
     return data[offset:offset + size]
 
 
@@ -137,8 +138,8 @@ def _labels(flags: int, xtype: int, ytype: int, catxt: bytes) -> tuple[str, str,
 def _read_new(data: bytes) -> FormatResult:
     order = "<" if data[1] == 0x4B else ">"
     if len(data) < 512:
-        raise FormatError("The SPC header is truncated.")
-    (flags, _, experiment, exponent, npts, first, last, nsub, xtype, ytype, ztype, _post, date, resolution,
+        raise FormatError(_("The SPC header is truncated."))
+    (flags, _unused, experiment, exponent, npts, first, last, nsub, xtype, ytype, ztype, _post, date, resolution,
      source, _peak, _spare, comment, catxt, log_offset, _mods, _procs, _level, _sampin, _factor, method,
      _zinc, _wplanes, _winc, _wtype, _reserved) = struct.unpack_from(order + NEW_HEADER, data)
     x_label, x_unit, y_label = _labels(flags, xtype, ytype, catxt)
@@ -149,7 +150,7 @@ def _read_new(data: bytes) -> FormatResult:
     common_x = None
     if flags & TXYXYS and multi:
         if not flags & TXVALS:
-            raise FormatError("An SPC XYXY file must store X values.")
+            raise FormatError(_("An SPC XYXY file must store X values."))
     elif flags & TXVALS:
         check_size(npts)
         common_x = np.frombuffer(_take(data, position, 4 * npts), dtype=order + "f4").astype(float)
@@ -161,7 +162,7 @@ def _read_new(data: bytes) -> FormatResult:
     spectra = []
     for index in range(nsub):
         (sub_flags, sub_exponent, sub_index, z_start, z_end, _noise, sub_points, _scans, _wlevel,
-         _) = struct.unpack_from(order + SUBHEADER, _take(data, position, 32))
+         _unused) = struct.unpack_from(order + SUBHEADER, _take(data, position, 32))
         position += 32
         count = sub_points if flags & TXYXYS and multi else npts
         check_size(count)
@@ -191,8 +192,8 @@ def _read_new(data: bytes) -> FormatResult:
 
 def _read_old(data: bytes) -> FormatResult:
     if len(data) < 256:
-        raise FormatError("The SPC header is truncated.")
-    (flags, _, exponent, npts, first, last, xtype, ytype, year, month, day, hour, minute, resolution,
+        raise FormatError(_("The SPC header is truncated."))
+    (flags, _unused, exponent, npts, first, last, xtype, ytype, year, month, day, hour, minute, resolution,
      _peak, scans, _spare, comment, catxt) = struct.unpack_from(OLD_HEADER, data)
     count = int(npts)
     check_size(count)
@@ -202,7 +203,7 @@ def _read_old(data: bytes) -> FormatResult:
     spectra = []
     multi = bool(flags & TMULTI)
     while position + 32 <= len(data):
-        _, sub_exponent, _, z_start, *_ = struct.unpack_from("<" + SUBHEADER, data, position)
+        _unused, sub_exponent, _unused, z_start, *_unused = struct.unpack_from("<" + SUBHEADER, data, position)
         position += 32
         scale = sub_exponent if multi else exponent
         width = 2 if flags & TSPREC else 4
@@ -227,19 +228,19 @@ def _read_old(data: bytes) -> FormatResult:
 def read(path: Path, config: Any = None) -> FormatResult:
     data = path.read_bytes()
     if len(data) < 2:
-        raise FormatError("The SPC file is empty.")
+        raise FormatError(_("The SPC file is empty."))
     version = data[1]
     if version in (0x4B, 0x4C):
         return _read_new(data)
     if version == 0x4D:
         return _read_old(data)
-    raise FormatError(f"Unsupported SPC version byte 0x{version:02X}.")
+    raise FormatError(_("Unsupported SPC version byte 0x{version:02X}.").format(version=version))
 
 
 READER = register(FormatReader(
     key="spc", label="Thermo/Galactic SPC", category="FTIR", extensions=(".spc",),
     sniff=sniff, read=read,
-    versions="new format LSB/MSB (0x4B/0x4C) incl. multifile and XYXY; old format (0x4D)",
-    metadata_fields="date, resolution, source instrument, comment, method, experiment type, log block entries",
+    versions=N_("new format LSB/MSB (0x4B/0x4C) incl. multifile and XYXY; old format (0x4D)"),
+    metadata_fields=N_("date, resolution, source instrument, comment, method, experiment type, log block entries"),
     provenance="documented", priority=25,
 ))

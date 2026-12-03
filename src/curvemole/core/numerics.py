@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from curvemole.i18n import _
+
 
 def characteristic_scale(values):
     values = np.asarray(values, dtype=float)
@@ -63,7 +65,7 @@ def local_derivative(evaluate, values, errors=None):
     result = (4 * fine - coarse) / 3
     if not np.all(np.isfinite(result)):
         from curvemole.core.errors import DataValidationError
-        raise DataValidationError('The formula uncertainty derivative is not finite.')
+        raise DataValidationError(_('The formula uncertainty derivative is not finite.'))
     return result
 
 

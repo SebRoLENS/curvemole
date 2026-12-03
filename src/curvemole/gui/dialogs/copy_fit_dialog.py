@@ -33,7 +33,7 @@ class CopyFitDialog(QDialog):
         self.setWindowTitle(self.tr("Copy fit"))
         layout = QVBoxLayout(self)
         source = project.dataset.curve(source_curve_id)
-        source_label = QLabel(self.tr("Source: ") + source.name)
+        source_label = QLabel(self.tr("Source: {name}").format(name=source.name))
         source_label.setTextFormat(Qt.TextFormat.PlainText)
         source_label.setWordWrap(True)
         layout.addWidget(source_label)
@@ -75,12 +75,17 @@ class CopyFitDialog(QDialog):
         self.functions.setMaximumHeight(160)
         self._background_functions = set()
         for component in project.model_for(source_curve_id).display_components:
-            label = component.name + " — " + component.operator
             if component.is_background:
-                label += self.tr(" (background)")
                 self._background_functions.add(component.id)
-            if not component.enabled:
-                label += self.tr(" (disabled in model)")
+            if component.is_background and not component.enabled:
+                label = self.tr("{name} — {operator} (background) (disabled in model)")
+            elif component.is_background:
+                label = self.tr("{name} — {operator} (background)")
+            elif not component.enabled:
+                label = self.tr("{name} — {operator} (disabled in model)")
+            else:
+                label = "{name} — {operator}"
+            label = label.format(name=component.name, operator=component.operator)
             item = QListWidgetItem(label, self.functions)
             item.setData(Qt.ItemDataRole.UserRole, component.id)
             item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
@@ -127,7 +132,7 @@ class CopyFitDialog(QDialog):
             item.setHidden(item.data(Qt.ItemDataRole.UserRole) in self._background_functions
                            and not self.background.isChecked())
         count = len(self._selected_functions())
-        text = str(count) + self.tr(" function(s) selected. ")
+        text = self.tr("%n function(s) selected.", "", count) + " "
         text += self.tr("Component structure replaces each target model with these functions, including their composition and calculation order.") if self.structure.isChecked() else self.tr(
             "With structure off, only corresponding target functions are updated; other target functions stay unchanged.")
         self.function_summary.setText(text)

@@ -15,6 +15,7 @@ from typing import Any
 
 import numpy as np
 from PySide6.QtCore import (
+    QCoreApplication,
     QEvent,
     QItemSelectionModel,
     QObject,
@@ -129,6 +130,7 @@ from curvemole.gui.row_drag import RowDragMixin, RowDrop, row_block_order
 from curvemole.gui.updates import semantic_version as _semantic_version  # noqa: F401
 from curvemole.gui.updates import update_kind as _update_kind  # noqa: F401
 from curvemole.gui.windowing import transient_widget
+from curvemole.i18n import _
 from curvemole.version import __version__
 
 PALETTE = list(SERIES_PALETTES[DEFAULT_SERIES_PALETTE])
@@ -153,35 +155,40 @@ def _curve_state_presentation(
                        else uncertainty_method)
     failure = project.results.get(ResultKey.UNCERTAINTY_FAILURES_BY_CURVE, {}).get(
         curve.id, {}).get(selected_method)
+    state = _(curve.state.value)
     if failure:
         timeout = failure.get("reason") == "timeout" or "timeout" in failure.get("message", "").lower()
-        suffix = " (timeout)" if timeout else ""
-        return (f"{curve.state.value}  ·  ⚠ Uncertainty analysis failed{suffix}",
+        text = (QCoreApplication.translate("CurveMole", "{state}  ·  ⚠ Uncertainty analysis failed (timeout)")
+                if timeout else
+                QCoreApplication.translate("CurveMole", "{state}  ·  ⚠ Uncertainty analysis failed"))
+        return (text.format(state=state),
                 f"{selected_method}: {failure['message']}")
     if not methods:
-        return curve.state.value, ""
+        return state, ""
 
     from curvemole.core.analysis_errors import DISPLAY_METHODS
 
-    labels = {
-        method: "Fit covariance" if method == "covariance" else DISPLAY_METHODS.get(method, method)
-        for method in methods
-    }
-    tooltip = "Saved uncertainty analyses: " + ", ".join(labels[method] for method in methods)
+    def method_label(method: str) -> str:
+        if method == "covariance":
+            return QCoreApplication.translate("CurveMole", "Fit covariance")
+        return _(DISPLAY_METHODS.get(method, method))
+
+    labels = {method: method_label(method) for method in methods}
+    tooltip = QCoreApplication.translate("CurveMole", "Saved uncertainty analyses: {methods}").format(
+        methods=", ".join(labels[method] for method in methods))
     if uncertainty_method is not None:
         uncertainty_method = (
             "parametric_monte_carlo" if uncertainty_method == "monte_carlo" else uncertainty_method
         )
-        chosen_label = ("Fit covariance" if uncertainty_method == "covariance"
-                        else DISPLAY_METHODS.get(uncertainty_method, uncertainty_method))
+        chosen_label = method_label(uncertainty_method)
         if uncertainty_method not in methods:
-            return curve.state.value, f"{chosen_label}: not analysed.\n{tooltip}"
-        tooltip = f"Selected uncertainty method: {chosen_label}.\n{tooltip}"
-    analysis_state = (
-        "Uncertainty analysed"
-        if curve.state == CurveState.FITTED
-        else "Uncertainty analysis outdated"
-    )
+            return state, QCoreApplication.translate("CurveMole", "{method}: not analysed.\n{details}").format(
+                method=chosen_label, details=tooltip)
+        tooltip = QCoreApplication.translate("CurveMole", "Selected uncertainty method: {method}.\n{details}").format(
+            method=chosen_label, details=tooltip)
+    analysed = QCoreApplication.translate("CurveMole", "Uncertainty analysed")
+    outdated = QCoreApplication.translate("CurveMole", "Uncertainty analysis outdated")
+    analysis_state = analysed if curve.state == CurveState.FITTED else outdated
     from curvemole.core.background_uncertainty import (
         background_uncertainty_is_current,
         background_uncertainty_record,
@@ -190,14 +197,17 @@ def _curve_state_presentation(
     report = reports.get(selected_method or methods[-1], {})
     treatment = background_uncertainty_record(report.get("baseline", {}))
     if treatment:
-        analysis_state = ("Separate uncertainty analysis" if background_uncertainty_is_current(project, treatment)
-                          else "Uncertainty analysis outdated")
+        analysis_state = (QCoreApplication.translate("CurveMole", "Separate uncertainty analysis")
+                          if background_uncertainty_is_current(project, treatment) else outdated)
     warning = uncertainty_warning(project, curve.id, uncertainty_method)
     if warning:
-        analysis_state = ("⚠ Uncertainty warning" if analysis_state == "Uncertainty analysed"
-                          else analysis_state + "  ·  ⚠ Uncertainty warning")
+        analysis_state = (QCoreApplication.translate("CurveMole", "⚠ Uncertainty warning")
+                          if analysis_state == analysed
+                          else QCoreApplication.translate("CurveMole", "{analysis_state}  ·  ⚠ Uncertainty warning")
+                          .format(analysis_state=analysis_state))
         tooltip = warning + "\n" + tooltip
-    return f"{curve.state.value}  ·  {analysis_state}", tooltip
+    return QCoreApplication.translate("CurveMole", "{state}  ·  {analysis_state}").format(
+        state=state, analysis_state=analysis_state), tooltip
 
 
 class CurveTree(RowDragMixin, QTreeWidget):
@@ -699,7 +709,7 @@ class CurveTree(RowDragMixin, QTreeWidget):
                 self._add_series_merge_menu(menu, series_id)
                 palette_menu = menu.addMenu(self.tr("Series palette"))
                 for palette_name in SERIES_PALETTES:
-                    action = palette_menu.addAction(palette_name)
+                    action = palette_menu.addAction(self.tr(palette_name))
                     action.triggered.connect(
                         lambda checked=False, series_id=series_id, palette_name=palette_name: (
                             self.seriesPaletteRequested.emit(series_id, palette_name)
@@ -1862,7 +1872,7 @@ class MainWindow(QMainWindow):
                     with transient_widget(ImportMappingDialog(path, batch_size=len(paths), parent=self)) as dialog:
                         if missing_column is not None:
                             dialog.setWindowTitle(self.tr("Import data — check column mapping"))
-                            warning = QLabel(self.tr("Check the X and Y columns for this file.") + "\n" + missing_column)
+                            warning = QLabel(self.tr("Check the X and Y columns for this file.\n{detail}").format(detail=missing_column))
                             warning.setTextFormat(Qt.TextFormat.PlainText)
                             warning.setWordWrap(True)
                             dialog.layout().insertWidget(1, warning)
@@ -1909,20 +1919,20 @@ class MainWindow(QMainWindow):
                         (colour_offset + len(series.curves)) % len(default_palette)
                     ]
                     if curve.id in imported_ids:
-                        raise ValueError("Imported spectra contain duplicate identifiers.")
+                        raise ValueError(self.tr("Imported spectra contain duplicate identifiers."))
                     imported_ids.add(curve.id)
                     series.curves.append(curve)
             if batch is not None:
                 batch.accepting = False
             destination = next((item for item in self.project.dataset.series if item.id == destination_id), None)
             if destination_id is not None and destination is None:
-                raise ValueError("The destination series is no longer available.")
+                raise ValueError(self.tr("The destination series is no longer available."))
             if destination is not None:
                 palette = self._palette_for_appending(destination)
                 for index, curve in enumerate(series.curves):
                     curve.colour = palette[index % len(palette)]
             self._commit_import(series, destination)
-            self._notify(self.tr("Imported ") + f"{len(series.curves)} " + self.tr("curve(s)."))
+            self._notify(self.tr("Imported %n curve(s).", "", len(series.curves)))
             from curvemole.core.importers import non_numeric_summary
 
             if (issues := non_numeric_summary(series.curves)) is not None:
@@ -2105,8 +2115,8 @@ class MainWindow(QMainWindow):
                 )
                 self.project.touch()
                 self._notify(
-                    self.tr("Export complete: ")
-                    + f"{len(summary.created)} {self.tr('created')}, {len(summary.updated)} {self.tr('updated')}."
+                    self.tr("Export complete: {created} created, {updated} updated.").format(
+                        created=len(summary.created), updated=len(summary.updated))
                 )
             except Exception as exc:
                 self._show_error(self.tr("Export analysis"), exc)
@@ -2133,7 +2143,7 @@ class MainWindow(QMainWindow):
             destination = destination.with_suffix(suffix)
         try:
             export_plot_snapshot(snapshot, destination)
-            self._notify(self.tr("Current view exported: ") + str(destination))
+            self._notify(self.tr("Current view exported: {path}").format(path=destination))
         except Exception as exc:
             self._show_error(self.tr("Export current view"), exc)
 
@@ -2165,7 +2175,7 @@ class MainWindow(QMainWindow):
             try:
                 destination = export_function_parameters(
                     self.project, selected, include_covariance=covariance.isChecked())
-                self._notify(self.tr("Functions parameters exported: ") + str(destination))
+                self._notify(self.tr("Functions parameters exported: {path}").format(path=destination))
             except Exception as exc:
                 self._show_error(self.tr("Export function parameters"), exc)
 
@@ -3042,7 +3052,7 @@ class MainWindow(QMainWindow):
             self._push_change(title, lambda: restore(after), lambda: restore(before),
                               modified_curve_ids={curve_id}, preserve_curve_ids={curve_id})
         except Exception as exc:
-            self._notify(self.tr("Edit data points: ") + str(exc), warning=True)
+            self._notify(self.tr("Edit data points: {error}").format(error=exc), warning=True)
 
     def apply_calculator(self, request: dict[str, Any]) -> None:
         if not self._ensure_editable():
@@ -3103,8 +3113,8 @@ class MainWindow(QMainWindow):
             self.project.custom_formulas.append(equation)
             self.project.touch()
             self.refresh_all()
-            self._notify(self.tr("Custom formula saved in the project and formula library:")
-                         + f"\n{destination}")
+            self._notify(self.tr("Custom formula saved in the project and formula library:\n{path}").format(
+                path=destination))
         except Exception as exc:
             self._show_error(self.tr("Save custom formula"), exc)
 
@@ -3192,12 +3202,12 @@ class MainWindow(QMainWindow):
             if opened:
                 return
         except OSError as exc:
-            self._log(f"External opener failed: {exc}")
+            self._log(self.tr("External opener failed: {error}").format(error=exc))
         QMessageBox.warning(
             self,
             self.tr("Open link"),
-            self.tr("CurveMole could not open this item automatically. Copy it into your browser or file manager:")
-            + f"\n\n{value}",
+            self.tr("CurveMole could not open this item automatically. Copy it into your browser or file manager:"
+                    "\n\n{item}").format(item=value),
         )
 
     def show_shortcuts(self) -> None:
@@ -3226,7 +3236,7 @@ class MainWindow(QMainWindow):
 
     def _show_plugin_manager_dialog(self) -> None:
         if self.task_running:
-            QMessageBox.information(self, "Plugin Manager", "Wait for the running task to finish.")
+            QMessageBox.information(self, self.tr("Plugin Manager"), self.tr("Wait for the running task to finish."))
             return
         from curvemole.gui.data_directories import library_directory
         with transient_widget(PluginManagerDialog(self.plugin_manager,
@@ -3610,9 +3620,9 @@ class MainWindow(QMainWindow):
     def _next_series_name(self) -> str:
         number = len(self.project.dataset.series) + 1
         names = {series.name for series in self.project.dataset.series}
-        while self.tr("Series ") + str(number) in names:
+        while self.tr("Series {number}").format(number=number) in names:
             number += 1
-        return self.tr("Series ") + str(number)
+        return self.tr("Series {number}").format(number=number)
 
     def create_series(self) -> None:
         if not self._ensure_editable():
@@ -3916,7 +3926,9 @@ class MainWindow(QMainWindow):
         self.plot_workspace._live_parameter_values = None
         self._log(details)
         task = getattr(self, "_uncertainty_task", None)
-        timeout = message.startswith("Uncertainty replica timeout:")
+        from curvemole.core.uncertainty import is_timeout_message
+
+        timeout = is_timeout_message(message)
         if task and (timeout or (task.get("background_treatment") and "cancelled" not in message.lower())):
             failures = self.project.results.setdefault(ResultKey.UNCERTAINTY_FAILURES_BY_CURVE, {})
             for curve_id in task["curve_ids"] - task["completed"]:
@@ -4120,7 +4132,7 @@ class MainWindow(QMainWindow):
 
     def _fixed_notice(self) -> None:
         self._notify(
-            "🔒 " + self.tr("This parameter is fixed. Hold Ctrl and drag to change the fixed value."),
+            self.tr("🔒 This parameter is fixed. Hold Ctrl and drag to change the fixed value."),
             warning=True,
         )
 
@@ -4128,13 +4140,14 @@ class MainWindow(QMainWindow):
         QMessageBox.information(
             self,
             self.tr("Linked parameter"),
-            self.tr("This parameter is controlled by the relation:") + f"\n{link}\n\n" + self.tr("Edit the relation in the parameter table."),
+            self.tr("This parameter is controlled by the relation:\n{relation}\n\n"
+                    "Edit the relation in the parameter table.").format(relation=link),
         )
         self.model_dock.raise_()
 
     def _notify(self, message: str, *, warning: bool = False) -> None:
         self.statusBar().showMessage(message, 8000)
-        self._log(("WARNING: " if warning else "") + message)
+        self._log(self.tr("WARNING: {message}").format(message=message) if warning else message)
 
     def _log(self, message: str) -> None:
         self.log.appendPlainText(message)
@@ -4145,7 +4158,7 @@ class MainWindow(QMainWindow):
 
     def _title(self) -> str:
         marker = " *" if self.project.dirty else ""
-        mode = " [read-only]" if self.project.read_only else ""
+        mode = self.tr(" [read-only]") if self.project.read_only else ""
         source_file = self.project.ui_state.get("recovery_source_file", "")
         project_name = self.project.path.stem if self.project.path is not None else (
             Path(source_file).stem if source_file else self.project.name
@@ -4176,7 +4189,8 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if self.automation_runner.process is not None:
-            QMessageBox.information(self, "Automation running", "Stop the automation or wait for it to finish before closing.")
+            QMessageBox.information(self, self.tr("Automation running"),
+                                    self.tr("Stop the automation or wait for it to finish before closing."))
             event.ignore()
             return
         if self.task_running:
@@ -4213,7 +4227,7 @@ class MainWindow(QMainWindow):
             try:
                 session.finish(preserve=True)
             except OSError as exc:
-                self._log(f"Recovery session cleanup failed: {exc}")
+                self._log(self.tr("Recovery session cleanup failed: {error}").format(error=exc))
         try:
             self.folder_import.shutdown()
             self.plugin_host.emit("shutdown")
@@ -4259,9 +4273,8 @@ class MainWindow(QMainWindow):
             self.open_project(projects[0])
             if ignored:
                 self._notify(
-                    self.tr("Opened ") + Path(projects[0]).name + self.tr("; ignored ")
-                    + f"{ignored} " + self.tr("other dropped file(s). Drop a project on its own, "
-                                              "then drop data files to import them."),
+                    self.tr("Opened {name}; ignored %n other dropped file(s). Drop a project on its own, "
+                            "then drop data files to import them.", "", ignored).format(name=Path(projects[0]).name),
                     warning=True,
                 )
         elif data:

@@ -22,6 +22,7 @@ from curvemole.core.results_store import ResultKey
 from curvemole.core.uncertainty_status import uncertainty_warning
 from curvemole.core.uncertainty_summary import METHOD_LABELS, summarize
 from curvemole.gui.windowing import transient_widget
+from curvemole.i18n import _
 
 
 class UncertaintyResults(QWidget):
@@ -31,7 +32,7 @@ class UncertaintyResults(QWidget):
         self.curve_id = None
         self.method = "covariance"
         layout = QVBoxLayout(self)
-        self.summary = QLabel("Run an analysis to inspect confidence intervals.")
+        self.summary = QLabel(self.tr("Run an analysis to inspect confidence intervals."))
         self.summary.setWordWrap(True)
         layout.addWidget(self.summary)
         self.warning = QLabel()
@@ -47,7 +48,8 @@ class UncertaintyResults(QWidget):
         layout.addWidget(self.spectrum_heading)
         self.table = QTableWidget(0, 5)
         self.table.setHorizontalHeaderLabels([
-            "Function / parameter", "Fit value", "Lower", "Upper", "Assessment",
+            self.tr("Function / parameter"), self.tr("Fit value"), self.tr("Lower"), self.tr("Upper"),
+            self.tr("Assessment"),
         ])
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
@@ -56,16 +58,16 @@ class UncertaintyResults(QWidget):
         self.table.setMinimumHeight(160)
         self.table.cellClicked.connect(self._cell_clicked)
         layout.addWidget(self.table)
-        legend = QLabel(
+        legend = QLabel(self.tr(
             "OK: no diagnostic issue was flagged. Attention/Critical: "
             "click the assessment for its reasons. Thresholds: |r| ≥0.95; "
             "interval ≥80% of bounded range. These are diagnostic heuristics, not scientific validation. "
             "Alternative minima are not tested automatically. "
             "A fixed number of replicates gives a quick estimate. Adaptive mode checks interval endpoint "
-            "stability; it does not validate the model or guarantee interval accuracy.")
+            "stability; it does not validate the model or guarantee interval accuracy."))
         legend.setWordWrap(True)
         layout.addWidget(legend)
-        toggle = QPushButton("Technical details")
+        toggle = QPushButton(self.tr("Technical details"))
         toggle.setCheckable(True)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
@@ -98,17 +100,17 @@ class UncertaintyResults(QWidget):
                 record = legacy
         self.table.setRowCount(0)
         self.spectrum_heading.setText(
-            "Spectrum: " + self.project.dataset.curve(self.curve_id).name
+            self.tr("Spectrum: {name}").format(name=self.project.dataset.curve(self.curve_id).name)
             if self.curve_id else ""
         )
         self.spectrum_heading.setToolTip(self.spectrum_heading.text())
         warning = uncertainty_warning(self.project, self.curve_id, self.method)
-        self.warning.setText("⚠ " + warning if warning else "")
+        self.warning.setText(f"⚠ {warning}" if warning else "")
         self.warning.setVisible(bool(warning))
         if not record:
             self.summary.setText(
-                "Uncertainty analysis failed: " + failure["message"] if failure
-                else "No recorded result for this spectrum and method. Run an analysis.")
+                self.tr("Uncertainty analysis failed: {message}").format(message=failure["message"]) if failure
+                else self.tr("No recorded result for this spectrum and method. Run an analysis."))
             self.details.clear()
             return
         analysis, baseline = record["analysis"], record["baseline"]
@@ -119,26 +121,33 @@ class UncertaintyResults(QWidget):
         rows = summarize(self.project, baseline, analysis, self.method)
         rows = [row for row in rows if row["path"].startswith(self.curve_id + ".")]
         confidence = analysis.get("confidence_level", baseline.get("settings", {}).get("confidence_level", .95))
-        text = f"{METHOD_LABELS[self.method]} · {confidence:.1%} confidence"
+        text = self.tr("{method} · {confidence:.1%} confidence").format(
+            method=_(METHOD_LABELS[self.method]), confidence=confidence)
         configuration = analysis.get("configuration", {})
         adaptive = configuration.get("adaptive")
         if self.method == "mcmc":
-            text += self._mcmc_summary(analysis, configuration)
+            text = self._mcmc_summary(text, analysis, configuration)
         elif "completed" in analysis:
             if adaptive:
-                text += (f" · {analysis['completed']} successful · {adaptive['attempted']}/"
-                         f"{adaptive['maximum_attempts']} attempts · {analysis['failed']} failed")
-                text += " · Intervals stable" if adaptive["converged"] else " · Limit reached before stability"
+                text = self.tr("{summary} · {completed} successful · {attempted}/{maximum} attempts · "
+                               "{failed} failed").format(
+                    summary=text, completed=analysis["completed"], attempted=adaptive["attempted"],
+                    maximum=adaptive["maximum_attempts"], failed=analysis["failed"])
+                text = (self.tr("{summary} · Intervals stable") if adaptive["converged"]
+                        else self.tr("{summary} · Limit reached before stability")).format(summary=text)
             else:
-                text += f" · {analysis['completed']}/{analysis['requested']} completed · {analysis['failed']} failed"
+                text = self.tr("{summary} · {completed}/{requested} completed · {failed} failed").format(
+                    summary=text, completed=analysis["completed"], requested=analysis["requested"],
+                    failed=analysis["failed"])
         elif self.method == "profile_likelihood":
-            text += f" · {analysis['failed_points']} failed grid points"
-            text += f" · Confidence regions: {analysis.get('confidence_regions', [analysis['interval']])}"
+            text = self.tr("{summary} · {failed} failed grid points · Confidence regions: {regions}").format(
+                summary=text, failed=analysis["failed_points"],
+                regions=analysis.get("confidence_regions", [analysis["interval"]]))
             if analysis.get("warnings"):
-                text += " · " + " ".join(analysis["warnings"])
+                text = "{summary} · {warnings}".format(summary=text, warnings=" ".join(_(warning) for warning in analysis["warnings"]))
         if failure:
-            text = ("Uncertainty analysis failed: " + failure["message"]
-                    + "\nPrevious completed result retained: " + text)
+            text = self.tr("Uncertainty analysis failed: {message}\nPrevious completed result retained: {summary}").format(
+                message=failure["message"], summary=text)
         self.summary.setText(text)
         colors = {"OK": "#187541", "Attention": "#9b6500", "Critical": "#ba3030", "Fixed": "#777777"}
         self._assessment_rows = {}
@@ -161,51 +170,59 @@ class UncertaintyResults(QWidget):
             self._assessment_rows[row] = data
             for col, key in enumerate(("parameter", "value", "lower", "upper", "status")):
                 value = data[key]
-                label = "—" if value is None else f"{value:.8g}" if isinstance(value, float) else str(value)
+                label = ("—" if value is None else f"{value:.8g}" if isinstance(value, float)
+                         else _(value) if key == "status" else str(value))
                 item = QTableWidgetItem(label)
                 item.setData(Qt.ItemDataRole.UserRole, data["path"])
                 item.setToolTip(
-                    "Click to see why this assessment was assigned." if col == 4 else data["path"])
+                    self.tr("Click to see why this assessment was assigned.") if col == 4 else data["path"])
                 if col == 4:
                     item.setForeground(QColor(colors[data["status"]]))
                     font = QFont(item.font())
                     font.setUnderline(True)
                     item.setFont(font)
                 self.table.setItem(row, col, item)
+        lines = [self.tr("Method: {method}").format(method=self.method),
+                 self.tr("Baseline timestamp: {timestamp}").format(timestamp=baseline.get("timestamp", "")),
+                 self.tr("Seed: {seed}").format(seed=analysis.get("seed", self.tr("not applicable")))]
+        if "completed" in analysis:
+            lines.append(self.tr("Worker processes: {workers}").format(
+                workers=configuration.get("batch_workers_used", configuration.get("workers_used", 1))))
+        if "replica_timeout_seconds" in configuration:
+            lines.append(self.tr("Replica timeout: {seconds:g} seconds").format(
+                seconds=configuration["replica_timeout_seconds"]))
+        if adaptive:
+            lines.append(self.tr(
+                "Adaptive: initial {initial} successful, batch {batch}, tolerance {tolerance:.2%} "
+                "of current interval width; {stable}/{consecutive} consecutive stable checks.").format(
+                initial=adaptive["initial_successes"], batch=adaptive["batch_successes"],
+                tolerance=adaptive["tolerance"], stable=adaptive["stable_checks"],
+                consecutive=adaptive["consecutive_checks"]))
+            lines.append(self.tr("Stop reason: {reason}").format(reason=adaptive["stop_reason"]))
+            lines.append("\n".join(
+                self.tr("Checkpoint: {successful} successful / {attempts} attempts; "
+                        "largest endpoint change: {change} "
+                        "(fraction of interval width); stable checks: {stable}").format(
+                    successful=check["successful"], attempts=check["attempts"],
+                    change=check["maximum_endpoint_change_fraction"], stable=check["stable_checks"])
+                for check in adaptive["history"]))
         self.details.setPlainText(
-            f"Method: {self.method}\nBaseline timestamp: {baseline.get('timestamp', '')}\n"
-            f"Seed: {analysis.get('seed', 'not applicable')}\n"
-            + (f"Worker processes: {configuration.get('batch_workers_used', configuration.get('workers_used', 1))}\n"
-               if "completed" in analysis else "")
-            + (f"Replica timeout: {configuration['replica_timeout_seconds']:g} seconds\n"
-               if "replica_timeout_seconds" in configuration else "")
-            + (f"Adaptive: initial {adaptive['initial_successes']} successful, "
-               f"batch {adaptive['batch_successes']}, tolerance {adaptive['tolerance']:.2%} "
-               f"of current interval width; {adaptive['stable_checks']}/"
-               f"{adaptive['consecutive_checks']} consecutive stable checks.\n"
-               f"Stop reason: {adaptive['stop_reason']}\n"
-               + "\n".join(
-                   f"Checkpoint: {check['successful']} successful / {check['attempts']} attempts; "
-                   f"largest endpoint change: {check['maximum_endpoint_change_fraction']} "
-                   f"(fraction of interval width); stable checks: {check['stable_checks']}"
-                   for check in adaptive["history"]
-               ) + "\n" if adaptive else "")
+            "".join(f"{line}\n" for line in lines)
             + self._mcmc_details(analysis)
             + "\n".join(f"{r['path']}: ({r['lower']}, {r['upper']})" for r in rows))
 
-    def _mcmc_summary(self, analysis, configuration) -> str:
+    def _mcmc_summary(self, text, analysis, configuration) -> str:
         tau = configuration.get("max_autocorrelation_time")
         acceptance = configuration.get("acceptance_fraction", {}).get("mean")
-        text = self.tr(" · {samples} posterior samples · {walkers} walkers × {steps} steps").format(
-            samples=analysis.get("completed", 0), walkers=configuration.get("walkers", "?"),
+        text = self.tr("{summary} · {samples} posterior samples · {walkers} walkers × {steps} steps").format(
+            summary=text, samples=analysis.get("completed", 0), walkers=configuration.get("walkers", "?"),
             steps=configuration.get("steps", "?"))
         if tau is not None:
-            text += self.tr(" · autocorrelation time {tau:.3g}").format(tau=tau)
+            text = self.tr("{summary} · autocorrelation time {tau:.3g}").format(summary=text, tau=tau)
         if acceptance is not None:
-            text += self.tr(" · acceptance {fraction:.2f}").format(fraction=acceptance)
-        text += (self.tr(" · Converged") if configuration.get("converged")
-                 else self.tr(" · NOT converged: increase the number of steps"))
-        return text
+            text = self.tr("{summary} · acceptance {fraction:.2f}").format(summary=text, fraction=acceptance)
+        return (self.tr("{summary} · Converged") if configuration.get("converged")
+                else self.tr("{summary} · NOT converged: increase the number of steps")).format(summary=text)
 
     def _mcmc_details(self, analysis) -> str:
         if self.method != "mcmc":
@@ -237,7 +254,9 @@ class UncertaintyResults(QWidget):
         reasons = data.get("reason_items") or ([data["reasons"]] if data["reasons"] else [])
         details = "".join(f"<li>{escape(reason)}</li>" for reason in reasons)
         with transient_widget(QMessageBox(self)) as box:
-            box.setWindowTitle("Assessment details")
-            box.setText(escape(f"{data['spectrum']} / {data['function']} / {data['parameter']}: {data['status']}"))
-            box.setInformativeText(f"<ul>{details}</ul>" if details else "No reasons were recorded.")
+            box.setWindowTitle(self.tr("Assessment details"))
+            box.setText(escape(self.tr("{spectrum} / {function} / {parameter}: {status}").format(
+                spectrum=data["spectrum"], function=data["function"], parameter=data["parameter"],
+                status=_(data["status"]))))
+            box.setInformativeText(f"<ul>{details}</ul>" if details else escape(self.tr("No reasons were recorded.")))
             box.exec()

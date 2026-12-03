@@ -11,6 +11,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from PySide6.QtCore import QCoreApplication
+
 from curvemole import app_paths
 
 DESKTOP_FILENAME = "curvemole.desktop"
@@ -146,12 +148,12 @@ def integrate_linux_desktop(
     managing it.  System launchers are never modified and no root access is used.
     """
     if platform.system() != "Linux":
-        raise RuntimeError("Linux desktop integration is only available on Linux.")
+        raise RuntimeError(QCoreApplication.translate("CurveMole", "Linux desktop integration is only available on Linux."))
     source = (appimage or current_appimage())
     if source is None or not source.is_file():
-        raise RuntimeError("Run the packaged CurveMole AppImage before integrating it.")
+        raise RuntimeError(QCoreApplication.translate("CurveMole", "Run the packaged CurveMole AppImage before integrating it."))
     if not icon_source.is_file():
-        raise RuntimeError("The bundled CurveMole icon could not be found.")
+        raise RuntimeError(QCoreApplication.translate("CurveMole", "The bundled CurveMole icon could not be found."))
 
     user_home = (home or Path.home()).expanduser()
     root = (data_home or _xdg_data_home()).expanduser()

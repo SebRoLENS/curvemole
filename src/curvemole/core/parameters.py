@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 
 from curvemole.core.errors import ConstraintError, ExpressionError
 from curvemole.core.expressions import SafeExpression
+from curvemole.i18n import _
 
 _LINK_REFERENCE = re.compile(r"\$\{([^{}]+)\}")
 
@@ -40,38 +41,38 @@ class Parameter:
 
     def validate(self) -> None:
         if self.link_scope not in {"relative", "absolute"}:
-            raise ConstraintError(f"Unknown parameter link scope: {self.link_scope}")
+            raise ConstraintError(_("Unknown parameter link scope: {link_scope}").format(link_scope=self.link_scope))
         if any(scope not in {"relative", "absolute"} for scope in self.link_reference_scopes):
-            raise ConstraintError("Parameter reference scopes must be relative or absolute.")
+            raise ConstraintError(_("Parameter reference scopes must be relative or absolute."))
         if self.link_relation not in {"equal", "lower", "upper", "similar"}:
-            raise ConstraintError(f"Unknown parameter link relation: {self.link_relation}")
+            raise ConstraintError(_("Unknown parameter link relation: {link_relation}").format(link_relation=self.link_relation))
         if self.link_tolerance_mode not in {"absolute", "percent"}:
-            raise ConstraintError(f"Unknown parameter link tolerance mode: {self.link_tolerance_mode}")
+            raise ConstraintError(_("Unknown parameter link tolerance mode: {link_tolerance_mode}").format(link_tolerance_mode=self.link_tolerance_mode))
         if not math.isfinite(self.link_tolerance) or self.link_tolerance < 0:
-            raise ConstraintError("Parameter link tolerance must be finite and nonnegative.")
+            raise ConstraintError(_("Parameter link tolerance must be finite and nonnegative."))
         if self.link_tolerance_mode == "percent" and self.link_tolerance >= 100:
-            raise ConstraintError("Percentage parameter link tolerance must be less than 100%.")
+            raise ConstraintError(_("Percentage parameter link tolerance must be less than 100%."))
         if self.link_relation == "similar" and self.link_tolerance <= 0:
-            raise ConstraintError("Similar parameter links require a positive tolerance.")
+            raise ConstraintError(_("Similar parameter links require a positive tolerance."))
         if math.isnan(self.value):
-            raise ConstraintError(f"Parameter '{self.name}' has a NaN value.")
+            raise ConstraintError(_("Parameter '{name}' has a NaN value.").format(name=self.name))
         if self.minimum > self.maximum:
             raise ConstraintError(
-                f"Parameter '{self.name}' has minimum {self.minimum} above maximum {self.maximum}."
+                _("Parameter '{name}' has minimum {minimum} above maximum {maximum}.").format(name=self.name, minimum=self.minimum, maximum=self.maximum)
             )
         if not self.minimum <= self.value <= self.maximum:
             raise ConstraintError(
-                f"Parameter '{self.name}' value {self.value} is outside "
-                f"[{self.minimum}, {self.maximum}]."
+                _("Parameter '{name}' value {value} is outside "
+                "[{minimum}, {maximum}].").format(name=self.name, value=self.value, minimum=self.minimum, maximum=self.maximum)
             )
         if self.link:
             expression = SafeExpression.compile(self.link)
             if self.link_reference_scopes and len(self.link_reference_scopes) != len(expression.references):
-                raise ConstraintError("Parameter reference scopes must match the expression references.")
+                raise ConstraintError(_("Parameter reference scopes must match the expression references."))
             if self.link_relation != "equal" and (
                 len(expression.references) != 1 or _LINK_REFERENCE.fullmatch(self.link.strip()) is None
             ):
-                raise ConstraintError("A parameter bound link must reference one source parameter directly.")
+                raise ConstraintError(_("A parameter bound link must reference one source parameter directly."))
 
     @property
     def status(self) -> str:
@@ -98,7 +99,7 @@ class Parameter:
             return self.minimum, self.maximum
         source_value = float(source_value)
         if not math.isfinite(source_value):
-            raise ConstraintError(f"Parameter '{self.name}' link source must be finite.")
+            raise ConstraintError(_("Parameter '{name}' link source must be finite.").format(name=self.name))
         lower, upper = self.minimum, self.maximum
         if self.link_relation == "lower":
             lower = max(lower, source_value)
@@ -115,8 +116,8 @@ class Parameter:
             upper = min(upper, source_value)
         if lower > upper:
             raise ConstraintError(
-                f"Parameter '{self.name}' static bounds and source relation have an empty intersection "
-                f"[{lower}, {upper}]."
+                _("Parameter '{name}' static bounds and source relation have an empty intersection "
+                "[{lower}, {upper}].").format(name=self.name, lower=lower, upper=upper)
             )
         return lower, upper
 
@@ -201,8 +202,8 @@ class Parameter:
             if component_ids is not None:
                 if component_id not in component_ids:
                     raise ConstraintError(
-                        "Cannot copy a This spectrum link: its source function is missing "
-                        "from the destination spectrum. Copy the required functions too."
+                        _("Cannot copy a This spectrum link: its source function is missing "
+                        "from the destination spectrum. Copy the required functions too.")
                     )
                 component_id = component_ids[component_id]
             target = f"{target_curve_id}.{component_id}.{parts[2]}"
@@ -223,10 +224,10 @@ def resolve_parameter_values(
         if path in resolved:
             return resolved[path]
         if path not in parameters:
-            raise ConstraintError(f"Linked parameter does not exist: {path}")
+            raise ConstraintError(_("Linked parameter does not exist: {path}").format(path=path))
         if path in visiting:
             cycle = " -> ".join([*visiting[visiting.index(path) :], path])
-            raise ConstraintError(f"Parameter-link cycle detected: {cycle}")
+            raise ConstraintError(_("Parameter-link cycle detected: {cycle}").format(cycle=cycle))
         parameter = parameters[path]
         if not parameter.link:
             resolved[path] = parameter.value
@@ -240,23 +241,23 @@ def resolve_parameter_values(
         try:
             source_value = float(expression.evaluate(references=references))
         except (ExpressionError, TypeError, ValueError) as exc:
-            raise ConstraintError(f"Cannot resolve linked parameter '{path}': {exc}") from exc
+            raise ConstraintError(_("Cannot resolve linked parameter '{path}': {exc}").format(path=path, exc=exc)) from exc
         visiting.pop()
         if parameter.link_relation != "equal":
             lower, upper = parameter.link_bounds(source_value)
             value = parameter.value
             if not lower <= value <= upper:
                 raise ConstraintError(
-                    f"Parameter '{path}' value {value} violates its dynamic source bounds "
-                    f"[{lower}, {upper}]."
+                    _("Parameter '{path}' value {value} violates its dynamic source bounds "
+                    "[{lower}, {upper}].").format(path=path, value=value, lower=lower, upper=upper)
                 )
             resolved[path] = value
             return value
         value = source_value
         if not parameter.minimum <= value <= parameter.maximum:
             raise ConstraintError(
-                f"Linked value {value} for '{path}' violates "
-                f"[{parameter.minimum}, {parameter.maximum}]."
+                _("Linked value {value} for '{path}' violates "
+                "[{minimum}, {maximum}].").format(value=value, path=path, minimum=parameter.minimum, maximum=parameter.maximum)
             )
         resolved[path] = value
         return value
@@ -310,12 +311,12 @@ class EqualityParameterResolver:
             if parameter.link_relation != "equal":
                 return resolve_parameter_values(self.parameters)
             if not parameter.minimum <= parameter.value <= parameter.maximum:
-                raise ConstraintError(f"Parameter '{path}' value is outside its bounds.")
+                raise ConstraintError(_("Parameter '{path}' value is outside its bounds.").format(path=path))
             try:
                 value = float(expression.evaluate(references=values))
             except (ExpressionError, TypeError, ValueError) as exc:
-                raise ConstraintError(f"Cannot resolve linked parameter '{path}': {exc}") from exc
+                raise ConstraintError(_("Cannot resolve linked parameter '{path}': {exc}").format(path=path, exc=exc)) from exc
             if not parameter.minimum <= value <= parameter.maximum:
-                raise ConstraintError(f"Linked value {value} for '{path}' violates [{parameter.minimum}, {parameter.maximum}].")
+                raise ConstraintError(_("Linked value {value} for '{path}' violates [{minimum}, {maximum}].").format(value=value, path=path, minimum=parameter.minimum, maximum=parameter.maximum))
             values[path] = value
         return values

@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from curvemole.i18n import _
+
 if TYPE_CHECKING:
     from curvemole.core.project import Project
 
@@ -79,7 +81,7 @@ class LaboratoryNotebook:
 
     def set_description(self, project: Project, kind: str, object_id: str, text: str, curve_id: str = "") -> None:
         if project.read_only:
-            raise PermissionError("This project is open read-only.")
+            raise PermissionError(_("This project is open read-only."))
         key = description_key(kind, object_id, curve_id)
         if not text.strip():
             if key in self.descriptions:
@@ -89,7 +91,7 @@ class LaboratoryNotebook:
         entry = self.descriptions.get(key)
         if entry is None:
             if kind not in {"series", "spectrum", "function"}:
-                raise ValueError(f"Unknown description kind: {kind}")
+                raise ValueError(_("Unknown description kind: {kind}").format(kind=kind))
             if not text.strip():
                 return
             entry = Description(kind, object_id, curve_id)

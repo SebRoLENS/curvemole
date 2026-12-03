@@ -120,10 +120,13 @@ class PluginManagerDialog(QDialog):
         self.candidates = self.manager.discover_candidates(self.directory.text())
         self.list.clear()
         for candidate in self.candidates:
-            self.list.addItem(
-                f"{self.manager.symbol(candidate.metadata.identifier)} {candidate.metadata.identifier}  {candidate.metadata.version}  "
-                + ("[loaded]" if candidate.metadata.identifier in self.manager.loaded else "[not loaded]")
-            )
+            identifier = candidate.metadata.identifier
+            template = (self.tr("{symbol} {identifier}  {version}  [loaded]")
+                        if identifier in self.manager.loaded
+                        else self.tr("{symbol} {identifier}  {version}  [not loaded]"))
+            self.list.addItem(template.format(
+                symbol=self.manager.symbol(identifier), identifier=identifier,
+                version=candidate.metadata.version))
             self.list.item(self.list.count() - 1).setToolTip(provenance(
                 self.manager.symbol(candidate.metadata.identifier),
                 candidate.metadata.name or candidate.metadata.identifier, candidate.metadata.identifier))
@@ -137,10 +140,12 @@ class PluginManagerDialog(QDialog):
             return
         value = self.candidates[row].metadata
         self.details.setPlainText(
-            f"Identifier: {value.identifier}\nVersion: {value.version}\n"
-            f"API compatibility: {value.api_compatibility}\nLicence: {value.licence}\n"
-            f"Capabilities: {', '.join(value.capabilities)}\nSource: {value.source}\n"
-            + str(self.manager.installed.get(value.identifier, {}).get("error", ""))
+            self.tr("Identifier: {identifier}\nVersion: {version}\n"
+                    "API compatibility: {api}\nLicence: {licence}\n"
+                    "Capabilities: {capabilities}\nSource: {source}\n{error}").format(
+                identifier=value.identifier, version=value.version, api=value.api_compatibility,
+                licence=value.licence, capabilities=", ".join(value.capabilities), source=value.source,
+                error=str(self.manager.installed.get(value.identifier, {}).get("error", "")))
         )
 
     def _remove(self, forget: bool) -> None:
@@ -152,7 +157,8 @@ class PluginManagerDialog(QDialog):
         functions = {key for key, owner in self.manager.function_owners.items() if owner == identifier}
         if parent is not None and any(component.function_id in functions
                 for model in parent.project.models.values() for component in model.components):
-            QMessageBox.warning(self, "Plugin in use", "Remove this plugin's functions from the project first.")
+            QMessageBox.warning(self, self.tr("Plugin in use"),
+                                self.tr("Remove this plugin's functions from the project first."))
             return
         if forget:
             self.manager.remove(identifier)
@@ -164,7 +170,7 @@ class PluginManagerDialog(QDialog):
                     try:
                         dialog.close()
                     except RuntimeError:
-                        parent._log("Plugin panel was already closed.")
+                        parent._log(self.tr("Plugin panel was already closed."))
                     del parent.plugin_host.dialogs[key]
         self.scan()
 
@@ -176,9 +182,9 @@ class PluginManagerDialog(QDialog):
         answer = QMessageBox.warning(
             self,
             self.tr("Trust Python plugin"),
-            self.tr("Loading executes Python code with your user permissions. Review this source first:")
-            + f"\n\n{candidate.metadata.source}\n\n"
-            + self.tr("Trust and execute this plugin now?"),
+            self.tr("Loading executes Python code with your user permissions. Review this source first:"
+                    "\n\n{source}\n\nTrust and execute this plugin now?").format(
+                source=candidate.metadata.source),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )
@@ -189,7 +195,7 @@ class PluginManagerDialog(QDialog):
             self.loaded_identifiers.append(metadata.identifier)
             self.scan()
             QMessageBox.information(
-                self, self.tr("Plugin Manager"), self.tr("Plugin loaded: ") + metadata.identifier
+                self, self.tr("Plugin Manager"), self.tr("Plugin loaded: {plugin}").format(plugin=metadata.identifier)
             )
         except Exception as exc:
             QMessageBox.critical(self, self.tr("Plugin Manager"), str(exc))

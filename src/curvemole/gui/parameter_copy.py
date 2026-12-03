@@ -165,21 +165,25 @@ def __getattr__(name):
 
 
 def _show_copy_result(window: MainWindow, result: ParameterCopyResult, parameter_name: str | None) -> None:
-    description = window.tr("all parameters") if parameter_name is None else window.tr("parameter '") + parameter_name + "'"
-    message = window.tr("Copied ") + description + window.tr(" to ") + str(result.copied) + window.tr(" selected function(s).")
+    if parameter_name is None:
+        message = window.tr("Copied all parameters to %n selected function(s).", "", result.copied)
+    else:
+        message = window.tr("Copied parameter '{parameter}' to %n selected function(s).", "", result.copied).format(
+            parameter=parameter_name
+        )
     skipped = len(result.missing_parameter) + len(result.incompatible_bounds)
     if skipped:
-        message += "\n\n" + window.tr("Skipped: ")
         details = []
         if result.missing_parameter:
+            count = len(result.missing_parameter)
             details.append(
-                str(len(result.missing_parameter)) + " " + (window.tr("without all requested parameters") if parameter_name is None else window.tr("without that parameter"))
+                window.tr("%n without all requested parameters", "", count)
+                if parameter_name is None
+                else window.tr("%n without that parameter", "", count)
             )
         if result.incompatible_bounds:
             details.append(
-                str(len(result.incompatible_bounds))
-                + " "
-                + window.tr("because parameter values and bounds are incompatible")
+                window.tr("%n because parameter values and bounds are incompatible", "", len(result.incompatible_bounds))
             )
-        message += ", ".join(details) + "."
+        message += "\n\n" + window.tr("Skipped: {details}.").format(details=", ".join(details))
     QMessageBox.information(window, window.tr("Copy parameter"), message)

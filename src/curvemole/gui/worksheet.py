@@ -25,8 +25,9 @@ class WorksheetModel(QAbstractTableModel):
                 return
             asymmetric = curve.current_error_y_minus is not None
             self._headings = (
-                ["x", "y", "error −", "error +", "data confidence (%)", "weight", self.tr("masked")]
-                if asymmetric else ["x", "y", "sigma_y", "weight", self.tr("masked")]
+                ["x", "y", self.tr("error −"), self.tr("error +"), self.tr("data confidence (%)"),
+                 self.tr("weight"), self.tr("masked")]
+                if asymmetric else ["x", "y", "sigma_y", self.tr("weight"), self.tr("masked")]
             )
             self._columns = [curve.x, curve.y]
             if asymmetric:

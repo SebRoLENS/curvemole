@@ -161,26 +161,25 @@ def _install_plot_workspace() -> None:
         count = len(workspace._spline_points)
         required = int(getattr(workspace, "_manual_points_minimum", 2))
         if workspace._quick_add_placement:
-            finish_instruction = workspace.tr(
-                "minimum points. Right-click or press Enter or Finish when done; Esc cancels."
-            )
+            progress = workspace.tr(
+                "{count}/{required} minimum points. Right-click or press Enter or Finish when done; Esc cancels."
+            ).format(count=count, required=required)
         else:
-            finish_instruction = workspace.tr(
-                "minimum points. Press Finish when done; Esc cancels. "
+            progress = workspace.tr(
+                "{count}/{required} minimum points. Press Finish when done; Esc cancels. "
                 "Right-click removes the nearest point."
-            )
+            ).format(count=count, required=required)
         error = getattr(workspace, "_manual_points_error", "")
         configuration = getattr(workspace, "_manual_points_configuration", "")
-        workspace.placement_label.setText(
-            workspace.tr("Place explicit points for ")
-            + workspace._placement_name + ": "
-            + workspace.placement_editor.instruction()
-            + workspace.tr("The mouse wheel zooms. The curve updates live. ")
-            + f"{count}/{required} "
-            + finish_instruction
-            + (" " + configuration if configuration else "")
-            + (" " + error if error else "")
+        message = workspace.tr(
+            "Place explicit points for {name}: {instruction}The mouse wheel zooms. "
+            "The curve updates live. {progress}"
+        ).format(
+            name=workspace._placement_name,
+            instruction=workspace.placement_editor.instruction(),
+            progress=progress,
         )
+        workspace.placement_label.setText(" ".join(part for part in (message, configuration, error) if part))
         workspace.undo_point_button.setEnabled(workspace.placement_editor.can_undo)
         workspace.finish_placement_button.setEnabled(count >= required and not error)
 
@@ -306,10 +305,10 @@ def _install_main_window() -> None:
                         component.function_id,
                         required,
                     )
-                    window._notify(
-                        window.tr("Select explicit graph points, then press Finish. ")
-                        + window.tr("The resulting parameters will be locked by default.")
-                    )
+                    window._notify(window.tr(
+                        "Select explicit graph points, then press Finish. "
+                        "The resulting parameters will be locked by default."
+                    ))
                     return
 
                 window._pending_manual_points = False

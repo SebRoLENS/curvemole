@@ -26,6 +26,7 @@ from curvemole.core.formats.base import (
     decode_text,
 )
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 UNITS = {
     0: ("", ""), 1: ("Raman shift", "cm⁻¹"), 2: ("Wavenumber", "cm⁻¹"), 3: ("Wavelength", "nm"),
@@ -64,7 +65,7 @@ def _blocks(data: bytes) -> dict[str, tuple[int, int]]:
         size = struct.unpack_from("<Q", data, position + 8)[0]
         if size < 16 or position + size > len(data):
             if name in ("DATA", "XLST"):
-                raise FormatError(f"The WDF {name} block is truncated.")
+                raise FormatError(_("The WDF {name} block is truncated.").format(name=name))
             break
         blocks.setdefault(name, (position, size))
         position += size
@@ -76,7 +77,7 @@ def _origins(data: bytes, offset: int, size: int, count: int) -> dict[str, np.nd
     lists = struct.unpack_from("<I", data, position)[0]
     position += 4
     origins: dict[str, np.ndarray] = {}
-    for _ in range(min(lists, 64)):
+    for _unused in range(min(lists, 64)):
         if position + 24 + 8 * count > offset + size:
             break
         kind, unit = struct.unpack_from("<2I", data, position)
@@ -96,7 +97,7 @@ def _origins(data: bytes, offset: int, size: int, count: int) -> dict[str, np.nd
 def read(path: Path, config: Any = None) -> FormatResult:
     data = path.read_bytes()
     if len(data) < 512 or not data.startswith(b"WDF1"):
-        raise FormatError("Missing WDF1 header.")
+        raise FormatError(_("Missing WDF1 header."))
     points = struct.unpack_from("<I", data, 60)[0]
     capacity, collected = struct.unpack_from("<2Q", data, 64)
     accumulations = struct.unpack_from("<I", data, 80)[0]
@@ -109,23 +110,23 @@ def read(path: Path, config: Any = None) -> FormatResult:
     user = decode_text(data[208:240])
     title = decode_text(data[240:400])
     if measurement == 3:
-        raise FormatError("Renishaw WDF maps are not supported; import single spectra or series, "
-                          "or export the map spectra from WiRE as text.")
+        raise FormatError(_("Renishaw WDF maps are not supported; import single spectra or series, "
+                          "or export the map spectra from WiRE as text."))
     count = int(collected or capacity)
     check_spectra(count)
     check_size(count * points)
     blocks = _blocks(data)
     if "DATA" not in blocks or "XLST" not in blocks:
-        raise FormatError("The WDF file has no DATA or XLST block.")
+        raise FormatError(_("The WDF file has no DATA or XLST block."))
     offset, size = blocks["DATA"]
     if 16 + 4 * points * count > size:
-        raise FormatError(f"The WDF DATA block holds fewer than {count} spectra of {points} points.")
+        raise FormatError(_("The WDF DATA block holds fewer than {count} spectra of {points} points.").format(count=count, points=points))
     values = np.frombuffer(data, dtype="<f4", count=points * count, offset=offset + 16).astype(float)
     values = values.reshape(count, points)
     x_offset, x_size = blocks["XLST"]
     x_type, x_unit_code = struct.unpack_from("<2I", data, x_offset + 16)
     if 24 + 4 * points > x_size:
-        raise FormatError("The WDF XLST block is shorter than the spectrum.")
+        raise FormatError(_("The WDF XLST block is shorter than the spectrum."))
     x = np.frombuffer(data, dtype="<f4", count=points, offset=x_offset + 24).astype(float)
     x_label, x_unit = UNITS.get(x_unit_code, ("x", ""))
     y_label, y_unit = UNITS.get(units, ("Intensity", ""))
@@ -152,7 +153,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 READER = register(FormatReader(
     key="wdf", label="Renishaw WiRE WDF", category="Raman", extensions=(".wdf",),
-    sniff=sniff, read=read, versions="WiRE 2-5 WDF1 files: single spectra and series (maps: not supported)",
-    metadata_fields="title, user, application version, start/end time, accumulations, laser wavelength, per-spectrum origins",
+    sniff=sniff, read=read, versions=N_("WiRE 2-5 WDF1 files: single spectra and series (maps: not supported)"),
+    metadata_fields=N_("title, user, application version, start/end time, accumulations, laser wavelength, per-spectrum origins"),
     provenance="reverse-engineered", priority=10,
 ))

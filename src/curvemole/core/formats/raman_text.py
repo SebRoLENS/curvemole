@@ -25,6 +25,7 @@ from curvemole.core.formats.base import (
 )
 from curvemole.core.formats.registry import register
 from curvemole.core.formats.textual import fields, key_values, number, numeric_table
+from curvemole.i18n import N_, _
 
 # ---------------------------------------------------------------------------
 # Horiba LabSpec
@@ -76,7 +77,7 @@ def read_labspec(path: Path, config: Any = None) -> FormatResult:
         elif line.strip() and not line.lstrip().startswith("#"):
             body.append(line.rstrip("\r\n"))
     if not body:
-        raise FormatError("The LabSpec export contains no data rows.")
+        raise FormatError(_("The LabSpec export contains no data rows."))
     metadata = standard_metadata(header, _LABSPEC_ALIASES)
     metadata["labspec"] = header
     x_label, x_unit = _x_axis(header)
@@ -86,7 +87,7 @@ def read_labspec(path: Path, config: Any = None) -> FormatResult:
         leading = next(index for index, value in enumerate(first) if value.strip())
         x = np.array([number(value) for value in first[leading:] if value.strip()], dtype=float)
         if np.isnan(x).any():
-            raise FormatError("The LabSpec spectral axis row is not numeric.")
+            raise FormatError(_("The LabSpec spectral axis row is not numeric."))
         check_spectra(len(body) - 1)
         spectra = []
         for row in body[1:]:
@@ -94,7 +95,7 @@ def read_labspec(path: Path, config: Any = None) -> FormatResult:
             coordinates = [number(value) for value in parts[:leading]]
             values = np.array([number(value) for value in parts[leading:leading + len(x)]], dtype=float)
             if len(values) != len(x) or any(value is None for value in coordinates):
-                raise FormatError("A LabSpec spectrum row does not match the spectral axis.")
+                raise FormatError(_("A LabSpec spectrum row does not match the spectral axis."))
             label = ", ".join(f"{value:g}" for value in coordinates)
             spectra.append(Spectrum(x, values, name=f"Spectrum at {label}", x_label=x_label, x_unit=x_unit,
                                     y_label="Intensity", metadata={"coordinates": coordinates}))
@@ -149,7 +150,7 @@ def read_witec(path: Path, config: Any = None) -> FormatResult:
         elif stripped:
             sections.setdefault(current, []).append(line.rstrip("\r\n"))
     if "data" not in sections:
-        raise FormatError("The WITec export has no [Data] section.")
+        raise FormatError(_("The WITec export has no [Data] section."))
     header = key_values(sections.get("header", []), ("=", ":"))
     metadata = standard_metadata(header, _WITEC_ALIASES)
     metadata["witec"] = header
@@ -179,16 +180,16 @@ def read_witec(path: Path, config: Any = None) -> FormatResult:
 
 
 register(FormatReader(
-    key="labspec", label="Horiba LabSpec text", category="Raman", extensions=(".txt",),
+    key="labspec", label=N_("Horiba LabSpec text"), category="Raman", extensions=(".txt",),
     sniff=sniff_labspec, read=read_labspec,
-    versions="LabSpec 5/6 text exports (single spectra, series and maps as rows); binary .l6s/.ngs not supported",
-    metadata_fields="acquisition time, accumulations, laser, grating, objective, hole, detector, instrument, date, title",
+    versions=N_("LabSpec 5/6 text exports (single spectra, series and maps as rows); binary .l6s/.ngs not supported"),
+    metadata_fields=N_("acquisition time, accumulations, laser, grating, objective, hole, detector, instrument, date, title"),
     provenance="reverse-engineered", text=True, priority=60,
 ))
 register(FormatReader(
     key="witec", label="WITec Graph ASCII", category="Raman", extensions=(".txt",),
     sniff=sniff_witec, read=read_witec,
-    versions="WITec Project/Suite \"Graph ASCII\" export ([Header] … [Data])",
-    metadata_fields="graph name, sample, start date/time, integration time, accumulations, excitation wavelength, all header keys",
+    versions=N_("WITec Project/Suite \"Graph ASCII\" export ([Header] … [Data])"),
+    metadata_fields=N_("graph name, sample, start date/time, integration time, accumulations, excitation wavelength, all header keys"),
     provenance="reverse-engineered", text=True, priority=60,
 ))

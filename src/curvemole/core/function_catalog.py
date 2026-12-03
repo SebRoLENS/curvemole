@@ -17,15 +17,16 @@ from collections.abc import Iterable
 from typing import Any
 
 from curvemole.core.method_docs import MethodDoc
+from curvemole.i18n import N_, _
 
-SYMMETRIC_PEAKS = "Symmetric peaks"
-ASYMMETRIC_PEAKS = "Asymmetric peaks"
-TECHNIQUE_PEAKS = "Technique-specific peaks"
-STEPS_EDGES = "Steps & edges"
-DECAYS_KINETICS = "Decays & kinetics"
-BACKGROUNDS = "Backgrounds & baselines"
-GROWTH_OTHER = "Growth & other"
-CUSTOM_PLUGINS = "Custom & plugins"
+SYMMETRIC_PEAKS = N_("Symmetric peaks")
+ASYMMETRIC_PEAKS = N_("Asymmetric peaks")
+TECHNIQUE_PEAKS = N_("Technique-specific peaks")
+STEPS_EDGES = N_("Steps & edges")
+DECAYS_KINETICS = N_("Decays & kinetics")
+BACKGROUNDS = N_("Backgrounds & baselines")
+GROWTH_OTHER = N_("Growth & other")
+CUSTOM_PLUGINS = N_("Custom & plugins")
 
 #: Display order of the picker categories.
 CATEGORIES: tuple[str, ...] = (
@@ -103,7 +104,8 @@ def function_doc(definition: Any) -> MethodDoc:
     summary = str(getattr(definition, "description", "") or "")
     formula = getattr(definition, "custom_metadata", {}).get("formula")
     if not summary:
-        summary = f"User formula: {formula}" if formula else "No description was provided for this function."
+        summary = (_("User formula: {formula}").format(formula=formula) if formula
+                   else _("No description was provided for this function."))
     return MethodDoc(title=str(definition.display_name), summary=summary)
 
 

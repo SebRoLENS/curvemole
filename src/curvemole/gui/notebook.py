@@ -60,7 +60,7 @@ class LaboratoryNotebookDialog(QDialog):
         self.editable = editable and not project.read_only
         self.current_key: str | None = None
         project.notebook.sync(project)
-        self.setWindowTitle(self.tr("Laboratory notebook") + " — " + project.name)
+        self.setWindowTitle(self.tr("Laboratory notebook — {project}").format(project=project.name))
         self.resize(950, 640)
         layout = QVBoxLayout(self)
         hint = QLabel(self.tr("Notes are kept in the project. Save the project to preserve them on disk.")
@@ -166,7 +166,8 @@ class LaboratoryNotebookDialog(QDialog):
 
     def _context(self, entry: Description) -> str:
         state = self.tr("DELETED — this description has been retained.") if entry.deleted else self.tr("Present in the project")
-        return f"{entry.title}\n{state}\n{self.tr('Description updated:')} {entry.updated_at}"
+        updated = self.tr("Description updated: {date}").format(date=entry.updated_at)
+        return f"{entry.title}\n{state}\n{updated}"
 
     def _description_changed(self):
         if self.editable and self.current_key:

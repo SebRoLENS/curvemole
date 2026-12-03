@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 
-from PySide6.QtCore import QObject, Qt, QTimer
+from PySide6.QtCore import QT_TR_NOOP, QObject, Qt, QTimer
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -23,14 +23,14 @@ from curvemole.core.errors import DataValidationError
 from curvemole.gui.main_window import MainWindow, _resource_icon
 
 OPERATION_NAMES = {
-    "y_add": "Y addition", "y_subtract": "Y subtraction", "y_multiply": "Y multiplication",
-    "y_divide": "Y division", "x_add": "X shift", "x_multiply": "X scaling",
-    "normalize_max": "Maximum normalization", "normalize_area": "Area normalization",
-    "background_subtract": "Background subtraction", "custom_formula": "Custom formula",
-    "column_formula": "Custom formula", "replace_y": "Y replacement / correction",
-    "curve_add": "Curve addition", "curve_subtract": "Curve subtraction",
-    "curve_multiply": "Curve multiplication", "curve_divide": "Curve division",
-    "move_points": "Move points", "delete_points": "Delete points",
+    "y_add": QT_TR_NOOP("Y addition"), "y_subtract": QT_TR_NOOP("Y subtraction"), "y_multiply": QT_TR_NOOP("Y multiplication"),
+    "y_divide": QT_TR_NOOP("Y division"), "x_add": QT_TR_NOOP("X shift"), "x_multiply": QT_TR_NOOP("X scaling"),
+    "normalize_max": QT_TR_NOOP("Maximum normalization"), "normalize_area": QT_TR_NOOP("Area normalization"),
+    "background_subtract": QT_TR_NOOP("Background subtraction"), "custom_formula": QT_TR_NOOP("Custom formula"),
+    "column_formula": QT_TR_NOOP("Custom formula"), "replace_y": QT_TR_NOOP("Y replacement / correction"),
+    "curve_add": QT_TR_NOOP("Curve addition"), "curve_subtract": QT_TR_NOOP("Curve subtraction"),
+    "curve_multiply": QT_TR_NOOP("Curve multiplication"), "curve_divide": QT_TR_NOOP("Curve division"),
+    "move_points": QT_TR_NOOP("Move points"), "delete_points": QT_TR_NOOP("Delete points"),
 }
 
 
@@ -131,7 +131,8 @@ class ViewOptionsController(QObject):
                 self.options.pop(curve.id, None)
                 self._cache[curve.id] = curve
                 self.sync_ui()
-                self.window.statusBar().showMessage(self.tr("Display preview closed: ") + str(exc), 10000)
+                self.window.statusBar().showMessage(
+                    self.tr("Display preview closed: {error}").format(error=exc), 10000)
         return self._cache[curve.id]
 
     def replays(self, curve):
@@ -158,12 +159,17 @@ class ViewOptionsController(QObject):
         summary = self.tr("Original data") if raw and raw == len(changed) else self.tr("Custom display")
         if legacy or changed and all(self.for_curve(c.id).background == "subtract" and not self.replays(c) for c in changed):
             summary = self.tr("Fitted background hidden")
-        self.label.setText(self.tr("Display only: ") + summary
-                           + f" · {len(curves) if legacy else len(changed)}/{len(curves)} "
-                           + self.tr("visible spectra")
-                           + self.tr(". Data unchanged; no operations undone.")
-                           + (self.tr(" · Models and residuals hidden for reconstructed data. "
-                                      "Editing or fitting uses stored data.") if replay else ""))
+        if replay:
+            text = self.tr(
+                "Display only: {summary} · {shown}/{total} visible spectra. Data unchanged; "
+                "no operations undone. · Models and residuals hidden for reconstructed data. "
+                "Editing or fitting uses stored data.")
+        else:
+            text = self.tr(
+                "Display only: {summary} · {shown}/{total} visible spectra. Data unchanged; "
+                "no operations undone.")
+        self.label.setText(text.format(
+            summary=summary, shown=len(curves) if legacy else len(changed), total=len(curves)))
 
     def apply(self, updates):
         curves = {c.id: c for c in self.window.project.curves}
@@ -283,7 +289,8 @@ class ViewOptionsController(QObject):
             self._radio(backgrounds, text, "view_background_" + mode,
                         enabled and all(not o.original and o.background == mode for o in options),
                         lambda checked=False, target=mode: self._background(target), available)
-        self.menu.addSection(self.tr("Operations included in preview") + (self.tr(" — by type") if self.scope == "all" else ""))
+        self.menu.addSection(self.tr("Operations included in preview — by type") if self.scope == "all"
+                             else self.tr("Operations included in preview"))
         if len(set(options)) > 1:
             self.menu.addAction(self.tr("Mixed display settings; changes apply to this scope.")).setEnabled(False)
         pairs = [(c, key, item) for c in curves
@@ -297,11 +304,12 @@ class ViewOptionsController(QObject):
             included = [self.for_curve(c.id).includes(k, t) for c, k, t in entries]
             label = self.tr(OPERATION_NAMES.get(item.operation, item.operation))
             if self.scope == "all":
-                label += f" — {len({c.id for c, _, _ in entries})}/{len(curves)} " + self.tr("spectra")
+                label = self.tr("{operation} — {count}/{total} spectra").format(
+                    operation=label, count=len({c.id for c, _k, _t in entries}), total=len(curves))
             else:
                 label = f"{index + 1}. " + (item.description or label)
             if any(included) and not all(included):
-                label += self.tr(" (mixed)")
+                label = self.tr("{operation} (mixed)").format(operation=label)
             action = self.menu.addAction(label)
             action.setObjectName("view_operation_" + str(index))
             action.setData(item.operation)
@@ -309,10 +317,11 @@ class ViewOptionsController(QObject):
             action.setChecked(all(included))
             action.setEnabled(not options or not all(o.original for o in options))
             details = [f"{c.name}: {t.description or t.operation} "
-                       + json.dumps(t.parameters, ensure_ascii=False)[:400] for c, _, t in entries]
-            action.setToolTip(self.tr("Checked operations are shown in the preview, in recorded order. "
-                                     "Unchecking hides their effect only in this view; it does not undo them or modify data.\n")
-                              + "\n".join(details))
+                       + json.dumps(t.parameters, ensure_ascii=False)[:400] for c, _k, t in entries]
+            action.setToolTip(self.tr(
+                "Checked operations are shown in the preview, in recorded order. "
+                "Unchecking hides their effect only in this view; it does not undo them or modify data.\n"
+                "{details}").format(details="\n".join(details)))
             action.triggered.connect(lambda checked, targets=entries: self._operation(targets, checked))
         if not pairs:
             self.menu.addAction(self.tr("No recorded operations")).setEnabled(False)

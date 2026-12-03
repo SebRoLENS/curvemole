@@ -39,6 +39,7 @@ from curvemole.gui.app_settings import SettingKey
 from curvemole.gui.calculator_columns import ColumnSelector, choose_column
 from curvemole.gui.function_picker import FunctionComboBox, PickerItem
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.i18n import _
 
 _SMOOTHING = {"smooth_savgol", "smooth_moving_average", "smooth_gaussian", "derivative_1", "derivative_2"}
 _SAVGOL = {"smooth_savgol", "derivative_1", "derivative_2"}
@@ -113,7 +114,7 @@ class CalculatorPanel(QWidget):
         # The combo keeps the QComboBox API; its drop-down is the categorised, searchable picker.
         for entry in self._ordered_operations():
             self.operation.addItem(self._operation_label(entry), entry.identifier)
-            self.operation.setItemData(self.operation.count() - 1, self.tr(entry.doc.summary),
+            self.operation.setItemData(self.operation.count() - 1, _(entry.doc.summary),
                                        Qt.ItemDataRole.ToolTipRole)
         self.operation.set_items_provider(self._picker_items)
         self.operation.pickerChosen.connect(self._picker_chosen)
@@ -340,11 +341,11 @@ class CalculatorPanel(QWidget):
         return sorted(catalog.OPERATIONS, key=lambda entry: order[entry.category])
 
     def _operation_label(self, entry: catalog.CalculatorOperation) -> str:
-        return self.tr(entry.label)
+        return _(entry.label)
 
     def _picker_items(self) -> list[PickerItem]:
         return [PickerItem(entry.identifier, self._operation_label(entry), entry.category,
-                           (*entry.keywords, entry.category), entry.doc, self.tr(entry.doc.summary))
+                           (*entry.keywords, entry.category), entry.doc, _(entry.doc.summary))
                 for entry in self._ordered_operations()]
 
     def current_entry(self) -> catalog.CalculatorOperation | None:
@@ -548,7 +549,7 @@ class CalculatorPanel(QWidget):
         self._library_equations = equations
         message = self.tr("Formula library: {path}").format(path=directory)
         if failures:
-            message += "\n" + self.tr("Some formulas could not be loaded:") + "\n" + "\n".join(failures)
+            message += "\n" + self.tr("Some formulas could not be loaded:\n{errors}").format(errors="\n".join(failures))
         self.library_help.setText(message)
         self.library_button.setToolTip(str(directory))
 

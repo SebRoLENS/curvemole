@@ -8,6 +8,7 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.formats.base import FormatError, FormatResult, TableNotFoundError, check_size
+from curvemole.i18n import _
 
 MAX_COLUMNS = 512
 
@@ -61,11 +62,11 @@ def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str 
     import pandas as pd
 
     if not tables:
-        raise FormatError("The file contains no numeric 1-D or 2-D arrays with at least two values.")
+        raise FormatError(_("The file contains no numeric 1-D or 2-D arrays with at least two values."))
     names = list(tables)
     name = requested if requested is not None else (default if default in tables else names[0])
     if name not in tables:
-        raise TableNotFoundError(f"The file has no {kind} named '{name}'. Available: {', '.join(names[:20])}.")
+        raise TableNotFoundError(_("The file has no {kind} named '{name}'. Available: {names}.").format(kind=kind, name=name, names=', '.join(names[:20])))
     columns = tables[name]
     check_size(sum(len(values) for values in columns.values()))
     frame = pd.DataFrame({key: np.asarray(values, dtype=float) for key, values in columns.items()})

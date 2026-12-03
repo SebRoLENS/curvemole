@@ -21,6 +21,7 @@ from curvemole.core.models import Component, Model
 from curvemole.core.notebook import LaboratoryNotebook
 from curvemole.core.parameters import Parameter, resolve_parameter_values
 from curvemole.core.results_store import ResultKey
+from curvemole.i18n import _
 from curvemole.version import __version__
 
 
@@ -72,13 +73,13 @@ class Project:
         self.ensure_editable()
         curves = list(curves)
         if not curves:
-            raise DataValidationError("Select at least one spectrum to add.")
+            raise DataValidationError(_("Select at least one spectrum to add."))
         if series is not None and not any(item is series for item in self.dataset.series):
-            raise DataValidationError("The destination series does not belong to this project.")
+            raise DataValidationError(_("The destination series does not belong to this project."))
         identities = {item.id for item in self.dataset.series} | {item.id for item in self.curves}
         for curve in curves:
             if curve.id in identities:
-                raise DataValidationError(f"Curve id '{curve.id}' already exists in this project or batch.")
+                raise DataValidationError(_("Curve id '{id}' already exists in this project or batch.").format(id=curve.id))
             identities.add(curve.id)
         if series is None:
             if not self.dataset.series:
@@ -103,8 +104,9 @@ class Project:
                    for ref in SafeExpression.compile(parameter.link).references):
                 dependents.append(path)
         if dependents:
-            raise ConstraintError("Cannot remove data referenced by remaining parameters. "
-                                  "Remove these links first:\n" + "\n".join(dependents))
+            raise ConstraintError(_("Cannot remove data referenced by remaining parameters. "
+                                    "Remove these links first:\n{links}").format(
+                                        links="\n".join(dependents)))
 
     def remove_curves(self, curve_ids) -> list[Curve]:
         self.ensure_editable()
@@ -210,7 +212,7 @@ class Project:
         positions; filtering never shifts the selected functions onto other rows.
         """
         if self.read_only:
-            raise PermissionError("This project is open read-only.")
+            raise PermissionError(_("This project is open read-only."))
         targets = list(dict.fromkeys(identity for identity in target_curve_ids if identity != source_curve_id))
         before_models = {identity: copy.deepcopy(self.models.get(identity)) for identity in targets}
         before_data = {}
@@ -226,8 +228,9 @@ class Project:
                     self.resolved_parameter_values()
                 except ConstraintError as exc:
                     raise ConstraintError(
-                        "The selected functions have missing or invalid parameter links. "
-                        "Include the referenced functions or turn off Internal links. " + str(exc)
+                        _("The selected functions have missing or invalid parameter links. "
+                          "Include the referenced functions or turn off Internal links. {error}").format(
+                              error=exc)
                     ) from exc
         except Exception:
             for identity, old in before_models.items():
@@ -260,7 +263,8 @@ class Project:
         selected_ids = set(component_ids) if component_ids is not None else {c.id for c in source_model.components}
         unknown = selected_ids - {c.id for c in source_model.components}
         if unknown:
-            raise DataValidationError("Unknown source function(s): " + ", ".join(sorted(unknown)))
+            raise DataValidationError(_("Unknown source function(s): {names}").format(
+                names=", ".join(sorted(unknown))))
 
         for target_id in target_curve_ids:
             if target_id == source_curve_id:
@@ -387,7 +391,7 @@ class Project:
     def ensure_editable(self) -> None:
         """Check before mutating, so rejected writes have no side effects."""
         if self.read_only:
-            raise PermissionError("This project is open read-only. Use Save As to create an editable copy.")
+            raise PermissionError(_("This project is open read-only. Use Save As to create an editable copy."))
 
     @property
     def results_store(self):

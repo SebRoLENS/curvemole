@@ -61,7 +61,7 @@ class PluginPlotSession(QObject):
         curve = self._curve()
         if curve is None:
             self._invalidate()
-            raise ValueError("The plugin plot session is no longer current.")
+            raise ValueError(self.tr("The plugin plot session is no longer current."))
         return curve
 
     @staticmethod
@@ -189,13 +189,13 @@ class PluginPlotSession(QObject):
             if distances[index] <= 12**2:
                 self.sampleClicked.emit(index)
 
-    def set_picking(self, enabled, *, instruction="Select a data point in the main graph. Esc ends selection."):
+    def set_picking(self, enabled, *, instruction=None):
         ws = self._workspace
         if enabled:
             ws.restore_data_view_for_editing()
             self._require_curve()
             if self._window.task_running:
-                raise ValueError("Wait for the current calculation before selecting data points.")
+                raise ValueError(self.tr("Wait for the current calculation before selecting data points."))
             ws.cancel_placement()
             ws.mask_toggle.setChecked(False)
             ws.view_box._context_menu_timer.stop()
@@ -204,6 +204,8 @@ class PluginPlotSession(QObject):
             ws.view_box.interaction_mode = 'plugin_points'
             ws.graphics.setCursor(Qt.CursorShape.CrossCursor)
             ws.graphics.setFocus()
+            if instruction is None:
+                instruction = self.tr("Select a data point in the main graph. Esc ends selection.")
             self._instruction.setText(str(instruction))
             self._bar.show()
         elif self.picking:

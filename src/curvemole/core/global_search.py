@@ -36,6 +36,7 @@ from curvemole.core.errors import (
     FitCancelled,
     FitError,
 )
+from curvemole.i18n import _
 
 # Exceptions that make one start fail without failing the whole search.
 _START_ERRORS = (FitError, ConstraintError, DataValidationError, ExpressionError,
@@ -46,17 +47,18 @@ def validate_global_search_settings(settings: Any) -> None:
     for name, minimum in (("ms_starts", 2), ("bh_iterations", 1), ("da_maxiter", 1), ("da_maxfun", 1)):
         value = getattr(settings, name)
         if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
-            raise FitError(f"{name} must be an integer of at least {minimum}.")
+            raise FitError(_("{name} must be an integer of at least {minimum}.").format(
+                name=name, minimum=minimum))
     for name in ("ms_search_scale", "bh_temperature"):
         value = getattr(settings, name)
         if not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
-            raise FitError(f"{name} must be finite and positive.")
+            raise FitError(_("{name} must be finite and positive.").format(name=name))
     if not 0 < settings.ms_cluster_tolerance < 1:
-        raise FitError("Distinct-minimum tolerance must be between 0 and 1.")
+        raise FitError(_("Distinct-minimum tolerance must be between 0 and 1."))
     if not 0 < settings.bh_stepsize <= 1:
-        raise FitError("Basin-hopping step size must be greater than 0 and at most 1.")
+        raise FitError(_("Basin-hopping step size must be greater than 0 and at most 1."))
     if not 0.01 < settings.da_initial_temp <= 5e4:
-        raise FitError("Dual annealing initial temperature must be in (0.01, 50000].")
+        raise FitError(_("Dual annealing initial temperature must be in (0.01, 50000]."))
 
 
 def search_bounds(problem: Any, settings: Any, initial: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -66,13 +68,14 @@ def search_bounds(problem: Any, settings: Any, initial: np.ndarray) -> tuple[np.
     for index, path in enumerate(problem.free_paths):
         value = float(initial[index])
         if not math.isfinite(value):
-            raise FitError(f"The global search needs a finite initial value for {path}.")
+            raise FitError(_("The global search needs a finite initial value for {path}.").format(path=path))
         if not math.isfinite(lower[index]):
             lower[index] = min(value, upper[index]) - half[index]
         if not math.isfinite(upper[index]):
             upper[index] = max(value, lower[index]) + half[index]
         if not lower[index] < upper[index]:
-            raise FitError(f"Cannot create a finite search interval for {path}; adjust its limits.")
+            raise FitError(_("Cannot create a finite search interval for {path}; adjust its limits.").format(
+                path=path))
     return lower, upper
 
 
@@ -213,10 +216,11 @@ def _minima_table(problem, settings, vectors, objectives, counts_from, widths, r
     ambiguous = sum(1 for row in table if row["ambiguous"])
     if ambiguous:
         warnings.append(
-            f"The global search found {ambiguous + 1} clearly different solutions whose fit quality "
-            f"differs by less than the {settings.confidence_level:.0%} threshold (scaled delta chi-square "
-            f"{threshold:.3g}): the model may be ambiguous. Inspect the distinct minima before "
-            "interpreting the parameters.")
+            _("The global search found {count} clearly different solutions whose fit quality "
+              "differs by less than the {confidence:.0%} threshold (scaled delta chi-square "
+              "{threshold:.3g}): the model may be ambiguous. Inspect the distinct minima before "
+              "interpreting the parameters.").format(count=ambiguous + 1, confidence=settings.confidence_level,
+                                                     threshold=threshold))
     return table, warnings
 
 
@@ -272,7 +276,8 @@ def _multistart(fitter, problem, settings, initial, scales, residual_unit, recor
 
     def report(done: int) -> None:
         if progress:
-            progress(done / (len(starts) + 1), f"Multi-start: {done}/{len(starts)} local fits")
+            progress(done / (len(starts) + 1), _("Multi-start: {done}/{total} local fits").format(
+                done=done, total=len(starts)))
 
     report(0)
     if workers > 1:
@@ -306,7 +311,8 @@ def _multistart(fitter, problem, settings, initial, scales, residual_unit, recor
     if failures:
         record["failure_messages"] = list(dict.fromkeys(failures))[:20]
     if not found:
-        raise FitError("Every multi-start local fit failed: " + (failures[0] if failures else "unknown reason."))
+        raise FitError(_("Every multi-start local fit failed: {reason}").format(
+            reason=failures[0] if failures else _("unknown reason.")))
     vectors = np.asarray([outcomes[index][0] for index in found])
     objectives = [outcomes[index][1] for index in found]
     table, warnings = _minima_table(problem, settings, vectors, objectives, [1] * len(found),
@@ -340,9 +346,10 @@ def _basinhopping(problem, settings, initial, scales, residual_unit, record, can
 
     lower, upper = search_bounds(problem, settings, initial)
     record["search_bounds"] = [lower.tolist(), upper.tolist()]
-    first, objective, nfev, _, message = _safe_local_fit(problem, settings, initial, scales, residual_unit)
+    first, objective, nfev, _unused, message = _safe_local_fit(problem, settings, initial, scales, residual_unit)
     if first is None:
-        raise FitError(f"Basin-hopping could not complete its first local fit: {message}")
+        raise FitError(_("Basin-hopping could not complete its first local fit: {message}").format(
+            message=message))
     observations = sum(len(data[0]) for data in problem._data.values())
     dof = max(observations - len(problem.free_paths), 1)
     # The temperature is in units of the residual variance at the first minimum,
@@ -354,7 +361,7 @@ def _basinhopping(problem, settings, initial, scales, residual_unit, record, can
     evaluations = [nfev]
 
     def minimiser(fun, x0, args=(), **_kwargs):
-        vector, value, count, success, _ = _safe_local_fit(problem, settings, x0 * scales, scales, residual_unit)
+        vector, value, count, success, _message = _safe_local_fit(problem, settings, x0 * scales, scales, residual_unit)
         evaluations[0] += count
         if vector is None:
             return optimize.OptimizeResult(x=np.asarray(x0), fun=math.inf, success=False, nfev=count)
@@ -369,7 +376,8 @@ def _basinhopping(problem, settings, initial, scales, residual_unit, record, can
             visited_objectives.append(float(value))
         if progress:
             progress(iteration[0] / (settings.bh_iterations + 1),
-                     f"Basin-hopping: {iteration[0]}/{settings.bh_iterations} hops")
+                     _("Basin-hopping: {done}/{total} hops").format(
+                         done=iteration[0], total=settings.bh_iterations))
         return cancellation.cancelled
 
     step = _BoxStep(lower / scales, upper / scales, settings.bh_stepsize, settings.seed)
@@ -409,7 +417,7 @@ def _dual_annealing(problem, settings, initial, scales, residual_unit, record, c
         calls[0] += 1
         if progress and calls[0] % 200 == 0:
             progress(min(calls[0] / settings.da_maxfun, 1.0),
-                     f"Dual annealing: {calls[0]} evaluations")
+                     _("Dual annealing: {count} evaluations").format(count=calls[0]))
         try:
             return _objective(problem.residual(z * scales, report=False) / residual_unit, loss)
         except FitCancelled:
@@ -418,7 +426,7 @@ def _dual_annealing(problem, settings, initial, scales, residual_unit, record, c
             return float(np.finfo(float).max)
 
     def minimiser(fun, x0, args=(), **_kwargs):
-        vector, value, count, success, _ = _safe_local_fit(
+        vector, value, count, success, _message = _safe_local_fit(
             problem, settings, np.asarray(x0) * scales, scales, residual_unit, (lower, upper))
         local_evaluations[0] += count
         if vector is None:
@@ -450,7 +458,7 @@ def global_search(fitter, problem, settings, initial, scales, residual_unit, exe
     elif settings.solver == "dual_annealing":
         best = _dual_annealing(problem, settings, initial, scales, residual_unit, record, cancellation, progress)
     else:  # pragma: no cover - validated by FitSettings
-        raise FitError(f"Unknown global search: {settings.solver}")
+        raise FitError(_("Unknown global search: {solver}").format(solver=settings.solver))
     execution["search_bounds"] = record["search_bounds"]
     return np.asarray(best, dtype=float)
 

@@ -3,20 +3,25 @@
 from __future__ import annotations
 
 import numpy as np
-from PySide6.QtCore import QSignalBlocker
+from PySide6.QtCore import QT_TR_NOOP, QSignalBlocker
 from PySide6.QtGui import QActionGroup, QIcon
 from PySide6.QtWidgets import QMenu, QToolButton
 
 from curvemole.gui.icons import PaletteIconEngine, vector_icon
 
 OPERATORS = (
-    ("add", "+", "Add"),
-    ("subtract", "−", "Subtract"),
-    ("multiply", "×", "Multiply"),
-    ("divide", "÷", "Divide"),
-    ("convolve", "∗", "Convolve"),
+    ("add", "+", QT_TR_NOOP("Add")),
+    ("subtract", "−", QT_TR_NOOP("Subtract")),
+    ("multiply", "×", QT_TR_NOOP("Multiply")),
+    ("divide", "÷", QT_TR_NOOP("Divide")),
+    ("convolve", "∗", QT_TR_NOOP("Convolve")),
 )
 _SETTING = "function_controls/composition"
+
+
+def operator_text(translator, symbol, label):
+    """``"× Multiply"``: the operator symbol followed by its translated name."""
+    return f"{symbol} {translator.tr(label)}"
 
 
 def selected_operator(window):
@@ -69,10 +74,16 @@ def sync_composition(window):
     _, symbol, label = next(item for item in OPERATORS if item[0] == operator)
     action = window.quick_peak_action
     action.setIcon(composition_icon(operator))
-    action.setText(window.tr("Add function") if operator == "add" else window.tr("Insert function") + " (" + symbol + " " + window.tr(label) + ")")
-    action.setToolTip(action.text() + " — " + symbol + " " + window.tr(label) + "\n"
-        + window.tr("Set the selected function's role in the whole model. Use the arrow to change it and Calculation order to choose precedence.\n")
-        + window.tr("With Initialize with points checked, place peaks by click and drag; otherwise each click inserts one initial estimate. Right-click or press Enter, Esc, or Finish to stop placement."))
+    operation = operator_text(window, symbol, label)
+    action.setText(window.tr("Add function") if operator == "add"
+                   else window.tr("Insert function ({operation})").format(operation=operation))
+    action.setToolTip(window.tr(
+        "{action} — {operation}\n"
+        "Set the selected function's role in the whole model. Use the arrow to change it and "
+        "Calculation order to choose precedence.\n"
+        "With Initialize with points checked, place peaks by click and drag; otherwise each click "
+        "inserts one initial estimate. Right-click or press Enter, Esc, or Finish to stop placement."
+    ).format(action=action.text(), operation=operation))
     for identifier, item in getattr(window, "function_composition_actions", {}).items():
         with QSignalBlocker(item):
             item.setChecked(identifier == operator)
@@ -100,7 +111,7 @@ def install_composition_menu(window, button):
     group = QActionGroup(menu)
     window.function_composition_actions = {}
     for identifier, symbol, label in OPERATORS:
-        action = menu.addAction(symbol + " " + window.tr(label))
+        action = menu.addAction(operator_text(window, symbol, label))
         action.setCheckable(True)
         action.setData(identifier)
         action.setToolTip(window.tr("Set this function's role in the model. Use Calculation order in Model and parameters to choose precedence."))

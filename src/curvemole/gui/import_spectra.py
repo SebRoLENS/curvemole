@@ -1,7 +1,7 @@
 """Explicit multi-spectrum mappings, with independent errors for every Y."""
 from __future__ import annotations
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QT_TR_NOOP, Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -31,8 +31,8 @@ class SpectrumMappingEditor(QWidget):
         controls = QHBoxLayout()
         controls.addWidget(QLabel(self.tr("Structure:")))
         self.structure = QComboBox()
-        for label, value in (("Shared X", "shared"), ("Repeated groups", "repeated"),
-                             ("Custom", "custom")):
+        for label, value in ((QT_TR_NOOP("Shared X"), "shared"), (QT_TR_NOOP("Repeated groups"), "repeated"),
+                             (QT_TR_NOOP("Custom"), "custom")):
             self.structure.addItem(self.tr(label), value)
         controls.addWidget(self.structure)
         self.add_button = QPushButton(self.tr("Add spectrum"))
@@ -94,11 +94,11 @@ class SpectrumMappingEditor(QWidget):
     def _error_combo(self):
         combo = QComboBox()
         for label, value in (
-            ("None", "none"), ("Symmetric (sigma_y)", "sigma_y"),
-            ("Y error (confidence interval)", "interval"),
-            ("Asymmetric error (confidence interval)", "asymmetric"),
-            ("Weight", "weights"), ("Variance", "variance"),
-            ("Inverse variance", "inverse_variance"),
+            (QT_TR_NOOP("None"), "none"), (QT_TR_NOOP("Symmetric (sigma_y)"), "sigma_y"),
+            (QT_TR_NOOP("Y error (confidence interval)"), "interval"),
+            (QT_TR_NOOP("Asymmetric error (confidence interval)"), "asymmetric"),
+            (QT_TR_NOOP("Weight"), "weights"), (QT_TR_NOOP("Variance"), "variance"),
+            (QT_TR_NOOP("Inverse variance"), "inverse_variance"),
         ):
             combo.addItem(self.tr(label), value)
         return combo
@@ -320,9 +320,11 @@ class SpectrumMappingEditor(QWidget):
                     if column is not None:
                         used.add(column)
             unused = [str(index + 1) for index in range(len(self.columns)) if index not in used]
-            message = self.tr("Independent spectra: ") + str(len(mapping.spectra))
             if unused:
-                message += self.tr(". Unassigned columns (excluded): ") + ", ".join(unused)
+                message = self.tr("Independent spectra: {count}. Unassigned columns (excluded): {columns}").format(
+                    count=len(mapping.spectra), columns=", ".join(unused))
+            else:
+                message = self.tr("Independent spectra: {count}").format(count=len(mapping.spectra))
             self.status.setText(message)
         except (ValueError, DataValidationError) as exc:
             self.status.setText(str(exc))

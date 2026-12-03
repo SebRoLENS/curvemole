@@ -193,7 +193,7 @@ class UpdateController(QObject):
             if channel is not None and channel != self.channel:
                 return
             if reply.error() != QNetworkReply.NetworkError.NoError:
-                message = self.window.tr("Could not check for CurveMole updates: ") + reply.errorString()
+                message = self.window.tr("Could not check for CurveMole updates: {error}").format(error=reply.errorString())
                 self.window._log(message)
                 self.badge.setToolTip(message)
                 if self._latest_version is None:
@@ -218,7 +218,7 @@ class UpdateController(QObject):
             self._latest_version = latest
             latest_text = latest.text
             if latest <= current:
-                message = self.window.tr("CurveMole is up to date. Installed version: ") + current.label
+                message = self.window.tr("CurveMole is up to date. Installed version: {version}").format(version=current.label)
                 if self.channel == "stable" and not current.final:
                     message = self.window.tr(
                         "Stable channel selected. This beta stays installed until an equal or "
@@ -250,7 +250,7 @@ class UpdateController(QObject):
                 # Being shown the dialog counts as the one notification for this release.
                 self.settings.setValue(f"updates/{self.channel}/notified_version", latest_text)
         except Exception as exc:
-            self.window._log(f"Update check failed: {exc}")
+            self.window._log(self.window.tr("Update check failed: {error}").format(error=exc))
             if self._latest_version is None:
                 self.badge.setStyleSheet(self._BADGE_STYLES["error"])
                 self.badge.setToolTip(str(exc))
@@ -481,7 +481,7 @@ class UpdateController(QObject):
         self.window.progress.setVisible(True)
         self.window.fit_action.setEnabled(False)
         self.window.statusBar().showMessage(
-            self.window.tr("Downloading CurveMole ") + latest + "…"
+            self.window.tr("Downloading CurveMole {version}…").format(version=latest)
         )
         reply.readyRead.connect(self._drain_download)
         reply.downloadProgress.connect(self._download_progress)
@@ -533,7 +533,7 @@ class UpdateController(QObject):
         except Exception as exc:
             if path is not None:
                 path.unlink(missing_ok=True)
-            self.window._log(f"Update download/install failed: {exc}")
+            self.window._log(self.window.tr("Update download/install failed: {error}").format(error=exc))
             QMessageBox.warning(self.window, self.window.tr("Update CurveMole"), str(exc))
         finally:
             if self._download_handle is not None:
@@ -575,16 +575,16 @@ class UpdateController(QObject):
                 current.unlink()
             self.timer.stop()
             self.window._log(
-                f"Installed CurveMole {latest}: {destination}; removed {current}"
+                self.window.tr("Installed CurveMole {version}: {destination}; removed {previous}").format(
+                    version=latest, destination=destination, previous=current)
             )
             QMessageBox.information(
                 self.window,
                 self.window.tr("CurveMole updated"),
-                self.window.tr("CurveMole ")
-                + latest
-                + self.window.tr(
-                    " has been installed and the previous AppImage has been removed. Close and reopen CurveMole to use the new version."
-                ),
+                self.window.tr(
+                    "CurveMole {version} has been installed and the previous AppImage has been removed. "
+                    "Close and reopen CurveMole to use the new version."
+                ).format(version=latest),
             )
             return
 

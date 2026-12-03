@@ -10,6 +10,7 @@ from functools import wraps
 from typing import Any
 
 from curvemole.core.errors import CurveMoleError
+from curvemole.i18n import _
 
 KINDS = frozenset({"importers", "exporters", "transformations", "analysis", "actions",
                    "workflows", "import_processors", "panels", "plot_layers", "hooks", "fit_solvers"})
@@ -85,9 +86,10 @@ class PluginAPI:
 
     def register(self, definition: Any, *, replace: bool = False) -> None:
         if replace:
-            raise CurveMoleError("Plugins cannot replace registered functions.")
+            raise CurveMoleError(_("Plugins cannot replace registered functions."))
         if definition.identifier in self._manager.registry.identifiers():
-            raise CurveMoleError(f"Function already registered: {definition.identifier}")
+            raise CurveMoleError(_("Function already registered: {identifier}").format(
+                identifier=definition.identifier))
         original = definition.evaluator
         def evaluate(*args: Any, **kwargs: Any) -> Any:
             return self._manager.invoke(self.identifier, original, *args, **kwargs)
@@ -106,16 +108,22 @@ class PluginAPI:
             import difflib
 
             close = difflib.get_close_matches(str(kind), sorted(KINDS), n=1)
-            hint = f" Did you mean '{close[0]}'?" if close else ""
-            raise CurveMoleError(f"Unknown extension kind '{kind}'.{hint} Valid kinds: {', '.join(sorted(KINDS))}.")
+            valid = ", ".join(sorted(KINDS))
+            if close:
+                raise CurveMoleError(_("Unknown extension kind '{kind}'. Did you mean '{suggestion}'? "
+                                       "Valid kinds: {kinds}.").format(kind=kind, suggestion=close[0], kinds=valid))
+            raise CurveMoleError(_("Unknown extension kind '{kind}'. Valid kinds: {kinds}.").format(
+                kind=kind, kinds=valid))
         if not isinstance(identifier, str) or not identifier.strip():
-            raise CurveMoleError(f"Extension identifier for '{kind}' must be a non-empty string.")
+            raise CurveMoleError(_("Extension identifier for '{kind}' must be a non-empty string.").format(
+                kind=kind))
         if not callable(callback):
-            raise CurveMoleError(f"Extension '{identifier}' needs a callable callback, not {type(callback).__name__}.")
+            raise CurveMoleError(_("Extension '{identifier}' needs a callable callback, not {type}.").format(
+                identifier=identifier, type=type(callback).__name__))
         key = f"{self.identifier}:{identifier}"
         target = getattr(self._manager, "extensions", extensions)
         if key in target.entries:
-            raise CurveMoleError(f"Extension already registered: {key}")
+            raise CurveMoleError(_("Extension already registered: {key}").format(key=key))
         def checked(*args: Any, **kwargs: Any) -> Any:
             result = callback(*args, **kwargs)
             if kind == "fit_solvers":
@@ -126,7 +134,7 @@ class PluginAPI:
                 if (vector.shape != request.initial.shape or not np.all(np.isfinite(vector))
                         or np.any(vector < lower) or np.any(vector > upper)
                         or int(result.nfev) != result.nfev or result.nfev < 0):
-                    raise CurveMoleError("Invalid solver result vector, bounds or evaluation count.")
+                    raise CurveMoleError(_("Invalid solver result vector, bounds or evaluation count."))
                 # Check the complete protocol while still within the guarded boundary.
                 bool(result.success), int(result.status), str(result.message)
             return result

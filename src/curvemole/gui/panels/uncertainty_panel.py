@@ -27,6 +27,7 @@ from curvemole.core.project import Project
 from curvemole.core.results_store import ResultKey
 from curvemole.core.uncertainty import DEFAULT_BLOCK_BOOTSTRAP_REPLICATES, AdaptiveReplicateSettings
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.i18n import _
 
 
 class UncertaintyPanel(QWidget):
@@ -315,7 +316,7 @@ class UncertaintyPanel(QWidget):
             return
         paths = (analysis.parameter_paths if hasattr(analysis, "parameter_paths")
                  else analysis.get("parameter_paths", []))
-        labels = {path: " · ".join(parameter_label(project, path)[1:]) for path in paths}
+        labels = {path: " · ".join(_(part) for part in parameter_label(project, path)[1:]) for path in paths}
         try:
             png = render_png(kind, analysis, labels=labels)
         except ValueError as exc:

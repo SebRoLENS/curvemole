@@ -11,11 +11,12 @@ from curvemole.core.background_uncertainty import (
     background_uncertainty_note,
     background_uncertainty_record,
 )
+from curvemole.i18n import N_, _
 
 METHOD_LABELS = {
-    "covariance": "Fit covariance", "parametric_monte_carlo": "Parametric Monte Carlo",
-    "residual_bootstrap": "Residual bootstrap", "block_bootstrap": "Block bootstrap",
-    "profile_likelihood": "Profile likelihood", "mcmc": "Bayesian MCMC",
+    "covariance": N_("Fit covariance"), "parametric_monte_carlo": N_("Parametric Monte Carlo"),
+    "residual_bootstrap": N_("Residual bootstrap"), "block_bootstrap": N_("Block bootstrap"),
+    "profile_likelihood": N_("Profile likelihood"), "mcmc": N_("Bayesian MCMC"),
 }
 
 
@@ -26,7 +27,7 @@ def parameter_label(project, path):
         component = project.models[curve_id].component(component_id)
         return curve.name, component.name, name
     except (KeyError, ValueError):
-        return "Removed spectrum", "Removed function", path.rsplit(".", 1)[-1]
+        return N_("Removed spectrum"), N_("Removed function"), path.rsplit(".", 1)[-1]
 
 
 def _readable_function(project, path, name):
@@ -49,12 +50,15 @@ def _readable_function(project, path, name):
     return name
 
 
-def summarize(project, baseline, analysis, method):
+def summarize(project, baseline, analysis, method, *, translate=True):
     """Return recorded values and interpretable intervals, never relative-to-origin errors.
 
     Correlation/bound heuristics are warnings, not certificates of scientific
     correctness. OK only means none of these checks flagged an issue.
+    Reasons are translated for display unless ``translate`` is false (exports
+    stay English); ``status`` is always the English key (translate it with ``_``).
     """
+    tr = _ if translate else str
     baseline = baseline.to_dict(arrays=False) if hasattr(baseline, "to_dict") else baseline
     analysis = analysis.to_dict() if hasattr(analysis, "to_dict") else analysis
     background_treatment = background_uncertainty_record(baseline)
@@ -96,46 +100,47 @@ def summarize(project, baseline, analysis, method):
             curve = project.dataset.curve(curve_id)
             project.models[curve_id].component(component_id).parameters[parameter_name]
             if (not background_is_current if background_treatment else curve.state.value == "Modified/outdated"):
-                flag(1, "Recorded result: data/model have changed since this fit; refit and rerun analysis.")
+                flag(1, tr(N_("Recorded result: data/model have changed since this fit; refit and rerun analysis.")))
         except (KeyError, ValueError):
-            flag(2, "The original spectrum/function no longer exists.")
+            flag(2, tr(N_("The original spectrum/function no longer exists.")))
         fixed = bool(estimate.get("fixed", False)) or estimate.get("status") == "fixed"
         finite = all(v is not None and math.isfinite(v) for v in (value, low, high))
         if fixed:
-            reasons.append("Fixed parameter; uncertainty was not estimated.")
+            reasons.append(tr(N_("Fixed parameter; uncertainty was not estimated.")))
         elif not finite or low > high:
-            flag(2, "No valid confidence interval; analysis is insufficient.")
+            flag(2, tr(N_("No valid confidence interval; analysis is insufficient.")))
         if not baseline.get("success", False):
-            flag(2, "The baseline fit did not converge.")
+            flag(2, tr(N_("The baseline fit did not converge.")))
         if not fixed and method == "covariance":
             if any("rank-deficient" in w or "underdetermined" in w for w in baseline.get("warnings", [])):
                 if finite and baseline.get("provenance", {}).get("schema_version", 1) >= 2:
-                    flag(1, "The interval is identifiable locally even though the full covariance is rank-deficient.")
+                    flag(1, tr(N_("The interval is identifiable locally even though the full covariance is rank-deficient.")))
                 else:
-                    flag(2, "Rank-deficient/underdetermined covariance cannot establish identifiability.")
+                    flag(2, tr(N_("Rank-deficient/underdetermined covariance cannot establish identifiability.")))
             if baseline.get("settings", {}).get("loss", "linear") != "linear":
-                flag(1, "Robust-loss covariance is approximate; compare with resampling.")
+                flag(1, tr(N_("Robust-loss covariance is approximate; compare with resampling.")))
         if not fixed and method == "mcmc":
             configuration = analysis.get("configuration", {})
             if not configuration.get("converged", False):
-                flag(1, "The MCMC chain is shorter than the requested multiple of the autocorrelation time; "
-                        "the posterior may not have converged.")
+                flag(1, tr(N_("The MCMC chain is shorter than the requested multiple of the autocorrelation time; "
+                        "the posterior may not have converged.")))
             effective = configuration.get("effective_samples", {}).get(path)
             if effective is not None and effective < 100:
-                flag(1, f"Only about {effective:.0f} effective posterior samples; credible-interval endpoints "
-                        "may be unstable.")
+                flag(1, tr(N_("Only about {count:.0f} effective posterior samples; credible-interval endpoints "
+                              "may be unstable.")).format(count=effective))
             if configuration.get("priors", {}).get(path):
                 prior = configuration["priors"][path]
-                reasons.append(f"Gaussian prior {prior['mean']:.6g} ± {prior['sigma']:.6g} was applied.")
+                reasons.append(tr(N_("Gaussian prior {mean:.6g} ± {sigma:.6g} was applied.")).format(
+                    mean=prior["mean"], sigma=prior["sigma"]))
         if method not in {"covariance", "profile_likelihood", "mcmc"}:
             completed = analysis.get("completed", 0)
             if completed < 20:
-                flag(2, "Too few successful replicates for a reliable percentile interval (<20).")
+                flag(2, tr(N_("Too few successful replicates for a reliable percentile interval (<20).")))
             elif completed < 200:
-                flag(1, "Fewer than 200 successful replicates; interval endpoints may be unstable.")
+                flag(1, tr(N_("Fewer than 200 successful replicates; interval endpoints may be unstable.")))
             adaptive = analysis.get("configuration", {}).get("adaptive")
             if adaptive and not adaptive.get("converged", False):
-                flag(1, "Maximum attempts reached before interval endpoints met the requested stability criterion.")
+                flag(1, tr(N_("Maximum attempts reached before interval endpoints met the requested stability criterion.")))
         if finite and not fixed:
             global_lower = estimate.get("global_minimum")
             global_upper = estimate.get("global_maximum")
@@ -144,27 +149,27 @@ def summarize(project, baseline, analysis, method):
             span = high - low
             tol = max(1e-12, span * 1e-6)
             if estimate.get("at_bound") or (math.isfinite(lower) and low <= lower + tol) or (math.isfinite(upper) and high >= upper - tol):
-                flag(1, "The estimate/interval reaches a parameter bound; bounds may limit uncertainty.")
+                flag(1, tr(N_("The estimate/interval reaches a parameter bound; bounds may limit uncertainty.")))
             if math.isfinite(lower) and math.isfinite(upper) and upper > lower and span >= .8 * (upper - lower):
-                flag(2, "Interval covers >=80% of the allowed range; parameter is poorly constrained within these bounds.")
+                flag(2, tr(N_("Interval covers >=80% of the allowed range; parameter is poorly constrained within these bounds.")))
             if not low <= value <= high:
-                flag(1, "The original fit lies outside the interval; inspect bias or alternative minima.")
+                flag(1, tr(N_("The original fit lies outside the interval; inspect bias or alternative minima.")))
         if not fixed and method == "profile_likelihood":
             if len(analysis.get("confidence_regions", [])) > 1:
-                flag(2, "Disconnected confidence set: inspect all confidence regions; a single interval is insufficient.")
+                flag(2, tr(N_("Disconnected confidence set: inspect all confidence regions; a single interval is insufficient.")))
             for warning in analysis.get("warnings", []):
-                flag(1, warning)
+                flag(1, tr(warning))
             if baseline.get("settings", {}).get("loss", "linear") != "linear":
-                flag(1, "Chi-square profile thresholds are not calibrated for a robust-loss optimum.")
+                flag(1, tr(N_("Chi-square profile thresholds are not calibrated for a robust-loss optimum.")))
             if curve is not None and not baseline.get("curve_outputs", {}).get(curve.id, {}).get(
                 "statistics", {},
             ).get("noise_scale_known", curve.has_y_errors):
-                flag(1, "Profile uses a fitted common noise scale. Small-sample calibration assumes a linear model.")
+                flag(1, tr(N_("Profile uses a fitted common noise scale. Small-sample calibration assumes a linear model.")))
             grid = analysis.get("values", [])
             if finite and grid and (low <= min(grid) + tol or high >= max(grid) - tol):
-                flag(1, "Profile interval reaches the scanned range; extend the scan before interpreting its endpoints.")
+                flag(1, tr(N_("Profile interval reaches the scanned range; extend the scan before interpreting its endpoints.")))
             if analysis.get("failed_points", 0):
-                flag(1, "Some profile grid fits failed; the profile is incomplete.")
+                flag(1, tr(N_("Some profile grid fits failed; the profile is incomplete.")))
         if not fixed and correlation is not None and path in paths:
             matrix = np.asarray(correlation, dtype=float)
             i = paths.index(path)
@@ -181,14 +186,14 @@ def summarize(project, baseline, analysis, method):
                             other = f"{spectrum}: {other}"
                         linked.append(f"{other} (r={coefficient:+.3f})")
                 if linked:
-                    flag(1, f"Strong correlation in {source_spectrum}: "
-                         f"{source_function} {source_parameter} ↔ "
-                         + "; ".join(linked)
-                         + "; parameters may compensate each other.")
-        status = ("Critical" if severity == 2 else "Attention" if severity == 1 else
-                  "Fixed" if fixed else "OK")
+                    flag(1, tr(N_("Strong correlation in {spectrum}: {function} {parameter} ↔ {linked}; "
+                                  "parameters may compensate each other.")).format(
+                        spectrum=source_spectrum, function=source_function, parameter=source_parameter,
+                        linked="; ".join(linked)))
+        status = (N_("Critical") if severity == 2 else N_("Attention") if severity == 1 else
+                  N_("Fixed") if fixed else N_("OK"))
         if status == "OK":
-            reasons.append("No diagnostic issue was flagged by these checks; practical adequacy is not assessed.")
+            reasons.append(tr(N_("No diagnostic issue was flagged by these checks; practical adequacy is not assessed.")))
         if background_note:
             reasons.insert(0, background_note)
         curve, component, name = parameter_label(project, path)

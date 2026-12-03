@@ -28,6 +28,7 @@ from curvemole.core.formats.base import (
     suffix_matches,
 )
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 DIRECTORY = 304
 _X_UNITS = {1: ("Wavenumber", "cm⁻¹"), 2: ("Data point", ""), 3: ("Wavelength", "nm"),
@@ -48,7 +49,7 @@ def _entries(data: bytes) -> list[tuple[int, int, int]]:
         if key and offset + size <= len(data) and offset >= DIRECTORY:
             entries.append((key, offset, size))
         elif key:
-            raise FormatError("An OMNIC directory entry points past the end of the file (truncated file).")
+            raise FormatError(_("An OMNIC directory entry points past the end of the file (truncated file)."))
         position += 16
     return entries
 
@@ -79,25 +80,25 @@ def _header(data: bytes, offset: int) -> dict[str, Any]:
 def read(path: Path, config: Any = None) -> FormatResult:
     data = path.read_bytes()
     if len(data) < DIRECTORY + 16:
-        raise FormatError("The OMNIC file is truncated.")
+        raise FormatError(_("The OMNIC file is truncated."))
     title = decode_text(data[30:286])
     seconds = struct.unpack_from("<I", data, 296)[0]
     date = None
     if seconds:
         date = (_dt.datetime(1899, 12, 31, tzinfo=_dt.UTC) + _dt.timedelta(seconds=seconds)).isoformat()
     entries = _entries(data)
-    headers = [_header(data, offset) for key, offset, _ in entries if key == 2]
+    headers = [_header(data, offset) for key, offset, _unused in entries if key == 2]
     blocks = [(offset, size) for key, offset, size in entries if key == 3]
     history = [decode_text(data[offset:offset + size]) for key, offset, size in entries if key == 27]
     if not headers or not blocks:
-        raise FormatError("The OMNIC file has no spectral header or intensity block.")
+        raise FormatError(_("The OMNIC file has no spectral header or intensity block."))
     spectra = []
     for index, (offset, size) in enumerate(blocks):
         header = headers[index] if len(headers) == len(blocks) else headers[0]
         count = header["points"]
         check_size(count)
         if count < 2 or 4 * count > size:
-            raise FormatError(f"OMNIC header declares {count} points but the data block holds {size // 4}.")
+            raise FormatError(_("OMNIC header declares {count} points but the data block holds {available}.").format(count=count, available=size // 4))
         y = np.frombuffer(data, dtype="<f4", count=count, offset=offset).astype(float)
         x = evenly_spaced(header["first"], header["last"], count)
         x_label, x_unit = _X_UNITS.get(header["x_code"], ("x", ""))
@@ -114,7 +115,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 READER = register(FormatReader(
     key="omnic", label="Thermo Nicolet OMNIC", category="FTIR", extensions=(".spa", ".spg"),
-    sniff=sniff, read=read, versions="OMNIC .spa (single) and .spg (group) directory format",
-    metadata_fields="title, acquisition date, scans, background scans, history, X/Y unit codes",
+    sniff=sniff, read=read, versions=N_("OMNIC .spa (single) and .spg (group) directory format"),
+    metadata_fields=N_("title, acquisition date, scans, background scans, history, X/Y unit codes"),
     provenance="reverse-engineered", priority=26,
 ))

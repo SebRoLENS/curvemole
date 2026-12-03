@@ -7,6 +7,7 @@ import re
 import numpy as np
 
 from curvemole.core.formats.base import FormatError, check_size
+from curvemole.i18n import _
 
 
 def fields(line: str, delimiter: str | None = None) -> list[str]:
@@ -63,7 +64,7 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
         if len(rows) % 100000 == 0:
             check_size(len(rows) * width)
     if not rows:
-        raise FormatError("No numeric data rows were found.")
+        raise FormatError(_("No numeric data rows were found."))
     return np.asarray(rows, dtype=float)
 
 

@@ -53,6 +53,7 @@ import numpy as np
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.method_docs import MethodDoc
+from curvemole.i18n import N_, _, ngettext
 
 CANDIDATE_FORMAT_VERSION = 1
 
@@ -92,28 +93,31 @@ class DataFingerprint:
             details = []
             if (self.transformations is not None and other.transformations is not None
                     and self.transformations != other.transformations):
-                details.append("transformations")
+                details.append(_("transformations"))
             if (self.fit_ranges is not None and other.fit_ranges is not None
                     and self.fit_ranges != other.fit_ranges):
-                details.append("fit ranges")
+                details.append(_("fit ranges"))
             if (self.excluded_points is not None and other.excluded_points is not None
                     and self.excluded_points != other.excluded_points):
-                details.append("masked points")
+                details.append(_("masked points"))
             if self.n_points != other.n_points:
-                details.append(f"number of fitted points ({self.n_points} vs {other.n_points})")
-            reasons.append("different data" + (f" ({', '.join(details)})" if details
-                                               else " (values, uncertainties, mask or fit ranges)"))
+                details.append(_("number of fitted points ({count} vs {other})").format(
+                    count=self.n_points, other=other.n_points))
+            if details:
+                reasons.append(_("different data ({details})").format(details=", ".join(details)))
+            else:
+                reasons.append(_("different data (values, uncertainties, mask or fit ranges)"))
         if self.use_data_errors != other.use_data_errors:
-            reasons.append("different use of data uncertainties")
+            reasons.append(_("different use of data uncertainties"))
         if self.loss != other.loss:
-            reasons.append(f"different loss ({self.loss} vs {other.loss})")
+            reasons.append(_("different loss ({loss} vs {other})").format(loss=self.loss, other=other.loss))
         if self.noise_scale_known != other.noise_scale_known:
-            reasons.append("different noise-scale treatment (absolute vs estimated)")
+            reasons.append(_("different noise-scale treatment (absolute vs estimated)"))
         if self.likelihood_supported != other.likelihood_supported:
-            reasons.append("different likelihood support")
+            reasons.append(_("different likelihood support"))
         if (float(self.spectrum_weight) != float(other.spectrum_weight)
                 or self.equal_contribution != other.equal_contribution):
-            reasons.append("different spectrum weighting")
+            reasons.append(_("different spectrum weighting"))
         return reasons
 
     def to_dict(self) -> dict[str, Any]:
@@ -353,20 +357,20 @@ def candidate_from_fit(
 
     name = str(name).strip()
     if not name:
-        raise DataValidationError("Give the candidate model a name.")
+        raise DataValidationError(_("Give the candidate model a name."))
     if result is None:
-        raise DataValidationError("Fit this spectrum before saving the model as a candidate.")
+        raise DataValidationError(_("Fit this spectrum before saving the model as a candidate."))
     if result.mode == FitMode.GLOBAL and len(result.curve_outputs) > 1:
         raise DataValidationError(
-            "Candidates from a global fit cannot be compared per spectrum: its parameters are shared "
-            "between spectra. Fit the spectrum on its own first.")
+            _("Candidates from a global fit cannot be compared per spectrum: its parameters are shared "
+            "between spectra. Fit the spectrum on its own first."))
     output = result.curve_outputs.get(curve.id)
     if output is None or not result.success:
-        raise DataValidationError("The recorded fit of this spectrum is missing or did not succeed.")
+        raise DataValidationError(_("The recorded fit of this spectrum is missing or did not succeed."))
     snapshot = copy.deepcopy(dict(model_snapshot)) if model_snapshot is not None else fitted_model_snapshot(result, curve.id)
     if snapshot is None:
         raise DataValidationError(
-            "The fitted model cannot be reconstructed from this fit record. Refit the spectrum first.")
+            _("The fitted model cannot be reconstructed from this fit record. Refit the spectrum first."))
     stats = result.statistics
     known = bool(output.statistics.get("noise_scale_known", 0))
     supported = bool(output.statistics.get("likelihood_supported", 1))
@@ -475,10 +479,10 @@ def candidate_from_project(project, curve_id: str, name: str, *, origin: str = "
     status = fit_record_status(project, curve_id)
     if status.global_fit:
         raise DataValidationError(
-            "The latest fit of this spectrum is a global fit. Candidates need a fit of this spectrum "
-            "on its own, because global parameters are shared between spectra.")
+            _("The latest fit of this spectrum is a global fit. Candidates need a fit of this spectrum "
+            "on its own, because global parameters are shared between spectra."))
     if not status.available:
-        raise DataValidationError("Fit this spectrum before saving the model as a candidate.")
+        raise DataValidationError(_("Fit this spectrum before saving the model as a candidate."))
     curve = project.dataset.curve(curve_id)
     snapshot = fitted_model_snapshot(status.baseline, curve_id)
     if snapshot is None:
@@ -488,8 +492,8 @@ def candidate_from_project(project, curve_id: str, name: str, *, origin: str = "
         values = {path: parameter.value for path, parameter in model.parameter_map(curve_id).items()}
         if not fit_model_matches(status.baseline, curve_id, model, values):
             raise DataValidationError(
-                "This older fit record does not store its fitted model and the current model has changed. "
-                "Refit the spectrum, then save the candidate.")
+                _("This older fit record does not store its fitted model and the current model has changed. "
+                "Refit the spectrum, then save the candidate."))
         snapshot = model.to_dict()
     return candidate_from_fit(status.baseline, curve, name, model_snapshot=snapshot,
                               origin=origin, note=note)
@@ -526,14 +530,14 @@ def akaike_support(delta: float | None) -> str:
     if delta is None or not math.isfinite(delta):
         return ""
     if delta <= 2:
-        return "substantial support"
+        return N_("substantial support")
     if delta <= 4:
-        return "less support"
+        return N_("less support")
     if delta <= 7:
-        return "considerably less support"
+        return N_("considerably less support")
     if delta <= 10:
-        return "little support"
-    return "essentially no support"
+        return N_("little support")
+    return N_("essentially no support")
 
 
 def bic_evidence(delta: float | None) -> str:
@@ -541,21 +545,21 @@ def bic_evidence(delta: float | None) -> str:
     if delta is None or not math.isfinite(delta):
         return ""
     if delta <= 0:
-        return "preferred"
+        return N_("preferred")
     if delta <= 2:
-        return "not worth more than a bare mention"
+        return N_("not worth more than a bare mention")
     if delta <= 6:
-        return "positive evidence against"
+        return N_("positive evidence against")
     if delta <= 10:
-        return "strong evidence against"
-    return "very strong evidence against"
+        return N_("strong evidence against")
+    return N_("very strong evidence against")
 
 
 def information_weights(values: Sequence[float | None]) -> list[float | None]:
     """Akaike-type weights exp(−Δ/2)/Σ for finite values; None stays None."""
     finite = [value for value in values if value is not None and math.isfinite(value)]
     if not finite:
-        return [None for _ in values]
+        return [None for _value in values]
     best = min(finite)
     terms = [None if value is None or not math.isfinite(value) else math.exp(-(value - best) / 2)
              for value in values]
@@ -746,10 +750,10 @@ class ComparisonResult:
         return " ".join(parts)
 
     def table(self, *, include_curve: bool = False) -> ComparisonTable:
-        columns = (["Spectrum"] if include_curve else []) + [label for _, label in TABLE_COLUMNS]
+        columns = (["Spectrum"] if include_curve else []) + [label for _key, label in TABLE_COLUMNS]
         rows = []
         for row in self.rows:
-            values = [getattr(row, key) for key, _ in TABLE_COLUMNS]
+            values = [getattr(row, key) for key, _label in TABLE_COLUMNS]
             rows.append(([self.curve_name or self.curve_id] if include_curve else []) + values)
         return ComparisonTable(columns, rows, title=self.curve_name)
 
@@ -777,21 +781,22 @@ def f_test(simpler: ModelCandidate, larger: ModelCandidate) -> NestedTest:
                 simpler_name=simpler.name, complex_name=larger.name)
     problems = simpler.fingerprint.differences(larger.fingerprint)
     if problems:
-        return NestedTest(applicable=False, reason="Not comparable: " + "; ".join(problems), **base)
+        return NestedTest(applicable=False, reason=_("Not comparable: {problems}").format(
+            problems="; ".join(problems)), **base)
     if simpler.fingerprint.loss != "linear":
-        return NestedTest(applicable=False, reason="The F-test needs ordinary (linear) least squares.", **base)
+        return NestedTest(applicable=False, reason=_("The F-test needs ordinary (linear) least squares."), **base)
     if not is_nested(simpler, larger):
         return NestedTest(applicable=False,
-                          reason="Not nested: the larger model does not contain every function of the simpler one.",
+                          reason=_("Not nested: the larger model does not contain every function of the simpler one."),
                           **base)
     p1, p2, n = simpler.k, larger.k, larger.n
     chi1, chi2 = simpler.chi_square, larger.chi_square
     if p2 <= p1:
-        return NestedTest(applicable=False, reason="The larger model has no extra free parameters.", **base)
+        return NestedTest(applicable=False, reason=_("The larger model has no extra free parameters."), **base)
     if n <= p2:
-        return NestedTest(applicable=False, reason="Too few data points for the larger model.", **base)
+        return NestedTest(applicable=False, reason=_("Too few data points for the larger model."), **base)
     if chi1 is None or chi2 is None or chi2 <= 0:
-        return NestedTest(applicable=False, reason="χ² is not available for both models.", **base)
+        return NestedTest(applicable=False, reason=_("χ² is not available for both models."), **base)
     from scipy import stats as scipy_stats
 
     df1, df2 = p2 - p1, n - p2
@@ -844,8 +849,8 @@ def compare_candidates(
         reasons = reference.fingerprint.differences(item.fingerprint) if reference is not None else []
         criteria = information_criteria(item.deviance, item.likelihood_parameters, item.n)
         if not reasons and criteria["AIC"] is None:
-            reasons = ["information criteria are unavailable (robust loss, arbitrary weights or "
-                       "correlated uncertainties)"]
+            reasons = [_("information criteria are unavailable (robust loss, arbitrary weights or "
+                         "correlated uncertainties)")]
         chi = item.chi_square
         dof = item.n - item.k
         raw.append((item, reasons, criteria, chi / dof if chi is not None and dof > 0 else None))
@@ -930,7 +935,7 @@ def project_comparison_table(project, curve_ids: Iterable[str] | None = None, *,
         current = compare_project_curve(project, curve.id, akaike=akaike).table(include_curve=True)
         table = table or current
         rows.extend(current.rows)
-    columns = table.columns if table is not None else ["Spectrum"] + [label for _, label in TABLE_COLUMNS]
+    columns = table.columns if table is not None else ["Spectrum"] + [label for _key, label in TABLE_COLUMNS]
     return ComparisonTable(columns, rows, title="Model comparison")
 
 
@@ -1076,7 +1081,7 @@ def fit_candidate_on_curves(
         result = fitter.fit(plan, curves, models, cancellation=cancellation, progress=progress)
     else:
         if source_curve_id not in curves:
-            raise DataValidationError("The candidate's spectrum is required for a sequential fit.")
+            raise DataValidationError(_("The candidate's spectrum is required for a sequential fit."))
         models = {source_curve_id: source_model, **{cid: Model() for cid in targets}}
         plan = SequentialFitPlan([source_curve_id, *targets], FitMode.SEQUENTIAL, settings,
                                  monitor_residuals=False, monitor_parameters=False)
@@ -1090,9 +1095,9 @@ def fit_candidate_on_curves(
         if cid not in result.curve_outputs or curve.state != CurveState.FITTED:
             if mode == "sequential" and result.paused_curve_id and result.paused_curve_id != cid \
                     and targets.index(cid) > targets.index(result.paused_curve_id):
-                failures[cid] = "Not reached: the sequential fit stopped at an earlier spectrum."
+                failures[cid] = _("Not reached: the sequential fit stopped at an earlier spectrum.")
             else:
-                failures[cid] = (result.message if mode == "sequential" else "The fit did not converge.")
+                failures[cid] = (result.message if mode == "sequential" else _("The fit did not converge."))
             continue
         baseline = baseline_for_curve(result, cid)
         baseline.success = True
@@ -1104,7 +1109,9 @@ def fit_candidate_on_curves(
                                              note=f"Fitted from candidate of spectrum {source_curve_id}.")
         except DataValidationError as exc:
             failures[cid] = str(exc)
-    message = (f"Fitted '{candidate.name}' on {len(fitted)} of {len(targets)} spectra."
+    message = (ngettext("Fitted '{name}' on {fitted} of {count} spectra.",
+                        "Fitted '{name}' on {fitted} of {count} spectra.", len(targets)).format(
+                   name=candidate.name, fitted=len(fitted), count=len(targets))
                if targets else "")
     return SeriesCandidateFit(fitted, failures, message)
 

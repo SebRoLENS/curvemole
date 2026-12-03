@@ -197,15 +197,17 @@ class SceneRenderer(QObject):
                     total, component_arrays = cached
                 except CurveMoleError as exc:
                     workspace.plot.setToolTip(
-                        f"Model unavailable: {exc}. Review function operators, parameter links, "
-                        "or File → Plugin Manager."
+                        workspace.tr(
+                            "Model unavailable: {error}. Review function operators, parameter links, "
+                            "or File → Plugin Manager."
+                        ).format(error=exc)
                     )
                     continue
                 total = total + index * y_step
                 sum_item = draw(("sum", curve.id), workspace.plot,
                     x,
                     total - background if subtract else total,
-                    name=f"{curve.name} Model sum",
+                    name=workspace.tr("{spectrum} Model sum").format(spectrum=curve.name),
                     **workspace._plot_options(
                         str(appearance["function_style"]),
                         str(appearance["model_sum_colour"]),

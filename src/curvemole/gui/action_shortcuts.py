@@ -5,7 +5,7 @@ import json
 import string
 import weakref
 
-from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer
+from PySide6.QtCore import QT_TR_NOOP, QEvent, QObject, QPoint, Qt, QTimer
 from PySide6.QtGui import QAction, QKeySequence
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -44,7 +44,8 @@ _PREFERRED = {
     "quick_add_background": "G", "quick_add_manual_points": "P",
     "export_spectra_action": "Ctrl+T",
 }
-_PREFERRED_TEXT = {"Mask": "M", "View unmasked": "W", "Run automation": "T"}
+# Matched against the (translated) command text of actions without an attribute name.
+_PREFERRED_TEXT = {QT_TR_NOOP("Mask"): "M", QT_TR_NOOP("View unmasked"): "W", QT_TR_NOOP("Run automation"): "T"}
 _SHORTCUT_SCHEMA = 3
 
 
@@ -238,8 +239,9 @@ class ActionShortcuts(QObject):
             # Allocate preferred and saved bindings before drawing from the pool.
             # A preferred command's previous saved key is then immediately free,
             # regardless of menu construction order or pending Qt refresh events.
+            preferred_text = {self.window.tr(text): key for text, key in _PREFERRED_TEXT.items()}
             for command in commands:
-                key = _PREFERRED.get(names.get(command)) or _PREFERRED_TEXT.get(command.text())
+                key = _PREFERRED.get(names.get(command)) or preferred_text.get(command.text())
                 if key is not None:
                     key = _portable(QKeySequence(key))
                     if key not in used:

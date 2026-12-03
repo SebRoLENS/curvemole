@@ -58,17 +58,22 @@ class PluginStartup(QObject):
             # Do not leave the desktop permanently disabled in a Qt slot.
             self.restore_controls()
             self.window._complete_plugin_startup(self.recovered, self.failures)
-            self.window._notify(f"Plugin startup was interrupted: {exc}", warning=True)
+            self.window._notify(
+                self.window.tr("Plugin startup was interrupted: {error}").format(error=exc), warning=True)
             return
         self.completed += 1
         if not success:
             self.failures.add(identifier)
         elapsed = self.window.plugin_manager.load_timings[identifier]
-        self.window._log(f"Plugin {identifier}: loaded in {elapsed * 1000:.0f} ms"
-                         if success else f"Plugin {identifier}: disabled after a loading failure")
+        tr = self.window.tr
+        self.window._log(
+            tr("Plugin {plugin}: loaded in {milliseconds:.0f} ms").format(
+                plugin=identifier, milliseconds=elapsed * 1000)
+            if success else tr("Plugin {plugin}: disabled after a loading failure").format(plugin=identifier))
         if not self.cancelled:
             self.window.statusBar().showMessage(
-                self.window.tr("Loading plugins…") + f" {self.completed}/{self.total}")
+                self.window.tr("Loading plugins… {completed}/{total}").format(
+                    completed=self.completed, total=self.total))
             self.timer.start(1)
 
     def restore_controls(self):

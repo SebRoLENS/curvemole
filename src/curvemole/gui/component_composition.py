@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import isValid
 
-from curvemole.gui.function_composition import OPERATORS
+from curvemole.gui.function_composition import OPERATORS, operator_text
 from curvemole.gui.note_indicators import NoteIndicatorDelegate
 
 COMPOSITION_ROLE = int(Qt.ItemDataRole.UserRole) + 22
@@ -30,7 +30,7 @@ def add_composition_actions(menu, panel, curve_id, component_id):
     component = model.component(component_id)
     menu.setToolTipsVisible(True)
     for operator, symbol, label in OPERATORS:
-        action = menu.addAction(symbol + " " + panel.tr(label))
+        action = menu.addAction(operator_text(panel, symbol, label))
         action.setData(operator)
         action.setCheckable(True)
         action.setChecked(component.operator == operator)
@@ -55,8 +55,8 @@ class ComponentCompositionDelegate(NoteIndicatorDelegate):
 
     def composition_rect(self, index):
         rect = self.view.visualRect(index)
-        width = max(self.view.fontMetrics().horizontalAdvance(symbol + " " + operator)
-                    for operator, symbol, _ in OPERATORS) + 34
+        width = max(self.view.fontMetrics().horizontalAdvance(operator_text(self.panel, symbol, label))
+                    for _operator, symbol, label in OPERATORS) + 34
         right = min(rect.right(), self.view.viewport().rect().right()) - 3
         height = min(rect.height() - 2, self.view.fontMetrics().height() + 10)
         return QRect(max(rect.left(), right - width), rect.center().y() - height // 2, width, height)
@@ -79,7 +79,8 @@ class ComponentCompositionDelegate(NoteIndicatorDelegate):
         combo.rect = rect
         combo.palette = self.view.palette()
         combo.fontMetrics = option.fontMetrics
-        combo.currentText = next((symbol for op, symbol, _ in OPERATORS if op == operator), "") + " " + operator
+        combo.currentText = next((operator_text(self.panel, symbol, label)
+                                  for op, symbol, label in OPERATORS if op == operator), operator)
         combo.state = QStyle.StateFlag.State_Active
         if self.panel.project and not self.panel.project.read_only:
             combo.state |= QStyle.StateFlag.State_Enabled
@@ -120,17 +121,18 @@ def update_composition_summary(panel):
         panel.composition_summary.clear()
         return
     model = panel.project.model_for(curve_id)
-    text = panel.tr("Global roles") + ": " + model.calculation_expression()
+    text = panel.tr("Global roles: {expression}").format(expression=model.calculation_expression())
     panel.composition_summary.setText(text)
     panel.composition_summary.setToolTip(text)
-    panel.calculation_order_button.setToolTip(panel.tr("Calculation order for ") + panel.project.dataset.curve(curve_id).name)
+    panel.calculation_order_button.setToolTip(panel.tr("Calculation order for {spectrum}").format(
+        spectrum=panel.project.dataset.curve(curve_id).name))
 
 
 class CalculationOrderDialog(QDialog):
     def __init__(self, model, spectrum_name, parent=None):
         super().__init__(parent)
         self.model = model.clone()
-        self.setWindowTitle(self.tr("Calculation order — ") + spectrum_name)
+        self.setWindowTitle(self.tr("Calculation order — {spectrum}").format(spectrum=spectrum_name))
         self.resize(640, 500)
         layout = QVBoxLayout(self)
         note = QLabel(self.tr(
@@ -143,9 +145,9 @@ class CalculationOrderDialog(QDialog):
         self.operations = QListWidget()
         self.operations.setDragDropMode(QAbstractItemView.DragDropMode.InternalMove)
         for component in model.ordered_operations:
-            text = component.name + " — " + component.operator
-            if not component.enabled:
-                text += self.tr(" (disabled)")
+            text = (self.tr("{function} — {operator} (disabled)") if not component.enabled
+                    else "{function} — {operator}").format(function=component.name,
+                                                            operator=component.operator)
             item = QListWidgetItem(text, self.operations)
             item.setData(Qt.ItemDataRole.UserRole, component.id)
         layout.addWidget(self.operations)
@@ -182,4 +184,5 @@ class CalculationOrderDialog(QDialog):
 
     def _refresh(self, *_args):
         self.model.operation_order = self.choices()
-        self.preview.setText(self.tr("Resulting model: ") + self.model.calculation_expression())
+        self.preview.setText(self.tr("Resulting model: {expression}").format(
+            expression=self.model.calculation_expression()))

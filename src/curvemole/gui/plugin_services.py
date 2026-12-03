@@ -5,9 +5,15 @@ import copy
 import json
 
 import numpy as np
+from PySide6.QtCore import QCoreApplication
 
 from curvemole.core.extensions import extensions
 from curvemole.gui.task_runner import window_busy
+
+
+def tr(text: str) -> str:
+    """Translate without a window: tests and plugins may host services on light stand-ins."""
+    return QCoreApplication.translate("CurveMole", text)
 
 
 class PluginServices:
@@ -20,7 +26,7 @@ class PluginServices:
         if self.owner in window.plugin_manager.errors or not any(
             e.owner == self.owner for e in extensions.entries.values()
         ):
-            raise ValueError("Plugin is disabled or unloaded.")
+            raise ValueError(tr("Plugin is disabled or unloaded."))
         return window
 
     def snapshot(self):
@@ -79,14 +85,14 @@ class PluginServices:
         """Undoable settings/metadata only; preserve fit state and selection."""
         window = self._window()
         if window_busy(window) or window.project.read_only:
-            raise ValueError("Wait for the fit to finish, or use an editable project.")
+            raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
         data, updates = copy.deepcopy(data), copy.deepcopy(curve_metadata or {})
         json.dumps([data, updates], allow_nan=False)
         if updates and not metadata_key:
             raise ValueError("A metadata key is required.")
         curves = {curve.id: curve for curve in window.project.curves}
         if not set(updates) <= curves.keys():
-            raise ValueError("The selected spectra are no longer available.")
+            raise ValueError(tr("The selected spectra are no longer available."))
         missing = object()
         current = window.project.ui_state.get("plugin_data", {})
         previous = copy.deepcopy(current[self.owner]) if self.owner in current else missing
@@ -116,7 +122,7 @@ class PluginServices:
                 else:
                     metadata[metadata_key] = copy.deepcopy(value)
 
-        window._push_change("Plugin settings", redo, undo, modified_curve_ids=set())
+        window._push_change(tr("Plugin settings"), redo, undo, modified_curve_ids=set())
 
     def apply_y_replacement(
         self,
@@ -130,7 +136,7 @@ class PluginServices:
         """Apply an undoable full-length Y replacement to one spectrum."""
         window = self._window()
         if window_busy(window) or window.project.read_only:
-            raise ValueError("Wait for the fit to finish, or use an editable project.")
+            raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
         curve = window.project.dataset.curve(curve_id)
         replacement = np.asarray(values, dtype=float).reshape(-1).copy()
         if replacement.shape != curve.y.shape or not np.all(np.isfinite(replacement)):
@@ -188,17 +194,17 @@ class PluginServices:
         if axes not in {"x", "y", "xy"}:
             raise ValueError("Choose x, y or xy for point editing.")
         if window_busy(window) or window.project.read_only:
-            raise ValueError("Wait for the calculation to finish, or use an editable project.")
+            raise ValueError(tr("Wait for the calculation to finish, or use an editable project."))
         if curve_id is None or curve_id != window.active_curve_id:
-            raise ValueError("The selected spectrum changed; select it again before editing.")
+            raise ValueError(tr("The selected spectrum changed; select it again before editing."))
         curve = window.project.dataset.curve(curve_id)
         workspace = window.plot_workspace
         if not any(item.id == curve.id for item in workspace.displayed_curves()):
-            raise ValueError("Show the active spectrum in the main graph before editing its points.")
+            raise ValueError(tr("Show the active spectrum in the main graph before editing its points."))
         window.edit_data_points_action.setChecked(True)
         editor = workspace.point_editor
         if not editor.active:
-            raise ValueError("The data-point editor could not be opened.")
+            raise ValueError(tr("The data-point editor could not be opened."))
         editor.axes.setCurrentIndex(editor.axes.findData(axes))
         workspace.graphics.setFocus()
 
@@ -208,10 +214,10 @@ class PluginServices:
 
         window = self._window()
         if curve_id is None or curve_id != window.active_curve_id:
-            raise ValueError("Select the active spectrum before opening a plot session.")
+            raise ValueError(tr("Select the active spectrum before opening a plot session."))
         workspace = window.plot_workspace
         if not any(c.id == curve_id for c in workspace.displayed_curves()):
-            raise ValueError("Show the active spectrum in the main graph first.")
+            raise ValueError(tr("Show the active spectrum in the main graph first."))
         session = workspace._plugin_plot_sessions.get(self.owner)
         if session is not None and session._curve() is None:
             session._invalidate()
@@ -225,19 +231,19 @@ class PluginServices:
         """Select existing editable masks without changing fit data or fit state."""
         window = self._window()
         if window_busy(window) or window.project.read_only:
-            raise ValueError("Wait for the fit to finish, or use an editable project.")
+            raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
         masks = dict(masks)
         previous = {}
         for curve_id, name in masks.items():
             curve = window.project.dataset.curve(curve_id)
             if name not in curve.masks:
-                raise ValueError("The requested mask no longer exists.")
+                raise ValueError(tr("The requested mask no longer exists."))
             previous[curve_id] = curve.active_mask
         def restore(values):
             for curve_id, name in values.items():
                 window.project.dataset.curve(curve_id).active_mask = name
         if previous != masks:
-            window._push_change("Select editable masks", lambda: restore(masks),
+            window._push_change(tr("Select editable masks"), lambda: restore(masks),
                                 lambda: restore(previous), modified_curve_ids=set())
         window.plot_workspace.mask_action.setChecked(True)
 

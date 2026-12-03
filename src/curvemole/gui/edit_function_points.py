@@ -126,7 +126,7 @@ class FunctionPointEditor(QObject):
         window._pending_component_curve_id = self.curve_id
         window._pending_manual_points = True
         workspace.begin_manual_point_placement(
-            self.tr("Edit points") + " — " + self.draft.name, self.draft.function_id,
+            self.tr("Edit points — {function}").format(function=self.draft.name), self.draft.function_id,
             minimum_manual_points(self.draft, registry=window.registry),
         )
         workspace._spline_points = list(points)

@@ -16,6 +16,7 @@ import numpy as np
 from curvemole.core.errors import ConstraintError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.parameters import Parameter
+from curvemole.i18n import _
 
 
 class DynamicParameterCoordinates:
@@ -50,8 +51,8 @@ class DynamicParameterCoordinates:
             lo, hi = self.domains[path]
             if lo >= hi:
                 raise ConstraintError(
-                    f"Relational bounds leave no free range for '{path}'. "
-                    "Adjust its limits or fix the parameter explicitly."
+                    _("Relational bounds leave no free range for '{path}'. "
+                    "Adjust its limits or fix the parameter explicitly.").format(path=path)
                 )
             if path in self.dynamic:
                 relation = self.parameters[path].link_relation
@@ -81,10 +82,10 @@ class DynamicParameterCoordinates:
             if path in done:
                 return
             if path not in self.parameters:
-                raise ConstraintError(f"Linked parameter does not exist: {path}")
+                raise ConstraintError(_("Linked parameter does not exist: {path}").format(path=path))
             if path in visiting:
                 cycle = " -> ".join([*visiting[visiting.index(path):], path])
-                raise ConstraintError(f"Parameter-link cycle detected: {cycle}")
+                raise ConstraintError(_("Parameter-link cycle detected: {cycle}").format(cycle=cycle))
             visiting.append(path)
             expression = self.expressions.get(path)
             if expression is not None:
@@ -110,9 +111,9 @@ class DynamicParameterCoordinates:
                 if affine is None:
                     if any(self.domains[ref][0] < self.domains[ref][1] for ref in expression.references):
                         raise ConstraintError(
-                            f"Bounds on advanced equality expression '{path}' cannot be "
+                            _("Bounds on advanced equality expression '{path}' cannot be "
                             "converted to solver bounds. Use a single-source affine link or "
-                            "remove the limits on the linked parameter."
+                            "remove the limits on the linked parameter.").format(path=path)
                         )
                     continue
                 source, slope, intercept = affine
@@ -125,18 +126,20 @@ class DynamicParameterCoordinates:
                 # endpoint just beyond the requested physical interval.
                 for endpoint, direction in ((source_lo, math.inf), (source_hi, -math.inf)):
                     adjusted = endpoint
-                    for _ in range(8):
+                    for _attempt in range(8):
                         if not math.isfinite(adjusted) or lo <= expression.evaluate(references={source: adjusted}) <= hi:
                             break
                         adjusted = math.nextafter(adjusted, direction)
                     else:
-                        raise ConstraintError(f"Cannot represent the affine bound for '{path}' accurately.")
+                        raise ConstraintError(_("Cannot represent the affine bound for '{path}' accurately.").format(
+                            path=path))
                     if direction > 0:
                         source_lo = adjusted
                     else:
                         source_hi = adjusted
                 if source_lo > source_hi:
-                    raise ConstraintError(f"The affine bounds for '{path}' and '{source}' do not intersect.")
+                    raise ConstraintError(_("The affine bounds for '{path}' and '{source}' do not intersect.").format(
+                        path=path, source=source))
                 self.domains[source] = source_lo, source_hi
                 continue
             if path not in self.dynamic:
@@ -172,8 +175,8 @@ class DynamicParameterCoordinates:
                 source_hi = min(source_hi, required_hi)
             if source_lo > source_hi:
                 raise ConstraintError(
-                    f"The relational and static bounds for '{path}' and '{source}' "
-                    "have no feasible intersection. Adjust those bounds."
+                    _("The relational and static bounds for '{path}' and '{source}' "
+                    "have no feasible intersection. Adjust those bounds.").format(path=path, source=source)
                 )
             self.domains[source] = (source_lo, source_hi)
 
@@ -206,7 +209,8 @@ class DynamicParameterCoordinates:
                     hi = min(hi, source_hi + delta_hi if math.isfinite(source_hi) else math.inf)
             if lo > hi:
                 raise ConstraintError(
-                    f"The source and static bounds leave no feasible intersection for '{path}'."
+                    _("The source and static bounds leave no feasible intersection for '{path}'.").format(
+                        path=path)
                 )
             self.domains[path] = (lo, hi)
 
@@ -217,9 +221,9 @@ class DynamicParameterCoordinates:
             lo, hi = max(lo, dynamic_lo), min(hi, dynamic_hi)
         if lo > hi:
             raise ConstraintError(
-                f"The current source value leaves no feasible bounds for '{path}'. "
+                _("The current source value leaves no feasible bounds for '{path}'. "
                 "A source controlled by an advanced equality expression must also "
-                "respect the bounds required by its dependent parameters."
+                "respect the bounds required by its dependent parameters.").format(path=path)
             )
         return lo, hi
 
@@ -255,7 +259,7 @@ class DynamicParameterCoordinates:
 
     def decode(self, vector: np.ndarray) -> dict[str, float]:
         if len(vector) != len(self.free_paths):
-            raise ConstraintError("The fitting coordinate vector has the wrong dimension.")
+            raise ConstraintError(_("The fitting coordinate vector has the wrong dimension."))
         values: dict[str, float] = {}
         for path in self.order:
             parameter = self.parameters[path]
@@ -268,7 +272,8 @@ class DynamicParameterCoordinates:
                 coordinate = float(vector[self.free_index[path]])
                 index = self.free_index[path]
                 if not self.bounds[0][index] <= coordinate <= self.bounds[1][index]:
-                    raise ConstraintError(f"Fitting coordinate for '{path}' violates its bounds.")
+                    raise ConstraintError(_("Fitting coordinate for '{path}' violates its bounds.").format(
+                        path=path))
                 lo, hi = self._current_bounds(path, values)
                 kind = self.coordinate_kinds[path]
                 if kind == "fraction":
@@ -290,7 +295,7 @@ class DynamicParameterCoordinates:
     def encode(self, physical_vector: np.ndarray) -> np.ndarray:
         """Encode explicitly supplied physical values, without projecting them."""
         if len(physical_vector) != len(self.free_paths):
-            raise ConstraintError("The physical parameter vector has the wrong dimension.")
+            raise ConstraintError(_("The physical parameter vector has the wrong dimension."))
         vector = np.zeros(len(self.free_paths), dtype=float)
         values: dict[str, float] = {}
         for path in self.order:
@@ -322,19 +327,21 @@ class DynamicParameterCoordinates:
 
     def _check_value(self, path: str, value: float, values: Mapping[str, float]) -> None:
         if not math.isfinite(value):
-            raise ConstraintError(f"Parameter '{path}' has a non-finite constrained value.")
+            raise ConstraintError(_("Parameter '{path}' has a non-finite constrained value.").format(
+                path=path))
         lo, hi = self._current_bounds(path, values)
         if not lo <= value <= hi:
             parameter = self.parameters[path]
             if (parameter.link and parameter.link_relation == "equal"
                     and self.domains[path] != (parameter.minimum, parameter.maximum)):
                 raise ConstraintError(
-                    f"The advanced equality expression for '{path}' returns {value}, "
-                    f"outside the bounds [{lo}, {hi}] required by its dependent parameters. "
-                    "Adjust the expression or the dependent static bounds."
+                    _("The advanced equality expression for '{path}' returns {value}, "
+                    "outside the bounds [{lo}, {hi}] required by its dependent parameters. "
+                    "Adjust the expression or the dependent static bounds.").format(path=path, value=value, lo=lo, hi=hi)
                 )
             raise ConstraintError(
-                f"Parameter '{path}' value {value} violates its current bounds [{lo}, {hi}]."
+                _("Parameter '{path}' value {value} violates its current bounds [{lo}, {hi}].").format(
+                    path=path, value=value, lo=lo, hi=hi)
             )
 
     def physical_bounds(self, path: str, values: Mapping[str, float]) -> tuple[float, float]:

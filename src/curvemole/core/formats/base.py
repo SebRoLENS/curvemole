@@ -19,6 +19,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import N_, _
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -60,17 +61,17 @@ class Spectrum:
         self.y = np.asarray(self.y, dtype=float).reshape(-1)
         if len(self.x) != len(self.y):
             raise FormatError(
-                f"Spectrum '{self.name}' has {len(self.x)} X values but {len(self.y)} Y values."
+                _("Spectrum '{name}' has {count} X values but {count2} Y values.").format(name=self.name, count=len(self.x), count2=len(self.y))
             )
         if self.sigma is not None:
             self.sigma = np.asarray(self.sigma, dtype=float).reshape(-1)
             if len(self.sigma) != len(self.y):
-                raise FormatError(f"Spectrum '{self.name}' has a mismatched uncertainty array.")
+                raise FormatError(_("Spectrum '{name}' has a mismatched uncertainty array.").format(name=self.name))
         self.extra = {
             str(key): np.asarray(value, dtype=float).reshape(-1) for key, value in self.extra.items()
         }
         if any(len(value) != len(self.y) for value in self.extra.values()):
-            raise FormatError(f"Spectrum '{self.name}' has a mismatched additional column.")
+            raise FormatError(_("Spectrum '{name}' has a mismatched additional column.").format(name=self.name))
 
 
 @dataclass(slots=True)
@@ -123,11 +124,11 @@ class FormatReader:
 
         public = self.provenance == "documented"
         notes = [
-            "Recognised from the file contents, not from the extension.",
-            "Based on a public specification." if public else
-            "No public specification exists: the reader follows independent descriptions of the layout "
-            "and was tested on synthetic files. If a file is misread, export it as text from the "
-            "instrument software and report it.",
+            N_("Recognised from the file contents, not from the extension."),
+            N_("Based on a public specification.") if public else
+            N_("No public specification exists: the reader follows independent descriptions of the layout "
+               "and was tested on synthetic files. If a file is misread, export it as text from the "
+               "instrument software and report it."),
         ]
         if self.notes:
             notes.append(self.notes)
@@ -135,9 +136,10 @@ class FormatReader:
             notes.append(self.unsupported_message)
         return MethodDoc(
             title=self.label,
-            summary=f"{self.category} format. Versions: {self.versions}.",
-            good_for=[f"Extensions: {', '.join(self.extensions)}",
-                      f"Metadata read: {self.metadata_fields or 'none'}"],
+            summary=_("{category} format. Versions: {versions}.").format(
+                category=_(self.category), versions=_(self.versions)),
+            good_for=[_("Extensions: {extensions}").format(extensions=", ".join(self.extensions)),
+                      _("Metadata read: {fields}").format(fields=_(self.metadata_fields) or _("none"))],
             parameters={
                 "table": "Worksheet, dataset, NeXus group or data block to import when the file holds several.",
                 "plain_text": "Ignore the recognised format and parse the file as an ordinary text table.",
@@ -241,13 +243,13 @@ def standard_metadata(raw: Mapping[str, Any], aliases: Mapping[str, tuple[str, .
 
 def check_size(count: int, *, what: str = "values") -> None:
     if count > MAX_VALUES:
-        raise FormatError(f"The file declares {count:,} {what}, above the import limit of {MAX_VALUES:,}.")
+        raise FormatError(_("The file declares {count:,} {what}, above the import limit of {limit:,}.").format(count=count, what=what, limit=MAX_VALUES))
 
 
 def check_spectra(count: int) -> None:
     if count > MAX_SPECTRA:
         raise FormatError(
-            f"The file contains {count:,} spectra; CurveMole imports at most {MAX_SPECTRA:,} at once."
+            _("The file contains {count:,} spectra; CurveMole imports at most {limit:,} at once.").format(count=count, limit=MAX_SPECTRA)
         )
 
 
@@ -281,7 +283,7 @@ def read_text(path: Path, encodings: tuple[str, ...] = ("utf-8-sig", "cp1252", "
 
 def evenly_spaced(first: float, last: float, count: int) -> np.ndarray:
     if count < 1:
-        raise FormatError("The file declares no data points.")
+        raise FormatError(_("The file declares no data points."))
     if count == 1:
         return np.array([first], dtype=float)
     return np.linspace(float(first), float(last), int(count))

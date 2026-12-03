@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import asdict
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QT_TR_NOOP, Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -115,17 +115,17 @@ class FitPlanDialog(QDialog):
         advanced = QFormLayout(advanced_box)
         self.solver = QComboBox()
         solver_choices = (
-            ("Local least squares (automatic)", "local", "Default: fast local fit. Selects a suitable method for the model, constraints and loss."),
-            ("Differential Evolution + local refinement", "differential_evolution", "Global population search, then local fit. Useful when starting values are uncertain; slower."),
-            ("Multi-start local least squares", "multistart", "Local fits from many starting points; reports distinct minima and warns about ambiguous solutions. Runs in parallel with several CPU processes."),
-            ("Basin-hopping + local least squares", "basinhopping", "Random jumps between basins, each followed by a local least-squares fit."),
-            ("Dual annealing + local least squares", "dual_annealing", "Generalised simulated annealing in a finite search box, with local least-squares searches."),
-            ("Trust Region Reflective (TRF)", "trf", "Local least squares with parameter bounds and robust losses; good general choice."),
-            ("Dogbox", "dogbox", "Local least squares with bounds; can suit a small number of parameters."),
-            ("Levenberg–Marquardt (LM)", "lm", "Fast local least squares; requires no parameter bounds and linear loss."),
-            ("Nelder–Mead", "nelder_mead", "Derivative-free simplex search; useful for rough or non-smooth objectives, often slower."),
-            ("Powell", "powell", "Derivative-free direction search; useful when derivatives are unreliable."),
-            ("L-BFGS-B", "lbfgsb", "Memory-efficient gradient-based minimisation with optional parameter bounds."),
+            (QT_TR_NOOP("Local least squares (automatic)"), "local", QT_TR_NOOP("Default: fast local fit. Selects a suitable method for the model, constraints and loss.")),
+            (QT_TR_NOOP("Differential Evolution + local refinement"), "differential_evolution", QT_TR_NOOP("Global population search, then local fit. Useful when starting values are uncertain; slower.")),
+            (QT_TR_NOOP("Multi-start local least squares"), "multistart", QT_TR_NOOP("Local fits from many starting points; reports distinct minima and warns about ambiguous solutions. Runs in parallel with several CPU processes.")),
+            (QT_TR_NOOP("Basin-hopping + local least squares"), "basinhopping", QT_TR_NOOP("Random jumps between basins, each followed by a local least-squares fit.")),
+            (QT_TR_NOOP("Dual annealing + local least squares"), "dual_annealing", QT_TR_NOOP("Generalised simulated annealing in a finite search box, with local least-squares searches.")),
+            (QT_TR_NOOP("Trust Region Reflective (TRF)"), "trf", QT_TR_NOOP("Local least squares with parameter bounds and robust losses; good general choice.")),
+            (QT_TR_NOOP("Dogbox"), "dogbox", QT_TR_NOOP("Local least squares with bounds; can suit a small number of parameters.")),
+            (QT_TR_NOOP("Levenberg–Marquardt (LM)"), "lm", QT_TR_NOOP("Fast local least squares; requires no parameter bounds and linear loss.")),
+            (QT_TR_NOOP("Nelder–Mead"), "nelder_mead", QT_TR_NOOP("Derivative-free simplex search; useful for rough or non-smooth objectives, often slower.")),
+            (QT_TR_NOOP("Powell"), "powell", QT_TR_NOOP("Derivative-free direction search; useful when derivatives are unreliable.")),
+            (QT_TR_NOOP("L-BFGS-B"), "lbfgsb", QT_TR_NOOP("Memory-efficient gradient-based minimisation with optional parameter bounds.")),
         )
         for label, identifier, description in solver_choices:
             self.solver.addItem(self.tr(label), identifier)
@@ -164,10 +164,10 @@ class FitPlanDialog(QDialog):
         bound_row.addWidget(self.de_upper_percent)
         self.loss = QComboBox()
         for label, description in (
-            ("linear", "Ordinary squared residuals: best for approximately Gaussian noise without outliers."),
-            ("soft_l1", "Smoothly reduces the influence of large residuals; a gentle robust default."),
-            ("huber", "Squared residuals near zero, approximately linear penalty for outliers."),
-            ("cauchy", "Strongly suppresses very large residuals; may make optimisation harder."),
+            ("linear", QT_TR_NOOP("Ordinary squared residuals: best for approximately Gaussian noise without outliers.")),
+            ("soft_l1", QT_TR_NOOP("Smoothly reduces the influence of large residuals; a gentle robust default.")),
+            ("huber", QT_TR_NOOP("Squared residuals near zero, approximately linear penalty for outliers.")),
+            ("cauchy", QT_TR_NOOP("Strongly suppresses very large residuals; may make optimisation harder.")),
         ):
             self.loss.addItem(label)
             self.loss.setItemData(self.loss.count() - 1, self.tr(description), Qt.ItemDataRole.ToolTipRole)

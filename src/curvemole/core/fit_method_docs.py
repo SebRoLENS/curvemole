@@ -7,12 +7,13 @@ The Fit dialog and the Uncertainty Analysis panel show these texts with
 from __future__ import annotations
 
 from curvemole.core.method_docs import MethodDoc
+from curvemole.i18n import N_
 
 _LOCAL_PARAMETERS = {
-    "ftol": "Relative change of the objective below which the solver stops.",
-    "xtol": "Relative parameter step below which the solver stops.",
-    "gtol": "Gradient norm below which the solver stops.",
-    "x_scale": "Characteristic parameter scale; 'jac' adapts it to the Jacobian columns.",
+    "ftol": N_("Relative change of the objective below which the solver stops."),
+    "xtol": N_("Relative parameter step below which the solver stops."),
+    "gtol": N_("Gradient norm below which the solver stops."),
+    "x_scale": N_("Characteristic parameter scale; 'jac' adapts it to the Jacobian columns."),
 }
 
 SOLVER_DOCS: dict[str, MethodDoc] = {

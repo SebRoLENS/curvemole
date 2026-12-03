@@ -39,6 +39,7 @@ from curvemole.core.parameters import EqualityParameterResolver, Parameter
 from curvemole.core.process_pool import bounded_results, managed_process_pool
 from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.core.worker_functions import registry_from_worker_formulas, worker_formula_specs
+from curvemole.i18n import _, ngettext
 
 ProgressCallback = Callable[[float | None, str], None]
 # Global searches that restart the local least-squares solver (core.global_search).
@@ -118,67 +119,68 @@ class FitSettings:
         from curvemole.core.extensions import current_extensions
         extensions = current_extensions()
         if not isinstance(self.use_data_errors, bool):
-            raise FitError("Use data errors must be a boolean.")
+            raise FitError(_("Use data errors must be a boolean."))
         from curvemole.core.x_uncertainty import X_UNCERTAINTY_METHODS
         if self.x_uncertainty not in X_UNCERTAINTY_METHODS:
-            raise FitError(f"Unknown X uncertainty method: {self.x_uncertainty}")
+            raise FitError(_("Unknown X uncertainty method: {x_uncertainty}").format(
+                x_uncertainty=self.x_uncertainty))
         if self.absolute_sigma is not None and not isinstance(self.absolute_sigma, bool):
-            raise FitError("Absolute noise scale must be a boolean or automatic.")
+            raise FitError(_("Absolute noise scale must be a boolean or automatic."))
         if self.solver not in {"local", "differential_evolution", "trf", "dogbox", "lm",
                                "nelder_mead", "powell", "lbfgsb", *GLOBAL_SEARCH_SOLVERS} and not any(
                 entry.identifier == self.solver for entry in extensions.values("fit_solvers")):
-            raise FitError(f"Unknown solver: {self.solver}")
+            raise FitError(_("Unknown solver: {solver}").format(solver=self.solver))
         if self.local_method not in {"auto", "trf", "dogbox", "lm"}:
-            raise FitError(f"Unknown local method: {self.local_method}")
+            raise FitError(_("Unknown local method: {local_method}").format(local_method=self.local_method))
         if self.loss not in {"linear", "soft_l1", "huber", "cauchy"}:
-            raise FitError(f"Unknown least-squares loss: {self.loss}")
+            raise FitError(_("Unknown least-squares loss: {loss}").format(loss=self.loss))
         if not math.isfinite(self.f_scale) or self.f_scale <= 0:
-            raise FitError("Loss scale must be finite and positive.")
+            raise FitError(_("Loss scale must be finite and positive."))
         if not all(math.isfinite(value) and value > 0 for value in
                    (self.de_lower_percent, self.de_upper_percent)):
-            raise FitError("Automatic search bound percentages must be finite and positive.")
+            raise FitError(_("Automatic search bound percentages must be finite and positive."))
         if not 0 < self.confidence_level < 1:
-            raise FitError("Confidence level must be between zero and one.")
+            raise FitError(_("Confidence level must be between zero and one."))
         if self.max_nfev <= 0:
-            raise FitError("Maximum function evaluations must be positive.")
+            raise FitError(_("Maximum function evaluations must be positive."))
         if not isinstance(self.workers, int) or isinstance(self.workers, bool) or self.workers < 1:
-            raise FitError("Worker process count must be a positive integer.")
+            raise FitError(_("Worker process count must be a positive integer."))
         positive = ("ftol", "xtol", "gtol", "nm_xatol", "nm_fatol",
                     "powell_xtol", "powell_ftol", "lbfgsb_ftol", "lbfgsb_gtol")
         for name in positive:
             value = getattr(self, name)
             if not math.isfinite(value) or value <= 0:
-                raise FitError(f"{name} must be finite and positive.")
+                raise FitError(_("{name} must be finite and positive.").format(name=name))
         if min(self.ftol, self.xtol, self.gtol) <= np.finfo(float).eps:
-            raise FitError("Least-squares tolerances must exceed machine precision.")
+            raise FitError(_("Least-squares tolerances must exceed machine precision."))
         if self.x_scale != "jac":
             try:
                 scale = float(self.x_scale)
             except (TypeError, ValueError) as exc:
-                raise FitError("Parameter scale must be 'jac' or a positive number.") from exc
+                raise FitError(_("Parameter scale must be 'jac' or a positive number.")) from exc
             if not math.isfinite(scale) or scale <= 0:
-                raise FitError("Parameter scale must be 'jac' or a positive number.")
+                raise FitError(_("Parameter scale must be 'jac' or a positive number."))
         for name in ("max_nfev", "de_maxiter", "de_popsize", "lbfgsb_maxls", "lbfgsb_maxcor"):
             value = getattr(self, name)
             if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
-                raise FitError(f"{name} must be a positive integer.")
+                raise FitError(_("{name} must be a positive integer.").format(name=name))
         if not isinstance(self.minimize_maxiter, int) or self.minimize_maxiter < 0:
-            raise FitError("Iteration limit must be a nonnegative integer (0 means automatic).")
+            raise FitError(_("Iteration limit must be a nonnegative integer (0 means automatic)."))
         if not isinstance(self.seed, int) or not 0 <= self.seed <= 2**32 - 1:
-            raise FitError("Random seed must be an integer between 0 and 4294967295.")
+            raise FitError(_("Random seed must be an integer between 0 and 4294967295."))
         if not (0 <= self.de_mutation_min <= self.de_mutation_max < 2):
-            raise FitError("DE mutation bounds must satisfy 0 <= minimum <= maximum < 2.")
+            raise FitError(_("DE mutation bounds must satisfy 0 <= minimum <= maximum < 2."))
         if not 0 <= self.de_recombination <= 1:
-            raise FitError("DE recombination must be between 0 and 1.")
+            raise FitError(_("DE recombination must be between 0 and 1."))
         if any(not math.isfinite(v) or v < 0 for v in (self.de_tol, self.de_atol)):
-            raise FitError("DE tolerances must be finite and nonnegative.")
+            raise FitError(_("DE tolerances must be finite and nonnegative."))
         if self.nm_initial_simplex is not None:
             try:
                 simplex = np.asarray(self.nm_initial_simplex, dtype=float)
             except (TypeError, ValueError) as exc:
-                raise FitError("Initial simplex must be a numeric matrix.") from exc
+                raise FitError(_("Initial simplex must be a numeric matrix.")) from exc
             if simplex.ndim != 2 or simplex.shape[0] != simplex.shape[1] + 1 or not np.all(np.isfinite(simplex)):
-                raise FitError("Initial simplex must be a finite (N+1) by N matrix.")
+                raise FitError(_("Initial simplex must be a finite (N+1) by N matrix."))
         from curvemole.core.global_search import validate_global_search_settings
         validate_global_search_settings(self)
 
@@ -194,12 +196,13 @@ class FitPlan:
 
     def validate(self) -> None:
         if not self.curve_ids:
-            raise FitError("A fit plan requires at least one curve.")
+            raise FitError(_("A fit plan requires at least one curve."))
         if len(self.curve_ids) != len(set(self.curve_ids)):
-            raise FitError("A fit plan contains the same curve more than once.")
+            raise FitError(_("A fit plan contains the same curve more than once."))
         for curve_id, weight in self.spectrum_weights.items():
             if weight <= 0 or not math.isfinite(weight):
-                raise FitError(f"Spectrum weight for '{curve_id}' must be finite and positive.")
+                raise FitError(_("Spectrum weight for '{curve_id}' must be finite and positive.").format(
+                    curve_id=curve_id))
         self.settings.validate()
 
 
@@ -284,6 +287,9 @@ class FitResult:
     cancelled: bool = False
     paused_curve_id: str | None = None
     provenance: dict[str, Any] = field(default_factory=dict)
+    #: The warnings about X uncertainties (also in ``warnings``), identified without
+    #: matching translated text; not saved with the project.
+    x_warnings: list[str] = field(default_factory=list, repr=False)
 
     def to_dict(self, *, arrays: bool = False) -> dict[str, Any]:
         return {
@@ -378,7 +384,7 @@ class CancellationToken:
 
     def raise_if_cancelled(self) -> None:
         if self.cancelled:
-            raise FitCancelled("Fit cancelled by the user.")
+            raise FitCancelled(_("Fit cancelled by the user."))
 
 
 class _ProcessCancellationToken:
@@ -393,7 +399,7 @@ class _ProcessCancellationToken:
 
     def raise_if_cancelled(self) -> None:
         if self.cancelled:
-            raise FitCancelled("Fit cancelled by the user.")
+            raise FitCancelled(_("Fit cancelled by the user."))
 
 
 _FIT_STOP_EVENT: Any = None
@@ -420,7 +426,7 @@ def _fit_in_process(curve: Curve, model: Model, plan: FitPlan) -> FitResult:
 
 
 def _failed_fit_result(curve: Curve, plan: FitPlan, error: Exception) -> FitResult:
-    message = f"Fit failed for '{curve.name}': {error}"
+    message = _("Fit failed for '{name}': {error}").format(name=curve.name, error=error)
     return FitResult(False, plan.mode, message, -1, 0, {}, {}, {}, [message],
                      copy.deepcopy(plan.settings), [])
 
@@ -455,12 +461,12 @@ class _Problem:
 
         for curve in self.curves:
             if curve.id not in models:
-                raise FitError(f"Curve '{curve.name}' has no model.")
+                raise FitError(_("Curve '{name}' has no model.").format(name=curve.name))
             model = models[curve.id]
             model.validate(registry)
             for path, parameter in model.parameter_map(curve.id).items():
                 if path in self.parameters:
-                    raise FitError(f"Duplicate parameter path: {path}")
+                    raise FitError(_("Duplicate parameter path: {path}").format(path=path))
                 self.parameters[path] = parameter
             self._data[curve.id] = curve.fit_arrays(use_data_errors=plan.settings.use_data_errors)
         from curvemole.core.x_uncertainty import prepare_x_errors
@@ -478,7 +484,7 @@ class _Problem:
         while pending:
             path = pending.pop()
             if path not in self.parameters:
-                raise ConstraintError(f"Linked parameter does not exist: {path}")
+                raise ConstraintError(_("Linked parameter does not exist: {path}").format(path=path))
             link = self.parameters[path].link
             if link:
                 for dependency in SafeExpression.compile(link).references:
@@ -488,7 +494,7 @@ class _Problem:
         self.parameters = {path: value for path, value in self.parameters.items() if path in active}
         self.free_paths = [path for path, parameter in self.parameters.items() if parameter.is_free]
         if not self.free_paths:
-            raise FitError("The selected models contain no free parameters.")
+            raise FitError(_("The selected models contain no free parameters."))
         self.coordinates = (
             DynamicParameterCoordinates(self.parameters, self.free_paths)
             if any(parameter.link and (parameter.link_relation != "equal"
@@ -571,12 +577,13 @@ class _Problem:
         values = self.values(vector)
         residuals: list[np.ndarray] = []
         for curve in self.curves:
-            _, observed, point_scale, indices = self._data[curve.id]
+            _curve_x, observed, point_scale, indices = self._data[curve.id]
             fitted = self.models[curve.id].evaluate_for_curve(
                 curve, indices, values=values, registry=self.registry, component_cache=component_cache
             )
             if not np.all(np.isfinite(fitted)):
-                raise FitError(f"Model for curve '{curve.name}' returned non-finite values.")
+                raise FitError(_("Model for curve '{name}' returned non-finite values.").format(
+                    name=curve.name))
             point_scale = self._point_scale(curve, fitted, indices, point_scale)
             if curve.id in self._sigma_x:
                 point_scale = self._effective_point_scale(curve, indices, values, point_scale, component_cache)
@@ -585,6 +592,7 @@ class _Problem:
         if report and self.progress and (self.evaluations % LIVE_REFRESH_EVERY == 0
                                          or self.evaluations == self.plan.settings.max_nfev):
             maximum = max(1, self.plan.settings.max_nfev)
+            # Untranslated on purpose: the GUI matches the "Evaluation " prefix.
             self.progress(min(self.evaluations / maximum, 1.0), f"Evaluation {self.evaluations}")
         residual = np.concatenate(residuals)
         if report:
@@ -709,7 +717,7 @@ class Fitter:
         try:
             selected = [curve_map[curve_id] for curve_id in plan.curve_ids]
         except KeyError as exc:
-            raise FitError(f"Fit plan references unknown curve: {exc.args[0]}") from exc
+            raise FitError(_("Fit plan references unknown curve: {curve}").format(curve=exc.args[0])) from exc
         cancellation = cancellation or CancellationToken()
         from curvemole.core.provenance import fit_record
         record = fit_record(plan, selected, models, self.registry) if _record_provenance else None
@@ -745,36 +753,37 @@ class Fitter:
         from curvemole.core.provenance import environment_record, function_records
         record = result.provenance
         if record.get('kind') != 'fit' or not record.get('initial_models'):
-            raise FitError('This result has no replayable initial-state provenance.')
+            raise FitError(_('This result has no replayable initial-state provenance.'))
         available = {c.id: c for c in curves} if not isinstance(curves, Mapping) else curves
         schema = record.get("schema_version", 1)
         use_data_errors = record["plan"]["settings"].get("use_data_errors", True)
         for cid, digest in record["input_hashes"].items():
             curve = available.get(cid)
             if curve is None or not curve.matches_fit_input_hash(digest, schema):
-                raise FitError(f"Cannot replay: input data changed or missing for {cid}.")
+                raise FitError(_("Cannot replay: input data changed or missing for {cid}.").format(cid=cid))
             if schema == 1 and not use_data_errors:
                 output = result.curve_outputs.get(cid)
                 if output is None or not np.array_equal(
                         curve.fit_arrays(use_data_errors=False)[3], output.indices):
-                    raise FitError(f"Cannot replay: input data changed or legacy fitted rows are missing for {cid}.")
+                    raise FitError(_("Cannot replay: input data changed or legacy fitted rows are missing for {cid}.").format(
+                        cid=cid))
         models = {cid: Model.from_dict(copy.deepcopy(value))
                   for cid, value in record['initial_models'].items()}
         current_functions = function_records(self.registry, models)
         if any(not entry["verifiable"] for entry in current_functions.values()):
-            raise FitError('Cannot replay exactly: a function has callable state that cannot be verified.')
+            raise FitError(_('Cannot replay exactly: a function has callable state that cannot be verified.'))
         identity_field = "sha256"
         if record.get("function_identity_version", 1) < 2:
             if any(not entry.get("metadata", {}).get("formula")
                    and entry.get("evaluator_module") != "curvemole.core.functions"
                    for entry in current_functions.values()):
-                raise FitError("Cannot replay exactly: this older record did not capture custom evaluator state.")
+                raise FitError(_("Cannot replay exactly: this older record did not capture custom evaluator state."))
             identity_field = "legacy_sha256"
         if ({key: value[identity_field] for key, value in current_functions.items()}
                 != {key: value["sha256"] for key, value in record["functions"].items()}):
-            raise FitError('Cannot replay: function definitions changed.')
+            raise FitError(_('Cannot replay: function definitions changed.'))
         if verify_environment and environment_record() != record['environment']:
-            raise FitError('Cannot replay exactly: numerical environment changed.')
+            raise FitError(_('Cannot replay exactly: numerical environment changed.'))
         from curvemole.core.extensions import current_extensions
         extensions = current_extensions()
         extension = next((entry for entry in extensions.values('fit_solvers')
@@ -782,7 +791,7 @@ class Fitter:
         identity = None if extension is None else {'identifier': extension.identifier,
                     'owner': extension.owner, 'source_sha256': extension.source_sha256}
         if identity != record.get('solver_extension'):
-            raise FitError('Cannot replay: solver extension changed or missing.')
+            raise FitError(_('Cannot replay: solver extension changed or missing.'))
         saved = record['plan']
         if saved['mode'] == 'sequential':
             from curvemole.core.sequential_fit import SequentialFitPlan
@@ -792,7 +801,7 @@ class Fitter:
         from curvemole.core.x_uncertainty import LEGACY_X_UNCERTAINTY, sigma_x_digest
         for cid, digest in record.get("x_error_hashes", {}).items():
             if sigma_x_digest(available[cid]) != digest:
-                raise FitError(f"Cannot replay: X uncertainties changed for {cid}.")
+                raise FitError(_("Cannot replay: X uncertainties changed for {cid}.").format(cid=cid))
         settings = FitSettings(**{"x_uncertainty": LEGACY_X_UNCERTAINTY, **saved['settings']})
         plan = plan_type(list(saved['curve_ids']), FitMode(saved['mode']),
                        settings, dict(saved['spectrum_weights']),
@@ -830,7 +839,7 @@ class Fitter:
         for index, curve in enumerate(curves):
             cancellation.raise_if_cancelled()
             if progress:
-                progress(index / len(curves), f"Fitting {curve.name}")
+                progress(index / len(curves), _("Fitting {name}").format(name=curve.name))
             local_plan = FitPlan(
                 [curve.id],
                 FitMode.INDEPENDENT,
@@ -852,7 +861,7 @@ class Fitter:
             if on_curve_result:
                 on_curve_result(curve.id, current)
             if progress:
-                progress((index + 1) / len(curves), f"Completed {curve.name}")
+                progress((index + 1) / len(curves), _("Completed {name}").format(name=curve.name))
         return _merge_results(results, plan.mode, plan.settings, infer=self._compute_inference)
 
     def _fit_independent_parallel(
@@ -904,7 +913,7 @@ class Fitter:
                 if on_curve_result:
                     on_curve_result(curve.id, result)
                 if progress:
-                    progress(len(results) / len(curves), f"Completed {curve.name}")
+                    progress(len(results) / len(curves), _("Completed {name}").format(name=curve.name))
 
         # Match the serial path: failed fits leave the original model intact.
         for curve in curves:
@@ -993,7 +1002,7 @@ class Fitter:
                 curve.state = CurveState.FAILED
             if isinstance(exc, (FitError, ConstraintError)):
                 raise
-            raise FitError(f"Least-squares solver failed: {exc}") from exc
+            raise FitError(_("Least-squares solver failed: {error}").format(error=exc)) from exc
         return self._fit_result(problem, plan, curves, least_squares, covariance_jacobian, scales,
                                 execution, original_parameter_state)
 
@@ -1021,7 +1030,7 @@ class Fitter:
             search_lower, search_upper = _automatic_de_bounds(problem, settings)
             execution["search_bounds"] = [search_lower.tolist(), search_upper.tolist()]
             if progress:
-                progress(0.0, "Differential Evolution initial search")
+                progress(0.0, _("Differential Evolution initial search"))
             differential = optimize.differential_evolution(
                 lambda vector: _objective(scaled_residual(vector, report=False), solver_settings),
                 list(zip(search_lower / scales, search_upper / scales, strict=True)),
@@ -1052,9 +1061,9 @@ class Fitter:
         custom = next((entry for entry in extensions.values("fit_solvers")
                        if entry.identifier == settings.solver), None)
         if problem.odr and (custom is not None or settings.solver in {"nelder_mead", "powell", "lbfgsb"}):
-            raise FitError("Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or "
+            raise FitError(_("Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or "
                            "a global search such as Differential Evolution or multi-start); use effective variance "
-                           "with this algorithm.")
+                           "with this algorithm."))
         if custom is not None:
             from types import SimpleNamespace
             request = SimpleNamespace(residual=problem.residual,
@@ -1066,7 +1075,7 @@ class Fitter:
             vector = np.asarray(least_squares.x, dtype=float)
             if (vector.shape != initial.shape or not np.all(np.isfinite(vector))
                     or np.any(vector < lower) or np.any(vector > upper)):
-                raise FitError("Plugin solver returned invalid or out-of-bounds parameters.")
+                raise FitError(_("Plugin solver returned invalid or out-of-bounds parameters."))
             # Recompute residuals/Jacobian through the standard constrained problem.
             least_squares = SimpleNamespace(x=vector, fun=problem.residual(vector, report=False),
                 jac=problem.jacobian(vector) if self._compute_inference and least_squares.success else None,
@@ -1080,12 +1089,12 @@ class Fitter:
             if settings.solver == "nelder_mead" and settings.nm_initial_simplex is not None:
                 simplex = np.asarray(settings.nm_initial_simplex, dtype=float)
                 if simplex.shape != (len(initial) + 1, len(initial)):
-                    raise FitError("Initial simplex dimension does not match the free parameters.")
+                    raise FitError(_("Initial simplex dimension does not match the free parameters."))
                 if problem.coordinates is not None:
                     simplex = np.asarray([problem.coordinates.encode(vertex) for vertex in simplex])
                 options["initial_simplex"] = simplex / scales
                 if np.any(simplex < lower) or np.any(simplex > upper):
-                    raise FitError("Initial simplex vertices must satisfy parameter bounds.")
+                    raise FitError(_("Initial simplex vertices must satisfy parameter bounds."))
             minimised = optimize.minimize(
                 lambda vector: _objective(scaled_residual(vector), solver_settings),
                 initial / scales, method=method,
@@ -1117,7 +1126,7 @@ class Fitter:
                 method = "trf"
             if method == "lm" and (np.any(np.isfinite(lower)) or
                                    np.any(np.isfinite(upper)) or settings.loss != "linear"):
-                raise FitError("Levenberg-Marquardt requires no bounds and linear loss.")
+                raise FitError(_("Levenberg-Marquardt requires no bounds and linear loss."))
             least_squares = optimize.least_squares(
                 scaled_residual,
                 initial / scales,
@@ -1140,6 +1149,7 @@ class Fitter:
         if progress:
             progress(
                 min(least_squares.nfev / settings.max_nfev, 1.0),
+                # Untranslated on purpose: the GUI matches the "Evaluation " prefix.
                 f"Evaluation {least_squares.nfev}",
             )
         cancellation.raise_if_cancelled()
@@ -1203,14 +1213,14 @@ class Fitter:
             upper_triangle = np.abs(correlation[np.triu_indices_from(correlation, 1)])
             finite_correlations = upper_triangle[np.isfinite(upper_triangle)]
             if finite_correlations.size and np.max(finite_correlations) >= 0.95:
-                warnings.append("At least one free-parameter correlation has |r| >= 0.95.")
+                warnings.append(_("At least one free-parameter correlation has |r| >= 0.95."))
         rows, columns = len(least_squares.fun), len(problem.free_paths)
         if rows < columns:
-            warnings.append("The fit is underdetermined.")
+            warnings.append(_("The fit is underdetermined."))
         elif rows == columns:
-            warnings.append("The fit has no positive residual degrees of freedom.")
+            warnings.append(_("The fit has no positive residual degrees of freedom."))
         if not least_squares.success:
-            warnings.append(f"Solver did not converge: {least_squares.message}")
+            warnings.append(_("Solver did not converge: {message}").format(message=least_squares.message))
         warnings.extend(execution.get("global_search", {}).get("warnings", []))
         result = FitResult(
             success=bool(least_squares.success),
@@ -1227,6 +1237,7 @@ class Fitter:
             covariance=covariance,
             correlation=correlation,
             provenance={'executions': [execution]},
+            x_warnings=list(problem.x_warnings),
         )
         if least_squares.success:
             for curve in curves:
@@ -1263,7 +1274,7 @@ def _select_method(settings: FitSettings, lower: np.ndarray, upper: np.ndarray) 
     if method == "auto":
         return "trf" if has_bounds or settings.loss != "linear" else "lm"
     if method == "lm" and (has_bounds or settings.loss != "linear"):
-        raise FitError("Levenberg-Marquardt requires an unbounded model and ordinary least squares.")
+        raise FitError(_("Levenberg-Marquardt requires an unbounded model and ordinary least squares."))
     return method
 
 
@@ -1295,7 +1306,8 @@ def _automatic_de_bounds(problem: _Problem, settings: FitSettings) -> tuple[np.n
     for index, path in enumerate(problem.free_paths):
         value = float(problem.initial[index])
         if not math.isfinite(value):
-            raise FitError(f"Differential Evolution needs a finite initial value for {path}.")
+            raise FitError(_("Differential Evolution needs a finite initial value for {path}.").format(
+                path=path))
         if value:
             scale = abs(value)
         else:
@@ -1315,7 +1327,8 @@ def _automatic_de_bounds(problem: _Problem, settings: FitSettings) -> tuple[np.n
             upper[index] = value + scale * settings.de_upper_percent / 100
         if not (math.isfinite(lower[index]) and math.isfinite(upper[index])
                 and lower[index] < upper[index]):
-            raise FitError(f"Cannot create finite search bounds for {path}; adjust its limits.")
+            raise FitError(_("Cannot create finite search bounds for {path}; adjust its limits.").format(
+                path=path))
     return lower, upper
 
 
@@ -1359,14 +1372,14 @@ def _covariance(
 ) -> tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
     rows, columns = jacobian.shape
     if any(curve.has_correlated_y_errors for curve in curves):
-        warnings.append("Covariance is unavailable for correlated data errors after preprocessing.")
+        warnings.append(_("Covariance is unavailable for correlated data errors after preprocessing."))
         return None, None, None
     if any(_arbitrary_point_weights(settings, curve) for curve in curves):
-        warnings.append("Covariance is unavailable for arbitrary point weights; supply a noise model or resample.")
+        warnings.append(_("Covariance is unavailable for arbitrary point weights; supply a noise model or resample."))
         return None, None, None
     absolute = absolute_noise_scale(settings, curves)
     if rows < columns or columns == 0 or (rows == columns and (not absolute or settings.loss != "linear")):
-        warnings.append("Covariance is unavailable because degrees of freedom are not positive.")
+        warnings.append(_("Covariance is unavailable because degrees of freedom are not positive."))
         return None, None, None
     try:
         singular_values, vh = jacobian_svd(jacobian)
@@ -1376,7 +1389,7 @@ def _covariance(
         threshold = max(precision * max(jacobian.shape), 8 * precision**(2/3)) * singular_values[0]
         keep = singular_values > threshold
         if np.count_nonzero(keep) < columns:
-            warnings.append("Covariance is rank-deficient; only identifiable parameter combinations have errors.")
+            warnings.append(_("Covariance is rank-deficient; only identifiable parameter combinations have errors."))
             if nullspace is not None:
                 nullspace.append(vh[~keep])
             if rows == columns:
@@ -1399,13 +1412,13 @@ def _covariance(
             influence = weighted_residual * rho_prime
             sensitivity = weighted_gram(jacobian, psi_prime)
             if np.linalg.matrix_rank(sensitivity) < columns:
-                warnings.append("Robust covariance is unavailable: singular influence sensitivity.")
+                warnings.append(_("Robust covariance is unavailable: singular influence sensitivity."))
                 return None, None, None
             bread = np.linalg.pinv(sensitivity, hermitian=True)
             meat = weighted_gram(jacobian, influence ** 2)
             covariance = bread @ meat @ bread.T * rows / (rows - columns)
             warnings.append(
-                "Robust-loss uncertainty uses a sandwich covariance; resampling is recommended."
+                _("Robust-loss uncertainty uses a sandwich covariance; resampling is recommended.")
             )
         else:
             covariance = bread
@@ -1416,7 +1429,7 @@ def _covariance(
                     # A uniform multiplier cancels in RSS-scaled covariance.
                     pass
                 else:
-                    warnings.append("Covariance is unavailable with arbitrary spectrum weights and unknown noise scale.")
+                    warnings.append(_("Covariance is unavailable with arbitrary spectrum weights and unknown noise scale."))
                     return None, None, None
             if not absolute:
                 covariance = covariance * float(np.dot(weighted_residual, weighted_residual)) / (
@@ -1425,7 +1438,7 @@ def _covariance(
         errors, correlation = covariance_statistics(covariance)
         return covariance, correlation, errors
     except np.linalg.LinAlgError:
-        warnings.append("Covariance calculation failed because the Jacobian is singular.")
+        warnings.append(_("Covariance calculation failed because the Jacobian is singular."))
         return None, None, None
 
 
@@ -1503,7 +1516,8 @@ def _parameter_estimates(
             math.isfinite(minimum) and abs(value - minimum) <= tolerance
         ) or (math.isfinite(maximum) and abs(value - maximum) <= tolerance)
         if at_bound:
-            warnings.append(f"Parameter '{path}' is at an active bound; its interval is asymmetric.")
+            warnings.append(_("Parameter '{path}' is at an active bound; its interval is asymmetric.").format(
+                path=path))
         # A confidence interval is marginal over the source's uncertainty.
         # Its source can move together with this parameter, so current-source
         # bounds describe the optimum, not the allowed marginal interval.
@@ -1604,7 +1618,7 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
         return FitResult(
             False,
             mode,
-            "No fit completed.",
+            _("No fit completed."),
             -1,
             0,
             {},
@@ -1622,8 +1636,13 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
     warnings = [warning for result in results for warning in result.warnings]
     free_paths = [path for result in results for path in result.free_parameter_paths]
     completed = sum(result.success for result in results)
-    message = (f"Completed {len(results)} fit(s)." if completed == len(results)
-               else f"Completed {completed} of {len(results)} fit(s); {len(results) - completed} failed.")
+    if completed == len(results):
+        message = ngettext("Completed {count} fit(s).", "Completed {count} fit(s).", len(results)).format(
+            count=len(results))
+    else:
+        message = ngettext("Completed {completed} of {count} fit(s); {failed} failed.",
+                           "Completed {completed} of {count} fit(s); {failed} failed.", len(results)).format(
+            completed=completed, count=len(results), failed=len(results) - completed)
     covariance = None
     correlation = None
     if all(result.covariance is not None for result in results):
@@ -1634,7 +1653,7 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
         covariance = BlockDiagonalMatrix(blocks)
         correlations = []
         for block in blocks:
-            _, corr = covariance_statistics(block)
+            _errors, corr = covariance_statistics(block)
             correlations.append(corr)
         correlation = BlockDiagonalMatrix(correlations)
     complete = all(result.success for result in results)
@@ -1666,4 +1685,5 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
         correlation=correlation,
         provenance={'executions': [execution for result in results
                                    for execution in result.provenance.get('executions', [])]},
+        x_warnings=[warning for result in results for warning in result.x_warnings],
     )

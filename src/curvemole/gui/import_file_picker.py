@@ -163,7 +163,7 @@ class ImportFileDialog(QFileDialog):
                             yRange=(float(y.min()), float(y.max())), padding=0.04)
         self.graph.setLabel("bottom", x_name)
         self.graph.setLabel("left", y_name)
-        self.preview_label.setText(self.tr("Spectrum preview — ") + Path(self._path).name)
+        self.preview_label.setText(self.tr("Spectrum preview — {file}").format(file=Path(self._path).name))
 
     def _finish_preview(self, *_):
         self._generation += 1

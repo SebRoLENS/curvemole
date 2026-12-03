@@ -184,18 +184,16 @@ class CopyParameterDialog(QDialog):
         curve_id, component_id = self._source_ref
         component = self.window.project.model_for(curve_id).component(component_id)
         if name is None:
-            self.source_summary.setText(self.tr("All parameters of function '") + component.name
-                + "' (" + str(len(component.parameters)) + self.tr(") can be copied to:"))
+            self.source_summary.setText(
+                self.tr("All parameters of function '{function}' (%n) can be copied to:", "",
+                        len(component.parameters)).format(function=component.name)
+            )
             return
         parameter = component.parameters[name]
         self.source_summary.setText(
-            self.tr("Parameter '")
-            + name
-            + self.tr("' of function '")
-            + component.name
-            + self.tr("' (")
-            + f"{parameter.value:.12g}"
-            + self.tr(") can be copied to:")
+            self.tr("Parameter '{parameter}' of function '{function}' ({value}) can be copied to:").format(
+                parameter=name, function=component.name, value=f"{parameter.value:.12g}"
+            )
         )
 
     def _refresh_targets(self, *, preserve: bool) -> None:
@@ -217,20 +215,26 @@ class CopyParameterDialog(QDialog):
                 label = _legacy._component_label(self.window, ref)
                 available = bool(names) and not missing
                 if missing or not names:
-                    label += self.tr("  — parameters unavailable") + (": " + ", ".join(missing) if missing else "")
+                    label = (
+                        self.tr("{function}  — parameters unavailable: {parameters}").format(
+                            function=label, parameters=", ".join(missing)
+                        )
+                        if missing
+                        else self.tr("{function}  — parameters unavailable").format(function=label)
+                    )
                 elif (
                     self.copy_value.isChecked()
                     and not self.copy_bounds.isChecked()
                     and any(not target.minimum <= source_parameter.value <= target.maximum for source_parameter, target in pairs)
                 ):
                     available = False
-                    label += self.tr("  — value outside current bounds")
+                    label = self.tr("{function}  — value outside current bounds").format(function=label)
                 elif (
                     self.copy_bounds.isChecked() and not self.copy_value.isChecked()
                     and any(not source_parameter.minimum <= target.value <= source_parameter.maximum for source_parameter, target in pairs)
                 ):
                     available = False
-                    label += self.tr("  — current value outside copied bounds")
+                    label = self.tr("{function}  — current value outside copied bounds").format(function=label)
 
                 item = QListWidgetItem(label)
                 item.setData(Qt.ItemDataRole.UserRole, ref)
@@ -274,10 +278,8 @@ class CopyParameterDialog(QDialog):
             (self.copy_value, self.copy_fixed, self.copy_bounds, self.copy_link))
         self.copy_button.setEnabled(bool(self.parameter_names()) and count > 0 and chosen)
         if count:
-            self.summary.setText(str(count) + " " + self.tr("target function(s) selected."))
-            self.copy_button.setText(
-                self.tr("Copy to ") + str(count) + self.tr(" function(s)")
-            )
+            self.summary.setText(self.tr("%n target function(s) selected.", "", count))
+            self.copy_button.setText(self.tr("Copy to %n function(s)", "", count))
         else:
             self.summary.setText(self.tr("Select at least one target function."))
             self.copy_button.setText(self.tr("Copy parameter"))

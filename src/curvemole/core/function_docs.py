@@ -9,11 +9,12 @@ from __future__ import annotations
 import functools
 
 from curvemole.core.method_docs import MethodDoc
+from curvemole.i18n import N_
 
-_AREA = "Integrated area under the peak (signed)."
-_CENTER = "Peak position."
-_FWHM = "Full width at half maximum."
-_AREA_TYPICAL = "set from the data; negative for dips"
+_AREA = N_("Integrated area under the peak (signed).")
+_CENTER = N_("Peak position.")
+_FWHM = N_("Full width at half maximum.")
+_AREA_TYPICAL = N_("set from the data; negative for dips")
 
 #: Formulas shown in Function details (``f(x) = ...``) for the extended set.
 FORMULAS: dict[str, str] = {
@@ -353,22 +354,47 @@ def builtin_docs() -> dict[str, MethodDoc]:
             notes=["Adding it in the GUI sets x_min and x_max from the active curve's x range; in scripts pass them in the metadata (default -1 and 1)."]),
     ]
     titles = {
-        "gaussian": "Gaussian", "lorentzian": "Lorentzian", "voigt": "Voigt", "pseudo_voigt": "Pseudo-Voigt",
-        "constant": "Constant", "linear": "Linear", "polynomial": "Polynomial", "cubic_spline": "Cubic spline",
-        "pearson_vii": "Pearson VII", "moffat": "Moffat", "logistic_peak": "Logistic peak", "pearson_iv": "Pearson IV",
-        "split_pseudo_voigt": "Split pseudo-Voigt", "split_gaussian": "Split Gaussian",
-        "split_lorentzian": "Split Lorentzian", "exp_modified_gaussian": "Exponentially modified Gaussian",
-        "skew_normal": "Skew-normal Gaussian", "asymmetric_gaussian": "Asymmetric Gaussian (variable width)",
-        "asymmetric_lorentzian": "Asymmetric Lorentzian (variable width)", "lognormal_peak": "Log-normal peak",
-        "breit_wigner_fano": "Breit-Wigner-Fano", "fano": "Fano resonance", "doniach_sunjic": "Doniach-Šunjić",
-        "tch_pseudo_voigt": "Thompson-Cox-Hastings pseudo-Voigt", "hypermet": "Hypermet (Gaussian + tail)",
-        "exp_decay": "Exponential decay", "exp_decay_2": "Double exponential decay",
-        "exp_decay_3": "Triple exponential decay", "stretched_exponential": "Stretched exponential (KWW)",
-        "rise_decay": "Rise and decay exponential", "arrhenius": "Arrhenius", "sigmoid": "Sigmoid (logistic step)",
-        "erf_step": "Error-function step", "arctan_step": "Arctangent step", "fermi_dirac_edge": "Fermi-Dirac edge",
-        "power_law": "Power law", "logarithmic_growth": "Logarithm", "gompertz": "Gompertz",
-        "planck_wavelength": "Planck black body (wavelength, nm)",
-        "planck_wavenumber": "Planck black body (wavenumber, cm⁻¹)", "chebyshev": "Chebyshev polynomial",
+        "gaussian": N_("Gaussian"),
+        "lorentzian": N_("Lorentzian"),
+        "voigt": N_("Voigt"),
+        "pseudo_voigt": N_("Pseudo-Voigt"),
+        "constant": N_("Constant"),
+        "linear": N_("Linear"),
+        "polynomial": N_("Polynomial"),
+        "cubic_spline": N_("Cubic spline"),
+        "pearson_vii": N_("Pearson VII"),
+        "moffat": N_("Moffat"),
+        "logistic_peak": N_("Logistic peak"),
+        "pearson_iv": N_("Pearson IV"),
+        "split_pseudo_voigt": N_("Split pseudo-Voigt"),
+        "split_gaussian": N_("Split Gaussian"),
+        "split_lorentzian": N_("Split Lorentzian"),
+        "exp_modified_gaussian": N_("Exponentially modified Gaussian"),
+        "skew_normal": N_("Skew-normal Gaussian"),
+        "asymmetric_gaussian": N_("Asymmetric Gaussian (variable width)"),
+        "asymmetric_lorentzian": N_("Asymmetric Lorentzian (variable width)"),
+        "lognormal_peak": N_("Log-normal peak"),
+        "breit_wigner_fano": N_("Breit-Wigner-Fano"),
+        "fano": N_("Fano resonance"),
+        "doniach_sunjic": N_("Doniach-Šunjić"),
+        "tch_pseudo_voigt": N_("Thompson-Cox-Hastings pseudo-Voigt"),
+        "hypermet": N_("Hypermet (Gaussian + tail)"),
+        "exp_decay": N_("Exponential decay"),
+        "exp_decay_2": N_("Double exponential decay"),
+        "exp_decay_3": N_("Triple exponential decay"),
+        "stretched_exponential": N_("Stretched exponential (KWW)"),
+        "rise_decay": N_("Rise and decay exponential"),
+        "arrhenius": N_("Arrhenius"),
+        "sigmoid": N_("Sigmoid (logistic step)"),
+        "erf_step": N_("Error-function step"),
+        "arctan_step": N_("Arctangent step"),
+        "fermi_dirac_edge": N_("Fermi-Dirac edge"),
+        "power_law": N_("Power law"),
+        "logarithmic_growth": N_("Logarithm"),
+        "gompertz": N_("Gompertz"),
+        "planck_wavelength": N_("Planck black body (wavelength, nm)"),
+        "planck_wavenumber": N_("Planck black body (wavenumber, cm⁻¹)"),
+        "chebyshev": N_("Chebyshev polynomial"),
     }
     # The first field above is the identifier; replace it by the display title.
     result = {}

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from PySide6.QtCore import QT_TR_NOOP
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QWidget
 
 from curvemole.core.fitting import FitSettings
@@ -19,39 +20,39 @@ LB = {"lbfgsb"}
 
 # Scientific notation avoids rounding small convergence tolerances to zero.
 FIELDS = (
-    ("local_method", "Local method", {"local", "differential_evolution"} | GLOBAL, "auto, trf, dogbox or lm; global searches use this for local refinement."),
-    ("ftol", "Objective tolerance (ftol)", LS, "Relative least-squares objective convergence tolerance."),
-    ("xtol", "Step tolerance (xtol)", LS, "Relative parameter-step convergence tolerance."),
-    ("gtol", "Gradient tolerance (gtol)", LS, "Least-squares gradient convergence tolerance."),
-    ("x_scale", "Parameter scale (x_scale)", LS, "jac adapts to Jacobian columns; alternatively enter a positive scalar."),
-    ("de_maxiter", "DE generations", DE, "Maximum generations in the initial global search."),
-    ("de_popsize", "DE population multiplier", DE, "Population size multiplier per free parameter."),
-    ("de_mutation_min", "DE mutation minimum", DE, "Lower mutation factor, between 0 and 2 (exclusive)."),
-    ("de_mutation_max", "DE mutation maximum", DE, "Upper mutation factor; must be >= minimum and < 2."),
-    ("de_recombination", "DE recombination", DE, "Crossover probability between 0 and 1."),
-    ("de_tol", "DE relative tolerance", DE, "Relative population-energy convergence tolerance."),
-    ("de_atol", "DE absolute tolerance", DE, "Absolute population-energy convergence tolerance."),
-    ("seed", "Random seed", DE | GLOBAL, "Fixed seed makes the global search reproducible."),
-    ("ms_starts", "Number of starts", MS, "Local fits from the current values and a Sobol sequence."),
-    ("ms_search_scale", "Search scale (k)", GLOBAL, "Parameters without finite bounds are searched within the current value ± k × parameter scale."),
-    ("ms_cluster_tolerance", "Distinct-minimum tolerance", MS | BH, "Fraction of each search interval below which two solutions count as the same minimum."),
-    ("bh_iterations", "Basin-hopping jumps", BH, "Random jumps, each followed by a local fit."),
-    ("bh_temperature", "Basin-hopping temperature", BH, "Acceptance temperature in units of the residual variance."),
-    ("bh_stepsize", "Basin-hopping step size", BH, "Jump size as a fraction of the search interval."),
-    ("da_maxiter", "Annealing iterations", DA, "Maximum global annealing iterations."),
-    ("da_maxfun", "Annealing evaluations", DA, "Maximum objective evaluations of the annealing phase."),
-    ("da_initial_temp", "Initial temperature", DA, "Higher values explore more widely (0.01 to 50000)."),
-    ("minimize_maxiter", "Maximum iterations", NM | POWELL | LB, "0 keeps the algorithm's automatic iteration limit; the evaluation limit still applies."),
-    ("nm_xatol", "Parameter tolerance (xatol)", NM, "Absolute simplex parameter convergence tolerance."),
-    ("nm_fatol", "Objective tolerance (fatol)", NM, "Absolute simplex objective convergence tolerance."),
-    ("nm_adaptive", "Adaptive simplex", NM, "Adapt simplex coefficients to the number of dimensions."),
-    ("nm_initial_simplex", "Initial simplex (optional)", NM, "Leave blank for automatic initialization. JSON matrix with N+1 rows and N columns in free-parameter order; vertices must respect bounds."),
-    ("powell_xtol", "Parameter tolerance (xtol)", POWELL, "Relative parameter convergence tolerance."),
-    ("powell_ftol", "Objective tolerance (ftol)", POWELL, "Relative objective convergence tolerance."),
-    ("lbfgsb_ftol", "Objective tolerance (ftol)", LB, "Relative objective convergence tolerance."),
-    ("lbfgsb_gtol", "Projected gradient tolerance", LB, "Maximum projected gradient convergence tolerance."),
-    ("lbfgsb_maxls", "Line-search steps", LB, "Maximum line-search steps per iteration."),
-    ("lbfgsb_maxcor", "Correction history", LB, "Number of limited-memory Hessian corrections."),
+    ("local_method", QT_TR_NOOP("Local method"), {"local", "differential_evolution"} | GLOBAL, QT_TR_NOOP("auto, trf, dogbox or lm; global searches use this for local refinement.")),
+    ("ftol", QT_TR_NOOP("Objective tolerance (ftol)"), LS, QT_TR_NOOP("Relative least-squares objective convergence tolerance.")),
+    ("xtol", QT_TR_NOOP("Step tolerance (xtol)"), LS, QT_TR_NOOP("Relative parameter-step convergence tolerance.")),
+    ("gtol", QT_TR_NOOP("Gradient tolerance (gtol)"), LS, QT_TR_NOOP("Least-squares gradient convergence tolerance.")),
+    ("x_scale", QT_TR_NOOP("Parameter scale (x_scale)"), LS, QT_TR_NOOP("jac adapts to Jacobian columns; alternatively enter a positive scalar.")),
+    ("de_maxiter", QT_TR_NOOP("DE generations"), DE, QT_TR_NOOP("Maximum generations in the initial global search.")),
+    ("de_popsize", QT_TR_NOOP("DE population multiplier"), DE, QT_TR_NOOP("Population size multiplier per free parameter.")),
+    ("de_mutation_min", QT_TR_NOOP("DE mutation minimum"), DE, QT_TR_NOOP("Lower mutation factor, between 0 and 2 (exclusive).")),
+    ("de_mutation_max", QT_TR_NOOP("DE mutation maximum"), DE, QT_TR_NOOP("Upper mutation factor; must be >= minimum and < 2.")),
+    ("de_recombination", QT_TR_NOOP("DE recombination"), DE, QT_TR_NOOP("Crossover probability between 0 and 1.")),
+    ("de_tol", QT_TR_NOOP("DE relative tolerance"), DE, QT_TR_NOOP("Relative population-energy convergence tolerance.")),
+    ("de_atol", QT_TR_NOOP("DE absolute tolerance"), DE, QT_TR_NOOP("Absolute population-energy convergence tolerance.")),
+    ("seed", QT_TR_NOOP("Random seed"), DE | GLOBAL, QT_TR_NOOP("Fixed seed makes the global search reproducible.")),
+    ("ms_starts", QT_TR_NOOP("Number of starts"), MS, QT_TR_NOOP("Local fits from the current values and a Sobol sequence.")),
+    ("ms_search_scale", QT_TR_NOOP("Search scale (k)"), GLOBAL, QT_TR_NOOP("Parameters without finite bounds are searched within the current value ± k × parameter scale.")),
+    ("ms_cluster_tolerance", QT_TR_NOOP("Distinct-minimum tolerance"), MS | BH, QT_TR_NOOP("Fraction of each search interval below which two solutions count as the same minimum.")),
+    ("bh_iterations", QT_TR_NOOP("Basin-hopping jumps"), BH, QT_TR_NOOP("Random jumps, each followed by a local fit.")),
+    ("bh_temperature", QT_TR_NOOP("Basin-hopping temperature"), BH, QT_TR_NOOP("Acceptance temperature in units of the residual variance.")),
+    ("bh_stepsize", QT_TR_NOOP("Basin-hopping step size"), BH, QT_TR_NOOP("Jump size as a fraction of the search interval.")),
+    ("da_maxiter", QT_TR_NOOP("Annealing iterations"), DA, QT_TR_NOOP("Maximum global annealing iterations.")),
+    ("da_maxfun", QT_TR_NOOP("Annealing evaluations"), DA, QT_TR_NOOP("Maximum objective evaluations of the annealing phase.")),
+    ("da_initial_temp", QT_TR_NOOP("Initial temperature"), DA, QT_TR_NOOP("Higher values explore more widely (0.01 to 50000).")),
+    ("minimize_maxiter", QT_TR_NOOP("Maximum iterations"), NM | POWELL | LB, QT_TR_NOOP("0 keeps the algorithm's automatic iteration limit; the evaluation limit still applies.")),
+    ("nm_xatol", QT_TR_NOOP("Parameter tolerance (xatol)"), NM, QT_TR_NOOP("Absolute simplex parameter convergence tolerance.")),
+    ("nm_fatol", QT_TR_NOOP("Objective tolerance (fatol)"), NM, QT_TR_NOOP("Absolute simplex objective convergence tolerance.")),
+    ("nm_adaptive", QT_TR_NOOP("Adaptive simplex"), NM, QT_TR_NOOP("Adapt simplex coefficients to the number of dimensions.")),
+    ("nm_initial_simplex", QT_TR_NOOP("Initial simplex (optional)"), NM, QT_TR_NOOP("Leave blank for automatic initialization. JSON matrix with N+1 rows and N columns in free-parameter order; vertices must respect bounds.")),
+    ("powell_xtol", QT_TR_NOOP("Parameter tolerance (xtol)"), POWELL, QT_TR_NOOP("Relative parameter convergence tolerance.")),
+    ("powell_ftol", QT_TR_NOOP("Objective tolerance (ftol)"), POWELL, QT_TR_NOOP("Relative objective convergence tolerance.")),
+    ("lbfgsb_ftol", QT_TR_NOOP("Objective tolerance (ftol)"), LB, QT_TR_NOOP("Relative objective convergence tolerance.")),
+    ("lbfgsb_gtol", QT_TR_NOOP("Projected gradient tolerance"), LB, QT_TR_NOOP("Maximum projected gradient convergence tolerance.")),
+    ("lbfgsb_maxls", QT_TR_NOOP("Line-search steps"), LB, QT_TR_NOOP("Maximum line-search steps per iteration.")),
+    ("lbfgsb_maxcor", QT_TR_NOOP("Correction history"), LB, QT_TR_NOOP("Number of limited-memory Hessian corrections.")),
 )
 INT_FIELDS = {"de_maxiter", "de_popsize", "seed", "minimize_maxiter", "lbfgsb_maxls", "lbfgsb_maxcor",
               "ms_starts", "bh_iterations", "da_maxiter", "da_maxfun"}
@@ -97,7 +98,7 @@ class SolverOptions(QWidget):
         for name, _, solvers, tip in FIELDS:
             self.form.setRowVisible(self.fields[name], solver in solvers)
             documented = doc.parameter_tooltip(name) if doc is not None else ""
-            self.fields[name].setToolTip(self.tr(tip) + ("\n" + documented if documented else ""))
+            self.fields[name].setToolTip("\n".join(text for text in (self.tr(tip), documented) if text))
 
     def apply(self, settings):
         for name, label, solvers, _ in FIELDS:
@@ -118,5 +119,5 @@ class SolverOptions(QWidget):
                     else:
                         value = int(text) if name in INT_FIELDS else float(text)
             except (ValueError, TypeError) as exc:
-                raise ValueError(f"Invalid value for {label}.") from exc
+                raise ValueError(self.tr("Invalid value for {label}.").format(label=self.tr(label))) from exc
             setattr(settings, name, value)

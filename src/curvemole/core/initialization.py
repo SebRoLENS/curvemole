@@ -12,6 +12,7 @@ from curvemole.core.data import Curve
 from curvemole.core.errors import DataValidationError
 from curvemole.core.models import Component
 from curvemole.core.registry import FunctionRegistry, default_registry
+from curvemole.i18n import _
 
 _CUSTOM_PEAK_SCALE_ALIASES = (
     "area",
@@ -84,7 +85,7 @@ def find_peak_suggestions(
     max_peaks: int = 50,
 ) -> list[PeakSuggestion]:
     if sign not in {"positive", "negative", "both"}:
-        raise DataValidationError("Peak sign must be positive, negative, or both.")
+        raise DataValidationError(_("Peak sign must be positive, negative, or both."))
     keep = ~curve.effective_mask
     x, y = curve.x[keep], curve.y[keep]
     if len(x) < 3:
@@ -94,7 +95,7 @@ def find_peak_suggestions(
     order = np.argsort(x, kind="stable")
     x, y = x[order], y[order]
     if np.any(np.diff(x) <= 0):
-        raise DataValidationError("Peak suggestions require unique X coordinates.")
+        raise DataValidationError(_("Peak suggestions require unique X coordinates."))
     from scipy.signal import find_peaks, peak_widths
     baseline = float(np.nanmedian(y))
     centred = y - baseline
@@ -113,7 +114,7 @@ def find_peak_suggestions(
             distance=distance,
         )
         if len(indices):
-            _, _, left, right = peak_widths(transformed, indices, rel_height=0.5)
+            _widths, _heights, left, right = peak_widths(transformed, indices, rel_height=0.5)
             positions = np.arange(len(x))
             widths = np.interp(right, positions, x) - np.interp(left, positions, x)
             for local, index in enumerate(indices):
@@ -167,7 +168,8 @@ def component_from_suggestion(
     else:
         definition = registry.get(function_id)
         if definition.kind != "peak" or definition.peak_estimator is None:
-            raise DataValidationError(f"Automatic peak estimates are unavailable for '{function_id}'.")
+            raise DataValidationError(_("Automatic peak estimates are unavailable for '{function_id}'.").format(
+                function_id=function_id))
         component = Component.create(function_id, registry=registry)
         return apply_peak_estimate(component, suggestion, definition)
     return Component.create(function_id, registry=registry, initial=initial)
@@ -195,7 +197,8 @@ def initialise_peak_component(
     registry = registry or default_registry()
     definition = registry.get(component.function_id)
     if definition.kind != "peak":
-        raise DataValidationError(f"'{definition.display_name}' is not a peak function.")
+        raise DataValidationError(_("'{display_name}' is not a peak function.").format(
+            display_name=definition.display_name))
     from curvemole.core.peak_roles import has_roles, initialise_from_roles
 
     if definition.peak_estimator is not None:
@@ -257,16 +260,16 @@ def initialise_spline_component(
     """Set cubic-spline nodes from graph points while preserving component identity."""
     registry = registry or default_registry()
     if component.function_id != "cubic_spline":
-        raise DataValidationError("Graphical spline points require a cubic-spline component.")
+        raise DataValidationError(_("Graphical spline points require a cubic-spline component."))
     ordered = sorted((float(x), float(y)) for x, y in points)
     if len(ordered) < 2:
-        raise DataValidationError("A cubic spline requires at least two graph points.")
+        raise DataValidationError(_("A cubic spline requires at least two graph points."))
     if any(not math.isfinite(value) for point in ordered for value in point):
-        raise DataValidationError("Spline points must be finite.")
+        raise DataValidationError(_("Spline points must be finite."))
     if any(left[0] >= right[0] for left, right in zip(ordered, ordered[1:], strict=False)):
-        raise DataValidationError("Spline x positions must be unique.")
-    metadata = {**component.metadata, "x_nodes": [x for x, _ in ordered]}
-    initial = {f"y{index}": y for index, (_, y) in enumerate(ordered)}
+        raise DataValidationError(_("Spline x positions must be unique."))
+    metadata = {**component.metadata, "x_nodes": [x for x, _y in ordered]}
+    initial = {f"y{index}": y for index, (_x, y) in enumerate(ordered)}
     component.metadata = metadata
     component.parameters = registry.get("cubic_spline").make_parameters(initial, metadata)
     for parameter in component.parameters.values():
@@ -284,4 +287,5 @@ def estimate_background(curve: Curve, function_id: str = "constant") -> Componen
         return Component.create(
             "linear", initial={"slope": float(coefficients[0]), "intercept": float(coefficients[1])}
         )
-    raise DataValidationError(f"Automatic background estimate is unavailable for '{function_id}'.")
+    raise DataValidationError(_("Automatic background estimate is unavailable for '{function_id}'.").format(
+        function_id=function_id))

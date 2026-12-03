@@ -28,6 +28,7 @@ from curvemole.core.formats.registry import (
     result_frame,
     sniff_format,
 )
+from curvemole.i18n import _
 
 # Built-in readers register themselves on import (order is irrelevant:
 # detection uses each reader's priority).
@@ -53,9 +54,9 @@ def file_dialog_filters() -> list[tuple[str, tuple[str, ...]]]:
         if not reader.supported:
             continue
         patterns = [f"*{extension}" for extension in reader.extensions if extension]
-        filters.append((reader.label, tuple(patterns)))
+        filters.append((_(reader.label), tuple(patterns)))
         categories.setdefault(reader.category, []).extend(patterns)
         every.extend(patterns)
-    grouped = [(f"{category} formats", tuple(dict.fromkeys(patterns)))
+    grouped = [(_("{category} formats").format(category=_(category)), tuple(dict.fromkeys(patterns)))
                for category, patterns in categories.items()]
-    return [("Supported data files", tuple(dict.fromkeys(every)))] + grouped + filters
+    return [(_("Supported data files"), tuple(dict.fromkeys(every)))] + grouped + filters

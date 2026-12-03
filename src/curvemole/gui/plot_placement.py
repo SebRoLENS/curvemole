@@ -35,9 +35,10 @@ class PlacementController(QObject):
         workspace.undo_point_button.hide()
         workspace.finish_placement_button.hide()
         workspace.placement_label.setText(
-            workspace.tr("Place ")
-            + name
-            + workspace.tr(": click the peak centre, drag horizontally to either half-height edge, and release. Esc cancels.")
+            workspace.tr(
+                "Place {function}: click the peak centre, drag horizontally to either "
+                "half-height edge, and release. Esc cancels."
+            ).format(function=name)
         )
         workspace.placement_bar.show()
         workspace.graphics.setCursor(Qt.CursorShape.CrossCursor)
@@ -318,16 +319,19 @@ class PlacementController(QObject):
     def _update_spline_instruction(self) -> None:
         workspace = self.workspace
         count = len(workspace._spline_points)
-        finish = (
-            workspace.tr("Right-click, press Enter or Finish when done; Esc cancels.")
-            if workspace._quick_add_placement else
-            workspace.tr("Press Finish when done; Esc cancels. Right-click removes the nearest point.")
-        )
+        if workspace._quick_add_placement:
+            text = workspace.tr(
+                "Place spline nodes: {instruction}The mouse wheel zooms. The curve updates live. "
+                "{count}/2 minimum points. Right-click, press Enter or Finish when done; Esc cancels."
+            )
+        else:
+            text = workspace.tr(
+                "Place spline nodes: {instruction}The mouse wheel zooms. The curve updates live. "
+                "{count}/2 minimum points. Press Finish when done; Esc cancels. "
+                "Right-click removes the nearest point."
+            )
         workspace.placement_label.setText(
-            workspace.tr("Place spline nodes: ")
-            + workspace.placement_editor.instruction()
-            + workspace.tr("The mouse wheel zooms. The curve updates live. ")
-            + f"{count}/2 " + workspace.tr("minimum points. ") + finish
+            text.format(instruction=workspace.placement_editor.instruction(), count=count)
         )
         workspace.undo_point_button.setEnabled(workspace.placement_editor.can_undo)
         workspace.finish_placement_button.setEnabled(count >= 2)

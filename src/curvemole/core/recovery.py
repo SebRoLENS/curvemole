@@ -21,6 +21,7 @@ from curvemole.core.serialization import (
     save_project,
     validate_project_archive,
 )
+from curvemole.i18n import _
 
 
 @dataclass(slots=True)
@@ -128,7 +129,7 @@ class RecoveryManager:
             with zipfile.ZipFile(path) as archive:
                 metadata = json.loads(archive.read("manifest.json"))["project"]
             if not isinstance(metadata, dict):
-                raise ValueError("Invalid project metadata")
+                raise ValueError(_("Invalid project metadata"))
             info = metadata.get("recovery", {})
             if not isinstance(info, dict):
                 info = {}
@@ -170,7 +171,7 @@ class RecoveryManager:
         """Delete selected completed copies, never paths outside this cache."""
         available = set(self.files())
         if not set(paths) <= available:
-            raise ValueError("Only existing recovery copies in this cache can be deleted.")
+            raise ValueError(_("Only existing recovery copies in this cache can be deleted."))
         ids = {path.name.split(".recovery-", 1)[0] for path in paths}
         with self._lock:
             for project_id in ids:

@@ -6,14 +6,15 @@ import math
 
 from curvemole.core.data import CurveState
 from curvemole.core.results_store import ResultKey
+from curvemole.i18n import N_
 
 DISPLAY_METHODS = {
-    "covariance": "Fit covariance",
-    "parametric_monte_carlo": "Parametric Monte Carlo",
-    "residual_bootstrap": "Residual bootstrap",
-    "block_bootstrap": "Block bootstrap",
-    "profile_likelihood": "Profile likelihood",
-    "mcmc": "Bayesian MCMC",
+    "covariance": N_("Fit covariance"),
+    "parametric_monte_carlo": N_("Parametric Monte Carlo"),
+    "residual_bootstrap": N_("Residual bootstrap"),
+    "block_bootstrap": N_("Block bootstrap"),
+    "profile_likelihood": N_("Profile likelihood"),
+    "mcmc": N_("Bayesian MCMC"),
 }
 
 

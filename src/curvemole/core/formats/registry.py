@@ -21,6 +21,7 @@ from curvemole.core.formats.base import (
     check_spectra,
     clean_metadata,
 )
+from curvemole.i18n import _
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -44,7 +45,7 @@ def get_reader(key: str) -> FormatReader:
         return _READERS[key]
     except KeyError:
         raise DataValidationError(
-            f"Unknown file format '{key}'. Known formats: {', '.join(sorted(_READERS))}, text."
+            _("Unknown file format '{key}'. Known formats: {formats}, text.").format(key=key, formats=', '.join(sorted(_READERS)))
         ) from None
 
 
@@ -53,7 +54,7 @@ def read_head(path: str | Path, size: int = HEAD_BYTES) -> bytes:
         with Path(path).open("rb") as stream:
             return stream.read(size)
     except OSError as exc:
-        raise DataValidationError(f"Cannot read '{path}': {exc}") from exc
+        raise DataValidationError(_("Cannot read '{path}': {exc}").format(path=path, exc=exc)) from exc
 
 
 def sniff_format(path: str | Path, head: bytes | None = None) -> FormatReader | None:
@@ -79,30 +80,31 @@ def read_format(path: str | Path, config: Any = None, reader: FormatReader | Non
     source = Path(path)
     reader = reader or sniff_format(source)
     if reader is None:
-        raise DataValidationError(f"'{source.name}' is not in a recognised instrument file format.")
+        raise DataValidationError(_("'{name}' is not in a recognised instrument file format.").format(name=source.name))
     if not reader.supported:
-        raise FormatError(f"'{source.name}' is a {reader.label} file. {reader.unsupported_message}")
+        raise FormatError(_("'{name}' is a {label} file. {unsupported_message}").format(name=source.name, label=_(reader.label), unsupported_message=_(reader.unsupported_message)))
     try:
         if source.stat().st_size > MAX_FILE_BYTES:
-            raise FormatError(f"'{source.name}' exceeds the 1 GiB import limit.")
+            raise FormatError(_("'{name}' exceeds the 1 GiB import limit.").format(name=source.name))
         result = reader.read(source, config)
     except DataValidationError as exc:
         message = str(exc)
         if source.name not in message:
-            message = f"Cannot read '{source.name}' as {reader.label}: {message}"
+            message = _("Cannot read '{name}' as {label}: {message}").format(
+                name=source.name, label=_(reader.label), message=message)
         raise type(exc)(message) from exc
     except _CORRUPT as exc:
         detail = str(exc) or type(exc).__name__
         raise FormatError(
-            f"Cannot read '{source.name}' as {reader.label}: the file appears to be corrupted, "
-            f"truncated or of an unsupported version ({detail})."
+            _("Cannot read '{name}' as {label}: the file appears to be corrupted, "
+            "truncated or of an unsupported version ({detail}).").format(name=source.name, label=_(reader.label), detail=detail)
         ) from exc
     if result.frame is None and not result.spectra:
-        raise FormatError(f"'{source.name}' ({reader.label}) contains no spectra.")
+        raise FormatError(_("'{name}' ({label}) contains no spectra.").format(name=source.name, label=_(reader.label)))
     check_spectra(len(result.spectra))
     for spectrum in result.spectra:
         if len(spectrum.x) < 2:
-            raise FormatError(f"Spectrum '{spectrum.name}' in '{source.name}' has fewer than two points.")
+            raise FormatError(_("Spectrum '{name}' in '{name2}' has fewer than two points.").format(name=spectrum.name, name2=source.name))
     return result
 
 
@@ -116,7 +118,7 @@ def list_tables(path: str | Path, reader: FormatReader | None = None) -> list[st
     except DataValidationError:
         raise
     except _CORRUPT as exc:
-        raise FormatError(f"Cannot list the contents of '{source.name}' ({reader.label}): {exc}") from exc
+        raise FormatError(_("Cannot list the contents of '{name}' ({label}): {exc}").format(name=source.name, label=_(reader.label), exc=exc)) from exc
 
 
 def axis_name(label: str, unit: str) -> str:

@@ -161,8 +161,8 @@ class ModelEditController(QObject):
             if dependents:
                 raise ConstraintError(window.tr(
                     "Cannot delete these functions because remaining parameters reference them. "
-                    "Remove the following links or constraints first:"
-                ) + "\n" + "\n".join(dependents))
+                    "Remove the following links or constraints first:\n{dependents}"
+                ).format(dependents="\n".join(dependents)))
             for curve_id, component_ids in grouped.items():
                 model = window.project.model_for(curve_id)
                 model.delete_components(component_ids)

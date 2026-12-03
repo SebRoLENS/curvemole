@@ -19,11 +19,11 @@ class AutomationRunner:
         self.process = None
         self.temporary = None
         self.stopping = False
-        self.run_action = QAction(vector_icon("run-automation.svg"), "Run automation", window)
+        self.run_action = QAction(vector_icon("run-automation.svg"), window.tr("Run automation"), window)
         self.run_action.triggered.connect(self.run)
-        self.choose_action = QAction("Choose automation…", window)
+        self.choose_action = QAction(window.tr("Choose automation…"), window)
         self.choose_action.triggered.connect(self.choose)
-        self.stop_action = QAction("Stop automation", window)
+        self.stop_action = QAction(window.tr("Stop automation"), window)
         self.stop_action.setEnabled(False)
         self.stop_action.triggered.connect(self.stop)
         menu = QMenu(window)
@@ -33,7 +33,7 @@ class AutomationRunner:
         button.setMenu(menu)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.MenuButtonPopup)
         button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        toolbar = QToolBar("Automations", window)
+        toolbar = QToolBar(window.tr("Automations"), window)
         toolbar.setObjectName("Automation_toolbar")
         toolbar.setIconSize(QSize(26, 26))
         toolbar.addWidget(button)
@@ -44,21 +44,26 @@ class AutomationRunner:
 
     def update_tooltip(self):
         path = str(self.window.settings.value("automation/file", "") or "")
-        self.run_action.setToolTip("Run automation\n" + (path or "Choose a YAML automation on first run"))
+        tr = self.window.tr
+        if path:
+            tooltip = tr("Run automation\n{path}").format(path=path)
+        else:
+            tooltip = tr("Run automation\nChoose a YAML automation on first run")
+        self.run_action.setToolTip(tooltip)
 
     def choose(self):
         if self.process is not None:
             return False
         current = str(self.window.settings.value("automation/file", "") or "")
-        path, _ = QFileDialog.getOpenFileName(self.window, "Choose automation", current,
-                                             "CurveMole automation (*.yml *.yaml)")
+        path, _ = QFileDialog.getOpenFileName(self.window, self.window.tr("Choose automation"), current,
+                                             self.window.tr("CurveMole automation (*.yml *.yaml)"))
         if not path:
             return False
         try:
             from curvemole.core.automation_job import prepare_job
             prepare_job(path, self.window.plugin_manager)
         except Exception as exc:
-            QMessageBox.warning(self.window, "Invalid automation", str(exc))
+            QMessageBox.warning(self.window, self.window.tr("Invalid automation"), str(exc))
             return False
         self.window.settings.setValue("automation/file", str(Path(path).resolve()))
         self.update_tooltip()
@@ -84,7 +89,7 @@ class AutomationRunner:
             self.run_action.setEnabled(False)
             self.choose_action.setEnabled(False)
             self.stop_action.setEnabled(True)
-            self.run_action.setText("Automation running…")
+            self.run_action.setText(self.window.tr("Automation running…"))
             process.setStandardOutputFile(QProcess.nullDevice())
             process.setStandardErrorFile(QProcess.nullDevice())
             process.finished.connect(self.finished)
@@ -95,7 +100,7 @@ class AutomationRunner:
             process.start(sys.executable, args)
         except Exception as exc:
             self.cleanup()
-            QMessageBox.critical(self.window, "Automation failed", str(exc))
+            QMessageBox.critical(self.window, self.window.tr("Automation failed"), str(exc))
 
     def stop(self):
         if self.process is not None:
@@ -107,27 +112,28 @@ class AutomationRunner:
         if error == QProcess.ProcessError.FailedToStart and self.process is not None:
             message = self.process.errorString()
             self.cleanup()
-            QMessageBox.critical(self.window, "Automation could not start", message)
+            QMessageBox.critical(self.window, self.window.tr("Automation could not start"), message)
 
     def finished(self, exit_code, exit_status):
         if self.process is None:
             return
         try:
             if self.stopping:
-                self.window._notify("Automation stopped. Files already written are retained.")
+                self.window._notify(self.window.tr("Automation stopped. Files already written are retained."))
                 return
             result_path = self.request_path.with_suffix(".result.json")
             result = json.loads(result_path.read_text(encoding="utf-8")) if result_path.exists() else {}
             if exit_code != 0 or not result.get("ok"):
-                raise RuntimeError(result.get("error", "The automation process terminated unexpectedly."))
+                raise RuntimeError(result.get("error") or self.window.tr("The automation process terminated unexpectedly."))
             paths = result.get("outputs", [])
-            text = f"Processed spectra: {result['spectra']}\n"
+            tr = self.window.tr
+            text = tr("Processed spectra: {count}").format(count=result["spectra"]) + "\n"
             if result.get("fit_success") is False:
-                text += "The fit did not converge. Review its results.\n"
-            text += "\n" + ("\n".join(paths) if paths else "No output files configured in this automation.")
-            QMessageBox.information(self.window, "Automation completed", text)
+                text += tr("The fit did not converge. Review its results.") + "\n"
+            text += "\n" + ("\n".join(paths) if paths else tr("No output files configured in this automation."))
+            QMessageBox.information(self.window, tr("Automation completed"), text)
         except Exception as exc:
-            QMessageBox.critical(self.window, "Automation failed", str(exc))
+            QMessageBox.critical(self.window, self.window.tr("Automation failed"), str(exc))
         finally:
             self.cleanup()
 
@@ -138,7 +144,7 @@ class AutomationRunner:
         if self.temporary is not None:
             self.temporary.cleanup()
             self.temporary = None
-        self.run_action.setText("Run automation")
+        self.run_action.setText(self.window.tr("Run automation"))
         self.run_action.setEnabled(True)
         self.choose_action.setEnabled(True)
         self.stop_action.setEnabled(False)

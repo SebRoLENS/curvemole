@@ -52,10 +52,12 @@ def run(window: Any, stage: str) -> None:
 
 
 def find_menu(window: Any, title: str) -> Any:
-    wanted = window.tr(title)
+    # Menus are created as tr("&File"); match the translated mnemonic title, the
+    # translated plain title and the English title.
+    wanted = {title, window.tr(title).replace("&", ""), window.tr("&" + title).replace("&", "")}
     for action in window.menuBar().actions():
         menu = action.menu()
-        if menu is not None and menu.title().replace("&", "") == wanted:
+        if menu is not None and menu.title().replace("&", "") in wanted:
             return menu
     return None
 

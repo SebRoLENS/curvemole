@@ -9,6 +9,7 @@ import numpy as np
 from curvemole.core.data import Curve, Transformation, align_operand_with_errors
 from curvemole.core.errors import DataValidationError
 from curvemole.core.expressions import SafeExpression, formula_source
+from curvemole.i18n import _
 
 UNARY_OPERATIONS = {
     "y_add",
@@ -25,11 +26,12 @@ UNARY_OPERATIONS = {
 
 def apply_scalar(curve: Curve, operation: str, value: float | None = None) -> Transformation:
     if operation not in UNARY_OPERATIONS:
-        raise DataValidationError(f"Unknown calculator operation: {operation}")
+        raise DataValidationError(_("Unknown calculator operation: {operation}").format(operation=operation))
     parameters: dict[str, Any] = {}
     if operation not in {"normalize_max", "normalize_area"}:
         if value is None or not np.isfinite(value):
-            raise DataValidationError(f"Operation '{operation}' requires a finite numeric value.")
+            raise DataValidationError(_("Operation '{operation}' requires a finite numeric value.").format(
+                operation=operation))
         parameters["value"] = float(value)
     transformation = Transformation(
         operation,
@@ -48,14 +50,15 @@ def apply_custom_formula(curve: Curve, axis: str, formula: str) -> Transformatio
     """
     target = str(axis).strip().lower()
     if target not in {"x", "y"}:
-        raise DataValidationError("Custom formula target must be x or y.")
+        raise DataValidationError(_("Custom formula target must be x or y."))
     source = formula_source(formula, target)
     expression = SafeExpression.compile(source)
     unknown = set(expression.variables) - {target}
     if unknown:
         names = ", ".join(sorted(unknown))
         raise DataValidationError(
-            f"Formula for {target.upper()} may only use {target}; unknown symbol(s): {names}."
+            _("Formula for {axis} may only use {variable}; unknown symbol(s): {names}.").format(
+                axis=target.upper(), variable=target, names=names)
         )
     parameters = {"axis": target, "formula": source}
     transformation = Transformation(
@@ -80,11 +83,12 @@ def apply_background_subtraction(
     values = np.asarray(background, dtype=np.float64).reshape(-1)
     if len(values) != len(curve):
         raise DataValidationError(
-            f"Background length {len(values)} does not match curve length {len(curve)}."
+            _("Background length {length} does not match curve length {expected}.").format(
+                length=len(values), expected=len(curve))
         )
     usable = np.isfinite(curve.x) & np.isfinite(curve.y)
     if np.any(usable & ~np.isfinite(values)):
-        raise DataValidationError("Background contains invalid values at usable data points.")
+        raise DataValidationError(_("Background contains invalid values at usable data points."))
     metadata: dict[str, Any] = {"method": str(method), "estimated_background": estimated}
     metadata.update(parameters or {})
     transformation = Transformation(
@@ -106,7 +110,8 @@ def apply_curve_operation(
     extrapolate: bool = False,
 ) -> Transformation:
     if operation not in {"curve_add", "curve_subtract", "curve_multiply", "curve_divide"}:
-        raise DataValidationError(f"Unknown curve-to-curve operation: {operation}")
+        raise DataValidationError(_("Unknown curve-to-curve operation: {operation}").format(
+            operation=operation))
     usable = ~operand.effective_mask
     scales = operand.y_error_scales(include_inverse_variance=True)
     if scales is not None:
@@ -122,7 +127,7 @@ def apply_curve_operation(
     )
     same_rows = None
     if target is operand:
-        _, first = np.unique(source_x, return_index=True)
+        _values, first = np.unique(source_x, return_index=True)
         same_rows = np.flatnonzero(usable)[first]
         if aligned_errors is not None:
             # The target derivative accounts for both appearances on these rows.
@@ -186,7 +191,7 @@ def apply_filter_operation(curve: Curve, operation: str, parameters: dict[str, A
     )
 
     if operation not in LINEAR_FILTER_OPERATIONS | NORMALIZATION_OPERATIONS:
-        raise DataValidationError(f"Unknown calculator operation: {operation}")
+        raise DataValidationError(_("Unknown calculator operation: {operation}").format(operation=operation))
     values = normalise_parameters(operation, parameters)
     transformation = Transformation(operation, values, description=describe(operation, values))
     curve.apply_transformation(transformation)
@@ -208,7 +213,8 @@ def apply_normalization(curve: Curve, method: str, **parameters: Any) -> Transfo
     from curvemole.core.filters import NORMALIZATION_METHODS
 
     if method not in NORMALIZATION_METHODS:
-        raise DataValidationError("Normalisation method must be one of: " + ", ".join(NORMALIZATION_METHODS) + ".")
+        raise DataValidationError(_("Normalisation method must be one of: {methods}.").format(
+            methods=", ".join(NORMALIZATION_METHODS)))
     return apply_filter_operation(curve, NORMALIZATION_METHODS[method], parameters)
 
 

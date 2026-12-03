@@ -16,14 +16,16 @@ from typing import Any
 
 import numpy as np
 
+from curvemole.i18n import N_
+
 ROLE_CHOICES = (
-    ("", "Not specified"),
-    ("center", "Peak position / centre"),
-    ("height", "Peak height"),
-    ("area", "Peak area / integral"),
-    ("fwhm", "FWHM (full width at half maximum)"),
-    ("sigma", "Gaussian sigma (standard deviation)"),
-    ("hwhm", "HWHM / gamma (half width at half maximum)"),
+    ("", N_("Not specified")),
+    ("center", N_("Peak position / centre")),
+    ("height", N_("Peak height")),
+    ("area", N_("Peak area / integral")),
+    ("fwhm", N_("FWHM (full width at half maximum)")),
+    ("sigma", N_("Gaussian sigma (standard deviation)")),
+    ("hwhm", N_("HWHM / gamma (half width at half maximum)")),
 )
 ALLOWED_ROLES = frozenset(identifier for identifier, _ in ROLE_CHOICES if identifier)
 _FWHM_PER_SIGMA = 2.354820045

@@ -18,6 +18,7 @@ import numpy as np
 
 from curvemole.core.data import Curve, Series, align_operand_with_errors
 from curvemole.core.errors import DataValidationError
+from curvemole.i18n import _
 
 COMBINE_METHODS = ("mean", "weighted", "sum")
 COMBINE_UNCERTAINTIES = ("auto", "propagate", "scatter", "none")
@@ -68,12 +69,12 @@ def _overlap(curves: Sequence[Curve]) -> tuple[float, float]:
     for curve in curves:
         x = curve.x[_usable(curve)]
         if len(x) < 2:
-            raise DataValidationError(f"'{curve.name}' has fewer than two usable points.")
+            raise DataValidationError(_("'{name}' has fewer than two usable points.").format(name=curve.name))
         lows.append(float(np.min(x)))
         highs.append(float(np.max(x)))
     lower, upper = max(lows), min(highs)
     if not lower < upper:
-        raise DataValidationError("The spectra have no common X range.")
+        raise DataValidationError(_("The spectra have no common X range."))
     return lower, upper
 
 
@@ -87,16 +88,16 @@ def _interpolate(curve: Curve, grid: np.ndarray, method: str,
     if method in {"linear", "cubic", "nearest"}:
         return align_operand_with_errors(grid, x, y, method=method, extrapolate=False, errors=selected)
     if method != "pchip":
-        raise DataValidationError(f"Unknown interpolation method: {method}")
+        raise DataValidationError(_("Unknown interpolation method: {method}").format(method=method))
     from scipy.interpolate import PchipInterpolator
 
     order = np.argsort(x, kind="stable")
     unique, positions = np.unique(x[order], return_index=True)
     if len(unique) < 2:
-        raise DataValidationError(f"'{curve.name}' has fewer than two distinct usable X values.")
+        raise DataValidationError(_("'{name}' has fewer than two distinct usable X values.").format(name=curve.name))
     values = PchipInterpolator(unique, y[order][positions], extrapolate=False)(grid)
     # PCHIP is not linear in Y: its errors are approximated by linear interpolation weights.
-    _, linear_errors = align_operand_with_errors(grid, x, y, method="linear", extrapolate=False,
+    _unused, linear_errors = align_operand_with_errors(grid, x, y, method="linear", extrapolate=False,
                                                  errors=selected)
     values = np.where(np.isfinite(grid), values, np.nan)
     return values, linear_errors
@@ -104,7 +105,8 @@ def _interpolate(curve: Curve, grid: np.ndarray, method: str,
 
 def _check_choice(value: Any, choices: Sequence[str], name: str) -> str:
     if value not in choices:
-        raise DataValidationError(f"{name} must be one of: " + ", ".join(choices) + ".")
+        raise DataValidationError(_("{name} must be one of: {choices}.").format(
+            name=name, choices=", ".join(choices)))
     return str(value)
 
 
@@ -112,7 +114,8 @@ def normalise_combine_parameters(parameters: Mapping[str, Any] | None = None) ->
     values = dict(parameters or {})
     unknown = set(values) - {"method", "uncertainty", "interpolation", "name"}
     if unknown:
-        raise DataValidationError("Combine spectra: unknown parameter(s) " + ", ".join(sorted(unknown)) + ".")
+        raise DataValidationError(_("Combine spectra: unknown parameter(s) {names}.").format(
+            names=", ".join(sorted(unknown))))
     result = {
         "method": _check_choice(values.get("method", "mean"), COMBINE_METHODS, "method"),
         "uncertainty": _check_choice(values.get("uncertainty", "auto"), COMBINE_UNCERTAINTIES, "uncertainty"),
@@ -120,7 +123,7 @@ def normalise_combine_parameters(parameters: Mapping[str, Any] | None = None) ->
     }
     if "name" in values:
         if not isinstance(values["name"], str) or not values["name"].strip():
-            raise DataValidationError("name must be a non-empty string.")
+            raise DataValidationError(_("name must be a non-empty string."))
         result["name"] = values["name"].strip()
     return result
 
@@ -137,7 +140,7 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
     p = normalise_combine_parameters(parameters)
     curves = list(curves)
     if len(curves) < 2:
-        raise DataValidationError("Choose at least two spectra to combine.")
+        raise DataValidationError(_("Choose at least two spectra to combine."))
     method, mode = p["method"], p["uncertainty"]
     sigmas = [_symmetric_sigma(curve) for curve in curves]
     has_errors = all(sigma is not None for sigma in sigmas)
@@ -146,7 +149,7 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
     if (mode == "propagate" or method == "weighted") and not has_errors:
         missing = next(curve.name for curve, sigma in zip(curves, sigmas, strict=True) if sigma is None)
         raise DataValidationError(
-            f"'{missing}' has no Y uncertainties; choose the standard error from the scatter or a plain mean.")
+            _("'{missing}' has no Y uncertainties; choose the standard error from the scatter or a plain mean.").format(missing=missing))
     interpolated = not _same_grid(curves)
     if interpolated:
         lower, upper = _overlap(curves)
@@ -154,7 +157,7 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
         x = first.x[_usable(first)]
         grid = np.unique(x[(x >= lower) & (x <= upper)])
         if len(grid) < 2:
-            raise DataValidationError("The common X range contains fewer than two points of the first spectrum.")
+            raise DataValidationError(_("The common X range contains fewer than two points of the first spectrum."))
         values, errors = [], []
         for curve, sigma in zip(curves, sigmas, strict=True):
             stacked = None if sigma is None else np.vstack([sigma, sigma])
@@ -228,7 +231,8 @@ def normalise_resample_parameters(parameters: Mapping[str, Any] | None = None) -
     values = dict(parameters or {})
     unknown = set(values) - {"grid", "step", "method", "reference", "name"}
     if unknown:
-        raise DataValidationError("Resample: unknown parameter(s) " + ", ".join(sorted(unknown)) + ".")
+        raise DataValidationError(_("Resample: unknown parameter(s) {names}.").format(
+            names=", ".join(sorted(unknown))))
     grid = _check_choice(values.get("grid", "common"), ("common", "reference"), "grid")
     result: dict[str, Any] = {
         "grid": grid,
@@ -239,18 +243,18 @@ def normalise_resample_parameters(parameters: Mapping[str, Any] | None = None) -
         if isinstance(step, str):
             step = _check_choice(step, GRID_STEPS, "step")
         elif isinstance(step, bool) or not isinstance(step, Real) or not np.isfinite(step) or step <= 0:
-            raise DataValidationError("step must be 'median', 'min' or a positive number (X units).")
+            raise DataValidationError(_("step must be 'median', 'min' or a positive number (X units)."))
         else:
             step = float(step)
         result["step"] = step
     else:
         reference = values.get("reference")
         if not isinstance(reference, str) or not reference.strip():
-            raise DataValidationError("A reference grid needs the reference spectrum (its name or identity).")
+            raise DataValidationError(_("A reference grid needs the reference spectrum (its name or identity)."))
         result["reference"] = reference
     if "name" in values:
         if not isinstance(values["name"], str) or not values["name"].strip():
-            raise DataValidationError("name must be a non-empty string.")
+            raise DataValidationError(_("name must be a non-empty string."))
         result["name"] = values["name"].strip()
     return result
 
@@ -263,7 +267,7 @@ def common_grid(curves: Sequence[Curve], step: str | float = "median") -> np.nda
     """
     curves = list(curves)
     if not curves:
-        raise DataValidationError("Choose at least one spectrum to resample.")
+        raise DataValidationError(_("Choose at least one spectrum to resample."))
     lower, upper = _overlap(curves)
     if isinstance(step, str):
         spacings = []
@@ -274,17 +278,17 @@ def common_grid(curves: Sequence[Curve], step: str | float = "median") -> np.nda
             if len(differences):
                 spacings.append(float(np.min(differences) if step == "min" else np.median(differences)))
         if not spacings:
-            raise DataValidationError("Cannot determine a grid step from the data.")
+            raise DataValidationError(_("Cannot determine a grid step from the data."))
         value = min(spacings) if step == "min" else float(np.median(spacings))
     else:
         value = float(step)
     if not np.isfinite(value) or value <= 0:
-        raise DataValidationError("The grid step must be positive.")
+        raise DataValidationError(_("The grid step must be positive."))
     count = int(np.floor((upper - lower) / value * (1 + 1e-12))) + 1
     if count > MAX_GRID_POINTS:
-        raise DataValidationError("The grid step is too small for this X range; choose a larger step.")
+        raise DataValidationError(_("The grid step is too small for this X range; choose a larger step."))
     if count < 2:
-        raise DataValidationError("The grid step is larger than the common X range.")
+        raise DataValidationError(_("The grid step is larger than the common X range."))
     return lower + value * np.arange(count)
 
 
@@ -344,13 +348,13 @@ def resample_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | Non
     p = normalise_resample_parameters(parameters)
     curves = list(curves)
     if not curves:
-        raise DataValidationError("Choose at least one spectrum to resample.")
+        raise DataValidationError(_("Choose at least one spectrum to resample."))
     if p["grid"] == "reference":
         if reference is None:
-            raise DataValidationError("Choose the reference spectrum for the grid.")
+            raise DataValidationError(_("Choose the reference spectrum for the grid."))
         grid = np.unique(reference.x[_usable(reference)])
         if len(grid) < 2:
-            raise DataValidationError("The reference spectrum has fewer than two usable X values.")
+            raise DataValidationError(_("The reference spectrum has fewer than two usable X values."))
         record = {"grid": "reference", "reference_curve_id": reference.id, "reference_curve_name": reference.name}
     else:
         grid = common_grid(curves, p["step"])

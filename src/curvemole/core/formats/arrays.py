@@ -22,6 +22,7 @@ from curvemole.core.formats.base import (
 from curvemole.core.formats.containers import array_tables, table_result
 from curvemole.core.formats.hdf5 import has_signature
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 # ---------------------------------------------------------------------------
 # MATLAB
@@ -81,7 +82,7 @@ def read_mat(path: Path, config: Any = None) -> FormatResult:
     try:
         variables = loadmat(path, simplify_cells=True)
     except (MatReadError, NotImplementedError) as exc:
-        raise FormatError(f"Unsupported or corrupted MATLAB file: {exc}") from exc
+        raise FormatError(_("Unsupported or corrupted MATLAB file: {exc}").format(exc=exc)) from exc
     header = variables.get("__header__", b"")
     arrays: dict[str, Any] = {}
     for name, value in variables.items():
@@ -134,7 +135,7 @@ def read_npy(path: Path, config: Any = None) -> FormatResult:
         arrays = _numpy_arrays(path)
     except ValueError as exc:
         if "pickle" in str(exc).casefold():
-            raise FormatError("NumPy files containing Python objects (pickles) are refused for safety.") from exc
+            raise FormatError(_("NumPy files containing Python objects (pickles) are refused for safety.")) from exc
         raise
     return table_result(array_tables(arrays), getattr(config, "table", None), kind="array")
 
@@ -178,7 +179,7 @@ def _variable_value(variable: Any) -> np.ndarray:
 def read_netcdf(path: Path, config: Any = None) -> FormatResult:
     with path.open("rb") as stream:
         if stream.read(4)[3:4] == b"\x05":
-            raise FormatError("NetCDF CDF-5 (64-bit data) files are not supported; save as NetCDF-4 or classic.")
+            raise FormatError(_("NetCDF CDF-5 (64-bit data) files are not supported; save as NetCDF-4 or classic."))
     from scipy.io import netcdf_file
 
     table = getattr(config, "table", None)
@@ -218,12 +219,12 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
         generic = array_tables(arrays)
     names = list(special) + [name for name in generic if name not in special]
     if not names:
-        raise FormatError("The NetCDF file has no numeric variables.")
+        raise FormatError(_("The NetCDF file has no numeric variables."))
     selected = table if table is not None else names[0]
     if selected in special:
         return FormatResult(special[selected], metadata=metadata, tables=names, table=selected)
     if selected not in generic:
-        raise TableNotFoundError(f"The NetCDF file has no variable table '{selected}'.")
+        raise TableNotFoundError(_("The NetCDF file has no variable table '{selected}'.").format(selected=selected))
     result = table_result(generic, selected, metadata=metadata, kind="variable")
     result.tables = names
     return result
@@ -234,21 +235,21 @@ def list_netcdf(path: Path) -> list[str]:
 
 
 register(FormatReader(
-    key="matlab", label="MATLAB MAT-file", category="Generic", extensions=(".mat",),
-    sniff=sniff_mat, read=read_mat, versions="v4, v5/v6/v7 (SciPy), v7.3 (HDF5)",
-    metadata_fields="MAT-file header; struct fields are flattened to dotted names",
+    key="matlab", label=N_("MATLAB MAT-file"), category=N_("Generic"), extensions=(".mat",),
+    sniff=sniff_mat, read=read_mat, versions=N_("v4, v5/v6/v7 (SciPy), v7.3 (HDF5)"),
+    metadata_fields=N_("MAT-file header; struct fields are flattened to dotted names"),
     provenance="documented", priority=35, list_tables=list_mat,
 ))
 register(FormatReader(
-    key="numpy", label="NumPy array", category="Generic", extensions=(".npy", ".npz"),
-    sniff=sniff_npy, read=read_npy, versions=".npy 1.0-3.0, .npz archives (pickles refused)",
-    metadata_fields="array and structured-field names",
+    key="numpy", label=N_("NumPy array"), category=N_("Generic"), extensions=(".npy", ".npz"),
+    sniff=sniff_npy, read=read_npy, versions=N_(".npy 1.0-3.0, .npz archives (pickles refused)"),
+    metadata_fields=N_("array and structured-field names"),
     provenance="documented", priority=35, list_tables=list_npy,
 ))
 register(FormatReader(
-    key="netcdf", label="NetCDF / ANDI", category="Generic", extensions=(".cdf", ".nc", ".netcdf"),
+    key="netcdf", label="NetCDF / ANDI", category=N_("Generic"), extensions=(".cdf", ".nc", ".netcdf"),
     sniff=sniff_netcdf, read=read_netcdf,
-    versions="classic NetCDF (CDF-1, CDF-2); ANDI chromatography (ASTM E1947) and ANDI-MS (ASTM E2077) TIC; NetCDF-4 via HDF5",
-    metadata_fields="global attributes (date, sample, operator, detector, title)",
+    versions=N_("classic NetCDF (CDF-1, CDF-2); ANDI chromatography (ASTM E1947) and ANDI-MS (ASTM E2077) TIC; NetCDF-4 via HDF5"),
+    metadata_fields=N_("global attributes (date, sample, operator, detector, title)"),
     provenance="documented", priority=35, list_tables=list_netcdf,
 ))

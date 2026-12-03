@@ -1,2 +1,2 @@
-English is the source language. User-facing GUI strings use Qt translation contexts.
-Future translations should be extracted with pyside6-lupdate and compiled to .qm files.
+English is the source language. Translations live in src/curvemole/translations (Qt .ts)
+and src/curvemole/locale (gettext .po); see docs/translations.md.

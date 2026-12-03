@@ -14,6 +14,7 @@ import numpy as np
 from curvemole.core.errors import DataValidationError
 from curvemole.core.parameters import Parameter, resolve_parameter_values
 from curvemole.core.registry import FunctionRegistry, default_registry
+from curvemole.i18n import _
 
 
 def _identifier(prefix: str) -> str:
@@ -138,7 +139,8 @@ class Model:
 
     def add(self, component: Component, index: int | None = None) -> None:
         if any(item.id == component.id for item in self.components):
-            raise DataValidationError(f"Component id '{component.id}' is already in model '{self.name}'.")
+            raise DataValidationError(_("Component id '{id}' is already in model '{name}'.").format(
+                id=component.id, name=self.name))
         if index is None:
             self.components.append(component)
         else:
@@ -192,15 +194,16 @@ class Model:
 
     def validate_composition(self) -> None:
         if len(self.operation_order) != len(set(self.operation_order)):
-            raise DataValidationError("Calculation order contains duplicate functions.")
+            raise DataValidationError(_("Calculation order contains duplicate functions."))
         for component in self.components:
             if component.operator not in {"add", "subtract", "multiply", "divide", "convolve"}:
-                raise DataValidationError(f"Unknown component operator: {component.operator}")
+                raise DataValidationError(_("Unknown component operator: {operator}").format(
+                    operator=component.operator))
 
     def set_component_operator(self, component_id: str, operator: str) -> None:
         component = self.component(component_id)
         if component.is_background and operator in {"multiply", "divide", "convolve"}:
-            raise DataValidationError("Unmark this function as background before choosing Multiply, Divide or Convolve.")
+            raise DataValidationError(_("Unmark this function as background before choosing Multiply, Divide or Convolve."))
         old = component.operator
         component.operator = operator
         try:
@@ -239,7 +242,8 @@ class Model:
             if not component.enabled:
                 continue
             if component.operator not in {"add", "subtract", "multiply", "divide", "convolve"}:
-                raise DataValidationError(f"Unknown component operator: {component.operator}")
+                raise DataValidationError(_("Unknown component operator: {operator}").format(
+                    operator=component.operator))
             parameters = {
                 name: float(values.get(self.parameter_path(prefix, component.id, name), parameter.value))
                 for name, parameter in component.parameters.items()
@@ -328,8 +332,8 @@ class Model:
                             or not (np.all(differences > 0) or np.all(differences < 0))
                             or not np.allclose(differences, grid_step, rtol=1e-7, atol=tolerance)):
                         raise DataValidationError(
-                            "FFT convolution requires a finite, uniformly spaced monotonic X axis. "
-                            "Resample the data onto a regular grid before using convolution.")
+                            _("FFT convolution requires a finite, uniformly spaced monotonic X axis. "
+                            "Resample the data onto a regular grid before using convolution."))
                 spacing = abs(grid_step) if len(arrays) > 1 else 1.0
                 full = arrays[0].copy()
                 for array in arrays[1:]:
@@ -383,7 +387,7 @@ class Model:
         background_terms = []
         global_operations = any(c.enabled and c.operator not in {"add", "subtract"} for c in self.components)
         if evaluated_components is None and global_operations:
-            _, evaluated_components = self.evaluate(x, curve_id=curve_id, values=values, registry=registry, components=True)
+            _total, evaluated_components = self.evaluate(x, curve_id=curve_id, values=values, registry=registry, components=True)
         included = set()
         for component in self.components:
             if not component.enabled:
@@ -395,7 +399,8 @@ class Model:
                 continue
             if component.operator not in {"add", "subtract"}:
                 raise DataValidationError(
-                    f"Background component '{component.name}' must use add or subtract composition."
+                    _("Background component '{name}' must use add or subtract composition.").format(
+                        name=component.name)
                 )
             parameters = {
                 name: values.get(self.parameter_path(prefix, component.id, name), parameter.value)
@@ -431,7 +436,8 @@ class Model:
         result: dict[str, dict[str, float | None]] = {}
         for component in self.components:
             if not math.isfinite(component.output_scale) or component.output_scale == 0.0:
-                raise DataValidationError(f"'{component.name}' requires a finite, nonzero output scale.")
+                raise DataValidationError(_("'{name}' requires a finite, nonzero output scale.").format(
+                    name=component.name))
             definition = registry.get(component.function_id)
             local = {
                 name: values.get(self.parameter_path(prefix, component.id, name), parameter.value)
@@ -444,13 +450,15 @@ class Model:
         registry = registry or default_registry()
         ids = [component.id for component in self.components]
         if len(ids) != len(set(ids)):
-            raise DataValidationError(f"Model '{self.name}' contains duplicate component identifiers.")
+            raise DataValidationError(_("Model '{name}' contains duplicate component identifiers.").format(
+                name=self.name))
         for component in self.components:
             definition = registry.get(component.function_id)
             specs = {spec.name: spec for spec in definition.specs(component.metadata)}
             if component.parameters.keys() != specs.keys():
                 raise DataValidationError(
-                    f"Component '{component.name}' parameters do not match '{definition.display_name}'."
+                    _("Component '{name}' parameters do not match '{display_name}'.").format(
+                        name=component.name, display_name=definition.display_name)
                 )
             for name, parameter in component.parameters.items():
                 parameter.validate()
@@ -458,7 +466,8 @@ class Model:
                     spec = specs[name]
                     if parameter.minimum < spec.minimum or parameter.maximum > spec.maximum:
                         raise DataValidationError(
-                            f"'{component.name}.{parameter.name}' limits exceed its intrinsic domain."
+                            _("'{name}.{parameter_name}' limits exceed its intrinsic domain.").format(
+                                name=component.name, parameter_name=parameter.name)
                         )
 
     def clone(self) -> Model:
@@ -503,11 +512,13 @@ def area_for_height(
 ) -> float:
     """Value of the linear scale ``parameter`` (area or height) giving ``height`` at the centre."""
     if parameter not in component.parameters:
-        raise DataValidationError(f"Component '{component.name}' has no {parameter} parameter.")
+        raise DataValidationError(_("Component '{name}' has no {parameter} parameter.").format(
+            name=component.name, parameter=parameter))
     values = {name: item.value for name, item in component.parameters.items()}
     values[parameter] = 1.0
     center = values.get("center", 0.0)
     unit_height = float(component.evaluate(np.array([center]), values, registry or default_registry())[0])
     if not math.isfinite(unit_height) or unit_height == 0:
-        raise DataValidationError(f"Cannot derive area from height for '{component.name}'.")
+        raise DataValidationError(_("Cannot derive area from height for '{name}'.").format(
+            name=component.name))
     return float(height) / unit_height

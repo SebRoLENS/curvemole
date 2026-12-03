@@ -66,6 +66,7 @@ from curvemole.core.tabulated_background import (
 from curvemole.core.transactions import ModelEdit, model_state
 from curvemole.gui.method_help import MethodHelpPane
 from curvemole.gui.windowing import transient_widget
+from curvemole.i18n import N_, _
 
 _PREVIEW_COLOUR = "#D55E00"
 _SETTINGS_PREFIX = "automatic_background"
@@ -100,7 +101,7 @@ class BackgroundGuideDialog(QDialog):
             "other": self.tr("UV-Vis / other"),
         }
         for key in TECHNIQUES:
-            self.technique.addItem(technique_labels.get(key, TECHNIQUES[key]), key)
+            self.technique.addItem(technique_labels.get(key) or _(TECHNIQUES[key]), key)
         self.background_type = QComboBox()
         type_labels = {
             "slow": self.tr("Slowly varying, curved"),
@@ -108,7 +109,7 @@ class BackgroundGuideDialog(QDialog):
             "step": self.tr("Step under the peaks (inelastic losses)"),
         }
         for key in BACKGROUND_TYPES:
-            self.background_type.addItem(type_labels.get(key, BACKGROUND_TYPES[key]), key)
+            self.background_type.addItem(type_labels.get(key) or _(BACKGROUND_TYPES[key]), key)
         form.addRow(self.tr("Technique"), self.technique)
         form.addRow(self.tr("Background"), self.background_type)
         layout.addLayout(form)
@@ -131,11 +132,15 @@ class BackgroundGuideDialog(QDialog):
 
     def _update(self) -> None:
         suggestion = self.suggestion()
-        alternatives = ", ".join(ALGORITHMS[name].display_name for name in suggestion.alternatives)
-        text = self.tr("<b>Suggested: {algorithm}</b><br>{rationale}").format(
-            algorithm=ALGORITHMS[suggestion.method].display_name, rationale=suggestion.rationale)
+        alternatives = ", ".join(_(ALGORITHMS[name].display_name) for name in suggestion.alternatives)
+        algorithm = _(ALGORITHMS[suggestion.method].display_name)
+        rationale = _(suggestion.rationale)
         if alternatives:
-            text += "<br>" + self.tr("Alternatives: {alternatives}").format(alternatives=alternatives)
+            text = self.tr("<b>Suggested: {algorithm}</b><br>{rationale}<br>Alternatives: {alternatives}").format(
+                algorithm=algorithm, rationale=rationale, alternatives=alternatives)
+        else:
+            text = self.tr("<b>Suggested: {algorithm}</b><br>{rationale}").format(
+                algorithm=algorithm, rationale=rationale)
         self.recommendation.setText(text)
 
 
@@ -170,9 +175,9 @@ class AutomaticBackgroundDialog(QDialog):
         self.algorithms = QListWidget()
         self.algorithms.setAccessibleName(self.tr("Background algorithm"))
         for item in ALGORITHMS.values():
-            entry = QListWidgetItem(item.display_name)
+            entry = QListWidgetItem(_(item.display_name))
             entry.setData(Qt.ItemDataRole.UserRole, item.identifier)
-            entry.setToolTip(item.doc.summary)
+            entry.setToolTip(_(item.doc.summary))
             self.algorithms.addItem(entry)
         left_layout.addWidget(self.algorithms, 1)
         self.guide_button = QPushButton(self.tr("Help me choose…"))
@@ -341,7 +346,7 @@ class AutomaticBackgroundDialog(QDialog):
             "variant": self.tr("Cross-section"), "B": self.tr("B (eV²)"), "C": self.tr("C (eV²)"),
             "D": self.tr("D (eV²)"), "fit_B": self.tr("Fit B to the window end"),
         }
-        return labels.get(parameter.name, parameter.label)
+        return labels.get(parameter.name) or _(parameter.label)
 
     def _make_editor(self, parameter: AlgorithmParameter) -> QWidget:
         if parameter.kind == "bool":
@@ -463,7 +468,7 @@ class AutomaticBackgroundDialog(QDialog):
             self._updating = False
         self.schedule_preview()
 
-    def _window_fields_changed(self, *_: Any) -> None:
+    def _window_fields_changed(self, *_args: Any) -> None:
         if self._updating or self._region is None:
             return
         curve = self._curve(self.curve_id)
@@ -482,7 +487,7 @@ class AutomaticBackgroundDialog(QDialog):
             self._updating = False
 
     # -- preview ---------------------------------------------------------
-    def schedule_preview(self, *_: Any) -> None:
+    def schedule_preview(self, *_args: Any) -> None:
         if not self._updating:
             self._timer.start()
 
@@ -729,8 +734,8 @@ class AutomaticBackgroundController(QObject):
         window.undo_service.push_model_edit(
             ModelEdit(before, after), window.tr("Add automatic background to %n spectrum/spectra", "", count))
         if failures:
-            window._notify(window.tr("Automatic background added to %n spectrum/spectra; some failed:", "",
-                                     count) + "\n" + "\n".join(failures), warning=True)
+            window._notify(window.tr("Automatic background added to %n spectrum/spectra; some failed:\n{failures}",
+                                     "", count).format(failures="\n".join(failures)), warning=True)
         else:
             window._notify(window.tr("Automatic background added to %n spectrum/spectra.", "", count))
         return True
@@ -797,7 +802,7 @@ def _register_function_picker_entry() -> None:
         avoid_when=["A simple constant or linear background describes the data well enough"],
     )
     register_picker_action(
-        BACKGROUNDS, "automatic_background", "Automatic background (ALS, SNIP, Shirley…)", doc,
+        BACKGROUNDS, "automatic_background", N_("Automatic background (ALS, SNIP, Shirley…)"), doc,
         lambda window: window.show_automatic_background(),
         keywords=("baseline", "als", "arpls", "airpls", "snip", "rolling ball", "shirley", "tougaard",
                   "fluorescence", "fondo"),

@@ -47,10 +47,10 @@ def load_project_responsive(window, path, loader, *, snapshot=False, expected_di
 
                 before = file_digest(path, cancellation=token)
                 if expected_digest is not None and before != expected_digest:
-                    raise RuntimeError("The confirmed project version has not synchronized yet.")
+                    raise RuntimeError(window.tr("The confirmed project version has not synchronized yet."))
                 project = loader(path, **options)
                 if file_digest(path, cancellation=token) != before:
-                    raise RuntimeError("Project changed while opening. Try opening it again.")
+                    raise RuntimeError(window.tr("Project changed while opening. Try opening it again."))
                 return project, before
 
             future = None

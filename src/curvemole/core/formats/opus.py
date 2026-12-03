@@ -29,6 +29,7 @@ from curvemole.core.formats.base import (
     standard_metadata,
 )
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 MAGIC = b"\x0a\x0a\xfe\xfe"
 
@@ -55,17 +56,17 @@ def sniff(head: bytes, path: Path) -> bool:
 
 def directory(data: bytes) -> list[tuple[int, int, int, int, int]]:
     if len(data) < 24 or not data.startswith(MAGIC):
-        raise FormatError("Missing OPUS header.")
+        raise FormatError(_("Missing OPUS header."))
     pointer, maximum, count = struct.unpack_from("<3i", data, 12)
     if pointer < 24 or count < 1 or count > 4096 or pointer + 12 * count > len(data):
-        raise FormatError("The OPUS block directory is corrupted.")
+        raise FormatError(_("The OPUS block directory is corrupted."))
     entries = []
     for index in range(count):
-        dtype, channel, text_type, _, length, offset = struct.unpack_from("<4B2i", data, pointer + 12 * index)
+        dtype, channel, text_type, _unused, length, offset = struct.unpack_from("<4B2i", data, pointer + 12 * index)
         if offset <= 0 or length < 0:
             continue
         if offset + 4 * length > len(data):
-            raise FormatError("An OPUS data block extends past the end of the file (truncated file).")
+            raise FormatError(_("An OPUS data block extends past the end of the file (truncated file)."))
         entries.append((dtype, channel, text_type, length, offset))
     return entries
 
@@ -80,7 +81,7 @@ def parameters(data: bytes, offset: int, length: int) -> dict[str, Any]:
         kind, size = struct.unpack_from("<2h", data, position + 4)
         value_bytes = data[position + 8:position + 8 + 2 * size]
         if len(value_bytes) != 2 * size or size < 0:
-            raise FormatError("An OPUS parameter block is truncated.")
+            raise FormatError(_("An OPUS parameter block is truncated."))
         if kind == 0:
             value: Any = int.from_bytes(value_bytes[:4].ljust(4, b"\0"), "little", signed=True) if size else 0
         elif kind == 1:
@@ -113,7 +114,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
         elif dtype == 0 and text_type and length:
             metadata.setdefault("text", []).append(decode_text(data[offset:offset + 4 * length]))
     spectra: list[Spectrum] = []
-    for dtype, channel, _, length, offset in entries:
+    for dtype, channel, _unused, length, offset in entries:
         if dtype not in _DATA_TYPES:
             continue
         info = status.get((dtype, channel))
@@ -122,12 +123,12 @@ def read(path: Path, config: Any = None) -> FormatResult:
         count = int(info.get("NPT", 0))
         check_size(count)
         if count < 2 or 4 * count > 4 * length:
-            raise FormatError(f"OPUS block declares {count} points but holds only {length}.")
+            raise FormatError(_("OPUS block declares {count} points but holds only {length}.").format(count=count, length=length))
         y = np.frombuffer(data, dtype="<f4", count=count, offset=offset).astype(float)
         y = y * float(info.get("CSF", 1.0) or 1.0)
         first, last = info.get("FXV"), info.get("LXV")
         if first is None or last is None:
-            raise FormatError("OPUS data status block has no FXV/LXV axis limits.")
+            raise FormatError(_("OPUS data status block has no FXV/LXV axis limits."))
         x = evenly_spaced(first, last, count)
         name = _name(dtype, channel)
         x_label, x_unit = _X_UNITS.get(str(info.get("DXU", "WN")), ("x", str(info.get("DXU", ""))))
@@ -136,7 +137,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
         spectra.append(Spectrum(x, y, name=name, x_label=x_label, x_unit=x_unit, y_label=name,
                                 metadata={"data_status": info, **standard_metadata(info, _ALIASES)}))
     if not spectra:
-        raise FormatError("The OPUS file contains no spectrum with a data status block.")
+        raise FormatError(_("The OPUS file contains no spectrum with a data status block."))
     spectra.sort(key=lambda item: (0 if item.name.endswith("(AB)") else 2 if "interferogram" in item.name else 1))
     flat = {key: value for block in metadata.values() if isinstance(block, dict) for key, value in block.items()}
     common = standard_metadata({**flat, **spectra[0].metadata.get("data_status", {})}, _ALIASES)
@@ -146,8 +147,8 @@ def read(path: Path, config: Any = None) -> FormatResult:
 READER = register(FormatReader(
     key="opus", label="Bruker OPUS", category="FTIR",
     extensions=tuple(f".{index}" for index in range(10)),
-    sniff=sniff, read=read, versions="OPUS binary (block directory format, OPUS 5-8)",
-    metadata_fields="date, time, sample, instrument, detector, source, beamsplitter, resolution, scans, laser",
+    sniff=sniff, read=read, versions=N_("OPUS binary (block directory format, OPUS 5-8)"),
+    metadata_fields=N_("date, time, sample, instrument, detector, source, beamsplitter, resolution, scans, laser"),
     provenance="reverse-engineered", priority=10,
-    notes="Processed spectra (AB), single-channel and interferogram blocks; first = processed spectrum.",
+    notes=N_("Processed spectra (AB), single-channel and interferogram blocks; first = processed spectrum."),
 ))

@@ -25,6 +25,7 @@ from curvemole.core.formats.base import (
 )
 from curvemole.core.formats.containers import MAX_COLUMNS
 from curvemole.core.formats.registry import register
+from curvemole.i18n import N_, _
 
 SIGNATURE = b"\x89HDF\r\n\x1a\n"
 MAX_DATASETS = 5000
@@ -47,7 +48,7 @@ def _h5py():
     try:
         import h5py
     except ImportError as exc:  # pragma: no cover - dependency is required
-        raise FormatError("Reading HDF5/NeXus files requires the 'h5py' package.") from exc
+        raise FormatError(_("Reading HDF5/NeXus files requires the 'h5py' package.")) from exc
     return h5py
 
 
@@ -182,7 +183,7 @@ def _entry_metadata(handle: Any, group_path: str) -> dict[str, Any]:
     for key, name in fields.items():
         if key in entry and hasattr(entry[key], "shape"):
             metadata[name] = _scalar(entry[key])
-    for _, child in entry.items():
+    for _unused, child in entry.items():
         if not hasattr(child, "items"):
             continue
         kind = _nx_class(child)
@@ -217,11 +218,11 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
                 signal_name = name
                 break
     if not signal_name or signal_name not in group:
-        raise FormatError(f"NeXus group {group_path} declares no signal dataset.")
+        raise FormatError(_("NeXus group {group_path} declares no signal dataset.").format(group_path=group_path))
     signal = group[signal_name]
     shape = tuple(signal.shape)
     if len(shape) not in (1, 2):
-        raise FormatError(f"NeXus signal {group_path}/{signal_name} is {len(shape)}-D; only 1-D and 2-D are supported.")
+        raise FormatError(_("NeXus signal {group_path}/{signal_name} is {count}-D; only 1-D and 2-D are supported.").format(group_path=group_path, signal_name=signal_name, count=len(shape)))
     check_size(int(np.prod(shape)))
     data = np.asarray(signal[()], dtype=float)
     axes = _strings(group.attrs.get("axes")) or _strings(signal.attrs.get("axes"))
@@ -247,7 +248,7 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     else:
         x, x_label, x_unit = np.arange(points, dtype=float), "Index", ""
     if len(x) != points:
-        raise FormatError(f"NeXus axis '{axis_for.get(last)}' does not match the signal length.")
+        raise FormatError(_("NeXus axis '{axis}' does not match the signal length.").format(axis=axis_for.get(last)))
     errors = None
     for name in (f"{signal_name}_errors", "errors"):
         if name in group and tuple(group[name].shape) == shape:
@@ -308,12 +309,12 @@ def _generic_frame(handle: Any, kind: str, names: list[str]):
 def read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> FormatResult:
     names, generic, groups = _list(handle)
     if not names:
-        raise FormatError("The file contains no NeXus NXdata group and no numeric datasets.")
+        raise FormatError(_("The file contains no NeXus NXdata group and no numeric datasets."))
     if table is None:
         default = _default_nxdata(handle, groups)
         table = f"NXdata {default}" if default else names[0]
     if table not in names:
-        raise TableNotFoundError(f"The file has no dataset or NXdata group '{table}'. Available: {', '.join(names[:20])}.")
+        raise TableNotFoundError(_("The file has no dataset or NXdata group '{table}'. Available: {names}.").format(table=table, names=', '.join(names[:20])))
     if table.startswith("NXdata "):
         group = table[len("NXdata "):]
         metadata = _entry_metadata(handle, group)
@@ -332,8 +333,8 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
 
 READER = register(FormatReader(
-    key="hdf5", label="HDF5 / NeXus", category="Generic", extensions=(".h5", ".hdf5", ".hdf", ".nxs", ".nx5", ".he5"),
-    sniff=sniff, read=read, versions="HDF5 (any); NeXus NXdata signal/axes conventions (old and new)",
-    metadata_fields="NXentry title/start time, instrument, source, sample, temperature, wavelength, file attributes",
+    key="hdf5", label="HDF5 / NeXus", category=N_("Generic"), extensions=(".h5", ".hdf5", ".hdf", ".nxs", ".nx5", ".he5"),
+    sniff=sniff, read=read, versions=N_("HDF5 (any); NeXus NXdata signal/axes conventions (old and new)"),
+    metadata_fields=N_("NXentry title/start time, instrument, source, sample, temperature, wavelength, file attributes"),
     provenance="documented", priority=40, list_tables=list_tables,
 ))

@@ -77,7 +77,7 @@ def _background_array(
         )
         usable = np.isfinite(curve.x) & np.isfinite(curve.y)
         if background.shape != curve.y.shape or np.any(usable & ~np.isfinite(background)):
-            raise DataValidationError("The background returned invalid values.")
+            raise DataValidationError(workspace.tr("The background returned invalid values."))
         return background
     except Exception as exc:
         controller = getattr(workspace, "render_controller", None)
@@ -113,7 +113,7 @@ def _background_cache(workspace: PlotWorkspace) -> dict[str, np.ndarray]:
                     registry=workspace.registry, evaluated_components=components)
                 usable = np.isfinite(curve.x) & np.isfinite(curve.y)
                 if np.any(usable & (~np.isfinite(total) | ~np.isfinite(backgrounds[curve.id]))):
-                    raise DataValidationError("The model or background returned non-finite values.")
+                    raise DataValidationError(workspace.tr("The model or background returned non-finite values."))
             else:
                 backgrounds[curve.id] = np.zeros_like(curve.y)
             controller = getattr(workspace, "render_controller", None)

@@ -15,6 +15,7 @@ import numpy as np
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.expressions import SafeExpression
+from curvemole.i18n import _
 
 DEFAULT_CURVE_COLOUR = "#0072B2"
 
@@ -28,7 +29,8 @@ def _array(values: Iterable[float] | np.ndarray | None, *, length: int | None = 
         return None
     result = np.asarray(values, dtype=np.float64).reshape(-1).copy()
     if length is not None and len(result) != length:
-        raise DataValidationError(f"Expected {length} values, received {len(result)}.")
+        raise DataValidationError(_("Expected {expected} values, received {received}.").format(
+            expected=length, received=len(result)))
     return result
 
 
@@ -140,7 +142,7 @@ def _normalization(x, y, operation, parameters=None):
             coefficients[order] = np.r_[steps, 0.] + np.r_[0., steps]
         scale = float(np.dot(coefficients[finite], y[finite]))
     if not np.isfinite(scale) or scale == 0:
-        raise DataValidationError("Cannot normalise a curve with a zero or invalid denominator.")
+        raise DataValidationError(_("Cannot normalise a curve with a zero or invalid denominator."))
     return scale, coefficients
 
 
@@ -187,7 +189,7 @@ def _formula_partials(transformation, target, x, y, columns, labels, axes, sigma
                 inputs = {**columns, axes[axis]: shifted}
                 xx, yy = evaluate_columns(p["formula"], p["target"], xx, yy, inputs, labels, axes)
             else:
-                xx, yy, _ = transformation.apply(xx, yy, None)
+                xx, yy, _unused = transformation.apply(xx, yy, None)
             return xx if target == "x" else yy
 
         return local_derivative(evaluate, data, errors)
@@ -225,7 +227,7 @@ class Transformation:
         if op == "y_divide":
             divisor = float(self.parameters["value"])
             if divisor == 0:
-                raise DataValidationError("Cannot divide y by zero.")
+                raise DataValidationError(_("Cannot divide y by zero."))
             return 1 / divisor
         if op == "curve_multiply":
             return self.operand
@@ -255,7 +257,7 @@ class Transformation:
         elif op == "y_divide":
             divisor = float(p["value"])
             if divisor == 0:
-                raise DataValidationError("Cannot divide y by zero.")
+                raise DataValidationError(_("Cannot divide y by zero."))
             y_new /= divisor
             if sigma_new is not None:
                 sigma_new /= abs(divisor)
@@ -267,15 +269,15 @@ class Transformation:
             axis = str(p.get("axis", "")).lower()
             formula = str(p.get("formula", ""))
             if axis not in {"x", "y"}:
-                raise DataValidationError("Custom formula target must be x or y.")
+                raise DataValidationError(_("Custom formula target must be x or y."))
             values = SafeExpression.compile(formula).evaluate({axis: x_new if axis == "x" else y_new})
             result = np.asarray(values, dtype=np.float64)
             if result.ndim == 0:
                 result = np.full(len(x_new), float(result), dtype=np.float64)
             if result.shape != x_new.shape:
-                raise DataValidationError("Custom formula must return one value per data point.")
+                raise DataValidationError(_("Custom formula must return one value per data point."))
             if not np.all(np.isfinite(result)):
-                raise DataValidationError("Custom formula returned non-finite values.")
+                raise DataValidationError(_("Custom formula returned non-finite values."))
             if axis == "x":
                 x_new = result
             else:
@@ -284,31 +286,32 @@ class Transformation:
             scale, coefficients = _normalization(x_new, y_new, op, p)
             y_new /= scale
             if sigma_new is not None:
-                sigma_new, _ = _normalized_errors(sigma_new, sigma_new, y_new, scale, coefficients)
+                sigma_new, _unused = _normalized_errors(sigma_new, sigma_new, y_new, scale, coefficients)
         elif op in _AFFINE_NORMALIZATIONS:
             from curvemole.core.filters import affine_normalization
 
-            y_new, sigma_new, _ = affine_normalization(y_new, op, sigma_new)
+            y_new, sigma_new, _unused = affine_normalization(y_new, op, sigma_new)
         elif op in _LINEAR_FILTERS:
             from curvemole.core.filters import apply_filter, filter_matrix, propagate_filter
 
             matrix = filter_matrix(x_new, y_new, op, p)
             y_new = apply_filter(matrix, y_new)
             if sigma_new is not None:
-                sigma_new, _ = propagate_filter(matrix, sigma_new)
+                sigma_new, _unused = propagate_filter(matrix, sigma_new)
         elif op == "background_subtract":
             if self.operand is None or len(self.operand) != len(y_new):
-                raise DataValidationError("Background subtraction is missing its background array.")
+                raise DataValidationError(_("Background subtraction is missing its background array."))
             y_new -= self.operand
         elif op == "replace_y":
             if self.operand is None or len(self.operand) != len(y_new):
-                raise DataValidationError("Y replacement is missing its replacement array.")
+                raise DataValidationError(_("Y replacement is missing its replacement array."))
             if not np.all(np.isfinite(self.operand)):
-                raise DataValidationError("Y replacement contains non-finite values.")
+                raise DataValidationError(_("Y replacement contains non-finite values."))
             y_new = np.asarray(self.operand, dtype=np.float64).copy()
         elif op in {"curve_add", "curve_subtract", "curve_multiply", "curve_divide"}:
             if self.operand is None or len(self.operand) != len(y_new):
-                raise DataValidationError(f"Transformation '{op}' is missing its aligned operand.")
+                raise DataValidationError(_("Transformation '{op}' is missing its aligned operand.").format(
+                    op=op))
             operand = self.operand
             if op == "curve_add":
                 y_new += operand
@@ -324,7 +327,7 @@ class Transformation:
                     if sigma_new is not None:
                         sigma_new /= np.abs(operand)
         else:
-            raise DataValidationError(f"Unknown transformation: {op}")
+            raise DataValidationError(_("Unknown transformation: {op}").format(op=op))
         return x_new, y_new, sigma_new
 
     def to_dict(self) -> dict[str, Any]:
@@ -385,25 +388,25 @@ class Curve:
         self.original_x = _array(self.original_x)  # type: ignore[assignment]
         self.original_y = _array(self.original_y, length=len(self.original_x))  # type: ignore[assignment]
         if len(self.original_x) < 2:
-            raise DataValidationError("A curve requires at least two rows.")
+            raise DataValidationError(_("A curve requires at least two rows."))
         self.sigma_x = _array(self.sigma_x, length=len(self.original_x))
         self.sigma_y = _array(self.sigma_y, length=len(self.original_x))
         self.error_y_minus = _array(self.error_y_minus, length=len(self.original_x))
         self.error_y_plus = _array(self.error_y_plus, length=len(self.original_x))
         if (self.error_y_minus is None) != (self.error_y_plus is None):
-            raise DataValidationError("Both lower and upper Y errors are required.")
+            raise DataValidationError(_("Both lower and upper Y errors are required."))
         if self.error_y_minus is not None and self.sigma_y is not None:
-            raise DataValidationError("Choose sigma_y or confidence-interval Y errors, not both.")
+            raise DataValidationError(_("Choose sigma_y or confidence-interval Y errors, not both."))
         if not np.isfinite(self.error_confidence_level) or not 0 < self.error_confidence_level < 1:
-            raise DataValidationError("Data error confidence must be between zero and one.")
+            raise DataValidationError(_("Data error confidence must be between zero and one."))
         self.weights = _array(self.weights, length=len(self.original_x))
         self.original_columns = ImmutableColumns(self.original_columns)
         if any(len(value) != len(self.original_x) for value in self.original_columns.values()):
-            raise DataValidationError("Original column length does not match the curve.")
+            raise DataValidationError(_("Original column length does not match the curve."))
         for value in self.original_columns.values():
             value.setflags(write=False)
         if any(key not in self.original_columns for key in self.column_axes.values()):
-            raise DataValidationError("Axis mapping refers to an unavailable column.")
+            raise DataValidationError(_("Axis mapping refers to an unavailable column."))
         self.original_x.setflags(write=False)
         self.original_y.setflags(write=False)
         if self.sigma_x is not None:
@@ -431,7 +434,8 @@ class Curve:
             self.masks[self.active_mask] = Mask(self.active_mask, np.zeros(len(self.original_x), dtype=bool))
         for mask in self.masks.values():
             if len(mask.excluded) != len(self.original_x):
-                raise DataValidationError(f"Mask '{mask.name}' length does not match curve '{self.name}'.")
+                raise DataValidationError(_("Mask '{name}' length does not match curve '{self_name}'.").format(
+                    name=mask.name, self_name=self.name))
         self._recompute()
 
     def __len__(self) -> int:
@@ -642,7 +646,8 @@ class Curve:
             # Zero-weight rows contribute no information, including to N and dof.
             keep &= self._weights_current > 0
         if np.count_nonzero(keep) < 2:
-            raise DataValidationError(f"Curve '{self.name}' has fewer than two usable points.")
+            raise DataValidationError(_("Curve '{name}' has fewer than two usable points.").format(
+                name=self.name))
         weight_scale: np.ndarray | None = None
         if use_data_errors and self._sigma_y_current is not None:
             weight_scale = 1.0 / self._sigma_y_current[keep]
@@ -654,9 +659,10 @@ class Curve:
     def add_mask(self, name: str) -> Mask:
         name = name.strip()
         if not name:
-            raise DataValidationError("Mask name cannot be empty.")
+            raise DataValidationError(_("Mask name cannot be empty."))
         if name in self.masks:
-            raise DataValidationError(f"Mask '{name}' already exists on '{self.name}'.")
+            raise DataValidationError(_("Mask '{name}' already exists on '{self_name}'.").format(
+                name=name, self_name=self.name))
         mask = Mask(name, np.zeros(len(self), dtype=bool))
         self.masks[name] = mask
         self.active_mask = name
@@ -666,7 +672,7 @@ class Curve:
     def mask_point(self, x_value: float, *, name: str | None = None) -> int:
         valid = np.isfinite(self._x)
         if not np.any(valid):
-            raise DataValidationError(f"Curve '{self.name}' has no finite x value.")
+            raise DataValidationError(_("Curve '{name}' has no finite x value.").format(name=self.name))
         indices = np.flatnonzero(valid)
         index = int(indices[np.argmin(np.abs(self._x[valid] - x_value))])
         mask = self._mask(name)
@@ -709,7 +715,7 @@ class Curve:
         target_name: str | None = None,
     ) -> int:
         if tolerance < 0:
-            raise DataValidationError("Mask-transfer tolerance cannot be negative.")
+            raise DataValidationError(_("Mask-transfer tolerance cannot be negative."))
         source_mask = source._mask(source_name)
         source_x = source.x[source_mask.excluded]
         target = self._mask(target_name)
@@ -736,13 +742,13 @@ class Curve:
         """Move current points while recording stable original row identities."""
         rows = self._point_rows(indices)
         if x is None and y is None:
-            raise DataValidationError("Choose X, Y or both to move data points.")
+            raise DataValidationError(_("Choose X, Y or both to move data points."))
         parameters: dict[str, Any] = {"indices": self._row_indices[rows].tolist()}
         for axis, values in (("x", x), ("y", y)):
             if values is not None:
                 array = _array(values, length=len(rows))
                 if not np.all(np.isfinite(array)):
-                    raise DataValidationError("Point coordinates must be finite.")
+                    raise DataValidationError(_("Point coordinates must be finite."))
                 parameters[axis] = array.tolist()
         self.apply_transformation(Transformation("move_points", parameters, "Move data points"))
 
@@ -755,10 +761,10 @@ class Curve:
         values = list(indices)
         if (not values or any(isinstance(row, (bool, np.bool_))
                               or not isinstance(row, (int, np.integer)) for row in values)):
-            raise DataValidationError("Select data point row indices.")
+            raise DataValidationError(_("Select data point row indices."))
         rows = np.asarray(values, dtype=int)
         if len(np.unique(rows)) != len(rows) or np.any(rows < 0) or np.any(rows >= len(self)):
-            raise DataValidationError("Data point indices must be distinct and inside the dataset.")
+            raise DataValidationError(_("Data point indices must be distinct and inside the dataset."))
         return rows
 
     def apply_transformation(self, transformation: Transformation) -> None:
@@ -831,25 +837,25 @@ class Curve:
                 requested = p.get("indices", [])
                 if (not isinstance(requested, list) or not requested
                         or any(isinstance(row, bool) or not isinstance(row, int) for row in requested)):
-                    raise DataValidationError("Point edits require original row indices.")
+                    raise DataValidationError(_("Point edits require original row indices."))
                 positions = np.searchsorted(rows, requested)
                 if (len(set(requested)) != len(requested) or np.any(positions >= len(rows))
                         or np.any(rows[positions] != requested)):
-                    raise DataValidationError("Point edit refers to missing or duplicate rows.")
+                    raise DataValidationError(_("Point edit refers to missing or duplicate rows."))
                 if op == "move_points":
                     if not any(axis in p for axis in ("x", "y")):
-                        raise DataValidationError("Point edits require new coordinates.")
+                        raise DataValidationError(_("Point edits require new coordinates."))
                     for axis, values in (("x", x), ("y", y)):
                         if axis in p:
                             coordinates = _array(p[axis], length=len(positions))
                             if not np.all(np.isfinite(coordinates)):
-                                raise DataValidationError("Point coordinates must be finite.")
+                                raise DataValidationError(_("Point coordinates must be finite."))
                             values[positions] = coordinates
                 else:
                     keep = np.ones(len(rows), dtype=bool)
                     keep[positions] = False
                     if np.count_nonzero(keep) < 2:
-                        raise DataValidationError("Keep at least two data points in the dataset.")
+                        raise DataValidationError(_("Keep at least two data points in the dataset."))
                     rows, x, y = rows[keep], x[keep], y[keep]
                     sigma, sigma_x, minus, plus, weights = (
                         None if value is None else value[keep]
@@ -923,7 +929,7 @@ class Curve:
                     x, y = evaluate_columns(p["formula"], p["target"], x, y, columns,
                                             self.column_labels, column_axes)
                 else:
-                    x, y, _ = transformation.apply(x, y, None)
+                    x, y, _unused = transformation.apply(x, y, None)
             elif op in _LINEAR_FILTERS:
                 from curvemole.core.filters import apply_filter, filter_matrix, propagate_filter
 
@@ -936,11 +942,11 @@ class Curve:
                 if minus is not None:
                     minus, plus = propagate_filter(matrix, minus, plus)
                 if sigma is not None:
-                    sigma, _ = propagate_filter(matrix, sigma)
+                    sigma, _unused = propagate_filter(matrix, sigma)
                 if weight_sigma is not None:
                     error = np.full_like(weights, np.nan)
                     np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
-                    error, _ = propagate_filter(matrix, error)
+                    error, _unused = propagate_filter(matrix, error)
                     weight_sigma = error * np.sqrt(np.maximum(weights, 0))
             elif op in _AFFINE_NORMALIZATIONS:
                 from curvemole.core.filters import affine_normalization
@@ -950,14 +956,14 @@ class Curve:
                 if minus is not None:
                     y, minus, plus = affine_normalization(y, op, minus, plus)
                 elif sigma is not None:
-                    y, sigma, _ = affine_normalization(y, op, sigma)
+                    y, sigma, _unused = affine_normalization(y, op, sigma)
                 elif weight_sigma is not None:
                     error = np.full_like(weights, np.nan)
                     np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
-                    y, error, _ = affine_normalization(y, op, error)
+                    y, error, _unused = affine_normalization(y, op, error)
                     weight_sigma = error * np.sqrt(np.maximum(weights, 0))
                 else:
-                    y, _, _ = affine_normalization(y, op)
+                    y, _unused, _unused = affine_normalization(y, op)
             elif op in _COEFFICIENT_NORMALIZATIONS:
                 scale, coefficients = _normalization(x, y, op, p)
                 y = y / scale
@@ -966,11 +972,11 @@ class Curve:
                 if minus is not None:
                     minus, plus = _normalized_errors(minus, plus, y, scale, coefficients)
                 if sigma is not None:
-                    sigma, _ = _normalized_errors(sigma, sigma, y, scale, coefficients)
+                    sigma, _unused = _normalized_errors(sigma, sigma, y, scale, coefficients)
                 if weight_sigma is not None:
                     error = np.full_like(weights, np.nan)
                     np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
-                    error, _ = _normalized_errors(error, error, y, scale, coefficients)
+                    error, _unused = _normalized_errors(error, error, y, scale, coefficients)
                     weight_sigma = error * np.sqrt(np.maximum(weights, 0))
             else:
                 x, next_y, next_sigma = transformation.apply(x, y, sigma)
@@ -1000,7 +1006,7 @@ class Curve:
                 correlated |= transformation.is_estimated_background
                 if transformation.operand_errors is not None:
                     if transformation.operand_errors.shape != (2, len(y)):
-                        raise DataValidationError("Aligned operand uncertainties do not match the curve.")
+                        raise DataValidationError(_("Aligned operand uncertainties do not match the curve."))
                     if op == "curve_add":
                         operand_factor = 1.
                     elif op == "curve_subtract":
@@ -1051,7 +1057,8 @@ class Curve:
     def _mask(self, name: str | None) -> Mask:
         key = name or self.active_mask
         if key not in self.masks:
-            raise DataValidationError(f"Curve '{self.name}' has no mask named '{key}'.")
+            raise DataValidationError(_("Curve '{name}' has no mask named '{key}'.").format(
+                name=self.name, key=key))
         return self.masks[key]
 
     def _mark_modified(self) -> None:
@@ -1093,7 +1100,8 @@ class Series:
 
     def add(self, curve: Curve, index: int | None = None) -> None:
         if any(item.id == curve.id for item in self.curves):
-            raise DataValidationError(f"Curve id '{curve.id}' is already in series '{self.name}'.")
+            raise DataValidationError(_("Curve id '{id}' is already in series '{name}'.").format(
+                id=curve.id, name=self.name))
         if index is None:
             self.curves.append(curve)
         else:
@@ -1145,7 +1153,7 @@ class Dataset:
     def validate_unique_ids(self) -> None:
         ids = [series.id for series in self.series] + [curve.id for curve in self.curves]
         if len(ids) != len(set(ids)):
-            raise DataValidationError("Dataset contains duplicate series or curve identifiers.")
+            raise DataValidationError(_("Dataset contains duplicate series or curve identifiers."))
 
 
 def aligned_operand(
@@ -1172,7 +1180,7 @@ def align_operand_with_errors(
     indices = indices[positions]
     sy = source_y[indices]
     if len(sx) < 2:
-        raise DataValidationError("The operand curve has fewer than two distinct usable X points.")
+        raise DataValidationError(_("The operand curve has fewer than two distinct usable X points."))
     if errors is not None:
         errors = errors[:, indices]
     outside = ~np.isfinite(target_x)
@@ -1199,7 +1207,7 @@ def align_operand_with_errors(
         from scipy.interpolate import CubicSpline
 
         if len(sx) < 4:
-            raise DataValidationError("Cubic interpolation requires at least four unique x values.")
+            raise DataValidationError(_("Cubic interpolation requires at least four unique x values."))
         values = CubicSpline(sx, sy, extrapolate=extrapolate)(target_x)
         if errors is not None:
             # Cubic splines are linear in the ordinates. Evaluate the response
@@ -1214,7 +1222,7 @@ def align_operand_with_errors(
                 interpolated_errors = np.hypot(
                     interpolated_errors, np.hypot.reduce(contributions, axis=-1))
     else:
-        raise DataValidationError(f"Unknown interpolation method: {method}")
+        raise DataValidationError(_("Unknown interpolation method: {method}").format(method=method))
     values[outside] = np.nan
     if interpolated_errors is not None:
         interpolated_errors[:, outside] = np.nan

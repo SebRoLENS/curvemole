@@ -35,6 +35,7 @@ from curvemole.core.model_comparison import (
     SeriesSummary,
 )
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.i18n import _
 
 CANDIDATE_ID_ROLE = Qt.ItemDataRole.UserRole + 41
 _PLOT_COLOURS = ("#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442")
@@ -80,8 +81,8 @@ class ModelComparisonPanel(QWidget):
         chooser.addWidget(QLabel(self.tr("Akaike criterion:")))
         self.criterion = QComboBox()
         self.criterion.addItem(self.tr("Automatic (AICc when N/k < 40)"), "auto")
-        self.criterion.addItem(self.tr("AIC"), "AIC")
-        self.criterion.addItem(self.tr("AICc"), "AICc")
+        self.criterion.addItem(self.tr("AIC"), userData="AIC")
+        self.criterion.addItem(self.tr("AICc"), userData="AICc")
         self.criterion.setToolTip(self.tr(
             "Criterion used for the Akaike Δ, the preferred model and the interpretation. "
             "AIC, AICc and BIC are always listed."))
@@ -220,7 +221,15 @@ class ModelComparisonPanel(QWidget):
             return
         self.summary_group.setVisible(True)
         table = summary.table()
-        self._fill_plain_table(self.summary_table, table.columns, table.rows)
+        crit = summary.akaike_criterion
+        # The core table carries the English (export) headers; show translated ones.
+        columns = [self.tr("Candidate"), self.tr("Spectra with candidate"), self.tr("Spectra compared"),
+                   self.tr("Preferred by {criterion}").format(criterion=crit), self.tr("Preferred by BIC"),
+                   self.tr("Median Δ{criterion}").format(criterion=crit), self.tr("Median ΔBIC"),
+                   self.tr("Median {criterion} weight").format(criterion=crit)]
+        if len(columns) != len(table.columns):
+            columns = table.columns
+        self._fill_plain_table(self.summary_table, columns, table.rows)
         if not summary.rows or summary.compared_spectra == 0:
             self.summary_text.setText(self.tr("No spectrum has two comparable candidates yet."))
             return
@@ -268,7 +277,7 @@ class ModelComparisonPanel(QWidget):
         with QSignalBlocker(self.table):
             self.table.clearContents()
             self.table.setColumnCount(len(headers))
-            self.table.setHorizontalHeaderLabels([label for _, label in headers])
+            self.table.setHorizontalHeaderLabels([label for _key, label in headers])
             rows = result.rows if result is not None else []
             self.table.setRowCount(len(rows))
             bold = QFont(self.table.font())
@@ -276,7 +285,9 @@ class ModelComparisonPanel(QWidget):
             for row_index, row in enumerate(rows):
                 for column, (key, _label) in enumerate(headers):
                     value = getattr(row, key)
-                    if key in {"akaike_support", "bic_evidence", "excluded_reason", "name"}:
+                    if key in {"akaike_support", "bic_evidence"}:
+                        text = _(value) if value else ""
+                    elif key in {"excluded_reason", "name"}:
                         text = str(value or "")
                     elif key.endswith("weight"):
                         text = _number(value, 3)
@@ -364,8 +375,8 @@ class ModelComparisonPanel(QWidget):
                 text += " " + self.tr("Next: “{name}” with Δ{criterion} = {delta} ({support}) and "
                                       "ΔBIC = {bic} ({evidence}).").format(
                     name=runner.name, criterion=crit, delta=_number(runner.delta_akaike(crit), 3),
-                    support=runner.akaike_support, bic=_number(runner.delta_bic, 3),
-                    evidence=runner.bic_evidence)
+                    support=_(runner.akaike_support), bic=_number(runner.delta_bic, 3),
+                    evidence=_(runner.bic_evidence))
         if excluded:
             text += " " + self.tr("%n candidate(s) not compared: different data or likelihood (see the last column).",
                                   "", excluded)

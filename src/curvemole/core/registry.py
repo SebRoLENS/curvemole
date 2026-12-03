@@ -11,6 +11,7 @@ from curvemole.core.functions import (
     builtin_identifiers,
     formula_definition,
 )
+from curvemole.i18n import _
 
 
 class FunctionRegistry:
@@ -21,16 +22,16 @@ class FunctionRegistry:
     def register(self, definition: FunctionDefinition, *, replace: bool = False) -> None:
         identifier = definition.identifier.strip()
         if not identifier:
-            raise DataValidationError("A function identifier cannot be empty.")
+            raise DataValidationError(_("A function identifier cannot be empty."))
         if identifier in self._definitions and not replace:
-            raise DataValidationError(f"Function '{identifier}' is already registered.")
+            raise DataValidationError(_("Function '{identifier}' is already registered.").format(identifier=identifier))
         self._definitions[identifier] = definition
 
     def register_custom(self, definition: FunctionDefinition, *, replace: bool = False) -> None:
         identifier = definition.identifier.strip()
         if ("formula" in definition.custom_metadata
                 and identifier in builtin_identifiers()):
-            raise DataValidationError(f"Custom function '{identifier}' collides with a builtin function.")
+            raise DataValidationError(_("Custom function '{identifier}' collides with a builtin function.").format(identifier=identifier))
         self.register(definition, replace=replace)
 
     def copy(self) -> FunctionRegistry:
@@ -48,7 +49,7 @@ class FunctionRegistry:
         for value in specifications:
             identifier = value["identifier"]
             if identifier in seen:
-                raise DataValidationError(f"Duplicate project function: {identifier}")
+                raise DataValidationError(_("Duplicate project function: {identifier}").format(identifier=identifier))
             seen.add(identifier)
             definition = formula_definition(
                 identifier, value.get("display_name", identifier), value["formula"],
@@ -91,7 +92,7 @@ class FunctionRegistry:
         try:
             return self._definitions[identifier]
         except KeyError as exc:
-            raise DataValidationError(f"Unknown function: {identifier}") from exc
+            raise DataValidationError(_("Unknown function: {identifier}").format(identifier=identifier)) from exc
 
     def values(self) -> tuple[FunctionDefinition, ...]:
         return tuple(self._definitions.values())
