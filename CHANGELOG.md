@@ -5,7 +5,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
-<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+## [1.4.3] - 2026-11-30
+
 ### Added
 
 - Add Vertical markers community plugin. ([`de64ae52`](https://github.com/SebRoLENS/curvemole/commit/de64ae52d87539fdf26e8ea72b6974c8b76091d4))
@@ -18,12 +19,28 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Remove unused and shadowed code. ([`40b73a3e`](https://github.com/SebRoLENS/curvemole/commit/40b73a3e1d75d936b1c3fe8bf4b521c012bb4fd1))
 - Compare dropped paths independently of the Windows separator. ([`a7d22c09`](https://github.com/SebRoLENS/curvemole/commit/a7d22c09a09b21047e599bca7ec8cec35f22a5eb))
 - Read promoted documents as UTF-8 and route plugin PRs to testing in the manual. ([`63968ea1`](https://github.com/SebRoLENS/curvemole/commit/63968ea156ffb40f0d6f721c2512cb218b7a8c9d))
+- Align main's Fityk importer with the published 1.0.3 catalog entry. ([`613a8b52`](https://github.com/SebRoLENS/curvemole/commit/613a8b526cb3d50ecef5100005aea0f80bd133ec))
 - Address review of Vertical markers plugin. ([`177b93be`](https://github.com/SebRoLENS/curvemole/commit/177b93be27f1c38be61f30b1ebc5b2327d7d719f))
 - Speed up parallel fits, Jacobians, plot redraws, imports and project saving. ([`057ec560`](https://github.com/SebRoLENS/curvemole/commit/057ec5601485da4a3e045aae786684abc83241f7))
 - Make CLI exit codes, JSON and workflow validation dependable. ([`8d579596`](https://github.com/SebRoLENS/curvemole/commit/8d5795960bf3a0bc22aca7604a01b3a04795a07d))
 - Keep residuals readable, fit windows to the screen and use standard shortcuts. ([`1ce5de94`](https://github.com/SebRoLENS/curvemole/commit/1ce5de948dba709e633851b774344ba3fefc70e1))
 - Move custom peak roles into the core and remove shadowed GUI code. ([`da1f10a3`](https://github.com/SebRoLENS/curvemole/commit/da1f10a3a87dc6e39962821a118f4b087dd51fd1))
 - Isolate worker registries, guard plugin state and break the plot import cycle. ([`ef9dc958`](https://github.com/SebRoLENS/curvemole/commit/ef9dc958ce539dc31c9bb905bf008b605ba690b1))
+- Break the GUI import cycle between the plot, panels and window extensions. ([`4202dde8`](https://github.com/SebRoLENS/curvemole/commit/4202dde87392a63835beb69400bfd6a4a090aeb4))
+- Consolidate background subtraction and revert into a BackgroundController. ([`1d369a30`](https://github.com/SebRoLENS/curvemole/commit/1d369a30c877246728f83b2eba962011f1156535))
+- Move the packaging smoke test out of the core and pin pool teardown internals. ([`f6243261`](https://github.com/SebRoLENS/curvemole/commit/f6243261cba9717e42bd60b6658f4a40b29ea2d1))
+- Extract background task execution into a TaskRunner. ([`b3457e5e`](https://github.com/SebRoLENS/curvemole/commit/b3457e5e7a232c283412be85fdfe691db62cdc32))
+- Let extensions contribute actions, menus, toolbar entries and signals through a registry. ([`1f50196c`](https://github.com/SebRoLENS/curvemole/commit/1f50196c14a40f5aebf7210a477f943f153c8202))
+- Route every undoable change through an UndoService and restore models in place. ([`b7026fcb`](https://github.com/SebRoLENS/curvemole/commit/b7026fcb202b93a235456a631532d5827eb54b37))
+- Move the project lifecycle into a ProjectSession. ([`ef373bf6`](https://github.com/SebRoLENS/curvemole/commit/ef373bf645689e5d5230d638421e1e8d9a79f53d))
+- Move the fit and uncertainty flows into FitController and UncertaintyController. ([`6eda6747`](https://github.com/SebRoLENS/curvemole/commit/6eda674760db2825446a112a935d7374271ece57))
+- Inject plugin extensions into fits and version the plugin API semantically. ([`89ec40a3`](https://github.com/SebRoLENS/curvemole/commit/89ec40a3080709c917428dbd1d6eb9d3a77559d4))
+- Name result keys, settings and per-user paths in one place. ([`f366569a`](https://github.com/SebRoLENS/curvemole/commit/f366569a7ca4fe27264b250993008cc701c1f68b))
+- Split the large export, dialog, panel and plot modules and Fitter._fit_problem. ([`d841b296`](https://github.com/SebRoLENS/curvemole/commit/d841b29630284f0dd1f89f562817b69b22e0e851))
+- Organise regression tests by component and run core tests without Qt. ([`cbdc7e0e`](https://github.com/SebRoLENS/curvemole/commit/cbdc7e0e4db31a4d336862a5e834a01c8c7073c6))
+- Make Model panel multi-selection native and move model edits into a ModelEditController. ([`d12cd720`](https://github.com/SebRoLENS/curvemole/commit/d12cd720133c0bcea6182b50ef62eb00a0c2e956))
+- Disable uv cache in jobs that build an arbitrary ref. ([`4baeb33c`](https://github.com/SebRoLENS/curvemole/commit/4baeb33cf9eb5eebd21ad826654aa4051a0538ab))
+- Install uv without a cache in jobs that build an arbitrary ref. ([`f8eb38d4`](https://github.com/SebRoLENS/curvemole/commit/f8eb38d45f36b10dcb88880f958f8b7eec796a07))
 
 ### Fixed
 
@@ -31,6 +48,7 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Harden and speed up GitHub workflows. ([`e0ebe068`](https://github.com/SebRoLENS/curvemole/commit/e0ebe06801eecd36f42e2788b1041bad65b32213))
 - Fix collapsing block-bootstrap uncertainties, Monte Carlo noise scale and area normalisation. ([`5ace268d`](https://github.com/SebRoLENS/curvemole/commit/5ace268db46d6afc8954a96a182a257778512ed1))
 - Fix edits during running fits, undo scope, saved infinite bounds, mask copies and CSV imports. ([`c990fa67`](https://github.com/SebRoLENS/curvemole/commit/c990fa67d2c5cf08310c2c504c2bfbb853c2ea15))
+- Fix intermittent GUI test crashes caused by timers firing after their window closed. ([`d65f99b6`](https://github.com/SebRoLENS/curvemole/commit/d65f99b6f58cac9f4a942a148e47745d1d3893cf))
 
 ### Documentation
 
@@ -39,7 +57,6 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - docs: link the AI plugin API audit from the website. ([`b3b2c6de`](https://github.com/SebRoLENS/curvemole/commit/b3b2c6de203d59b33568f7800610048d25ce8ee4))
 - docs: correct and refresh the AI Python and YAML automation audits. ([`cdc84f9b`](https://github.com/SebRoLENS/curvemole/commit/cdc84f9b6deaff97334cfa32c4b114eb32c53860))
 - docs: add ruff lint guidance to the AI plugin audit. ([`3ee5cb1b`](https://github.com/SebRoLENS/curvemole/commit/3ee5cb1bab0c792fc71c4b8ac6907a57c896631b))
-<!-- END AUTOMATED CHANGES -->
 
 ## [1.4.2] - 2026-11-24
 

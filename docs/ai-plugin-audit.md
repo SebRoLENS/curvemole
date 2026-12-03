@@ -1,6 +1,6 @@
 # CurveMole plugin API audit for AI-assisted plugin development
 
-**Stable API baseline: CurveMole 1.4.2.**
+**Stable API baseline: CurveMole 1.4.3.**
 **Plugin API version: `"1"`.**
 **Audit date: 2026-11-26.**
 

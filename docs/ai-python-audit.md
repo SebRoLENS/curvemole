@@ -1,6 +1,6 @@
 # CurveMole Python API audit for AI-assisted scripting
 
-**Stable API baseline: CurveMole 1.4.2.**
+**Stable API baseline: CurveMole 1.4.3.**
 **Audit date: 2026-11-02.**
 
 Download this Markdown file and attach it directly to an AI conversation. It is
@@ -40,7 +40,7 @@ Suggested user prompt:
 
 ## Complete scripting contract
 
-**Stable API baseline: CurveMole 1.4.2.**
+**Stable API baseline: CurveMole 1.4.3.**
 **Current release behavior.** This edition includes the November 2026 scientific
 and data-integrity corrections. Use the documents matching your installed release;
 these corrections are not implied for older executables.
@@ -61,7 +61,7 @@ these corrections do not apply retroactively to earlier executables.
 
 ## 1. Installation and imports
 
-Install the 1.4.2 wheel in a Python environment, or run
+Install the 1.4.3 wheel in a Python environment, or run
 `python -m pip install -e .` from a source checkout. A desktop executable is not
 a general Python interpreter. Run scripts with `python analysis.py`; no Qt event
 loop or open CurveMole window is needed. A script creates its own objects and does
@@ -917,9 +917,10 @@ workers=1, cancellation=None, progress=None)`; `block_bootstrap` defaults to
 - `residual_bootstrap(...)`: resamples residuals around the fitted model.
 - `block_bootstrap(..., block_length=None, ...)`: residual blocks; None estimates
   block length for each curve. Blocks never cross gaps: masked or deleted rows,
-  or a change of X spacing, split a curve into contiguous segments (calibrated
-  SPE spectra use detector-pixel adjacency instead of X spacing). If no adjacent
-  samples remain, `FitError` is raised. The configuration records `block_grid`
+  or an X jump/reversal relative to the local spacing, split a curve into
+  contiguous segments (calibrated SPE spectra use detector-pixel adjacency instead
+  of X spacing). If fewer than half of the fitted rows remain in segments of at
+  least two samples, `FitError` is raised. The configuration records `block_grid`
   and `contiguous_segments`.
 
 **Worker processes.** Resampling and profile replicas always run in a pool of
@@ -1314,7 +1315,7 @@ documented APIs, state assumptions, check success, retain warnings, preserve
 input files, and provide a run command. Supply a few non-sensitive representative
 rows when needed; repository source is unnecessary for this documented surface.
 
-> Using the attached CurveMole 1.4.2 Python audit, write `analysis.py` for Python
+> Using the attached CurveMole 1.4.3 Python audit, write `analysis.py` for Python
 > 3.12+. CSV has named columns `x`, `signal`, `sigma`. Fit constant background
 > plus an area-normalized Gaussian near 520 with positive sigma, mask 530-532,
 > report fitted values/errors/warnings, and save a new `.fitproj` plus numeric
