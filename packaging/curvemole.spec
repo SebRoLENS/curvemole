@@ -12,11 +12,20 @@ icon = Path(os.environ.get(
     "CURVEMOLE_ICON",
     root / "src" / "curvemole" / "resources" / "curvemole.png",
 ))
+# Compile the translations (.qm with pyside6-lrelease, .mo in pure Python) so the
+# frozen application loads binary catalogs; they are not kept in Git.
+import subprocess
+subprocess.run(
+    [sys.executable, str(root / "scripts" / "update_translations.py"), "--compile-only"],
+    check=True,
+)
 datas = [
     # Bundle the directory rather than an icon allow-list so future resources
     # are automatically present in every frozen desktop application.
     (str(root / "src" / "curvemole" / "resources"), "curvemole/resources"),
     (str(root / "docs"), "curvemole/resources/docs"),
+    (str(root / "src" / "curvemole" / "translations"), "curvemole/translations"),
+    (str(root / "src" / "curvemole" / "locale"), "curvemole/locale"),
 ]
 
 a = Analysis(

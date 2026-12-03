@@ -17,3 +17,6 @@ exports/
 # Regenerated from the verified stable GUI before each website publication.
 /website/dist/assets/quick-start/
 /website/dist/quick-start-data/
+# Compiled translations are generated at build time (scripts/update_translations.py --compile).
+/src/curvemole/translations/*.qm
+/src/curvemole/locale/*/LC_MESSAGES/*.mo

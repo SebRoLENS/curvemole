@@ -330,6 +330,48 @@ application operations. A failing hook is quarantined and logged. For example,
 register `api.add("hooks", "events", "Project events", on_event)` with
 `def on_event(event, context): ...`.
 
+### Translations
+
+Plugins can ship translations in the same formats as CurveMole (see
+[translations.md](translations.md)). Choose a prefix/domain unique to your plugin
+and keep the files next to it:
+
+```text
+my_plugin/
+  my_plugin.py
+  translations/my_plugin_it.ts        # Qt strings: self.tr("…") in your widgets
+  locale/it/LC_MESSAGES/my_plugin.po  # other messages: gettext
+```
+
+```python
+from pathlib import Path
+
+from curvemole.plugin_api import current_language, load_catalog
+
+HERE = Path(__file__).resolve().parent
+_catalog = load_catalog(HERE / "locale", "my_plugin", current_language())
+_ = _catalog.gettext if _catalog else (lambda text: text)
+
+
+def register(api):
+    try:  # desktop only: translate the plugin's Qt widgets
+        from curvemole.plugin_api import install_qt_translations
+        install_qt_translations(HERE / "translations", "my_plugin")
+    except ImportError:
+        pass
+    api.add("actions", "smooth", _("Smooth spectrum"), run)
+```
+
+`current_language()` is the interface language CurveMole resolved at start-up
+(`"en"` when untranslated); `load_catalog` accepts `.po` or compiled `.mo` files
+and falls back from a regional variant to its base language.
+`install_qt_translations(directory, prefix)` loads `<prefix>_<lang>.qm` or `.ts`.
+These functions exist since plugin API 1.2; declare `"api_compatibility": "1.2"`
+if you rely on them.
+Write whole sentences with named placeholders and translate them before
+formatting (`_("Removed {count} spikes").format(count=n)`). Generate the files
+with any gettext/Qt tool, or adapt `scripts/update_translations.py`.
+
 ## Runnable examples and testing
 
 The repository's `examples/plugins/lab_tools.py` and adjacent manifest demonstrate

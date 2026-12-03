@@ -1,0 +1,6484 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CurveMole\n"
+"Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Fit covariance"
+msgstr ""
+
+msgid "Parametric Monte Carlo"
+msgstr ""
+
+msgid "Residual bootstrap"
+msgstr ""
+
+msgid "Block bootstrap"
+msgstr ""
+
+msgid "Profile likelihood"
+msgstr ""
+
+msgid "Bayesian MCMC"
+msgstr ""
+
+msgid "Project arrays must have a fixed-size numeric dtype."
+msgstr ""
+
+msgid "Project array has invalid dimensions or a truncated payload (array-size mismatch)."
+msgstr ""
+
+msgid "Invalid or missing project schema_version"
+msgstr ""
+
+msgid "Project must have a nonempty identifier"
+msgstr ""
+
+msgid "Archive limits must be positive integers."
+msgstr ""
+
+msgid "Manifest project must be an object"
+msgstr ""
+
+msgid "Series must reference each curve exactly once"
+msgstr ""
+
+msgid "Invalid SHA-256 checksum metadata"
+msgstr ""
+
+msgid "Invalid custom function structure"
+msgstr ""
+
+msgid "Invalid series metadata"
+msgstr ""
+
+msgid "Duplicate series identifier"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported project NumPy array version: {version}"
+msgstr ""
+
+#, python-brace-format
+msgid "Project {field} must be an object"
+msgstr ""
+
+#, python-brace-format
+msgid "Project {field} must be a list of objects"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid curve metadata: {identity}"
+msgstr ""
+
+#, python-brace-format
+msgid "Mismatched curve identifier: {identity}"
+msgstr ""
+
+msgid "model must be an object"
+msgstr ""
+
+#, python-brace-format
+msgid "Missing curve array: {identity}/{axis}"
+msgstr ""
+
+#, python-brace-format
+msgid "Curve {identity} {field} must be a list of objects"
+msgstr ""
+
+#, python-brace-format
+msgid "Missing checksum: {name}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid model structure {identity}: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid mask structure: {identity}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid transformation structure: {identity}"
+msgstr ""
+
+msgid "Automation changed during launch; run it again."
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid automation: {errors}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin manifest not found: {manifest}"
+msgstr ""
+
+#, python-brace-format
+msgid "Review and enable {identifier} in File > Plugin Manager first."
+msgstr ""
+
+msgid "The X axis changed after background subtraction. Revert the subtraction before editing its points."
+msgstr ""
+
+msgid "The edited background produces non-finite values."
+msgstr ""
+
+msgid "Cannot identify all functions in this recorded background subtraction."
+msgstr ""
+
+msgid "Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate."
+msgstr ""
+
+msgid "Asymmetric least squares (ALS)"
+msgstr ""
+
+msgid "Eilers' Whittaker smoother with asymmetric weights: points above the current baseline get the small weight p, points below get 1 − p, and the smooth curve is refitted until the weights stop changing."
+msgstr ""
+
+msgid "Raman spectra with a smooth fluorescence background"
+msgstr ""
+
+msgid "FTIR and UV-Vis absorbance with slowly varying baselines"
+msgstr ""
+
+msgid "Long spectra: the sparse solver handles 10⁵ points in a fraction of a second"
+msgstr ""
+
+msgid "The background has sharp steps (XPS): use Shirley or Tougaard"
+msgstr ""
+
+msgid "Peaks are very broad compared with the baseline curvature: the baseline will rise into them"
+msgstr ""
+
+msgid "There is a strong negative noise floor: ALS tends to sit below the noise; arPLS is more balanced"
+msgstr ""
+
+msgid "Smoothness λ. Larger values give a stiffer, flatter baseline. It scales roughly with (feature width in points)⁴, so try decades: 1e3, 1e5, 1e7."
+msgstr ""
+
+msgid "Asymmetry: weight given to points above the baseline. Smaller values push the baseline further under the peaks."
+msgstr ""
+
+msgid "Maximum number of reweighting iterations."
+msgstr ""
+
+msgid "1e4 to 1e8 (start at 1e5)"
+msgstr ""
+
+msgid "0.001 to 0.05 (start at 0.01)"
+msgstr ""
+
+msgid "10 to 50"
+msgstr ""
+
+msgid "Non-uniform x spacing is handled with divided differences, so λ keeps its meaning."
+msgstr ""
+
+msgid "Asymmetrically reweighted penalized least squares (arPLS)"
+msgstr ""
+
+msgid "A Whittaker smoother whose weights follow a logistic function of the residual, estimated from the statistics of the points below the baseline. It needs no asymmetry parameter and follows the middle of the noise rather than its lower edge."
+msgstr ""
+
+msgid "Raman with fluorescence when the noise is significant"
+msgstr ""
+
+msgid "FTIR, NIR and UV-Vis baselines with smooth curvature"
+msgstr ""
+
+msgid "A robust default for most smooth backgrounds"
+msgstr ""
+
+msgid "Step-like backgrounds (XPS): use Shirley or Tougaard"
+msgstr ""
+
+msgid "Very dense, overlapping peaks that leave almost no baseline points"
+msgstr ""
+
+msgid "Smoothness λ; larger values give a stiffer baseline."
+msgstr ""
+
+msgid "Convergence threshold on the relative change of the weights."
+msgstr ""
+
+msgid "1e5 to 1e8 (start at 1e6)"
+msgstr ""
+
+msgid "1e-3 to 1e-6"
+msgstr ""
+
+msgid "50 to 100"
+msgstr ""
+
+msgid "Adaptive iteratively reweighted penalized least squares (airPLS)"
+msgstr ""
+
+msgid "A Whittaker smoother in which points above the baseline get zero weight and points below get exponentially growing weights at each iteration, until the negative residual becomes negligible."
+msgstr ""
+
+msgid "Raman and IR spectra with a fluorescence or scattering background"
+msgstr ""
+
+msgid "Chromatograms and spectra with many narrow peaks"
+msgstr ""
+
+msgid "Very noisy data: the baseline can be pulled down to the noise minima (use arPLS)"
+msgstr ""
+
+msgid "Step-like XPS backgrounds"
+msgstr ""
+
+msgid "Order of the difference penalty: 2 (curvature, the usual choice) or 1 (slope)."
+msgstr ""
+
+msgid "Maximum number of iterations."
+msgstr ""
+
+msgid "1e3 to 1e7 (start at 1e5)"
+msgstr ""
+
+msgid "15 to 50"
+msgstr ""
+
+msgid "SNIP (statistics-sensitive non-linear iterative peak clipping)"
+msgstr ""
+
+msgid "Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed; broader structure is kept as background."
+msgstr ""
+
+msgid "XRF, gamma and other counting spectra with many peaks on a continuum"
+msgstr ""
+
+msgid "XRD patterns with an amorphous hump or air-scatter background"
+msgstr ""
+
+msgid "Fast estimates with a single intuitive width parameter"
+msgstr ""
+
+msgid "Peaks are broader than the background structure"
+msgstr ""
+
+msgid "The background has sharp steps (XPS)"
+msgstr ""
+
+msgid "Clipping half-width in x units. Choose about the full width of the broadest peak (it is converted to points with the median spacing)."
+msgstr ""
+
+msgid "Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra."
+msgstr ""
+
+msgid "Run the window from wide to narrow instead of narrow to wide (smoother result for noisy data)."
+msgstr ""
+
+msgid "Width of a moving average applied before clipping, in x units (0 = none). Without it the baseline follows the lower edge of the noise."
+msgstr ""
+
+msgid "1 to 3 × the FWHM of the broadest peak"
+msgstr ""
+
+msgid "on for counts"
+msgstr ""
+
+msgid "0 to the FWHM of the narrowest peak"
+msgstr ""
+
+msgid "Rolling ball / rolling circle"
+msgstr ""
+
+msgid "A morphological opening: a ball (or a flat window) rolled underneath the spectrum. The baseline is the upper envelope of the ball's positions, so features narrower than the ball are removed."
+msgstr ""
+
+msgid "XRD and XRF backgrounds that vary smoothly between sharp peaks"
+msgstr ""
+
+msgid "Spectra where a geometric 'cannot fit under the peak' criterion is intuitive"
+msgstr ""
+
+msgid "Strongly curved backgrounds with a radius of curvature smaller than the peaks"
+msgstr ""
+
+msgid "Noisy data without smoothing (the ball rests on noise minima)"
+msgstr ""
+
+msgid "Ball radius (half width of the window) in x units; larger than the half width of the broadest peak."
+msgstr ""
+
+msgid "‘ball’ rolls a circle that looks round on a plot of the full data range; ‘flat’ uses a flat window (minimum then maximum filter, Kneen and Annegarn)."
+msgstr ""
+
+msgid "Width of a moving average, in x units (0 = none), applied to the data before the opening (so the ball does not rest on noise minima) and to the result afterwards. The smoothed baseline is kept below the smoothed data."
+msgstr ""
+
+msgid "1 to 2 × the FWHM of the broadest peak"
+msgstr ""
+
+msgid "0 to the radius"
+msgstr ""
+
+msgid "Iterative Shirley (XPS)"
+msgstr ""
+
+msgid "The background at each energy is proportional to the peak area on the high-kinetic-energy side (lower binding energy), scaled to join the intensities at the two window ends. It is iterated until self-consistent (Proctor-Sherwood)."
+msgstr ""
+
+msgid "XPS core levels of metals and conductive samples with a clear step under the peak"
+msgstr ""
+
+msgid "Auger and other electron spectra with a loss step"
+msgstr ""
+
+msgid "Wide energy windows with extended loss features (use Tougaard)"
+msgstr ""
+
+msgid "Raman, IR, XRD: the background is not step-like there"
+msgstr ""
+
+msgid "Window ends that are not on flat background (the result depends strongly on them)"
+msgstr ""
+
+msgid "Lower x end of the window (drag on the plot or type a value); empty = first point."
+msgstr ""
+
+msgid "Upper x end of the window; empty = last point."
+msgstr ""
+
+msgid "‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. This sets on which side the loss step rises."
+msgstr ""
+
+msgid "Number of points averaged at each window end to reduce noise."
+msgstr ""
+
+msgid "Maximum Shirley iterations."
+msgstr ""
+
+msgid "a few eV below the peak"
+msgstr ""
+
+msgid "a few eV above the peak"
+msgstr ""
+
+msgid "3 to 10"
+msgstr ""
+
+msgid "Outside the window the background is held at the end intensities."
+msgstr ""
+
+msgid "Tougaard universal cross-section (XPS)"
+msgstr ""
+
+msgid "A physical model of inelastic losses: the background at each energy is the integral of the spectrum at lower losses weighted by the universal cross-section K(T) = B·T / (C + T²)² (2-parameter) or B·T / ((C − T²)² + D·T²) (3-parameter)."
+msgstr ""
+
+msgid "XPS of metals and oxides over wide windows (30-100 eV) including the loss tail"
+msgstr ""
+
+msgid "Quantification where the shape of the inelastic tail matters"
+msgstr ""
+
+msgid "Polymers and free-electron-like materials with the 3-parameter cross-section"
+msgstr ""
+
+msgid "Narrow windows that cut the loss tail (Shirley is more stable there)"
+msgstr ""
+
+msgid "Non-electron spectroscopies (Raman, IR, XRD)"
+msgstr ""
+
+msgid "Lower x end of the window; empty = first point."
+msgstr ""
+
+msgid "‘binding’ or ‘kinetic’, the meaning of x."
+msgstr ""
+
+msgid "‘2’ for the universal two-parameter cross-section, ‘3’ for the three-parameter form."
+msgstr ""
+
+msgid "Cross-section strength in eV² (ignored when ‘Fit B’ is on)."
+msgstr ""
+
+msgid "Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551)."
+msgstr ""
+
+msgid "Cross-section parameter D in eV² for the 3-parameter form (polymers: 436)."
+msgstr ""
+
+msgid "Choose B so that the background meets the data at the far window end."
+msgstr ""
+
+msgid "Number of points averaged at each window end."
+msgstr ""
+
+msgid "2866 eV² (universal)"
+msgstr ""
+
+msgid "1643 eV²"
+msgstr ""
+
+msgid "436 eV² (with C = 551)"
+msgstr ""
+
+msgid "x must be in eV for the default C and D values to apply."
+msgstr ""
+
+msgid "With D = 4C the three-parameter form equals the two-parameter form."
+msgstr ""
+
+msgid "Raman"
+msgstr ""
+
+msgid "FTIR / NIR"
+msgstr ""
+
+msgid "XRD"
+msgstr ""
+
+msgid "XPS / Auger"
+msgstr ""
+
+msgid "XRF / gamma / counting spectra"
+msgstr ""
+
+msgid "UV-Vis / other"
+msgstr ""
+
+msgid "Slowly varying, curved"
+msgstr ""
+
+msgid "Strong, broad hump (fluorescence, amorphous, scattering)"
+msgstr ""
+
+msgid "Step under the peaks (inelastic losses)"
+msgstr ""
+
+msgid "A slowly varying baseline is handled well by ALS. Decrease p to push the baseline lower under the peaks and increase λ to make it stiffer."
+msgstr ""
+
+msgid "The background window must contain at least three data points."
+msgstr ""
+
+msgid "Window start"
+msgstr ""
+
+msgid "Window end"
+msgstr ""
+
+msgid "x and y must have the same length."
+msgstr ""
+
+msgid "Automatic background estimation needs at least three points."
+msgstr ""
+
+msgid "A step under the peaks is the signature of inelastic losses: start with Shirley over a window that begins and ends on flat background. Switch to Tougaard for wide windows (30 eV or more)."
+msgstr ""
+
+msgid "Counting spectra with many peaks on a continuum are the classical use of SNIP with the LLS transform. Set the half width to about the width of the broadest peak."
+msgstr ""
+
+msgid "A smooth XRD background between sharp reflections: a rolling ball slightly larger than the peaks follows it without entering the reflections."
+msgstr ""
+
+msgid "A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks."
+msgstr ""
+
+msgid "ALS (asymmetric least squares)"
+msgstr ""
+
+msgid "arPLS"
+msgstr ""
+
+msgid "airPLS"
+msgstr ""
+
+msgid "SNIP"
+msgstr ""
+
+msgid "Shirley (iterative)"
+msgstr ""
+
+msgid "Tougaard (universal cross-section)"
+msgstr ""
+
+msgid "The exclusion mask must have the same length as the data."
+msgstr ""
+
+msgid "XPS core levels usually sit on a loss step; Shirley over a window a few eV around the peak is the standard first choice. Use Tougaard for wide windows that include the loss tail."
+msgstr ""
+
+msgid "An amorphous hump under Bragg peaks is removed well by SNIP with a half width a few times the peak width; arPLS is an alternative for very broad humps."
+msgstr ""
+
+#, python-brace-format
+msgid "Automatic background estimation needs at least {minimum} usable points."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown parameter(s) for {method}: {unknown}. Available: {available}."
+msgstr ""
+
+#, python-brace-format
+msgid "{method} produced non-finite background values."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown technique '{technique}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown background type '{background_type}'."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be a number."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be finite."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be at least {minimum:g}."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be at most {maximum:g}."
+msgstr ""
+
+msgid "Smoothness λ"
+msgstr ""
+
+msgid "Asymmetry p"
+msgstr ""
+
+msgid "Maximum iterations"
+msgstr ""
+
+msgid "Convergence ratio"
+msgstr ""
+
+msgid "Penalty order"
+msgstr ""
+
+msgid "Clipping half width"
+msgstr ""
+
+msgid "LLS transform"
+msgstr ""
+
+msgid "Decreasing window"
+msgstr ""
+
+msgid "Smoothing width"
+msgstr ""
+
+msgid "Radius"
+msgstr ""
+
+msgid "Shape"
+msgstr ""
+
+msgid "Energy scale"
+msgstr ""
+
+msgid "End points averaged"
+msgstr ""
+
+msgid "Cross-section"
+msgstr ""
+
+msgid "B (eV²)"
+msgstr ""
+
+msgid "C (eV²)"
+msgstr ""
+
+msgid "D (eV²)"
+msgstr ""
+
+msgid "Fit B to the window end"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown background algorithm '{identifier}'. Available: {available}."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be true or false."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be one of: {choices}."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be an integer."
+msgstr ""
+
+msgid "Background uncertainty excluded. Intervals from the separate fit are conditional on the subtracted background."
+msgstr ""
+
+msgid "Separate joint fit of signal and background on the data before subtraction."
+msgstr ""
+
+msgid "Choose how to handle uncertainty from the subtracted background."
+msgstr ""
+
+msgid "Free spline heights were fitted. Node positions and the choice of nodes were held fixed."
+msgstr ""
+
+msgid "The fit uses the working Y scale. Parameters of rescaled background functions are reported in their units at subtraction."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' requires manual setup of the joint fit for its model composition."
+msgstr ""
+
+#, python-brace-format
+msgid "The background of '{name}' has no parameter that can vary within its bounds."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' was normalized after subtraction using a factor estimated from its data. Analyze before normalization or supply a noise model for it."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' has a later data operation. Undo the subtraction and set up the joint fit manually."
+msgstr ""
+
+#, python-brace-format
+msgid "The subtracted functions are missing from the history of '{name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' still has correlated errors from other data operations."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' requires a finite, nonzero Y scaling factor for joint fitting."
+msgstr ""
+
+#, python-brace-format
+msgid "A subtracted function on '{name}' is missing or has been replaced."
+msgstr ""
+
+#, python-brace-format
+msgid "The subtracted function '{function}' on '{name}' has been replaced."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' includes repeated subtractions of '{function}'."
+msgstr ""
+
+msgid "Custom formula target must be x or y."
+msgstr ""
+
+msgid "Background contains invalid values at usable data points."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown calculator operation: {operation}"
+msgstr ""
+
+#, python-brace-format
+msgid "Formula for {axis} may only use {variable}; unknown symbol(s): {names}."
+msgstr ""
+
+#, python-brace-format
+msgid "Background length {length} does not match curve length {expected}."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown curve-to-curve operation: {operation}"
+msgstr ""
+
+#, python-brace-format
+msgid "Normalisation method must be one of: {methods}."
+msgstr ""
+
+#, python-brace-format
+msgid "Operation '{operation}' requires a finite numeric value."
+msgstr ""
+
+msgid "Arithmetic"
+msgstr ""
+
+msgid "Between spectra"
+msgstr ""
+
+msgid "Normalisation"
+msgstr ""
+
+msgid "Smoothing & derivatives"
+msgstr ""
+
+msgid "Combine spectra"
+msgstr ""
+
+msgid "Grid"
+msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "Formulas"
+msgstr ""
+
+msgid "Smoothing broadens peaks and biases fitted widths, areas and chi-square, because neighbouring points are no longer independent. Fit the raw data; use smoothing mainly for display and peak finding."
+msgstr ""
+
+msgid "The number added, subtracted, multiplied or divided."
+msgstr ""
+
+msgid "The other spectrum used as the second operand."
+msgstr ""
+
+msgid "How the operand is evaluated at this spectrum's X values when the grids differ: linear, nearest or cubic."
+msgstr ""
+
+msgid "Also evaluate the operand outside its own X range (not recommended)."
+msgstr ""
+
+msgid "Number of neighbouring points in each local polynomial fit (odd)."
+msgstr ""
+
+msgid "Degree of the local polynomial; higher keeps peaks sharper but smooths less."
+msgstr ""
+
+msgid "Add to y"
+msgstr ""
+
+msgid "Subtract from y"
+msgstr ""
+
+msgid "Multiply y"
+msgstr ""
+
+msgid "Divide y"
+msgstr ""
+
+msgid "Shift x"
+msgstr ""
+
+msgid "Scale x"
+msgstr ""
+
+msgid "Add another spectrum"
+msgstr ""
+
+msgid "Subtract another spectrum"
+msgstr ""
+
+msgid "Multiply by another spectrum"
+msgstr ""
+
+msgid "Divide by another spectrum"
+msgstr ""
+
+msgid "Normalise by maximum"
+msgstr ""
+
+msgid "Normalise by area"
+msgstr ""
+
+msgid "Normalise to a value at x"
+msgstr ""
+
+msgid "Normalise to the area of an x interval"
+msgstr ""
+
+msgid "Normalise to the mean of an x interval"
+msgstr ""
+
+msgid "Min-max to [0, 1]"
+msgstr ""
+
+msgid "SNV (mean 0, standard deviation 1)"
+msgstr ""
+
+msgid "Savitzky-Golay smoothing"
+msgstr ""
+
+msgid "Moving average"
+msgstr ""
+
+msgid "Gaussian filter"
+msgstr ""
+
+msgid "First derivative"
+msgstr ""
+
+msgid "Second derivative"
+msgstr ""
+
+msgid "Average spectra"
+msgstr ""
+
+msgid "Sum spectra"
+msgstr ""
+
+msgid "Resample onto a common grid"
+msgstr ""
+
+msgid "Automatic background…"
+msgstr ""
+
+msgid "Custom formulas"
+msgstr ""
+
+msgid "Adds a constant to every Y value; uncertainties are unchanged."
+msgstr ""
+
+msgid "Subtracts a constant from every Y value; uncertainties are unchanged."
+msgstr ""
+
+msgid "Multiplies every Y value (and its uncertainty) by a constant."
+msgstr ""
+
+msgid "Divides every Y value (and its uncertainty) by a nonzero constant."
+msgstr ""
+
+msgid "Adds a constant to every X value (energy or wavenumber calibration offset)."
+msgstr ""
+
+msgid "Multiplies every X value (and its uncertainty) by a constant."
+msgstr ""
+
+msgid "Adds another spectrum point by point, interpolating it onto this X grid."
+msgstr ""
+
+msgid "Subtracts another spectrum point by point (for example a blank or substrate), interpolating it onto this X grid; both uncertainties are propagated."
+msgstr ""
+
+msgid "Multiplies by another spectrum point by point."
+msgstr ""
+
+msgid "Divides by another spectrum point by point (for example a lamp or detector response), with uncertainty propagation."
+msgstr ""
+
+msgid "Divides Y by its largest absolute value, so the strongest point becomes ±1."
+msgstr ""
+
+msgid "Divides Y by its signed trapezoidal area over the whole spectrum."
+msgstr ""
+
+msgid "Normalise to a value or peak at x"
+msgstr ""
+
+msgid "Divides Y by its value at a chosen X (linear interpolation) or, with a half-width, by the largest |Y| within ±half-width of that X (a reference peak)."
+msgstr ""
+
+msgid "Normalise to the area of an X interval"
+msgstr ""
+
+msgid "Divides Y by its trapezoidal area between two X limits."
+msgstr ""
+
+msgid "Normalise to the mean of an X interval"
+msgstr ""
+
+msgid "Divides Y by the mean of the points between two X limits."
+msgstr ""
+
+msgid "Min-max normalisation to [0, 1]"
+msgstr ""
+
+msgid "Shifts and scales Y so that its minimum becomes 0 and its maximum 1."
+msgstr ""
+
+msgid "Standard normal variate (SNV)"
+msgstr ""
+
+msgid "Subtracts the mean of Y and divides by its standard deviation, so every spectrum has mean 0 and standard deviation 1."
+msgstr ""
+
+msgid "Replaces every point by a local least-squares polynomial fitted to its neighbours. Preserves peak heights and positions better than a moving average; works for non-uniform X."
+msgstr ""
+
+msgid "Replaces every point by the mean of a symmetric window of neighbours (the window shrinks at the edges)."
+msgstr ""
+
+msgid "Convolves Y with a Gaussian of width sigma in X units (truncated at 4 sigma and renormalised at the edges); works for non-uniform X."
+msgstr ""
+
+msgid "First derivative (Savitzky-Golay)"
+msgstr ""
+
+msgid "dY/dX from a local least-squares polynomial (Savitzky-Golay); also correct for non-uniform X."
+msgstr ""
+
+msgid "Second derivative (Savitzky-Golay)"
+msgstr ""
+
+msgid "d²Y/dX² from a local least-squares polynomial; overlapping peaks appear as separate minima."
+msgstr ""
+
+msgid "Average spectra (new spectrum)"
+msgstr ""
+
+msgid "Creates a new spectrum with the point-by-point average of the chosen spectra; the originals are untouched. Spectra with different X are interpolated onto the X of the first spectrum within the common range."
+msgstr ""
+
+msgid "Sum spectra (new spectrum)"
+msgstr ""
+
+msgid "Creates a new spectrum with the point-by-point sum of the chosen spectra; the originals are untouched."
+msgstr ""
+
+msgid "Resample onto a common grid (new series)"
+msgstr ""
+
+msgid "Creates a new series “… (resampled)” with every chosen spectrum interpolated onto the same X grid; the originals are untouched."
+msgstr ""
+
+msgid "Automatic background"
+msgstr ""
+
+msgid "Opens the Automatic background dialog (ALS, arPLS, airPLS, SNIP, rolling ball, Shirley, Tougaard) for the chosen spectra. The background is added to the model as a frozen function and can be subtracted there."
+msgstr ""
+
+msgid "Computes any column from a formula of the columns (c1, c2, …, x, y), for example y / c3 for a monitor normalisation. Formulas can be saved in the project and in the formula library."
+msgstr ""
+
+msgid "Removing a known constant offset"
+msgstr ""
+
+msgid "Aligning baselines for display"
+msgstr ""
+
+msgid "The offset varies along X - use a background instead"
+msgstr ""
+
+msgid "Removing a dark level or constant offset"
+msgstr ""
+
+msgid "The offset varies along X"
+msgstr ""
+
+msgid "Unit conversion"
+msgstr ""
+
+msgid "Scaling by an acquisition time or gain"
+msgstr ""
+
+msgid "Counts per second from counts"
+msgstr ""
+
+msgid "Correcting a calibration offset"
+msgstr ""
+
+msgid "Referencing to a known line"
+msgstr ""
+
+msgid "The shift in X units."
+msgstr ""
+
+msgid "Unit conversion of the X axis"
+msgstr ""
+
+msgid "Linear calibration gain"
+msgstr ""
+
+msgid "The factor."
+msgstr ""
+
+msgid "Adding a reference or a separately measured component"
+msgstr ""
+
+msgid "The spectra barely overlap in X"
+msgstr ""
+
+msgid "Blank, solvent or substrate subtraction"
+msgstr ""
+
+msgid "The operand has a different X calibration"
+msgstr ""
+
+msgid "Applying a measured response or transmission"
+msgstr ""
+
+msgid "Instrument response correction"
+msgstr ""
+
+msgid "Transmittance from sample and reference"
+msgstr ""
+
+msgid "The operand approaches zero somewhere"
+msgstr ""
+
+msgid "Comparing shapes of spectra with different intensity"
+msgstr ""
+
+msgid "A single spike or outlier is the maximum"
+msgstr ""
+
+msgid "Absolute intensities matter"
+msgstr ""
+
+msgid "Comparing spectra whose total intensity should be conserved"
+msgstr ""
+
+msgid "A strong sloping background"
+msgstr ""
+
+msgid "Internal-standard or reference-band normalisation (e.g. a solvent or substrate line)"
+msgstr ""
+
+msgid "The reference position is noisy or near zero"
+msgstr ""
+
+msgid "Where Y is read."
+msgstr ""
+
+msgid "0 reads Y at the X position; a positive value searches for the largest |Y| within ±half-width (in X units)."
+msgstr ""
+
+msgid "about one peak width, or 0"
+msgstr ""
+
+msgid "Normalising to a reference band integrated over a range"
+msgstr ""
+
+msgid "The interval contains few points"
+msgstr ""
+
+msgid "Lower X limit."
+msgstr ""
+
+msgid "Upper X limit."
+msgstr ""
+
+msgid "Normalising to a flat plateau or edge step (e.g. absorption edge post-edge)"
+msgstr ""
+
+msgid "Display and comparison of shapes"
+msgstr ""
+
+msgid "Spikes or outliers define the minimum or maximum"
+msgstr ""
+
+msgid "Quantitative intensities or fits of absolute amplitudes"
+msgstr ""
+
+msgid "Chemometrics: removing multiplicative scatter and intensity differences before comparison"
+msgstr ""
+
+msgid "Peak fitting of physical amplitudes"
+msgstr ""
+
+msgid "Spectra dominated by a few strong peaks"
+msgstr ""
+
+msgid "Display of noisy spectra"
+msgstr ""
+
+msgid "Peak finding"
+msgstr ""
+
+msgid "Before taking derivatives"
+msgstr ""
+
+msgid "You will fit the smoothed data (fit the raw data instead)"
+msgstr ""
+
+msgid "The window is wider than the narrowest peak"
+msgstr ""
+
+msgid "5-21 points, below the FWHM of the narrowest peak in points"
+msgstr ""
+
+msgid "2-4"
+msgstr ""
+
+msgid "Quick noise reduction for display"
+msgstr ""
+
+msgid "Peaks narrower than the window"
+msgstr ""
+
+msgid "Fitting the result"
+msgstr ""
+
+msgid "Number of points averaged (odd)."
+msgstr ""
+
+msgid "3-9 points"
+msgstr ""
+
+msgid "Smooth, artefact-free noise reduction for display"
+msgstr ""
+
+msgid "Sigma comparable to peak widths"
+msgstr ""
+
+msgid "Standard deviation of the Gaussian kernel, in X units."
+msgstr ""
+
+msgid "1-3 data spacings, well below the peak widths"
+msgstr ""
+
+msgid "Locating edges and inflection points"
+msgstr ""
+
+msgid "Removing constant offsets"
+msgstr ""
+
+msgid "Peak finding (zero crossings)"
+msgstr ""
+
+msgid "Very noisy data with a small window"
+msgstr ""
+
+msgid "Fitting amplitudes of the original peaks"
+msgstr ""
+
+msgid "7-25 points"
+msgstr ""
+
+msgid "2-4 (at least 1)"
+msgstr ""
+
+msgid "Derivatives amplify noise; increase the window rather than smoothing twice."
+msgstr ""
+
+msgid "Resolving overlapping bands"
+msgstr ""
+
+msgid "Removing linear backgrounds"
+msgstr ""
+
+msgid "Noisy data with a small window"
+msgstr ""
+
+msgid "9-31 points"
+msgstr ""
+
+msgid "3-4 (at least 2)"
+msgstr ""
+
+msgid "Second derivatives amplify noise strongly; use a wide window."
+msgstr ""
+
+msgid "Averaging repeated acquisitions"
+msgstr ""
+
+msgid "Improving signal-to-noise before fitting"
+msgstr ""
+
+msgid "The spectra are shifted or differently calibrated in X"
+msgstr ""
+
+msgid "Plain mean, or weighted by 1/sigma² (needs Y uncertainties)."
+msgstr ""
+
+msgid "Propagate the input errors, standard error of the mean from the scatter of the spectra, none, or automatic (propagate when all spectra have errors)."
+msgstr ""
+
+msgid "Used only when the X values differ: linear, PCHIP or cubic."
+msgstr ""
+
+msgid "plain; weighted when the noise levels differ"
+msgstr ""
+
+msgid "automatic"
+msgstr ""
+
+msgid "Adding repeated acquisitions to keep counts"
+msgstr ""
+
+msgid "Summing detector segments"
+msgstr ""
+
+msgid "Propagate the input errors, from the scatter, none, or automatic."
+msgstr ""
+
+msgid "Used only when the X values differ."
+msgstr ""
+
+msgid "Chemometrics, maps and difference spectra that need identical X values"
+msgstr ""
+
+msgid "Comparing spectra measured with different steps"
+msgstr ""
+
+msgid "Fitting - fit the original data (interpolated points are correlated)"
+msgstr ""
+
+msgid "A step much finer than the data (it adds no information)"
+msgstr ""
+
+msgid "Common X range of the spectra with a uniform step, or the X values of a reference spectrum."
+msgstr ""
+
+msgid "Median or finest data spacing, or a custom step in X units."
+msgstr ""
+
+msgid "Linear (safe), PCHIP (shape-preserving, no overshoot) or cubic spline (smooth, may overshoot)."
+msgstr ""
+
+msgid "median"
+msgstr ""
+
+msgid "linear or PCHIP"
+msgstr ""
+
+msgid "Y errors are propagated exactly for linear and cubic interpolation and approximately for PCHIP; they are marked as correlated."
+msgstr ""
+
+msgid "Fluorescence and curved baselines"
+msgstr ""
+
+msgid "XPS step backgrounds"
+msgstr ""
+
+msgid "A constant or linear background is enough"
+msgstr ""
+
+msgid "Monitor or time normalisation"
+msgstr ""
+
+msgid "Unit conversions involving several columns"
+msgstr ""
+
+msgid "The column replaced by the result."
+msgstr ""
+
+msgid "Python syntax, e.g. c2 / c3**2."
+msgstr ""
+
+msgid "A calculator equation must be an object."
+msgstr ""
+
+msgid "Unknown calculator equation mode."
+msgstr ""
+
+msgid "Enter a name and formula first."
+msgstr ""
+
+msgid "Choose a valid destination column."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown column symbol(s): {symbols}."
+msgstr ""
+
+msgid "Unsupported calculator equation file."
+msgstr ""
+
+msgid "Column formula must return one finite value per row."
+msgstr ""
+
+#, python-brace-format
+msgid "Column {column!r} is unavailable in this spectrum."
+msgstr ""
+
+#, python-brace-format
+msgid "Unavailable column(s): {columns}."
+msgstr ""
+
+msgid "Cannot normalise a curve with a zero or invalid denominator."
+msgstr ""
+
+msgid "The operand curve has fewer than two distinct usable X points."
+msgstr ""
+
+msgid "A curve requires at least two rows."
+msgstr ""
+
+msgid "Both lower and upper Y errors are required."
+msgstr ""
+
+msgid "Choose sigma_y or confidence-interval Y errors, not both."
+msgstr ""
+
+msgid "Data error confidence must be between zero and one."
+msgstr ""
+
+msgid "Original column length does not match the curve."
+msgstr ""
+
+msgid "Axis mapping refers to an unavailable column."
+msgstr ""
+
+msgid "Mask name cannot be empty."
+msgstr ""
+
+msgid "Mask-transfer tolerance cannot be negative."
+msgstr ""
+
+msgid "Choose X, Y or both to move data points."
+msgstr ""
+
+msgid "Select data point row indices."
+msgstr ""
+
+msgid "Data point indices must be distinct and inside the dataset."
+msgstr ""
+
+msgid "Dataset contains duplicate series or curve identifiers."
+msgstr ""
+
+#, python-brace-format
+msgid "Expected {expected} values, received {received}."
+msgstr ""
+
+msgid "Cannot divide y by zero."
+msgstr ""
+
+#, python-brace-format
+msgid "Curve '{name}' has fewer than two usable points."
+msgstr ""
+
+#, python-brace-format
+msgid "Mask '{name}' already exists on '{self_name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Curve '{name}' has no finite x value."
+msgstr ""
+
+msgid "Point coordinates must be finite."
+msgstr ""
+
+msgid "Point edits require original row indices."
+msgstr ""
+
+msgid "Point edit refers to missing or duplicate rows."
+msgstr ""
+
+#, python-brace-format
+msgid "Curve '{name}' has no mask named '{key}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Curve id '{id}' is already in series '{name}'."
+msgstr ""
+
+msgid "Cubic interpolation requires at least four unique x values."
+msgstr ""
+
+#, python-brace-format
+msgid "Mask '{name}' length does not match curve '{self_name}'."
+msgstr ""
+
+msgid "Point edits require new coordinates."
+msgstr ""
+
+msgid "Keep at least two data points in the dataset."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown interpolation method: {method}"
+msgstr ""
+
+msgid "Aligned operand uncertainties do not match the curve."
+msgstr ""
+
+msgid "Custom formula must return one value per data point."
+msgstr ""
+
+msgid "Custom formula returned non-finite values."
+msgstr ""
+
+msgid "Background subtraction is missing its background array."
+msgstr ""
+
+msgid "Y replacement is missing its replacement array."
+msgstr ""
+
+msgid "Y replacement contains non-finite values."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown transformation: {op}"
+msgstr ""
+
+#, python-brace-format
+msgid "Transformation '{op}' is missing its aligned operand."
+msgstr ""
+
+msgid "At least three finite residuals are required for diagnostics."
+msgstr ""
+
+msgid "Lag statistics skip gaps in the detector grid."
+msgstr ""
+
+msgid "Lag statistics skip gaps and changes in X spacing."
+msgstr ""
+
+msgid "Residual autocorrelation exceeds the multiple-lag 95% white-noise threshold."
+msgstr ""
+
+#, python-brace-format
+msgid "{count} potential |standardised residual| >= 3 outlier(s)."
+msgid_plural "{count} potential |standardised residual| >= 3 outlier(s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{name}: these operations cannot be replayed together ({error}). Keep the required earlier operation, or also exclude the dependent operation."
+msgstr ""
+
+msgid "The fitting coordinate vector has the wrong dimension."
+msgstr ""
+
+msgid "The physical parameter vector has the wrong dimension."
+msgstr ""
+
+#, python-brace-format
+msgid "The current source value leaves no feasible bounds for '{path}'. A source controlled by an advanced equality expression must also respect the bounds required by its dependent parameters."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{path}' has a non-finite constrained value."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{path}' value {value} violates its current bounds [{lo}, {hi}]."
+msgstr ""
+
+#, python-brace-format
+msgid "Relational bounds leave no free range for '{path}'. Adjust its limits or fix the parameter explicitly."
+msgstr ""
+
+#, python-brace-format
+msgid "Linked parameter does not exist: {path}"
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter-link cycle detected: {cycle}"
+msgstr ""
+
+#, python-brace-format
+msgid "The relational and static bounds for '{path}' and '{source}' have no feasible intersection. Adjust those bounds."
+msgstr ""
+
+#, python-brace-format
+msgid "The source and static bounds leave no feasible intersection for '{path}'."
+msgstr ""
+
+#, python-brace-format
+msgid "The advanced equality expression for '{path}' returns {value}, outside the bounds [{lo}, {hi}] required by its dependent parameters. Adjust the expression or the dependent static bounds."
+msgstr ""
+
+#, python-brace-format
+msgid "The affine bounds for '{path}' and '{source}' do not intersect."
+msgstr ""
+
+#, python-brace-format
+msgid "Bounds on advanced equality expression '{path}' cannot be converted to solver bounds. Use a single-source affine link or remove the limits on the linked parameter."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot represent the affine bound for '{path}' accurately."
+msgstr ""
+
+#, python-brace-format
+msgid "Fitting coordinate for '{path}' violates its bounds."
+msgstr ""
+
+#, python-brace-format
+msgid "Project exceeds the array-size budget (automatic loading thresholds): {limits}"
+msgstr ""
+
+#, python-brace-format
+msgid "Project exceeds the archive resource budget (automatic loading thresholds): {limits}"
+msgstr ""
+
+#, python-brace-format
+msgid "{name}: {value:,}; limit {limit:,}"
+msgstr ""
+
+msgid "Select at least one item to export."
+msgstr ""
+
+msgid "The selected export items have no available data to write."
+msgstr ""
+
+#, python-brace-format
+msgid "Export would overwrite existing files. Update the existing export (CLI: --force) or create a versioned export (CLI: --versioned): {files}"
+msgstr ""
+
+#, python-brace-format
+msgid "Export refused because CurveMole cannot verify ownership of the existing files: {files}"
+msgstr ""
+
+#, python-brace-format
+msgid "Export refused to overwrite files not owned by CurveMole: {files}"
+msgstr ""
+
+#, python-brace-format
+msgid "An export file is occupied by a directory: {output}"
+msgstr ""
+
+#, python-brace-format
+msgid "Export refuses symbolic-link destinations: {output}"
+msgstr ""
+
+#, python-brace-format
+msgid "Export destination changed: {target}"
+msgstr ""
+
+#, python-brace-format
+msgid "Existing export manifest is unreadable: {legacy_manifest}. No files were changed."
+msgstr ""
+
+#, python-brace-format
+msgid "The export failed and some files could not be restored. Backups: {backup}. Affected files: {unrecovered}."
+msgstr ""
+
+msgid "An Excel workbook needs at least one table."
+msgstr ""
+
+msgid "Writing Excel files requires the 'openpyxl' package."
+msgstr ""
+
+msgid "Expression is empty."
+msgstr ""
+
+msgid "Expression exceeds the source-size limit."
+msgstr ""
+
+msgid "Only documented mathematical functions may be called."
+msgstr ""
+
+msgid "Keyword arguments are not supported in formulas."
+msgstr ""
+
+msgid "Only numeric and boolean constants are allowed."
+msgstr ""
+
+msgid "Integer constant exceeds the arithmetic-size limit."
+msgstr ""
+
+msgid "Integer result exceeds the arithmetic-size limit."
+msgstr ""
+
+msgid "Expression broadcast exceeds the array-size limit."
+msgstr ""
+
+msgid "Power exceeds the arithmetic-size limit."
+msgstr ""
+
+msgid "An empty ${...} parameter reference was found."
+msgstr ""
+
+msgid "Expression exceeds the parser complexity limit."
+msgstr ""
+
+msgid "Expression exceeds the complexity limit."
+msgstr ""
+
+msgid "Expression array exceeds the supported numeric-size limit."
+msgstr ""
+
+msgid "Expression exceeds the evaluation-work limit."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown symbol: {symbol}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported expression node: {node}"
+msgstr ""
+
+#, python-brace-format
+msgid "Formula assignment must target {target}."
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported or unsafe syntax: {syntax}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported operator: {operator}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported unary operator: {operator}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid expression at column {column}: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown parameter reference: {path}"
+msgstr ""
+
+#, python-brace-format
+msgid "Expression failed: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "Incompatible expression shapes: {error}"
+msgstr ""
+
+msgid "Plugins cannot replace registered functions."
+msgstr ""
+
+#, python-brace-format
+msgid "Function already registered: {identifier}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown extension kind '{kind}'. Valid kinds: {kinds}."
+msgstr ""
+
+#, python-brace-format
+msgid "Extension identifier for '{kind}' must be a non-empty string."
+msgstr ""
+
+#, python-brace-format
+msgid "Extension '{identifier}' needs a callable callback, not {type}."
+msgstr ""
+
+#, python-brace-format
+msgid "Extension already registered: {key}"
+msgstr ""
+
+msgid "Invalid solver result vector, bounds or evaluation count."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown extension kind '{kind}'. Did you mean '{suggestion}'? Valid kinds: {kinds}."
+msgstr ""
+
+msgid "Figure theme must be 'light' or 'dark'."
+msgstr ""
+
+msgid "A plot trace requires equally sized one-dimensional x and y arrays."
+msgstr ""
+
+msgid "Plot axis limits must contain two distinct finite numbers."
+msgstr ""
+
+msgid "Logarithmic plot limits must be positive axis values."
+msgstr ""
+
+msgid "Y errors must have the same shape as their plot trace."
+msgstr ""
+
+msgid "X errors must have the same shape as their plot trace."
+msgstr ""
+
+msgid "Derivative"
+msgstr ""
+
+msgid "Normalise to a value at X"
+msgstr ""
+
+msgid "Interval normalisation"
+msgstr ""
+
+msgid "Filtering needs at least two usable points."
+msgstr ""
+
+msgid "Normalisation needs at least two usable points."
+msgstr ""
+
+msgid "Cannot apply SNV to a constant spectrum."
+msgstr ""
+
+msgid "Smoothing method must be savgol, moving_average or gaussian."
+msgstr ""
+
+msgid "The Gaussian sigma must be positive (in X units)."
+msgstr ""
+
+msgid "Only first and second derivatives are available."
+msgstr ""
+
+msgid "polyorder must be at least the derivative order."
+msgstr ""
+
+msgid "polyorder must be smaller than the window."
+msgstr ""
+
+msgid "Normalising to a value needs its X position."
+msgstr ""
+
+msgid "half_width cannot be negative."
+msgstr ""
+
+msgid "Interval normalisation needs lower and upper X limits."
+msgstr ""
+
+msgid "The normalisation interval must have a nonzero width."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown preprocessing operation: {operation}"
+msgstr ""
+
+msgid "A filter window contains only identical X values."
+msgstr ""
+
+msgid "Too few distinct X values for this polynomial order."
+msgstr ""
+
+msgid "Cannot scale a constant spectrum to [0, 1]."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be an integer."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be at least {minimum}."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be a finite number."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be an odd number of points (for example 5, 7 or 11)."
+msgstr ""
+
+#, python-brace-format
+msgid "{label}: unknown parameter(s) {names}."
+msgstr ""
+
+msgid "The polynomial order must be smaller than the window."
+msgstr ""
+
+#, python-brace-format
+msgid "The window ({window} points) is longer than the spectrum ({n} usable points)."
+msgstr ""
+
+msgid "The Gaussian sigma is too large for this spectrum; choose a smaller one."
+msgstr ""
+
+msgid "No data point lies within the chosen peak window."
+msgstr ""
+
+msgid "The normalisation X position lies outside the data."
+msgstr ""
+
+msgid "No data point lies inside the normalisation interval."
+msgstr ""
+
+msgid "The normalisation interval must contain at least two points."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown normalisation: {operation}"
+msgstr ""
+
+msgid "Relative change of the objective below which the solver stops."
+msgstr ""
+
+msgid "Relative parameter step below which the solver stops."
+msgstr ""
+
+msgid "Gradient norm below which the solver stops."
+msgstr ""
+
+msgid "Characteristic parameter scale; 'jac' adapts it to the Jacobian columns."
+msgstr ""
+
+msgid "Local least squares (automatic)"
+msgstr ""
+
+msgid "Minimises the weighted sum of squared residuals from the current parameter values. CurveMole chooses Levenberg-Marquardt without bounds and Trust Region Reflective otherwise."
+msgstr ""
+
+msgid "Good starting values, for example after Quick Add or a previous fit."
+msgstr ""
+
+msgid "Routine fits of many spectra: it is the fastest choice."
+msgstr ""
+
+msgid "Starting values are far from the solution or the model has several competing minima; use a global search."
+msgstr ""
+
+msgid "auto, trf, dogbox or lm."
+msgstr ""
+
+msgid "1e-10"
+msgstr ""
+
+msgid "1e-8"
+msgstr ""
+
+msgid "Differential Evolution + local refinement"
+msgstr ""
+
+msgid "A population of candidate solutions evolves inside a finite search box; the best one is then refined by the local least-squares solver."
+msgstr ""
+
+msgid "Rough starting values with sensible parameter limits."
+msgstr ""
+
+msgid "Small to medium models (up to about a dozen free parameters)."
+msgstr ""
+
+msgid "Many free parameters: the population and run time grow quickly."
+msgstr ""
+
+msgid "You need to know whether other, equally good solutions exist; use Multi-start."
+msgstr ""
+
+msgid "Maximum number of generations."
+msgstr ""
+
+msgid "Population size per free parameter."
+msgstr ""
+
+msgid "Random seed; a fixed seed makes the search reproducible."
+msgstr ""
+
+msgid "Multi-start local least squares"
+msgstr ""
+
+msgid "Runs a local least-squares fit from the current values and from many starting points spread evenly (scrambled Sobol sequence) inside the search box, keeps the best solution and reports every distinct minimum that was found."
+msgstr ""
+
+msgid "Checking whether a fit is unique: the distinct-minima table shows alternative solutions and how many starts reached each."
+msgstr ""
+
+msgid "Peak positions or widths that a local fit cannot move far enough."
+msgstr ""
+
+msgid "Parallel computers: independent starts run in several processes."
+msgstr ""
+
+msgid "The search box does not contain the solution: set bounds or widen the search scale."
+msgstr ""
+
+msgid "Very expensive models with many parameters, where each local fit is slow."
+msgstr ""
+
+msgid "Number of local fits, including the one from the current values."
+msgstr ""
+
+msgid "For parameters without finite bounds, starts are drawn within the current value ± this multiple of the parameter scale."
+msgstr ""
+
+msgid "Two solutions are the same minimum when every parameter differs by less than this fraction of its search interval."
+msgstr ""
+
+msgid "Seed of the scrambled Sobol sequence; a fixed seed reproduces the starts."
+msgstr ""
+
+msgid "CPU processes used for the local fits."
+msgstr ""
+
+msgid "16-64"
+msgstr ""
+
+msgid "0.01"
+msgstr ""
+
+msgid "A warning is shown when two clearly different minima differ by less than the chi-square threshold of the confidence level (scaled by the residual variance when the noise level is estimated): the data cannot decide between them."
+msgstr ""
+
+msgid "Bounds and parameter links are respected by every local fit."
+msgstr ""
+
+msgid "Basin-hopping"
+msgstr ""
+
+msgid "Alternates random jumps of the parameters with local least-squares fits and accepts the new minimum with the Metropolis criterion, so it can walk from one basin of the objective to the next."
+msgstr ""
+
+msgid "Rugged objectives with many nearby local minima, such as overlapping peaks."
+msgstr ""
+
+msgid "Escaping a poor local minimum when bounds are wide."
+msgstr ""
+
+msgid "You want a reproducible list of all minima for a report; Multi-start covers the search box more evenly."
+msgstr ""
+
+msgid "Number of jumps, each followed by a local fit."
+msgstr ""
+
+msgid "Acceptance temperature, in units of the residual variance at the first minimum: larger values accept more uphill jumps."
+msgstr ""
+
+msgid "Jump size as a fraction of each parameter's search interval (adapted during the run)."
+msgstr ""
+
+msgid "Search interval for parameters without finite bounds."
+msgstr ""
+
+msgid "Random seed of the jumps."
+msgstr ""
+
+msgid "50-200"
+msgstr ""
+
+msgid "0.05-0.2"
+msgstr ""
+
+msgid "Dual annealing"
+msgstr ""
+
+msgid "Generalised simulated annealing over the finite search box, combined with local least-squares searches, followed by a final local refinement."
+msgstr ""
+
+msgid "Highly multimodal objectives with few to moderate free parameters."
+msgstr ""
+
+msgid "Starting values are already good: a local fit is far cheaper."
+msgstr ""
+
+msgid "Many free parameters with an inexpensive objective; Multi-start parallelises better."
+msgstr ""
+
+msgid "Maximum number of global annealing iterations."
+msgstr ""
+
+msgid "Maximum objective evaluations of the annealing phase."
+msgstr ""
+
+msgid "Initial temperature; higher values explore more widely."
+msgstr ""
+
+msgid "Random seed."
+msgstr ""
+
+msgid "200-1000"
+msgstr ""
+
+msgid "Trust Region Reflective (TRF)"
+msgstr ""
+
+msgid "Local least squares that handles parameter bounds and robust losses."
+msgstr ""
+
+msgid "Bounded parameters and robust losses; a good general choice."
+msgstr ""
+
+msgid "Starting values are poor; combine with a global search."
+msgstr ""
+
+msgid "Dogbox"
+msgstr ""
+
+msgid "Local least squares with rectangular trust regions and bounds."
+msgstr ""
+
+msgid "Small bounded problems."
+msgstr ""
+
+msgid "Rank-deficient Jacobians, where TRF is usually more robust."
+msgstr ""
+
+msgid "Levenberg-Marquardt (LM)"
+msgstr ""
+
+msgid "Classic fast local least squares (MINPACK)."
+msgstr ""
+
+msgid "Unbounded models with linear loss and good starting values."
+msgstr ""
+
+msgid "Parameters have bounds or a robust loss is selected: LM cannot use them."
+msgstr ""
+
+msgid "Nelder-Mead"
+msgstr ""
+
+msgid "Derivative-free simplex minimisation of the objective."
+msgstr ""
+
+msgid "Non-smooth objectives where derivatives are unreliable."
+msgstr ""
+
+msgid "Many parameters: convergence is slow."
+msgstr ""
+
+msgid "Absolute parameter tolerance."
+msgstr ""
+
+msgid "Absolute objective tolerance."
+msgstr ""
+
+msgid "Powell"
+msgstr ""
+
+msgid "Derivative-free minimisation along conjugate directions."
+msgstr ""
+
+msgid "Objectives without reliable derivatives."
+msgstr ""
+
+msgid "Many parameters or strongly correlated parameters."
+msgstr ""
+
+msgid "Relative parameter tolerance."
+msgstr ""
+
+msgid "Relative objective tolerance."
+msgstr ""
+
+msgid "L-BFGS-B"
+msgstr ""
+
+msgid "Limited-memory quasi-Newton minimisation with bounds."
+msgstr ""
+
+msgid "Large smooth problems with bounds."
+msgstr ""
+
+msgid "Least-squares structure matters: TRF uses it directly and is usually faster."
+msgstr ""
+
+msgid "Projected gradient tolerance."
+msgstr ""
+
+msgid "Standard errors and intervals from the inverse of the Jacobian normal matrix at the best fit (linearised model, Gaussian errors)."
+msgstr ""
+
+msgid "A fast first estimate for well-determined parameters."
+msgstr ""
+
+msgid "Strongly non-linear or bounded parameters, asymmetric uncertainties, or several minima."
+msgstr ""
+
+msgid "Simulates new data sets from the fitted curve and the known Y errors and refits each one."
+msgstr ""
+
+msgid "Calibrated Y errors and non-linear models."
+msgstr ""
+
+msgid "The Y errors are unknown or only relative."
+msgstr ""
+
+msgid "Number of simulated data sets (or adaptive stopping)."
+msgstr ""
+
+msgid "Resamples the fitted residuals with replacement, adds them to the fitted curve and refits."
+msgstr ""
+
+msgid "Unknown but independent noise of roughly constant size."
+msgstr ""
+
+msgid "Residuals are correlated along X; use the block bootstrap."
+msgstr ""
+
+msgid "Number of resampled data sets (or adaptive stopping)."
+msgstr ""
+
+msgid "Resamples consecutive blocks of residuals, preserving short-range correlation."
+msgstr ""
+
+msgid "Correlated residuals, for example after smoothing or from a structured baseline."
+msgstr ""
+
+msgid "Few data points or data fragmented by gaps."
+msgstr ""
+
+msgid "Residuals per block; 0 estimates it from the residual autocorrelation."
+msgstr ""
+
+msgid "Fixes one parameter on a grid, refits the others and finds where chi-square rises by the confidence threshold."
+msgstr ""
+
+msgid "Asymmetric or non-linear confidence intervals of one key parameter."
+msgstr ""
+
+msgid "Many parameters must be analysed, or the parameter is linked across spectra."
+msgstr ""
+
+msgid "Grid points of the scan."
+msgstr ""
+
+msgid "Scan start (blank: automatic)."
+msgstr ""
+
+msgid "Scan end (blank: automatic)."
+msgstr ""
+
+msgid "Bayesian MCMC (emcee)"
+msgstr ""
+
+msgid "Samples the posterior distribution of the free parameters with an affine-invariant ensemble sampler, using a Gaussian likelihood in the weighted residuals. Reports posterior medians with equal-tailed and highest-posterior-density credible intervals, also for derived values such as area and FWHM."
+msgstr ""
+
+msgid "Correlated, non-linear or asymmetric uncertainties of several parameters at once."
+msgstr ""
+
+msgid "Including prior knowledge, for example a calibrated peak position as a Gaussian prior."
+msgstr ""
+
+msgid "Inspecting parameter correlations with corner and trace plots."
+msgstr ""
+
+msgid "The fit uses a robust loss or arbitrary spectrum weights (no Gaussian likelihood)."
+msgstr ""
+
+msgid "Parameters are unbounded and poorly constrained: the flat prior is improper; set bounds or priors."
+msgstr ""
+
+msgid "Very expensive models: tens of thousands of model evaluations are needed."
+msgstr ""
+
+msgid "Number of ensemble walkers; 0 chooses max(32, 2 x dimensions + 2)."
+msgstr ""
+
+msgid "Maximum steps per walker."
+msgstr ""
+
+msgid "Initial steps discarded; 0 uses twice the autocorrelation time."
+msgstr ""
+
+msgid "Keep every n-th step; 0 uses half the autocorrelation time."
+msgstr ""
+
+msgid "Random seed; the same seed reproduces the chain."
+msgstr ""
+
+msgid "Optional Gaussian priors 'mean ± sigma' on chosen parameters, in addition to the uniform prior within the bounds."
+msgstr ""
+
+msgid "32-64"
+msgstr ""
+
+msgid "5000-20000"
+msgstr ""
+
+msgid "With unknown noise (no calibrated errors) a common noise scale factor is sampled too, with a Jeffreys prior."
+msgstr ""
+
+msgid "The run stops once the chain is longer than 50 autocorrelation times and their estimate is stable; a warning is shown when the chain is shorter."
+msgstr ""
+
+msgid "Parameter links and constraints are respected through the fit's free-parameter mapping."
+msgstr ""
+
+#, python-brace-format
+msgid "Fit failed for '{name}': {error}"
+msgstr ""
+
+msgid "Levenberg-Marquardt requires an unbounded model and ordinary least squares."
+msgstr ""
+
+msgid "Covariance is unavailable for correlated data errors after preprocessing."
+msgstr ""
+
+msgid "Covariance is unavailable for arbitrary point weights; supply a noise model or resample."
+msgstr ""
+
+msgid "Covariance is unavailable because degrees of freedom are not positive."
+msgstr ""
+
+msgid "No fit completed."
+msgstr ""
+
+msgid "Use data errors must be a boolean."
+msgstr ""
+
+msgid "Absolute noise scale must be a boolean or automatic."
+msgstr ""
+
+msgid "Loss scale must be finite and positive."
+msgstr ""
+
+msgid "Automatic search bound percentages must be finite and positive."
+msgstr ""
+
+msgid "Confidence level must be between zero and one."
+msgstr ""
+
+msgid "Maximum function evaluations must be positive."
+msgstr ""
+
+msgid "Worker process count must be a positive integer."
+msgstr ""
+
+msgid "Least-squares tolerances must exceed machine precision."
+msgstr ""
+
+msgid "Iteration limit must be a nonnegative integer (0 means automatic)."
+msgstr ""
+
+msgid "Random seed must be an integer between 0 and 4294967295."
+msgstr ""
+
+msgid "DE mutation bounds must satisfy 0 <= minimum <= maximum < 2."
+msgstr ""
+
+msgid "DE recombination must be between 0 and 1."
+msgstr ""
+
+msgid "DE tolerances must be finite and nonnegative."
+msgstr ""
+
+msgid "A fit plan requires at least one curve."
+msgstr ""
+
+msgid "A fit plan contains the same curve more than once."
+msgstr ""
+
+msgid "Fit cancelled by the user."
+msgstr ""
+
+msgid "The selected models contain no free parameters."
+msgstr ""
+
+msgid "This result has no replayable initial-state provenance."
+msgstr ""
+
+msgid "Cannot replay exactly: a function has callable state that cannot be verified."
+msgstr ""
+
+msgid "Cannot replay: function definitions changed."
+msgstr ""
+
+msgid "Cannot replay exactly: numerical environment changed."
+msgstr ""
+
+msgid "Cannot replay: solver extension changed or missing."
+msgstr ""
+
+msgid "Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or a global search such as Differential Evolution or multi-start); use effective variance with this algorithm."
+msgstr ""
+
+msgid "The fit is underdetermined."
+msgstr ""
+
+msgid "Covariance is rank-deficient; only identifiable parameter combinations have errors."
+msgstr ""
+
+msgid "Robust-loss uncertainty uses a sandwich covariance; resampling is recommended."
+msgstr ""
+
+msgid "Covariance calculation failed because the Jacobian is singular."
+msgstr ""
+
+#, python-brace-format
+msgid "Completed {count} fit(s)."
+msgid_plural "Completed {count} fit(s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Completed {completed} of {count} fit(s); {failed} failed."
+msgid_plural "Completed {completed} of {count} fit(s); {failed} failed."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Parameter scale must be 'jac' or a positive number."
+msgstr ""
+
+msgid "Initial simplex must be a finite (N+1) by N matrix."
+msgstr ""
+
+msgid "Cannot replay exactly: this older record did not capture custom evaluator state."
+msgstr ""
+
+msgid "Differential Evolution initial search"
+msgstr ""
+
+msgid "Plugin solver returned invalid or out-of-bounds parameters."
+msgstr ""
+
+msgid "At least one free-parameter correlation has |r| >= 0.95."
+msgstr ""
+
+msgid "The fit has no positive residual degrees of freedom."
+msgstr ""
+
+msgid "Robust covariance is unavailable: singular influence sensitivity."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown X uncertainty method: {x_uncertainty}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown solver: {solver}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown local method: {local_method}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown least-squares loss: {loss}"
+msgstr ""
+
+msgid "Initial simplex must be a numeric matrix."
+msgstr ""
+
+#, python-brace-format
+msgid "Solver did not converge: {message}"
+msgstr ""
+
+#, python-brace-format
+msgid "Differential Evolution needs a finite initial value for {path}."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot create finite search bounds for {path}; adjust its limits."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{path}' is at an active bound; its interval is asymmetric."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be finite and positive."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be a positive integer."
+msgstr ""
+
+#, python-brace-format
+msgid "Spectrum weight for '{curve_id}' must be finite and positive."
+msgstr ""
+
+#, python-brace-format
+msgid "Curve '{name}' has no model."
+msgstr ""
+
+#, python-brace-format
+msgid "Model for curve '{name}' returned non-finite values."
+msgstr ""
+
+#, python-brace-format
+msgid "Fit plan references unknown curve: {curve}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot replay: input data changed or missing for {cid}."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot replay: X uncertainties changed for {cid}."
+msgstr ""
+
+#, python-brace-format
+msgid "Fitting {name}"
+msgstr ""
+
+#, python-brace-format
+msgid "Completed {name}"
+msgstr ""
+
+#, python-brace-format
+msgid "Least-squares solver failed: {error}"
+msgstr ""
+
+msgid "Initial simplex dimension does not match the free parameters."
+msgstr ""
+
+msgid "Initial simplex vertices must satisfy parameter bounds."
+msgstr ""
+
+msgid "Levenberg-Marquardt requires no bounds and linear loss."
+msgstr ""
+
+msgid "Covariance is unavailable with arbitrary spectrum weights and unknown noise scale."
+msgstr ""
+
+#, python-brace-format
+msgid "Duplicate parameter path: {path}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot replay: input data changed or legacy fitted rows are missing for {cid}."
+msgstr ""
+
+msgid "An import destination refers to a series outside the returned acquisition."
+msgstr ""
+
+msgid "Only an automatic import processor can declare series destinations."
+msgstr ""
+
+msgid "Choose an existing folder."
+msgstr ""
+
+msgid "Import result history must be a list."
+msgstr ""
+
+#, python-brace-format
+msgid "Import destination '{key}' has conflicting series names."
+msgstr ""
+
+#, python-brace-format
+msgid "An import series destination requires a non-empty {field}."
+msgstr ""
+
+#, python-brace-format
+msgid "Import result '{key}' must be a mapping."
+msgstr ""
+
+#, python-brace-format
+msgid "Import result '{key}' refers to unrelated spectra."
+msgstr ""
+
+#, python-brace-format
+msgid "Import result '{key}' collides with existing analyses."
+msgstr ""
+
+#, python-brace-format
+msgid "{category} formats"
+msgstr ""
+
+msgid "Supported data files"
+msgstr ""
+
+msgid "The NetCDF file has no numeric variables."
+msgstr ""
+
+msgid "MATLAB MAT-file"
+msgstr ""
+
+msgid "Generic"
+msgstr ""
+
+msgid "v4, v5/v6/v7 (SciPy), v7.3 (HDF5)"
+msgstr ""
+
+msgid "MAT-file header; struct fields are flattened to dotted names"
+msgstr ""
+
+msgid "NumPy array"
+msgstr ""
+
+msgid ".npy 1.0-3.0, .npz archives (pickles refused)"
+msgstr ""
+
+msgid "array and structured-field names"
+msgstr ""
+
+msgid "classic NetCDF (CDF-1, CDF-2); ANDI chromatography (ASTM E1947) and ANDI-MS (ASTM E2077) TIC; NetCDF-4 via HDF5"
+msgstr ""
+
+msgid "global attributes (date, sample, operator, detector, title)"
+msgstr ""
+
+msgid "NetCDF CDF-5 (64-bit data) files are not supported; save as NetCDF-4 or classic."
+msgstr ""
+
+msgid "NumPy files containing Python objects (pickles) are refused for safety."
+msgstr ""
+
+#, python-brace-format
+msgid "The NetCDF file has no variable table '{selected}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported or corrupted MATLAB file: {exc}"
+msgstr ""
+
+msgid "Worksheet, dataset, NeXus group or data block to import when the file holds several."
+msgstr ""
+
+msgid "Ignore the recognised format and parse the file as an ordinary text table."
+msgstr ""
+
+msgid "Recognised from the file contents, not from the extension."
+msgstr ""
+
+msgid "The file declares no data points."
+msgstr ""
+
+msgid "Based on a public specification."
+msgstr ""
+
+msgid "No public specification exists: the reader follows independent descriptions of the layout and was tested on synthetic files. If a file is misread, export it as text from the instrument software and report it."
+msgstr ""
+
+#, python-brace-format
+msgid "The file declares {count:,} {what}, above the import limit of {limit:,}."
+msgstr ""
+
+#, python-brace-format
+msgid "The file contains {count:,} spectra; CurveMole imports at most {limit:,} at once."
+msgstr ""
+
+#, python-brace-format
+msgid "Spectrum '{name}' has {count} X values but {count2} Y values."
+msgstr ""
+
+#, python-brace-format
+msgid "Spectrum '{name}' has a mismatched additional column."
+msgstr ""
+
+#, python-brace-format
+msgid "{category} format. Versions: {versions}."
+msgstr ""
+
+#, python-brace-format
+msgid "Spectrum '{name}' has a mismatched uncertainty array."
+msgstr ""
+
+#, python-brace-format
+msgid "Extensions: {extensions}"
+msgstr ""
+
+#, python-brace-format
+msgid "Metadata read: {fields}"
+msgstr ""
+
+msgid "none"
+msgstr ""
+
+msgid "The file contains no numeric 1-D or 2-D arrays with at least two values."
+msgstr ""
+
+#, python-brace-format
+msgid "The file has no {kind} named '{name}'. Available: {names}."
+msgstr ""
+
+msgid "Excel workbook"
+msgstr ""
+
+msgid "Office Open XML (Excel 2007 and later)"
+msgstr ""
+
+msgid "sheet name; columns are chosen like text files"
+msgstr ""
+
+msgid "Reading Excel files requires the 'openpyxl' package."
+msgstr ""
+
+msgid "The workbook has no worksheets."
+msgstr ""
+
+#, python-brace-format
+msgid "Sheet '{name}' contains no readable table rows."
+msgstr ""
+
+#, python-brace-format
+msgid "Sheet '{name}' produced only one column."
+msgstr ""
+
+#, python-brace-format
+msgid "The workbook has no sheet named '{name}'. Sheets: {names}."
+msgstr ""
+
+#, python-brace-format
+msgid "Sheet '{name}' exceeds {limit:,} rows."
+msgstr ""
+
+msgid "The file contains no NeXus NXdata group and no numeric datasets."
+msgstr ""
+
+msgid "HDF5 (any); NeXus NXdata signal/axes conventions (old and new)"
+msgstr ""
+
+msgid "NXentry title/start time, instrument, source, sample, temperature, wavelength, file attributes"
+msgstr ""
+
+msgid "Reading HDF5/NeXus files requires the 'h5py' package."
+msgstr ""
+
+#, python-brace-format
+msgid "NeXus group {group_path} declares no signal dataset."
+msgstr ""
+
+#, python-brace-format
+msgid "NeXus signal {group_path}/{signal_name} is {count}-D; only 1-D and 2-D are supported."
+msgstr ""
+
+#, python-brace-format
+msgid "NeXus axis '{axis}' does not match the signal length."
+msgstr ""
+
+#, python-brace-format
+msgid "The file has no dataset or NXdata group '{table}'. Available: {names}."
+msgstr ""
+
+msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
+msgstr ""
+
+msgid "Cannot locate a spectral axis consistent with the JASCO data (unsupported version)."
+msgstr ""
+
+msgid "UV-Vis/fluorescence"
+msgstr ""
+
+msgid "Spectra Manager 1.x/2.x .jws (OLE2); one to four channels"
+msgstr ""
+
+msgid "channel count, stream list (axis units are not stored in a documented form)"
+msgstr ""
+
+msgid "JCAMP-DX NTUPLES (NMR or MS) blocks are not supported; export XYDATA instead."
+msgstr ""
+
+msgid "No ##TITLE block was found."
+msgstr ""
+
+msgid "The file has no XYDATA, XYPOINTS or PEAK TABLE data."
+msgstr ""
+
+msgid "4.24, 5.0x (XYDATA, XYPOINTS, PEAK TABLE, BLOCKS)"
+msgstr ""
+
+msgid "title, date, time, owner, origin, spectrometer, data type, resolution, all LDRs"
+msgstr ""
+
+msgid "A JCAMP-DX data line must start with an abscissa value."
+msgstr ""
+
+#, python-brace-format
+msgid "Unexpected character {char!r} in JCAMP-DX data line: {line}"
+msgstr ""
+
+msgid "JCAMP-DX DIF Y-value check failed: the data are corrupted."
+msgstr ""
+
+msgid "JCAMP-DX XYDATA has no FIRSTX/LASTX."
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported JCAMP-DX XYDATA form '{form}'."
+msgstr ""
+
+#, python-brace-format
+msgid "JCAMP-DX declares {count} points but its data contain {count2}."
+msgstr ""
+
+#, python-brace-format
+msgid "Malformed JCAMP-DX number in data line: {line}"
+msgstr ""
+
+msgid "A JCAMP-DX DIF value has no preceding ordinate."
+msgstr ""
+
+msgid "A JCAMP-DX DUP count has no preceding value."
+msgstr ""
+
+#, python-brace-format
+msgid "JCAMP-DX {label} has an incomplete (X,Y) pair."
+msgstr ""
+
+#, python-brace-format
+msgid "Malformed JCAMP-DX (XY..XY) value: {item}"
+msgstr ""
+
+msgid "WinSpec SPE 2.x, LightField SPE 3.0 (calibrated 1-D, one ROI)"
+msgstr ""
+
+msgid "wavelength calibration and detector grid (existing importer)"
+msgstr ""
+
+msgid "recognised only"
+msgstr ""
+
+msgid "Andor SIF files are recognised but not supported: their header layout changes between Solis versions and is not published. In Andor Solis use File > Export As > ASCII XY and import that file."
+msgstr ""
+
+msgid "Not an OLE2 compound file."
+msgstr ""
+
+msgid "Unsupported OLE2 compound file header."
+msgstr ""
+
+msgid "The OLE2 directory has no root entry."
+msgstr ""
+
+msgid "An OLE2 sector lies past the end of the file (truncated file)."
+msgstr ""
+
+msgid "An OLE2 mini sector lies past the end of the mini stream."
+msgstr ""
+
+msgid "The OLE2 sector chain is corrupted."
+msgstr ""
+
+#, python-brace-format
+msgid "The compound file has no stream named '{name}'."
+msgstr ""
+
+msgid "The OMNIC file is truncated."
+msgstr ""
+
+msgid "The OMNIC file has no spectral header or intensity block."
+msgstr ""
+
+msgid "OMNIC .spa (single) and .spg (group) directory format"
+msgstr ""
+
+msgid "title, acquisition date, scans, background scans, history, X/Y unit codes"
+msgstr ""
+
+msgid "An OMNIC directory entry points past the end of the file (truncated file)."
+msgstr ""
+
+#, python-brace-format
+msgid "OMNIC header declares {count} points but the data block holds {available}."
+msgstr ""
+
+msgid "Missing OPUS header."
+msgstr ""
+
+msgid "The OPUS block directory is corrupted."
+msgstr ""
+
+msgid "The OPUS file contains no spectrum with a data status block."
+msgstr ""
+
+msgid "OPUS binary (block directory format, OPUS 5-8)"
+msgstr ""
+
+msgid "date, time, sample, instrument, detector, source, beamsplitter, resolution, scans, laser"
+msgstr ""
+
+msgid "Processed spectra (AB), single-channel and interferogram blocks; first = processed spectrum."
+msgstr ""
+
+msgid "An OPUS data block extends past the end of the file (truncated file)."
+msgstr ""
+
+msgid "An OPUS parameter block is truncated."
+msgstr ""
+
+msgid "OPUS data status block has no FXV/LXV axis limits."
+msgstr ""
+
+#, python-brace-format
+msgid "OPUS block declares {count} points but holds only {length}."
+msgstr ""
+
+msgid "Missing PerkinElmer PEPE header."
+msgstr ""
+
+msgid "The PerkinElmer file contains no ordinate data block."
+msgstr ""
+
+msgid "PEPE block format (Spectrum, IR and UV/Vis software)"
+msgstr ""
+
+msgid "description, name/alias, axis labels"
+msgstr ""
+
+msgid "A PerkinElmer block extends past the end of the file (truncated file)."
+msgstr ""
+
+msgid "The PerkinElmer file has no abscissa range."
+msgstr ""
+
+#, python-brace-format
+msgid "PerkinElmer header declares {count} points but the data block holds {count2}."
+msgstr ""
+
+msgid "The LabSpec export contains no data rows."
+msgstr ""
+
+msgid "The WITec export has no [Data] section."
+msgstr ""
+
+msgid "Horiba LabSpec text"
+msgstr ""
+
+msgid "LabSpec 5/6 text exports (single spectra, series and maps as rows); binary .l6s/.ngs not supported"
+msgstr ""
+
+msgid "acquisition time, accumulations, laser, grating, objective, hole, detector, instrument, date, title"
+msgstr ""
+
+msgid "WITec Project/Suite \"Graph ASCII\" export ([Header] … [Data])"
+msgstr ""
+
+msgid "graph name, sample, start date/time, integration time, accumulations, excitation wavelength, all header keys"
+msgstr ""
+
+msgid "The LabSpec spectral axis row is not numeric."
+msgstr ""
+
+msgid "A LabSpec spectrum row does not match the spectral axis."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' is not in a recognised instrument file format."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' is a {label} file. {unsupported_message}"
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' ({label}) contains no spectra."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown file format '{key}'. Known formats: {formats}, text."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read '{path}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' exceeds the 1 GiB import limit."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read '{name}' as {label}: {message}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read '{name}' as {label}: the file appears to be corrupted, truncated or of an unsupported version ({detail})."
+msgstr ""
+
+#, python-brace-format
+msgid "Spectrum '{name}' in '{name2}' has fewer than two points."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot list the contents of '{name}' ({label}): {exc}"
+msgstr ""
+
+msgid "The SPC file is truncated."
+msgstr ""
+
+msgid "The SPC header is truncated."
+msgstr ""
+
+msgid "The SPC file is empty."
+msgstr ""
+
+msgid "new format LSB/MSB (0x4B/0x4C) incl. multifile and XYXY; old format (0x4D)"
+msgstr ""
+
+msgid "date, resolution, source instrument, comment, method, experiment type, log block entries"
+msgstr ""
+
+msgid "An SPC XYXY file must store X values."
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported SPC version byte 0x{version:02X}."
+msgstr ""
+
+msgid "No numeric data rows were found."
+msgstr ""
+
+msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
+msgstr ""
+
+msgid "The FLS export contains no data rows."
+msgstr ""
+
+msgid "Ocean Optics text"
+msgstr ""
+
+msgid "SpectraSuite and OceanView text exports"
+msgstr ""
+
+msgid "date, user, spectrometer, integration time, scans to average, boxcar, corrections"
+msgstr ""
+
+msgid "OceanView/SpectraSuite .ProcSpec (zip + XML)"
+msgstr ""
+
+msgid "serial number, integration time, scans to average, boxcar, dark/reference spectra"
+msgstr ""
+
+msgid "Cary WinUV/UV Workstation CSV (paired columns + method trailer)"
+msgstr ""
+
+msgid "sample names, collection time, instrument, method, scan rate, SBW, averaging time"
+msgstr ""
+
+msgid "Edinburgh Instruments FLS text"
+msgstr ""
+
+msgid "F900/Fluoracle text/CSV exports (Labels/Type/XAxis/YAxis header)"
+msgstr ""
+
+msgid "labels, scan type, start/stop/step, fixed/offset, repeats, dwell time, corrections"
+msgstr ""
+
+msgid "The .ProcSpec archive contains no ps_N.xml spectrum."
+msgstr ""
+
+msgid "A .ProcSpec spectrum exceeds the size limit."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} has no pixelValues or channelWavelengths."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} has {count} wavelengths for {count2} pixel values."
+msgstr ""
+
+msgid "Missing WDF1 header."
+msgstr ""
+
+msgid "Renishaw WDF maps are not supported; import single spectra or series, or export the map spectra from WiRE as text."
+msgstr ""
+
+msgid "The WDF file has no DATA or XLST block."
+msgstr ""
+
+msgid "The WDF XLST block is shorter than the spectrum."
+msgstr ""
+
+msgid "WiRE 2-5 WDF1 files: single spectra and series (maps: not supported)"
+msgstr ""
+
+msgid "title, user, application version, start/end time, accumulations, laser wavelength, per-spectrum origins"
+msgstr ""
+
+#, python-brace-format
+msgid "The WDF DATA block holds fewer than {count} spectra of {points} points."
+msgstr ""
+
+#, python-brace-format
+msgid "The WDF {name} block is truncated."
+msgstr ""
+
+msgid "VAMAS ordinate count does not match the number of corresponding variables."
+msgstr ""
+
+msgid "XML entity declarations are refused for safety."
+msgstr ""
+
+msgid "The SPECS XML file contains no region with counts."
+msgstr ""
+
+msgid "ISO 14976 1988 format; REGULAR scans, any number of blocks and corresponding variables"
+msgstr ""
+
+msgid "institution, instrument, operator, sample, technique, date, source energy, pass energy, work function, species/transition, dwell time, scans"
+msgstr ""
+
+msgid "SpecsLab Prodigy XML export; single-channel or channel-summed counts only"
+msgstr ""
+
+msgid "region name, excitation and pass energy, dwell time, scan mode, scan count"
+msgstr ""
+
+msgid "The VAMAS file ends unexpectedly (truncated file)."
+msgstr ""
+
+#, python-brace-format
+msgid "VAMAS scan mode '{scan_mode}' is not supported (only REGULAR)."
+msgstr ""
+
+#, python-brace-format
+msgid "Expected a number in VAMAS line {index}, found '{text}'."
+msgstr ""
+
+#, python-brace-format
+msgid "SPECS region '{name}' lacks kinetic_energy, scan_delta or values_per_curve."
+msgstr ""
+
+#, python-brace-format
+msgid "SPECS scan mode '{mode}' (region '{name}') is not supported; export as VAMAS."
+msgstr ""
+
+#, python-brace-format
+msgid "Expected an integer in VAMAS line {index}, found '{text}'."
+msgstr ""
+
+#, python-brace-format
+msgid "SPECS region '{name}' stores raw counts of {channels} detector channels, which need the detector calibration to be combined; export the data from Prodigy as VAMAS."
+msgstr ""
+
+#, python-brace-format
+msgid "SPECS region '{name}' has {count} counts for {count2} energies."
+msgstr ""
+
+msgid "The XRDML file contains no scans."
+msgstr ""
+
+msgid "Bruker RAW version 4 (DIFFRAC.SUITE) is not supported; save the scan as .brml or export it as .xy/.uxd."
+msgstr ""
+
+msgid "The BRML archive contains no measured data."
+msgstr ""
+
+msgid "The RAS file contains no *RAS_INT_START data block."
+msgstr ""
+
+msgid "The RASX archive contains no profile."
+msgstr ""
+
+msgid "No BANK record was found."
+msgstr ""
+
+msgid "A Fit2D .chi file needs four header lines (title, X label, Y label, points)."
+msgstr ""
+
+msgid "XRDML 1.0-2.x (start/end and listed positions; several scans)"
+msgstr ""
+
+msgid "wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time"
+msgstr ""
+
+msgid "v1 (RAW ), v2 (RAW2), v3 (RAW1.01); v4 (RAW4.00) recognised but not supported"
+msgstr ""
+
+msgid "date, time, user, site, sample, comment, anode, wavelengths, time per step"
+msgstr ""
+
+msgid "DIFFRAC.SUITE .brml (zip + RawData XML)"
+msgstr ""
+
+msgid "wavelengths, start time, time per step"
+msgstr ""
+
+msgid "RAS text (several scans); intensity × attenuation factor"
+msgstr ""
+
+msgid "sample, comment, operator, start time, target, wavelengths, goniometer, scan axis/speed"
+msgstr ""
+
+msgid "SmartLab Studio II .rasx (zip with Profile text + XML)"
+msgstr ""
+
+msgid "sample, start time, target, wavelength, operator"
+msgstr ""
+
+msgid "GSAS powder data"
+msgstr ""
+
+msgid "BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees)"
+msgstr ""
+
+msgid "title, bank, style; uncertainties (ESD, or √counts for STD)"
+msgstr ""
+
+msgid "Fit2D/pyFAI .chi (4 header lines)"
+msgstr ""
+
+msgid "title, axis labels"
+msgstr ""
+
+msgid "XYE powder data"
+msgstr ""
+
+msgid "three columns: 2θ, intensity, standard uncertainty"
+msgstr ""
+
+msgid "uncertainties (third column)"
+msgstr ""
+
+msgid "An XRDML scan has no intensities."
+msgstr ""
+
+msgid "An XRDML scan has no positions for its scan axis."
+msgstr ""
+
+msgid "The Bruker RAW range is truncated."
+msgstr ""
+
+msgid "Corrupted Bruker RAW v2 range header."
+msgstr ""
+
+msgid "Corrupted Bruker RAW v3 range header."
+msgstr ""
+
+msgid "An XRDML positions element has no start or end."
+msgstr ""
+
+msgid "Missing Bruker RAW v1 signature."
+msgstr ""
+
+msgid "Unknown Bruker RAW signature."
+msgstr ""
+
+#, python-brace-format
+msgid "Archive member {name} exceeds the size limit."
+msgstr ""
+
+#, python-brace-format
+msgid "The .chi header declares {points} points but the file holds {count}."
+msgstr ""
+
+#, python-brace-format
+msgid "XRDML scan {index} has {count} positions for {count2} intensities."
+msgstr ""
+
+#, python-brace-format
+msgid "GSAS {binning}/{style} banks are not supported (CONS STD, ESD and FXYE are)."
+msgstr ""
+
+#, python-brace-format
+msgid "GSAS bank {bank} declares {points} points but holds {count}."
+msgstr ""
+
+msgid "Symmetric peaks"
+msgstr ""
+
+msgid "Asymmetric peaks"
+msgstr ""
+
+msgid "Technique-specific peaks"
+msgstr ""
+
+msgid "Steps & edges"
+msgstr ""
+
+msgid "Decays & kinetics"
+msgstr ""
+
+msgid "Backgrounds & baselines"
+msgstr ""
+
+msgid "Growth & other"
+msgstr ""
+
+msgid "Custom & plugins"
+msgstr ""
+
+msgid "No description was provided for this function."
+msgstr ""
+
+#, python-brace-format
+msgid "User formula: {formula}"
+msgstr ""
+
+msgid "Integrated area under the peak (signed)."
+msgstr ""
+
+msgid "Peak position."
+msgstr ""
+
+msgid "Full width at half maximum."
+msgstr ""
+
+msgid "set from the data; negative for dips"
+msgstr ""
+
+msgid "Area-normalised Gaussian peak; sigma is the standard deviation (FWHM = 2.3548 sigma)."
+msgstr ""
+
+msgid "Instrument-limited or Doppler-broadened lines"
+msgstr ""
+
+msgid "Inhomogeneously broadened bands"
+msgstr ""
+
+msgid "A first, robust model of an unknown peak"
+msgstr ""
+
+msgid "The line has visible Lorentzian wings (use Voigt or pseudo-Voigt)"
+msgstr ""
+
+msgid "The peak is clearly asymmetric"
+msgstr ""
+
+msgid "Standard deviation."
+msgstr ""
+
+msgid "about FWHM/2.355"
+msgstr ""
+
+msgid "Area-normalised Lorentzian (Cauchy) peak; gamma is the half width at half maximum."
+msgstr ""
+
+msgid "Lifetime (homogeneously) broadened lines"
+msgstr ""
+
+msgid "Raman bands of crystals"
+msgstr ""
+
+msgid "NMR lines"
+msgstr ""
+
+msgid "Instrumental broadening is significant (use Voigt)"
+msgstr ""
+
+msgid "Very long tails would be dominated by the background"
+msgstr ""
+
+msgid "Half width at half maximum (HWHM)."
+msgstr ""
+
+msgid "about FWHM/2"
+msgstr ""
+
+msgid "Convolution of a Gaussian and a Lorentzian of unit area, scaled by area."
+msgstr ""
+
+msgid "Lines with both instrumental (Gaussian) and lifetime (Lorentzian) broadening"
+msgstr ""
+
+msgid "XPS, Raman and gas-phase spectroscopy"
+msgstr ""
+
+msgid "sigma and gamma are not separately identifiable for noisy data (pseudo-Voigt is cheaper)"
+msgstr ""
+
+msgid "Gaussian standard deviation."
+msgstr ""
+
+msgid "Lorentzian HWHM."
+msgstr ""
+
+msgid "The FWHM uses the Olivero-Longbothum approximation (accurate to 0.02%)."
+msgstr ""
+
+msgid "Linear mixture of a Gaussian and a Lorentzian sharing one FWHM; eta is the Lorentzian fraction."
+msgstr ""
+
+msgid "A fast Voigt approximation"
+msgstr ""
+
+msgid "XRD, XPS and Raman peaks"
+msgstr ""
+
+msgid "You need physical Gaussian and Lorentzian widths (use Voigt or TCH pseudo-Voigt)"
+msgstr ""
+
+msgid "Lorentzian fraction (0 = Gaussian, 1 = Lorentzian)."
+msgstr ""
+
+msgid "0.2-0.8"
+msgstr ""
+
+msgid "A constant offset."
+msgstr ""
+
+msgid "Flat backgrounds and detector offsets"
+msgstr ""
+
+msgid "The background slopes or curves"
+msgstr ""
+
+msgid "Constant value."
+msgstr ""
+
+msgid "A straight line intercept + slope*x."
+msgstr ""
+
+msgid "Sloping backgrounds over a narrow window"
+msgstr ""
+
+msgid "The background is curved across the fitted range"
+msgstr ""
+
+msgid "Value at x = 0."
+msgstr ""
+
+msgid "Change of y per unit x."
+msgstr ""
+
+msgid "The intercept refers to x = 0, which can be far from the data and correlate strongly with the slope."
+msgstr ""
+
+msgid "Polynomial c0 + c1*x + ... + cN*x^N of a chosen degree."
+msgstr ""
+
+msgid "Smooth, slowly curving backgrounds"
+msgstr ""
+
+msgid "Interpolating a few chosen background points"
+msgstr ""
+
+msgid "High degrees on x far from zero (ill-conditioned: prefer Chebyshev)"
+msgstr ""
+
+msgid "The baseline has sharp features"
+msgstr ""
+
+msgid "Constant coefficient; cN multiplies x^N."
+msgstr ""
+
+msgid "1-4"
+msgstr ""
+
+msgid "Natural cubic spline through user-placed nodes."
+msgstr ""
+
+msgid "Irregular backgrounds described by a few anchor points"
+msgstr ""
+
+msgid "Nodes sit under peaks (the spline would absorb them)"
+msgstr ""
+
+msgid "Spline value at the first node; y_i belongs to node i."
+msgstr ""
+
+msgid "Point-initialised node values start fixed."
+msgstr ""
+
+msgid "Area-normalised Pearson VII peak with shape exponent m."
+msgstr ""
+
+msgid "X-ray diffraction peaks"
+msgstr ""
+
+msgid "Lines between Lorentzian (m = 1) and Gaussian (m -> infinity)"
+msgstr ""
+
+msgid "A one-parameter alternative to pseudo-Voigt"
+msgstr ""
+
+msgid "The peak is asymmetric (use Pearson IV or split pseudo-Voigt)"
+msgstr ""
+
+msgid "m drifts to very large values (use a Gaussian)"
+msgstr ""
+
+msgid "Shape exponent: 1 = Lorentzian, about 10 or more is nearly Gaussian."
+msgstr ""
+
+msgid "1-10"
+msgstr ""
+
+msgid "The area is finite only for m > 1/2; the lower bound is 0.55."
+msgstr ""
+
+msgid "Area-normalised one-dimensional Moffat profile (alpha, beta)."
+msgstr ""
+
+msgid "Point-spread functions and line profiles in astronomy and imaging"
+msgstr ""
+
+msgid "Peaks with wings stronger than a Gaussian"
+msgstr ""
+
+msgid "You prefer an explicit FWHM parameter (the 1D Moffat equals Pearson VII)"
+msgstr ""
+
+msgid "Core width."
+msgstr ""
+
+msgid "Wing index (beta = 1 is a Lorentzian)."
+msgstr ""
+
+msgid "2-5"
+msgstr ""
+
+msgid "Area-normalised logistic (sech squared) peak."
+msgstr ""
+
+msgid "Peaks with tails between Gaussian and Lorentzian"
+msgstr ""
+
+msgid "Derivatives of logistic steps"
+msgstr ""
+
+msgid "A Voigt-type profile is physically expected"
+msgstr ""
+
+msgid "Area-normalised Pearson IV peak: a skewed Pearson VII with heavy tails."
+msgstr ""
+
+msgid "Asymmetric peaks with power-law tails"
+msgstr ""
+
+msgid "Diffraction peaks with axial divergence asymmetry"
+msgstr ""
+
+msgid "Few points define the tails (m, nu and width correlate strongly)"
+msgstr ""
+
+msgid "Scale parameter (not the FWHM)."
+msgstr ""
+
+msgid "Tail exponent (> 1/2)."
+msgstr ""
+
+msgid "Skewness; 0 is symmetric."
+msgstr ""
+
+msgid "-5 to 5"
+msgstr ""
+
+msgid "center is the mode (peak maximum), not the distribution location parameter."
+msgstr ""
+
+msgid "The FWHM is computed numerically."
+msgstr ""
+
+msgid "Pseudo-Voigt with independent left and right FWHM, continuous at the centre."
+msgstr ""
+
+msgid "Asymmetric XRD peaks"
+msgstr ""
+
+msgid "Raman or XPS bands with one broader side"
+msgstr ""
+
+msgid "The asymmetry has a physical model (EMG, Doniach-Šunjić, BWF)"
+msgstr ""
+
+msgid "FWHM of the low-x half (full width of the symmetric profile)."
+msgstr ""
+
+msgid "FWHM of the high-x half."
+msgstr ""
+
+msgid "Lorentzian fraction."
+msgstr ""
+
+msgid "The reported FWHM is (fwhm_left + fwhm_right)/2."
+msgstr ""
+
+msgid "With equal widths it is exactly the pseudo-Voigt."
+msgstr ""
+
+msgid "Gaussian with independent left and right FWHM (two-piece normal)."
+msgstr ""
+
+msgid "Simple asymmetric peaks without tails"
+msgstr ""
+
+msgid "Long tails are present (use EMG or split Lorentzian)"
+msgstr ""
+
+msgid "FWHM of the low-x half."
+msgstr ""
+
+msgid "Lorentzian with independent left and right FWHM."
+msgstr ""
+
+msgid "Asymmetric lifetime-broadened bands"
+msgstr ""
+
+msgid "The tails are Gaussian-like"
+msgstr ""
+
+msgid "Gaussian convolved with a one-sided exponential decay (tail to higher x)."
+msgstr ""
+
+msgid "Chromatography peaks with tailing"
+msgstr ""
+
+msgid "Time-resolved signals with exponential response"
+msgstr ""
+
+msgid "Detector responses with a slow component"
+msgstr ""
+
+msgid "The tail is towards lower x (use Hypermet)"
+msgstr ""
+
+msgid "tau is much smaller than sigma (use a Gaussian)"
+msgstr ""
+
+msgid "Exponential time constant of the tail."
+msgstr ""
+
+msgid "center is the mean of the Gaussian, so the maximum lies at slightly higher x."
+msgstr ""
+
+msgid "tau -> 0 gives the Gaussian; the FWHM is computed numerically."
+msgstr ""
+
+msgid "Area-normalised skew-normal distribution."
+msgstr ""
+
+msgid "Mildly asymmetric peaks without long tails"
+msgstr ""
+
+msgid "Strong tailing (use EMG or Pearson IV)"
+msgstr ""
+
+msgid "Scale."
+msgstr ""
+
+msgid "Skewness (0 = Gaussian, positive tails to higher x)."
+msgstr ""
+
+msgid "center is the location parameter, not the mode; the FWHM is computed numerically."
+msgstr ""
+
+msgid "Gaussian whose width changes sigmoidally across the peak (Stancik-Brauns)."
+msgstr ""
+
+msgid "Asymmetric infrared and Raman bands"
+msgstr ""
+
+msgid "Asymmetry described by a single extra parameter"
+msgstr ""
+
+msgid "A physical asymmetry model exists for your technique"
+msgstr ""
+
+msgid "Width at the centre (FWHM of the symmetric limit)."
+msgstr ""
+
+msgid "Dimensionless asymmetry a*fwhm; positive values broaden the low-x side."
+msgstr ""
+
+msgid "-2 to 2"
+msgstr ""
+
+msgid "Normalised numerically so that area is exact; the FWHM is computed numerically."
+msgstr ""
+
+msgid "Lorentzian whose width changes sigmoidally across the peak (Stancik-Brauns)."
+msgstr ""
+
+msgid "Asymmetric Raman and infrared bands with Lorentzian wings"
+msgstr ""
+
+msgid "The asymmetry has a physical origin such as a Fano interference"
+msgstr ""
+
+msgid "Siano-Metzler log-normal band with exact FWHM and area."
+msgstr ""
+
+msgid "Broad asymmetric UV-Vis absorption and emission bands"
+msgstr ""
+
+msgid "The band is nearly symmetric (rho close to 1: use a Gaussian)"
+msgstr ""
+
+msgid "Asymmetry: ratio of the right to the left half width (1 = Gaussian)."
+msgstr ""
+
+msgid "1.1-2"
+msgstr ""
+
+msgid "center is the mode. The band is zero beyond its origin on the steep side."
+msgstr ""
+
+msgid "Breit-Wigner-Fano line for Raman bands coupled to a continuum."
+msgstr ""
+
+msgid "The G band of graphitic and disordered carbons"
+msgstr ""
+
+msgid "Doped or metallic samples with asymmetric Raman lines"
+msgstr ""
+
+msgid "You need a peak area (the BWF area diverges; it is parametrised by height)"
+msgstr ""
+
+msgid "The line is symmetric (use a Lorentzian)"
+msgstr ""
+
+msgid "Height of the Lorentzian limit at center (the maximum is height*(1+1/q^2))."
+msgstr ""
+
+msgid "Resonance position (the maximum lies at center + gamma/q)."
+msgstr ""
+
+msgid "Half width at half maximum of the Lorentzian limit."
+msgstr ""
+
+msgid "Fano asymmetry; 1/q -> 0 is a Lorentzian. Must be non-zero."
+msgstr ""
+
+msgid "-5 to -20 for carbons"
+msgstr ""
+
+msgid "A fit cannot change the sign of q (q = 0 is excluded)."
+msgstr ""
+
+msgid "Generic Fano interference profile parametrised by amplitude."
+msgstr ""
+
+msgid "Interference between a discrete state and a continuum"
+msgstr ""
+
+msgid "Photonic and plasmonic resonances, antiresonances"
+msgstr ""
+
+msgid "You need a finite area (it diverges: the profile tends to amplitude far away)"
+msgstr ""
+
+msgid "Value far from the resonance (the maximum is amplitude*(1+q^2))."
+msgstr ""
+
+msgid "Resonance position."
+msgstr ""
+
+msgid "Half width of the resonance."
+msgstr ""
+
+msgid "Fano parameter; 0 gives a symmetric dip, large |q| a Lorentzian peak."
+msgstr ""
+
+msgid "Doniach-Šunjić core-level line shape for metals (XPS), parametrised by amplitude."
+msgstr ""
+
+msgid "XPS core levels of metals and conductors with an asymmetric tail"
+msgstr ""
+
+msgid "You need a peak area (the DS area diverges for alpha > 0)"
+msgstr ""
+
+msgid "Instrumental broadening matters (convolve with a Gaussian)"
+msgstr ""
+
+msgid "Height of the alpha = 0 Lorentzian limit."
+msgstr ""
+
+msgid "Line position."
+msgstr ""
+
+msgid "Lifetime half width."
+msgstr ""
+
+msgid "Asymmetry (singularity index), 0 = Lorentzian."
+msgstr ""
+
+msgid "0.05-0.2 for metals"
+msgstr ""
+
+msgid "The tail extends to higher x (binding-energy axis). For a kinetic-energy axis, reverse the axis."
+msgstr ""
+
+msgid "Thompson-Cox-Hastings pseudo-Voigt with separate Gaussian and Lorentzian FWHM."
+msgstr ""
+
+msgid "Powder X-ray and neutron diffraction peaks"
+msgstr ""
+
+msgid "Separating size (Lorentzian) and strain or instrument (Gaussian) widths"
+msgstr ""
+
+msgid "Only an overall width is needed (pseudo-Voigt has fewer correlated parameters)"
+msgstr ""
+
+msgid "Gaussian FWHM."
+msgstr ""
+
+msgid "Lorentzian FWHM (0 = Gaussian)."
+msgstr ""
+
+msgid "The total FWHM and mixing eta follow from fwhm_g and fwhm_l (accuracy about 1% of the Voigt)."
+msgstr ""
+
+msgid "Gaussian plus a low-x exponential tail (Hypermet / Crystal-Ball-like detector response)."
+msgstr ""
+
+msgid "Gamma-ray and X-ray detector peaks (HPGe, Si, EDX, PIXE)"
+msgstr ""
+
+msgid "Incomplete charge collection tails"
+msgstr ""
+
+msgid "The tail is on the high-x side (use EMG)"
+msgstr ""
+
+msgid "Fraction of the area in the tail (0-1)."
+msgstr ""
+
+msgid "Exponential decay length of the tail in x units."
+msgstr ""
+
+msgid "0.01-0.3"
+msgstr ""
+
+msgid "1-3 sigma"
+msgstr ""
+
+msgid "Add an Error-function step for the shelf below the peak if needed."
+msgstr ""
+
+msgid "Single exponential decay amplitude*exp(-x/tau)."
+msgstr ""
+
+msgid "Fluorescence and phosphorescence lifetimes"
+msgstr ""
+
+msgid "First-order kinetics"
+msgstr ""
+
+msgid "Relaxation curves"
+msgstr ""
+
+msgid "The decay is non-exponential (try double or stretched exponential)"
+msgstr ""
+
+msgid "Decay time (1/e time)."
+msgstr ""
+
+msgid "Add a Constant for an offset. amplitude refers to x = 0: shift x if the decay starts elsewhere."
+msgstr ""
+
+msgid "Sum of two exponential decays."
+msgstr ""
+
+msgid "Two decay channels or populations"
+msgstr ""
+
+msgid "The time constants differ by less than a factor of about 2 (strongly correlated)"
+msgstr ""
+
+msgid "Amplitude of the first component."
+msgstr ""
+
+msgid "First decay time."
+msgstr ""
+
+msgid "Amplitude of the second component."
+msgstr ""
+
+msgid "Second decay time."
+msgstr ""
+
+msgid "Sum of three exponential decays."
+msgstr ""
+
+msgid "Complex decays with well separated time scales"
+msgstr ""
+
+msgid "The data cannot separate three time constants (check the uncertainties)"
+msgstr ""
+
+msgid "First amplitude."
+msgstr ""
+
+msgid "Second amplitude."
+msgstr ""
+
+msgid "Third amplitude."
+msgstr ""
+
+msgid "Third decay time."
+msgstr ""
+
+msgid "Kohlrausch-Williams-Watts stretched exponential decay."
+msgstr ""
+
+msgid "Relaxation in disordered systems"
+msgstr ""
+
+msgid "Distributions of lifetimes"
+msgstr ""
+
+msgid "Dielectric and mechanical relaxation"
+msgstr ""
+
+msgid "A sum of discrete exponentials is physically expected"
+msgstr ""
+
+msgid "Characteristic time."
+msgstr ""
+
+msgid "Stretching exponent (1 = simple exponential, < 1 stretched)."
+msgstr ""
+
+msgid "0.3-1"
+msgstr ""
+
+msgid "Negative x is treated as x = 0."
+msgstr ""
+
+msgid "Exponential rise followed by exponential decay starting at t0."
+msgstr ""
+
+msgid "Consecutive first-order kinetics (A -> B -> C)"
+msgstr ""
+
+msgid "Pump-probe and photoluminescence transients with a finite rise"
+msgstr ""
+
+msgid "tau_rise and tau_decay are nearly equal (the function vanishes)"
+msgstr ""
+
+msgid "Scale factor."
+msgstr ""
+
+msgid "Onset; the function is zero before it."
+msgstr ""
+
+msgid "Rise time."
+msgstr ""
+
+msgid "Decay time."
+msgstr ""
+
+msgid "Arrhenius temperature dependence prefactor*exp(-Ea/(R*T))."
+msgstr ""
+
+msgid "Rate constants, conductivities or diffusion coefficients versus temperature"
+msgstr ""
+
+msgid "x is not an absolute temperature in kelvin"
+msgstr ""
+
+msgid "Pre-exponential factor."
+msgstr ""
+
+msgid "Activation energy in J/mol."
+msgstr ""
+
+msgid "10 000-200 000 J/mol"
+msgstr ""
+
+msgid "Zero for T <= 0. Use eV by dividing the activation energy by 96 485 J/mol."
+msgstr ""
+
+msgid "Logistic step from 0 to amplitude."
+msgstr ""
+
+msgid "Smooth transitions, titration and melting curves"
+msgstr ""
+
+msgid "Step-like backgrounds"
+msgstr ""
+
+msgid "The step is Gaussian-broadened (use the error-function step)"
+msgstr ""
+
+msgid "Step height."
+msgstr ""
+
+msgid "Midpoint."
+msgstr ""
+
+msgid "Transition width (10-90% is about 4.4 width)."
+msgstr ""
+
+msgid "Gaussian-broadened step (cumulative normal distribution)."
+msgstr ""
+
+msgid "Absorption edges broadened by a Gaussian resolution"
+msgstr ""
+
+msgid "Shelves below detector peaks"
+msgstr ""
+
+msgid "The edge is lifetime-broadened (use the arctangent step)"
+msgstr ""
+
+msgid "Gaussian broadening."
+msgstr ""
+
+msgid "Lorentzian-broadened step."
+msgstr ""
+
+msgid "XANES absorption edges"
+msgstr ""
+
+msgid "Steps with slowly approaching plateaus"
+msgstr ""
+
+msgid "The edge is Gaussian-broadened"
+msgstr ""
+
+msgid "Half width of the broadening."
+msgstr ""
+
+msgid "Fermi-Dirac occupation edge falling from amplitude to zero."
+msgstr ""
+
+msgid "Fermi edges in UPS, ARPES and valence-band XPS"
+msgstr ""
+
+msgid "Temperature-broadened cut-offs"
+msgstr ""
+
+msgid "The edge also has a large instrumental broadening (convolve with a Gaussian)"
+msgstr ""
+
+msgid "Value well below the edge."
+msgstr ""
+
+msgid "Fermi level position."
+msgstr ""
+
+msgid "Thermal energy k_B*T in x units."
+msgstr ""
+
+msgid "0.0259 eV at 300 K"
+msgstr ""
+
+msgid "Power law amplitude*(x-x0)^exponent above x0."
+msgstr ""
+
+msgid "Scaling laws and critical behaviour"
+msgstr ""
+
+msgid "Power-law tails of backgrounds"
+msgstr ""
+
+msgid "x0 is unknown and free together with amplitude and exponent on a short range"
+msgstr ""
+
+msgid "Origin; zero at and below x0."
+msgstr ""
+
+msgid "Power."
+msgstr ""
+
+msgid "Logarithmic growth amplitude*ln(1+(x-x0)/scale) above x0."
+msgstr ""
+
+msgid "Logarithmic creep and ageing"
+msgstr ""
+
+msgid "Slowly saturating signals"
+msgstr ""
+
+msgid "The signal truly saturates (use a sigmoid or exponential rise)"
+msgstr ""
+
+msgid "x scale of the logarithm."
+msgstr ""
+
+msgid "Gompertz growth curve."
+msgstr ""
+
+msgid "Asymmetric sigmoidal growth (biology, adoption curves)"
+msgstr ""
+
+msgid "A symmetric step is expected (use the logistic sigmoid)"
+msgstr ""
+
+msgid "Upper asymptote."
+msgstr ""
+
+msgid "Inflection point."
+msgstr ""
+
+msgid "Growth rate."
+msgstr ""
+
+msgid "Planck black-body spectrum versus wavelength in nm, normalised to its maximum."
+msgstr ""
+
+msgid "Thermal emission backgrounds"
+msgstr ""
+
+msgid "Pyrometry: estimating temperatures from emission spectra"
+msgstr ""
+
+msgid "x is not a wavelength in nm (use the wavenumber variant for cm^-1)"
+msgstr ""
+
+msgid "Emissivity varies strongly with wavelength (multiply by an emissivity model)"
+msgstr ""
+
+msgid "Maximum of the curve."
+msgstr ""
+
+msgid "Black-body temperature in K."
+msgstr ""
+
+msgid "The maximum lies at 2 897 771.955/temperature nm (Wien's law)."
+msgstr ""
+
+msgid "Planck black-body spectrum versus wavenumber in cm^-1, normalised to its maximum."
+msgstr ""
+
+msgid "Thermal emission in infrared spectra"
+msgstr ""
+
+msgid "x is a wavelength (use the wavelength variant)"
+msgstr ""
+
+msgid "The maximum lies at 1.960998*temperature cm^-1."
+msgstr ""
+
+msgid "Chebyshev series on a domain mapped to [-1, 1]: a well-conditioned polynomial baseline."
+msgstr ""
+
+msgid "Smooth backgrounds over wide ranges"
+msgstr ""
+
+msgid "Higher-degree baselines that would be ill-conditioned as plain polynomials"
+msgstr ""
+
+msgid "The baseline has sharp features (use a spline or an automatic background)"
+msgstr ""
+
+msgid "Coefficient of T0; c_k multiplies T_k(t)."
+msgstr ""
+
+msgid "2-8"
+msgstr ""
+
+msgid "Adding it in the GUI sets x_min and x_max from the active curve's x range; in scripts pass them in the metadata (default -1 and 1)."
+msgstr ""
+
+msgid "Gaussian"
+msgstr ""
+
+msgid "Lorentzian"
+msgstr ""
+
+msgid "Voigt"
+msgstr ""
+
+msgid "Pseudo-Voigt"
+msgstr ""
+
+msgid "Constant"
+msgstr ""
+
+msgid "Linear"
+msgstr ""
+
+msgid "Polynomial"
+msgstr ""
+
+msgid "Cubic spline"
+msgstr ""
+
+msgid "Pearson VII"
+msgstr ""
+
+msgid "Moffat"
+msgstr ""
+
+msgid "Logistic peak"
+msgstr ""
+
+msgid "Pearson IV"
+msgstr ""
+
+msgid "Split pseudo-Voigt"
+msgstr ""
+
+msgid "Split Gaussian"
+msgstr ""
+
+msgid "Split Lorentzian"
+msgstr ""
+
+msgid "Exponentially modified Gaussian"
+msgstr ""
+
+msgid "Skew-normal Gaussian"
+msgstr ""
+
+msgid "Asymmetric Gaussian (variable width)"
+msgstr ""
+
+msgid "Asymmetric Lorentzian (variable width)"
+msgstr ""
+
+msgid "Log-normal peak"
+msgstr ""
+
+msgid "Breit-Wigner-Fano"
+msgstr ""
+
+msgid "Fano resonance"
+msgstr ""
+
+msgid "Doniach-Šunjić"
+msgstr ""
+
+msgid "Thompson-Cox-Hastings pseudo-Voigt"
+msgstr ""
+
+msgid "Hypermet (Gaussian + tail)"
+msgstr ""
+
+msgid "Exponential decay"
+msgstr ""
+
+msgid "Double exponential decay"
+msgstr ""
+
+msgid "Triple exponential decay"
+msgstr ""
+
+msgid "Stretched exponential (KWW)"
+msgstr ""
+
+msgid "Rise and decay exponential"
+msgstr ""
+
+msgid "Arrhenius"
+msgstr ""
+
+msgid "Sigmoid (logistic step)"
+msgstr ""
+
+msgid "Error-function step"
+msgstr ""
+
+msgid "Arctangent step"
+msgstr ""
+
+msgid "Fermi-Dirac edge"
+msgstr ""
+
+msgid "Power law"
+msgstr ""
+
+msgid "Logarithm"
+msgstr ""
+
+msgid "Gompertz"
+msgstr ""
+
+msgid "Planck black body (wavelength, nm)"
+msgstr ""
+
+msgid "Planck black body (wavenumber, cm⁻¹)"
+msgstr ""
+
+msgid "Chebyshev polynomial"
+msgstr ""
+
+msgid "Polynomial points must have distinct x coordinates."
+msgstr ""
+
+msgid "These points cannot define a numerically reliable polynomial. Remove points or spread their x coordinates farther apart."
+msgstr ""
+
+msgid "Polynomial order must be between 0 and 50."
+msgstr ""
+
+msgid "A cubic spline requires at least two x nodes."
+msgstr ""
+
+msgid "Spline x nodes must be finite and strictly increasing."
+msgstr ""
+
+msgid "These points do not define a numerically reliable polynomial."
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid {label}: {value!r}."
+msgstr ""
+
+#, python-brace-format
+msgid "{label} is outside its allowed range."
+msgstr ""
+
+msgid "Polynomial degree"
+msgstr ""
+
+#, python-brace-format
+msgid "'{function}.{parameter}' is outside its intrinsic domain."
+msgstr ""
+
+#, python-brace-format
+msgid "Function '{function}' returned shape {shape}; expected {expected}."
+msgstr ""
+
+msgid "The Breit-Wigner-Fano q parameter must be non-zero."
+msgstr ""
+
+msgid "Chebyshev degree must be between 0 and 50."
+msgstr ""
+
+msgid "The Chebyshev domain needs finite x_min < x_max."
+msgstr ""
+
+msgid "Chebyshev points must have distinct x coordinates."
+msgstr ""
+
+msgid "These points cannot define a numerically reliable Chebyshev series."
+msgstr ""
+
+msgid "Chebyshev degree"
+msgstr ""
+
+msgid "Domain start (x)"
+msgstr ""
+
+msgid "Domain end (x)"
+msgstr ""
+
+msgid "x mapped to -1; set from the data range when added in the GUI."
+msgstr ""
+
+msgid "x mapped to +1; set from the data range when added in the GUI."
+msgstr ""
+
+msgid "Distinct-minimum tolerance must be between 0 and 1."
+msgstr ""
+
+msgid "Basin-hopping step size must be greater than 0 and at most 1."
+msgstr ""
+
+msgid "Dual annealing initial temperature must be in (0.01, 50000]."
+msgstr ""
+
+#, python-brace-format
+msgid "The global search found {count} clearly different solutions whose fit quality differs by less than the {confidence:.0%} threshold (scaled delta chi-square {threshold:.3g}): the model may be ambiguous. Inspect the distinct minima before interpreting the parameters."
+msgstr ""
+
+#, python-brace-format
+msgid "Every multi-start local fit failed: {reason}"
+msgstr ""
+
+#, python-brace-format
+msgid "Basin-hopping could not complete its first local fit: {message}"
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be an integer of at least {minimum}."
+msgstr ""
+
+#, python-brace-format
+msgid "The global search needs a finite initial value for {path}."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot create a finite search interval for {path}; adjust its limits."
+msgstr ""
+
+#, python-brace-format
+msgid "Multi-start: {done}/{total} local fits"
+msgstr ""
+
+msgid "unknown reason."
+msgstr ""
+
+#, python-brace-format
+msgid "Basin-hopping: {done}/{total} hops"
+msgstr ""
+
+#, python-brace-format
+msgid "Dual annealing: {count} evaluations"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown global search: {solver}"
+msgstr ""
+
+msgid "Invalid repeated column pattern."
+msgstr ""
+
+msgid "A required column was not selected."
+msgstr ""
+
+msgid "Choose an x column and at least one y column, or x-y pairs."
+msgstr ""
+
+msgid "Select both error + and error − columns."
+msgstr ""
+
+msgid "Choose one uncertainty type: sigma_y, asymmetric errors, weights, variance, or inverse variance."
+msgstr ""
+
+msgid "A column cannot be assigned as both X and Y."
+msgstr ""
+
+#, python-brace-format
+msgid "Input file does not exist: {source}"
+msgstr ""
+
+#, python-brace-format
+msgid "'{source}' contains no data rows."
+msgstr ""
+
+msgid "Each spectrum must have a distinct Y column, different from X."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' has more fields in its data rows than declared columns. Check the header, delimiter and decimal settings."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' produced only one column. Check delimiter and decimal settings."
+msgstr ""
+
+#, python-brace-format
+msgid "Ignored {count} leading row(s)."
+msgid_plural "Ignored {count} leading row(s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Ignored {count} comment line(s)."
+msgid_plural "Ignored {count} comment line(s)."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Column '{column}' does not exist."
+msgstr ""
+
+msgid "Each spectrum must have one X and one Y column."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' is a binary file in an unrecognised or incomplete format. See the supported formats in the manual (Importing data), or export X/Y text."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read '{source}': {exc}"
+msgstr ""
+
+msgid "An error/weight column is already assigned as X or Y."
+msgstr ""
+
+#, python-brace-format
+msgid "'{path}' contains no readable table rows."
+msgstr ""
+
+#, python-brace-format
+msgid "Column index {column} is outside the table."
+msgstr ""
+
+#, python-brace-format
+msgid "{count} non-numeric value(s) in column '{name}' were treated as missing and excluded (data row(s) {rows})."
+msgid_plural "{count} non-numeric value(s) in column '{name}' were treated as missing and excluded (data row(s) {rows})."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Cannot parse '{name}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Table row {number} has more fields ({fields}) than declared columns ({expected})."
+msgstr ""
+
+msgid "Peak sign must be positive, negative, or both."
+msgstr ""
+
+msgid "Peak suggestions require unique X coordinates."
+msgstr ""
+
+msgid "Graphical spline points require a cubic-spline component."
+msgstr ""
+
+msgid "A cubic spline requires at least two graph points."
+msgstr ""
+
+msgid "Spline points must be finite."
+msgstr ""
+
+msgid "Spline x positions must be unique."
+msgstr ""
+
+#, python-brace-format
+msgid "Automatic background estimate is unavailable for '{function_id}'."
+msgstr ""
+
+#, python-brace-format
+msgid "'{display_name}' is not a peak function."
+msgstr ""
+
+#, python-brace-format
+msgid "Automatic peak estimates are unavailable for '{function_id}'."
+msgstr ""
+
+msgid "The MCMC plan must include exactly the baseline spectra."
+msgstr ""
+
+msgid "Bayesian MCMC uses a Gaussian likelihood and does not support robust loss. Refit with linear loss or use bootstrap."
+msgstr ""
+
+msgid "Bayesian MCMC requires a likelihood without arbitrary spectrum weights or equal-contribution scaling."
+msgstr ""
+
+msgid "Bayesian MCMC requires a successful baseline fit."
+msgstr ""
+
+msgid "The free parameters have changed since the baseline fit. Refit before analysis."
+msgstr ""
+
+msgid "MCMC: summarising the posterior"
+msgstr ""
+
+msgid "The automatic burn-in exceeded the chain length; half of the chain was discarded."
+msgstr ""
+
+#, python-brace-format
+msgid "The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times the autocorrelation time ({needed:.0f} steps). Increase the maximum number of steps before interpreting the intervals."
+msgstr ""
+
+#, python-brace-format
+msgid "The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times the autocorrelation time (undetermined). Increase the maximum number of steps before interpreting the intervals."
+msgstr ""
+
+msgid "No posterior samples remained after burn-in and thinning."
+msgstr ""
+
+msgid "The number of MCMC walkers must be even."
+msgstr ""
+
+msgid "MCMC burn-in must be shorter than the chain."
+msgstr ""
+
+msgid "The autocorrelation-time factor must be at least 1."
+msgstr ""
+
+msgid "The autocorrelation-time tolerance must be between 0 and 1."
+msgstr ""
+
+msgid "The initial walker spread must be positive."
+msgstr ""
+
+msgid "MCMC seed must be an integer between 0 and 4294967295."
+msgstr ""
+
+msgid "MCMC noise scale must be auto, known or sample."
+msgstr ""
+
+msgid "Could not place the MCMC walkers around the best fit: the posterior is not finite there. Check bounds, constraints and priors."
+msgstr ""
+
+#, python-brace-format
+msgid "MCMC needs at least {walkers} walkers for {dimensions} sampled dimensions."
+msgstr ""
+
+msgid "undetermined"
+msgstr ""
+
+#, python-brace-format
+msgid "The mean acceptance fraction {fraction:.2f} is below 0.15: the walkers move rarely, so the sampler may be stuck or very inefficient."
+msgstr ""
+
+#, python-brace-format
+msgid "The Gaussian prior on {path} needs a finite mean and a positive width."
+msgstr ""
+
+#, python-brace-format
+msgid "Bayesian MCMC for '{name}' requires a model for the correlated errors introduced by preprocessing."
+msgstr ""
+
+#, python-brace-format
+msgid "Bayesian MCMC for '{name}' requires Gaussian errors or calibrated inverse-variance weights."
+msgstr ""
+
+#, python-brace-format
+msgid "A Gaussian prior refers to an unknown or inactive parameter: {path}"
+msgstr ""
+
+#, python-brace-format
+msgid "A Gaussian prior on the fixed parameter {path} has no effect; remove it."
+msgstr ""
+
+#, python-brace-format
+msgid "The mean acceptance fraction {fraction:.2f} is above 0.9: the posterior may be flat (improper) in some direction. Add bounds or priors."
+msgstr ""
+
+#, python-brace-format
+msgid "MCMC {name} must be an integer of at least {minimum}."
+msgstr ""
+
+#, python-brace-format
+msgid "MCMC {name} must be a nonnegative integer (0 means automatic)."
+msgstr ""
+
+#, python-brace-format
+msgid "MCMC: step {step}/{total}, autocorrelation time {tau}"
+msgstr ""
+
+#, python-brace-format
+msgid "MCMC: step {step}/{total}"
+msgstr ""
+
+msgid "Step"
+msgstr ""
+
+msgid "The analysis has no posterior samples to plot. Save projects with uncertainty samples."
+msgstr ""
+
+msgid "The analysis has no stored MCMC trace."
+msgstr ""
+
+msgid "noise scale factor"
+msgstr ""
+
+msgid "Good for"
+msgstr ""
+
+msgid "Avoid when"
+msgstr ""
+
+msgid "Parameters"
+msgstr ""
+
+msgid "Notes"
+msgstr ""
+
+msgid "References"
+msgstr ""
+
+#, python-brace-format
+msgid "Typical: {value}"
+msgstr ""
+
+msgid "essentially no support"
+msgstr ""
+
+msgid "very strong evidence against"
+msgstr ""
+
+msgid "Akaike information criterion (AIC)"
+msgstr ""
+
+msgid "AIC = −2 ln L + 2k estimates the relative information lost when a model is used to describe the data. Lower is better; only differences ΔAIC between models fitted to the same data are meaningful."
+msgstr ""
+
+msgid "Choosing the model with the best expected predictive accuracy"
+msgstr ""
+
+msgid "Ranking several non-nested models fitted to the same data"
+msgstr ""
+
+msgid "Large data sets (N/k ≥ 40)"
+msgstr ""
+
+msgid "Models were fitted to different data, masks, fit ranges or uncertainties"
+msgstr ""
+
+msgid "A robust loss or arbitrary weights were used (no Gaussian likelihood)"
+msgstr ""
+
+msgid "N/k < 40: use AICc instead"
+msgstr ""
+
+msgid "Number of estimated parameters, including the noise scale when it is estimated from the residuals."
+msgstr ""
+
+msgid "AIC minus the lowest AIC among the compared candidates."
+msgstr ""
+
+msgid "0–2 substantial support, 4–7 considerably less, >10 essentially none"
+msgstr ""
+
+msgid "CurveMole uses the maximised Gaussian log-likelihood of the fit. With absolute uncertainties (σ) the noise scale is known; otherwise it is estimated and counted in k."
+msgstr ""
+
+msgid "Small-sample corrected AIC (AICc)"
+msgstr ""
+
+msgid "AICc = AIC + 2k(k+1)/(N−k−1) adds a correction that penalises extra parameters more strongly when N is not much larger than k. It converges to AIC for large N."
+msgstr ""
+
+msgid "Spectra with few points per parameter (N/k < 40)"
+msgstr ""
+
+msgid "The default Akaike criterion when in doubt"
+msgstr ""
+
+msgid "N ≤ k + 1 (undefined)"
+msgstr ""
+
+msgid "The same restrictions as AIC apply"
+msgstr ""
+
+msgid "Number of fitted (unmasked, in-range) data points."
+msgstr ""
+
+msgid "With the automatic setting CurveMole uses AICc whenever any compared candidate has N/k < 40."
+msgstr ""
+
+msgid "Bayesian information criterion (BIC)"
+msgstr ""
+
+msgid "BIC = −2 ln L + k ln N approximates the evidence of a model. Its penalty grows with N, so it prefers simpler models than AIC on large data sets."
+msgstr ""
+
+msgid "Finding the most probable (parsimonious) model among the candidates"
+msgstr ""
+
+msgid "Large data sets where AIC tends to add components"
+msgstr ""
+
+msgid "Small N (the approximation is crude)"
+msgstr ""
+
+msgid "Models fitted to different data"
+msgstr ""
+
+msgid "BIC minus the lowest BIC among the compared candidates."
+msgstr ""
+
+msgid "0–2 bare mention, 2–6 positive, 6–10 strong, >10 very strong evidence against the model"
+msgstr ""
+
+msgid "Akaike and BIC weights"
+msgstr ""
+
+msgid "w_i = exp(−Δ_i/2) / Σ_j exp(−Δ_j/2). Akaike weights estimate the probability that a candidate is the best (in the Kullback–Leibler sense) among those compared; BIC weights approximate posterior model probabilities with equal priors."
+msgstr ""
+
+msgid "Communicating how decisive a comparison is"
+msgstr ""
+
+msgid "Model averaging"
+msgstr ""
+
+msgid "Important candidate models are missing: weights are relative to the set compared"
+msgstr ""
+
+msgid "Extra-sum-of-squares F-test (nested models only)"
+msgstr ""
+
+msgid "F = ((χ²₁ − χ²₂)/(p₂ − p₁)) / (χ²₂/(N − p₂)) tests whether the extra parameters of a larger model reduce χ² more than expected by chance. The p-value comes from the F distribution with (p₂ − p₁, N − p₂) degrees of freedom."
+msgstr ""
+
+msgid "Deciding whether an extra peak or background term is justified"
+msgstr ""
+
+msgid "Nested models: the simpler model is the larger one with some functions removed"
+msgstr ""
+
+msgid "The models are not nested (different function types): the test is invalid and disabled"
+msgstr ""
+
+msgid "A robust loss was used"
+msgstr ""
+
+msgid "Extra parameters sit at a bound (e.g. a peak area forced to zero)"
+msgstr ""
+
+msgid "Free fitted parameters of the simpler and the larger model."
+msgstr ""
+
+msgid "Probability of an improvement at least this large if the simpler model were true."
+msgstr ""
+
+msgid "< 0.05 commonly taken as significant"
+msgstr ""
+
+msgid "CurveMole detects nesting heuristically: the larger model must contain every function of the simpler model plus at least one more. It cannot check that parameters correspond, so review the models yourself."
+msgstr ""
+
+msgid "Which candidates can be compared"
+msgstr ""
+
+msgid "Information criteria and F-tests are only meaningful for models fitted to exactly the same data with the same likelihood. CurveMole records a fingerprint of the fitted data (values, uncertainties, mask, fit ranges, transformations) and of the fit settings."
+msgstr ""
+
+msgid "Avoiding invalid comparisons after masking, changing fit ranges or transforming data"
+msgstr ""
+
+msgid "Comparing candidates from different spectra: compare each spectrum separately and use the series summary"
+msgstr ""
+
+msgid "Candidates that differ from the reference group are listed but not ranked; the table explains why."
+msgstr ""
+
+msgid "substantial support"
+msgstr ""
+
+msgid "less support"
+msgstr ""
+
+msgid "considerably less support"
+msgstr ""
+
+msgid "little support"
+msgstr ""
+
+msgid "preferred"
+msgstr ""
+
+msgid "not worth more than a bare mention"
+msgstr ""
+
+msgid "positive evidence against"
+msgstr ""
+
+msgid "strong evidence against"
+msgstr ""
+
+msgid "Give the candidate model a name."
+msgstr ""
+
+msgid "Fit this spectrum before saving the model as a candidate."
+msgstr ""
+
+msgid "Candidates from a global fit cannot be compared per spectrum: its parameters are shared between spectra. Fit the spectrum on its own first."
+msgstr ""
+
+msgid "The recorded fit of this spectrum is missing or did not succeed."
+msgstr ""
+
+msgid "The fitted model cannot be reconstructed from this fit record. Refit the spectrum first."
+msgstr ""
+
+msgid "The latest fit of this spectrum is a global fit. Candidates need a fit of this spectrum on its own, because global parameters are shared between spectra."
+msgstr ""
+
+msgid "different use of data uncertainties"
+msgstr ""
+
+msgid "different noise-scale treatment (absolute vs estimated)"
+msgstr ""
+
+msgid "different likelihood support"
+msgstr ""
+
+msgid "different spectrum weighting"
+msgstr ""
+
+msgid "This older fit record does not store its fitted model and the current model has changed. Refit the spectrum, then save the candidate."
+msgstr ""
+
+msgid "The F-test needs ordinary (linear) least squares."
+msgstr ""
+
+msgid "Not nested: the larger model does not contain every function of the simpler one."
+msgstr ""
+
+msgid "The larger model has no extra free parameters."
+msgstr ""
+
+msgid "Too few data points for the larger model."
+msgstr ""
+
+msgid "χ² is not available for both models."
+msgstr ""
+
+msgid "information criteria are unavailable (robust loss, arbitrary weights or correlated uncertainties)"
+msgstr ""
+
+msgid "The candidate's spectrum is required for a sequential fit."
+msgstr ""
+
+msgid "Not reached: the sequential fit stopped at an earlier spectrum."
+msgstr ""
+
+#, python-brace-format
+msgid "Fitted '{name}' on {fitted} of {count} spectra."
+msgid_plural "Fitted '{name}' on {fitted} of {count} spectra."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "transformations"
+msgstr ""
+
+msgid "fit ranges"
+msgstr ""
+
+msgid "masked points"
+msgstr ""
+
+msgid "different data (values, uncertainties, mask or fit ranges)"
+msgstr ""
+
+msgid "The fit did not converge."
+msgstr ""
+
+#, python-brace-format
+msgid "different loss ({loss} vs {other})"
+msgstr ""
+
+#, python-brace-format
+msgid "Not comparable: {problems}"
+msgstr ""
+
+#, python-brace-format
+msgid "number of fitted points ({count} vs {other})"
+msgstr ""
+
+#, python-brace-format
+msgid "different data ({details})"
+msgstr ""
+
+msgid "Calculation order contains duplicate functions."
+msgstr ""
+
+msgid "Unmark this function as background before choosing Multiply, Divide or Convolve."
+msgstr ""
+
+#, python-brace-format
+msgid "Component '{name}' has no {parameter} parameter."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot derive area from height for '{name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Component id '{id}' is already in model '{name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Model '{name}' contains duplicate component identifiers."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown component operator: {operator}"
+msgstr ""
+
+msgid "FFT convolution requires a finite, uniformly spaced monotonic X axis. Resample the data onto a regular grid before using convolution."
+msgstr ""
+
+#, python-brace-format
+msgid "Background component '{name}' must use add or subtract composition."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' requires a finite, nonzero output scale."
+msgstr ""
+
+#, python-brace-format
+msgid "Component '{name}' parameters do not match '{display_name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}.{parameter_name}' limits exceed its intrinsic domain."
+msgstr ""
+
+msgid "This project is open read-only."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown description kind: {kind}"
+msgstr ""
+
+msgid "The formula uncertainty derivative is not finite."
+msgstr ""
+
+msgid "Parameter reference scopes must be relative or absolute."
+msgstr ""
+
+msgid "Parameter link tolerance must be finite and nonnegative."
+msgstr ""
+
+msgid "Percentage parameter link tolerance must be less than 100%."
+msgstr ""
+
+msgid "Similar parameter links require a positive tolerance."
+msgstr ""
+
+msgid "Parameter reference scopes must match the expression references."
+msgstr ""
+
+msgid "A parameter bound link must reference one source parameter directly."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown parameter link scope: {link_scope}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown parameter link relation: {link_relation}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown parameter link tolerance mode: {link_tolerance_mode}"
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{name}' has a NaN value."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{name}' has minimum {minimum} above maximum {maximum}."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{name}' value {value} is outside [{minimum}, {maximum}]."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{name}' link source must be finite."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{name}' static bounds and source relation have an empty intersection [{lower}, {upper}]."
+msgstr ""
+
+msgid "Cannot copy a This spectrum link: its source function is missing from the destination spectrum. Copy the required functions too."
+msgstr ""
+
+#, python-brace-format
+msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot resolve linked parameter '{path}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{path}' value {value} violates its dynamic source bounds [{lower}, {upper}]."
+msgstr ""
+
+#, python-brace-format
+msgid "Parameter '{path}' value is outside its bounds."
+msgstr ""
+
+msgid "Not specified"
+msgstr ""
+
+msgid "Peak position / centre"
+msgstr ""
+
+msgid "Peak height"
+msgstr ""
+
+msgid "Peak area / integral"
+msgstr ""
+
+msgid "FWHM (full width at half maximum)"
+msgstr ""
+
+msgid "Gaussian sigma (standard deviation)"
+msgstr ""
+
+msgid "HWHM / gamma (half width at half maximum)"
+msgstr ""
+
+#, python-brace-format
+msgid "{symbol} This feature belongs to plugin {name} ({identifier})."
+msgstr ""
+
+msgid "Invalid community plugin catalog."
+msgstr ""
+
+msgid "Plugin download exceeds the size limit."
+msgstr ""
+
+msgid "Plugin checksum mismatch. Check for updates again and retry."
+msgstr ""
+
+msgid "Choose an existing writable folder for plugin updates."
+msgstr ""
+
+msgid "Plugin is no longer loaded; check for updates again."
+msgstr ""
+
+msgid "Update CurveMole first: this plugin requires a different plugin API."
+msgstr ""
+
+msgid "This plugin version is already installed or newer."
+msgstr ""
+
+msgid "Persistent plugin storage is unavailable."
+msgstr ""
+
+msgid "Choose a plugin folder outside CurveMole's internal storage."
+msgstr ""
+
+msgid "Choose an existing storage folder for downloaded plugins first."
+msgstr ""
+
+msgid "This plugin is already installed; use Plugin updates instead."
+msgstr ""
+
+msgid "Plugin destination must stay inside the selected folder and outside CurveMole's internal storage."
+msgstr ""
+
+msgid "Invalid community plugin catalog entry."
+msgstr ""
+
+msgid "Duplicate plugin identifier in catalog."
+msgstr ""
+
+msgid "Plugin archive exceeds the extraction limit."
+msgstr ""
+
+msgid "Update must contain exactly one plugin manifest."
+msgstr ""
+
+msgid "Plugin manifest does not match the validated catalog."
+msgstr ""
+
+msgid "The installed plugin folder cannot be replaced. Choose another writable folder to retain this update."
+msgstr ""
+
+msgid "Plugin must contain exactly one manifest."
+msgstr ""
+
+msgid "Unsafe or duplicate path in plugin archive."
+msgstr ""
+
+msgid "Plugin payload overlaps a symbolic-link directory."
+msgstr ""
+
+#, python-brace-format
+msgid "The chosen plugin destination cannot be replaced: {target}"
+msgstr ""
+
+#, python-brace-format
+msgid "Destination already exists: {final}"
+msgstr ""
+
+msgid "Only formula-based custom functions can be exported as JSON."
+msgstr ""
+
+msgid "Unsupported custom-function file."
+msgstr ""
+
+msgid "Plugin metadata must be a JSON object."
+msgstr ""
+
+msgid "Plugin capabilities must be a list."
+msgstr ""
+
+msgid "Plugin identifier cannot be empty."
+msgstr ""
+
+msgid "Disabled after an abnormal exit. Review and enable manually."
+msgstr ""
+
+msgid "Plugin already loaded; disable it before reloading."
+msgstr ""
+
+msgid "Plugin source changed; review and trust it again."
+msgstr ""
+
+msgid "Plugin resource escapes its source folder."
+msgstr ""
+
+msgid "Plugin must define register(api)."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin metadata is missing: {missing}"
+msgstr ""
+
+msgid "Plugin identifier does not match its installed record."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin {owner} is disabled."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin {owner} is disabled: {errors}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin '{identifier}' targets API {api_compatibility}; CurveMole provides API {api_version}."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin '{identifier}' is untrusted. Review source '{source}' and explicitly approve execution."
+msgstr ""
+
+#, python-brace-format
+msgid "Local plugin manifest '{manifest}' has no module field."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin source does not exist or is not a Python file: {source}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot create loader for plugin source: {source}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read custom function '{source}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin {owner} failed and was disabled: {exc}"
+msgstr ""
+
+msgid "Plugin entry point disappeared."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin loading failed: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown plugin kind: {kind}"
+msgstr ""
+
+msgid "The spectra have no common X range."
+msgstr ""
+
+msgid "Choose at least two spectra to combine."
+msgstr ""
+
+msgid "Choose at least one spectrum to resample."
+msgstr ""
+
+msgid "The grid step must be positive."
+msgstr ""
+
+msgid "The grid step is too small for this X range; choose a larger step."
+msgstr ""
+
+msgid "The grid step is larger than the common X range."
+msgstr ""
+
+msgid "name must be a non-empty string."
+msgstr ""
+
+msgid "The common X range contains fewer than two points of the first spectrum."
+msgstr ""
+
+msgid "A reference grid needs the reference spectrum (its name or identity)."
+msgstr ""
+
+msgid "Cannot determine a grid step from the data."
+msgstr ""
+
+msgid "Choose the reference spectrum for the grid."
+msgstr ""
+
+msgid "The reference spectrum has fewer than two usable X values."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' has fewer than two distinct usable X values."
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be one of: {choices}."
+msgstr ""
+
+#, python-brace-format
+msgid "Combine spectra: unknown parameter(s) {names}."
+msgstr ""
+
+#, python-brace-format
+msgid "'{missing}' has no Y uncertainties; choose the standard error from the scatter or a plain mean."
+msgstr ""
+
+#, python-brace-format
+msgid "Resample: unknown parameter(s) {names}."
+msgstr ""
+
+msgid "step must be 'median', 'min' or a positive number (X units)."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' has fewer than two usable points."
+msgstr ""
+
+msgid "Select at least one spectrum to add."
+msgstr ""
+
+msgid "The destination series does not belong to this project."
+msgstr ""
+
+msgid "This project is open read-only. Use Save As to create an editable copy."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Cannot remove data referenced by remaining parameters. Remove these links first:\n"
+"{links}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown source function(s): {names}"
+msgstr ""
+
+#, python-brace-format
+msgid "Curve id '{id}' already exists in this project or batch."
+msgstr ""
+
+#, python-brace-format
+msgid "The selected functions have missing or invalid parameter links. Include the referenced functions or turn off Internal links. {error}"
+msgstr ""
+
+msgid "Only existing recovery copies in this cache can be deleted."
+msgstr ""
+
+msgid "Invalid project metadata"
+msgstr ""
+
+msgid "A function identifier cannot be empty."
+msgstr ""
+
+#, python-brace-format
+msgid "Function '{identifier}' is already registered."
+msgstr ""
+
+#, python-brace-format
+msgid "Custom function '{identifier}' collides with a builtin function."
+msgstr ""
+
+#, python-brace-format
+msgid "Duplicate project function: {identifier}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown function: {identifier}"
+msgstr ""
+
+msgid "Unknown update channel"
+msgstr ""
+
+msgid "GitHub returned invalid release data"
+msgstr ""
+
+msgid "Sequential propagation requires a writable model collection."
+msgstr ""
+
+#, python-brace-format
+msgid "Sequential propagation completed {count} spectrum fit(s)."
+msgstr ""
+
+msgid "Sequential residual ratio must be finite and greater than 1."
+msgstr ""
+
+msgid "Sequential residual increase must be finite and non-negative."
+msgstr ""
+
+msgid "Sequential parameter-change threshold must be finite and positive."
+msgstr ""
+
+msgid "Sequential sequence is complete; there are no subsequent spectra to fit."
+msgstr ""
+
+#, python-brace-format
+msgid "Sequential fit needs a prepared source model on '{name}'. Add and adjust the source functions manually, then continue explicitly."
+msgstr ""
+
+msgid "A copied relation needs an excluded function missing from the target. Prepare that function or disable link propagation."
+msgstr ""
+
+#, python-brace-format
+msgid "Sequential fit: copy {source} → {target}, then fit"
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Sequential fit paused at '{name}'.\n"
+"\n"
+"The fitting algorithm did not find a satisfactory solution. Review starting values, bounds and fitting settings.\n"
+"\n"
+"Solver details: {details}\n"
+"\n"
+"Correct and refit this spectrum manually, then choose Continue sequential fit."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"The fit follows the data less closely than on the previous spectrum.\n"
+"Residual error relative to signal scale (normalized RMSE): {previous:.4g} → {current:.4g}.\n"
+"Increase: {ratio:.2f}× (limit: {ratio_limit:g}×); absolute increase: {increase:.4g} (limit: {increase_limit:g})."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Sequential fit paused at '{name}' for review.\n"
+"\n"
+"{reasons}\n"
+"\n"
+"This spectrum was fitted, but a safety check needs your review. Inspect the fit and adjust/refit it if needed. Then choose Continue sequential fit to use the corrected spectrum as the next source."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Sequential fit paused at '{name}'.\n"
+"\n"
+"The copied model could not be fitted. Check parameter values, bounds, links and usable data points.\n"
+"\n"
+"Details: {details}\n"
+"\n"
+"The copied model is retained. Correct and refit this spectrum manually, then choose Continue sequential fit."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"A fitted parameter moved more than allowed from its starting value.\n"
+"Function and parameter: {label}\n"
+"Starting value: {before:.6g}; fitted value: {after:.6g}.\n"
+"Normalized change: {change:.1f}% (limit: {limit:.1f}%). This measure uses the larger value magnitude or a parameter-specific scale near zero; it is not simply the percent of the starting value."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Sequential fit paused at '{name}'.\n"
+"\n"
+"The selected source functions could not be combined with the target model. Review excluded functions and links between functions.\n"
+"\n"
+"Details: {details}\n"
+"\n"
+"Correct the model, then choose Continue sequential fit."
+msgstr ""
+
+msgid "Invalid fit-history storage descriptor."
+msgstr ""
+
+msgid "Fit-history record count does not match its descriptor."
+msgstr ""
+
+msgid "Saving a detached snapshot cannot mark the live project as saved."
+msgstr ""
+
+msgid "Manifest must be a JSON object"
+msgstr ""
+
+msgid "Manifest checksums must be an object"
+msgstr ""
+
+msgid "Duplicate ZIP members"
+msgstr ""
+
+msgid "The selected file is not a CurveMole .fitmodel file."
+msgstr ""
+
+msgid "Fit-model custom functions must be a list of objects."
+msgstr ""
+
+msgid "Missing manifest.json"
+msgstr ""
+
+msgid "Invalid literal metadata dictionary."
+msgstr ""
+
+msgid "Invalid numerical-result array reference."
+msgstr ""
+
+#, python-brace-format
+msgid "Project does not exist: {source}"
+msgstr ""
+
+#, python-brace-format
+msgid "Project validation failed: {failures}"
+msgstr ""
+
+#, python-brace-format
+msgid "Missing entry: {name}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported fit-model schema: {schema}"
+msgstr ""
+
+msgid "Invalid fit-history record."
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read fit history: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "'{source}' is not a valid .fitproj ZIP archive."
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid project structure: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid manifest JSON: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Checksum mismatch: {filename}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read fit model '{source}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid fit model '{source}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported project schema: {schema}"
+msgstr ""
+
+#, python-brace-format
+msgid "ZIP CRC/read failed: {filename}: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid model candidates: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Model candidates could not be recovered: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read result array: {name}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid fit-history record: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot recover data for curve '{curve_id}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Missing mask data: {mask_path}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid NumPy header: {filename}: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Metadata '{key}' could not be fully recovered: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Result '{name}' could not be recovered: {exc}"
+msgstr ""
+
+msgid "SPE import requires 1D spectra, one ROI and a supported pixel type."
+msgstr ""
+
+msgid "SPE has no valid polynomial wavelength calibration."
+msgstr ""
+
+msgid "SPE polynomial axis must be in nanometres. Export calibrated X/Y text."
+msgstr ""
+
+msgid "Unsupported or inconsistent SPE X ROI."
+msgstr ""
+
+msgid "SPE acquisition exceeds the 256 MiB import limit."
+msgstr ""
+
+msgid "Incomplete SPE data; waiting for acquisition to finish."
+msgstr ""
+
+msgid "SPE 3.0 XML footers cannot contain a document type declaration."
+msgstr ""
+
+msgid "Unsupported SPE 3.0 calibration orientation."
+msgstr ""
+
+msgid "SPE 3.0 file has no wavelength calibration in nanometres."
+msgstr ""
+
+msgid "Invalid SPE 3.0 wavelength calibration."
+msgstr ""
+
+msgid "SPE 3.0 wavelength and sensor axes have different rotations."
+msgstr ""
+
+msgid "SPE 3.0 sensor mapping does not match the wavelength calibration."
+msgstr ""
+
+msgid "SPE 3.0 XML footer is missing or incomplete."
+msgstr ""
+
+msgid "SPE 3.0 data or XML footer exceeds the import limit."
+msgstr ""
+
+msgid "SPE 3.0 XML footer does not match the binary header."
+msgstr ""
+
+msgid "SPE 3.0 requires exactly one frame layout."
+msgstr ""
+
+msgid "SPE 3.0 import requires a single-region 1D spectrum."
+msgstr ""
+
+msgid "SPE 3.0 binary layout is inconsistent with the XML footer."
+msgstr ""
+
+msgid "Incomplete SPE header; waiting for acquisition to finish."
+msgstr ""
+
+msgid "Invalid or nonmonotonic SPE wavelength calibration."
+msgstr ""
+
+msgid "SPE 3.0 wavelength count does not match the spectrum width."
+msgstr ""
+
+msgid "Invalid SPE 3.0 sensor mapping."
+msgstr ""
+
+msgid "Invalid or incomplete SPE 3.0 XML footer."
+msgstr ""
+
+msgid "Unsupported SPE 3.0 pixel format or invalid binary layout."
+msgstr ""
+
+#, python-brace-format
+msgid "Ambiguous SPE 3.0 {name} calibration."
+msgstr ""
+
+msgid "Incomplete SPE frame; waiting for acquisition to finish."
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported SPE version {version:g}."
+msgstr ""
+
+msgid "Select at least one spectrum to export."
+msgstr ""
+
+msgid "Choose an export folder."
+msgstr ""
+
+#, python-brace-format
+msgid "Too many duplicate spectrum names for '{filename}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown spectrum export format '{file_format}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Refusing a symbolic-link export destination: {destination}"
+msgstr ""
+
+#, python-brace-format
+msgid "Export destination already exists: {destination}"
+msgstr ""
+
+msgid "This automatic background has no tabulated values. Recompute it from its spectrum."
+msgstr ""
+
+msgid "Frozen background estimated by an automatic algorithm (ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard): f(x) = scale·b(x) + offset. Create it with Data > Background > Automatic background…"
+msgstr ""
+
+msgid "A background curve estimated by an automatic algorithm and frozen as a model function: f(x) = scale·b(x) + offset, with b interpolated from the stored table."
+msgstr ""
+
+msgid "Keeping an automatically estimated background in the model, non-destructively"
+msgstr ""
+
+msgid "Fitting peaks on top of a fixed background shape, optionally with a free scale or offset"
+msgstr ""
+
+msgid "The data have changed since the estimate: recompute it first"
+msgstr ""
+
+msgid "Multiplies the stored background (1 keeps it unchanged)."
+msgstr ""
+
+msgid "Constant added to the stored background (0 keeps it unchanged)."
+msgstr ""
+
+msgid "The estimated background has fewer than two finite points."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' is not an automatic background."
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' has been subtracted from '{spectrum}'. Revert the subtraction before recomputing it."
+msgstr ""
+
+msgid "Uncertainty replica timeout"
+msgstr ""
+
+#, python-brace-format
+msgid "{title}: a replica exceeded {timeout:g} seconds. The analysis was stopped and marked as failed."
+msgstr ""
+
+msgid "Adaptive analysis requires at least two initial successful replicates."
+msgstr ""
+
+msgid "Maximum attempts must be at least the initial successful replicate count."
+msgstr ""
+
+msgid "Adaptive tolerance must be finite and between 0 and 1."
+msgstr ""
+
+msgid "Replica timeout must be a positive, finite number of seconds."
+msgstr ""
+
+msgid "Gaussian profile likelihood does not support robust loss. Use bootstrap instead."
+msgstr ""
+
+msgid "Profile likelihood requires Gaussian errors without arbitrary spectrum balancing."
+msgstr ""
+
+msgid "Profile likelihood requires a free parameter, not a fixed parameter."
+msgstr ""
+
+msgid "Profile likelihood requires a free parameter, not an equality-linked parameter."
+msgstr ""
+
+msgid "The parameter was not free in the baseline fit."
+msgstr ""
+
+msgid "Profile spectrum weight must be positive and finite."
+msgstr ""
+
+msgid "Profile requires 0 < confidence < 1 and at least three grid points."
+msgstr ""
+
+msgid "Profile scan limits must respect parameter bounds."
+msgstr ""
+
+msgid "Profile likelihood needs a finite, increasing interval."
+msgstr ""
+
+msgid "Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma."
+msgstr ""
+
+msgid "The profile found a better fit than its baseline. Refit before interpreting intervals."
+msgstr ""
+
+msgid "A fit parameter is at a bound. Profile regions are shown for inspection without calibrated confidence limits; use simulations to calibrate coverage."
+msgstr ""
+
+msgid "The confidence set is disconnected; inspect every confidence region."
+msgstr ""
+
+msgid "Some grid fits failed; undiscovered confidence regions may exist."
+msgstr ""
+
+msgid "The resampling plan must include exactly the baseline spectra."
+msgstr ""
+
+msgid "The resampling plan must preserve the baseline's global coupling."
+msgstr ""
+
+msgid "Resampling must use the baseline's data weighting and loss."
+msgstr ""
+
+msgid "Resampling must use the baseline's robust loss scale."
+msgstr ""
+
+msgid "Resampling must use the baseline's spectrum weights."
+msgstr ""
+
+msgid "Adaptive replicate counts must be positive integers."
+msgstr ""
+
+#, python-brace-format
+msgid "A successful baseline fit is required for '{name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "The fitted rows or data have changed for '{name}'. Refit before analysis."
+msgstr ""
+
+#, python-brace-format
+msgid "The fit inputs have changed for '{name}'. Refit before analysis."
+msgstr ""
+
+#, python-brace-format
+msgid "The model parameters or definition have changed for '{name}'. Refit before analysis."
+msgstr ""
+
+#, python-brace-format
+msgid "The model no longer reproduces the fit for '{name}'. Refit before analysis."
+msgstr ""
+
+msgid "Profiling an unknown noise scale requires positive residual degrees of freedom."
+msgstr ""
+
+msgid "The requested number of replicates must be positive."
+msgstr ""
+
+msgid "Adaptive uncertainty analysis requires at least one free parameter."
+msgstr ""
+
+#, python-brace-format
+msgid "The X uncertainties have changed for '{name}'. Refit before analysis."
+msgstr ""
+
+#, python-brace-format
+msgid "Parametric Monte Carlo requires calibrated Y errors or absolute inverse variance for '{name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Resampling requires finite positive Y errors on fitted rows for '{name}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown resampling method: {method}"
+msgstr ""
+
+msgid "Profile likelihood for linked spectra requires a joint profile. Use Monte Carlo or bootstrap for this global fit."
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown profile parameter: {parameter_path}"
+msgstr ""
+
+msgid "Profile refit failed during endpoint refinement."
+msgstr ""
+
+msgid "The profile found a better fit during endpoint refinement. Refit before analysis."
+msgstr ""
+
+msgid "A confidence endpoint could not be refined; extend or repeat the scan."
+msgstr ""
+
+msgid "A confidence region reaches the scan boundary or a failed grid point."
+msgstr ""
+
+msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
+msgstr ""
+
+#, python-brace-format
+msgid "Profile point {count}/{points}"
+msgstr ""
+
+#, python-brace-format
+msgid "Resampling '{name}' requires a model for the correlated errors introduced by preprocessing."
+msgstr ""
+
+msgid "Replica returned no finite parameter sample."
+msgstr ""
+
+msgid "Timeout: the new uncertainty analysis was stopped. Any previous completed result has been retained."
+msgstr ""
+
+#, python-brace-format
+msgid "Uncertainty analysis failed: {reason}"
+msgstr ""
+
+msgid "Unknown reason."
+msgstr ""
+
+#, python-brace-format
+msgid "Adaptive limit reached ({attempts}/{maximum} attempts): confidence intervals did not reach the required stability. The recorded intervals are retained, but stability has not been established."
+msgstr ""
+
+#, python-brace-format
+msgid "{failed} replica(s) failed out of {attempts} attempts. Intervals use the {completed} successful replicas only; excluding failed fits may bias the intervals."
+msgstr ""
+
+msgid "Critical"
+msgstr ""
+
+msgid "Removed spectrum"
+msgstr ""
+
+msgid "Removed function"
+msgstr ""
+
+msgid "Attention"
+msgstr ""
+
+msgid "Fixed parameter; uncertainty was not estimated."
+msgstr ""
+
+msgid "The baseline fit did not converge."
+msgstr ""
+
+msgid "Fixed"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "No diagnostic issue was flagged by these checks; practical adequacy is not assessed."
+msgstr ""
+
+msgid "Recorded result: data/model have changed since this fit; refit and rerun analysis."
+msgstr ""
+
+msgid "The original spectrum/function no longer exists."
+msgstr ""
+
+msgid "No valid confidence interval; analysis is insufficient."
+msgstr ""
+
+msgid "Robust-loss covariance is approximate; compare with resampling."
+msgstr ""
+
+msgid "The MCMC chain is shorter than the requested multiple of the autocorrelation time; the posterior may not have converged."
+msgstr ""
+
+msgid "Too few successful replicates for a reliable percentile interval (<20)."
+msgstr ""
+
+msgid "Maximum attempts reached before interval endpoints met the requested stability criterion."
+msgstr ""
+
+msgid "The estimate/interval reaches a parameter bound; bounds may limit uncertainty."
+msgstr ""
+
+msgid "Interval covers >=80% of the allowed range; parameter is poorly constrained within these bounds."
+msgstr ""
+
+msgid "The original fit lies outside the interval; inspect bias or alternative minima."
+msgstr ""
+
+msgid "Disconnected confidence set: inspect all confidence regions; a single interval is insufficient."
+msgstr ""
+
+msgid "Chi-square profile thresholds are not calibrated for a robust-loss optimum."
+msgstr ""
+
+msgid "Profile uses a fitted common noise scale. Small-sample calibration assumes a linear model."
+msgstr ""
+
+msgid "Profile interval reaches the scanned range; extend the scan before interpreting its endpoints."
+msgstr ""
+
+msgid "Some profile grid fits failed; the profile is incomplete."
+msgstr ""
+
+msgid "The interval is identifiable locally even though the full covariance is rank-deficient."
+msgstr ""
+
+msgid "Rank-deficient/underdetermined covariance cannot establish identifiability."
+msgstr ""
+
+msgid "Fewer than 200 successful replicates; interval endpoints may be unstable."
+msgstr ""
+
+#, python-brace-format
+msgid "Only about {count:.0f} effective posterior samples; credible-interval endpoints may be unstable."
+msgstr ""
+
+#, python-brace-format
+msgid "Gaussian prior {mean:.6g} ± {sigma:.6g} was applied."
+msgstr ""
+
+#, python-brace-format
+msgid "Strong correlation in {spectrum}: {function} {parameter} ↔ {linked}; parameters may compensate each other."
+msgstr ""
+
+msgid "Workflow root must be a mapping."
+msgstr ""
+
+#, python-brace-format
+msgid " Did you mean '{name}'?"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported workflow schema {schema}; expected {expected}."
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid workflow: {errors}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot read workflow '{source}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Project output already exists (project_overwrite is false): {project_output}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin manifest was not discovered: {manifest}"
+msgstr ""
+
+#, python-brace-format
+msgid "imports[{item_index}] matched no files; allow_empty is true"
+msgstr ""
+
+#, python-brace-format
+msgid "{label} function '{function}' has unknown parameter(s): {unknown}. Available: {available}"
+msgstr ""
+
+#, python-brace-format
+msgid "{label} has unknown or duplicate operation_order IDs"
+msgstr ""
+
+#, python-brace-format
+msgid "custom function '{identifier}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "compare_models: candidate '{name}' did not converge on '{name2}': {message}"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "imports[{item_index}] file '{input_path}': {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.function '{function}' is not a registered function."
+msgstr ""
+
+#, python-brace-format
+msgid "{label}: unknown curve '{reference}'."
+msgstr ""
+
+#, python-brace-format
+msgid "Workflow curve identity '{identity}' contains a dot, brace or whitespace. Use a curve_id_template such as batch_{{file_index}}_{{curve_index}}."
+msgstr ""
+
+#, python-brace-format
+msgid "Duplicate workflow curve identity: {identity}"
+msgstr ""
+
+#, python-brace-format
+msgid " Available: {names}"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.{key}.{name}: unknown parameter for '{function}'."
+msgstr ""
+
+msgid "name template must be a nonempty string"
+msgstr ""
+
+msgid "import must be a mapping"
+msgstr ""
+
+msgid "import must specify exactly one of path, glob, directory"
+msgstr ""
+
+msgid "sort must be natural, lexical, or none"
+msgstr ""
+
+msgid "recursive: true is required for a '**' pattern"
+msgstr ""
+
+msgid "Workflow file and curve template indices must be positive integers"
+msgstr ""
+
+msgid "Workflow name template produced an empty name"
+msgstr ""
+
+msgid "pattern is only supported with directory"
+msgstr ""
+
+msgid "pattern must be a nonempty relative glob string"
+msgstr ""
+
+msgid "exclude must be a list of nonempty glob strings"
+msgstr ""
+
+msgid "name templates do not accept format specifications or conversions"
+msgstr ""
+
+msgid "directory pattern must stay relative to its directory"
+msgstr ""
+
+msgid "exclude patterns must stay relative to the source directory"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid workflow import source: {errors}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid workflow name template: {errors}"
+msgstr ""
+
+#, python-brace-format
+msgid "invalid name template: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "{key} must be a nonempty string"
+msgstr ""
+
+#, python-brace-format
+msgid "{key} must be a boolean"
+msgstr ""
+
+#, python-brace-format
+msgid "Import file does not exist: {path}{suggestion}"
+msgstr ""
+
+#, python-brace-format
+msgid "Workflow import matched no files: {selector}"
+msgstr ""
+
+#, python-brace-format
+msgid "Cannot enumerate workflow imports: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Import directory must not traverse a symbolic link: {candidate}"
+msgstr ""
+
+#, python-brace-format
+msgid "unknown name-template field {name!r}"
+msgstr ""
+
+#, python-brace-format
+msgid "{key} must not contain a null character"
+msgstr ""
+
+#, python-brace-format
+msgid "{key} is only supported with glob or directory"
+msgstr ""
+
+#, python-brace-format
+msgid "Import path is a directory; use directory instead: {path}"
+msgstr ""
+
+#, python-brace-format
+msgid "Import directory does not exist: {base}"
+msgstr ""
+
+msgid "choose only one of curve, curves, or match"
+msgstr ""
+
+msgid "No curves selected by the workflow selector."
+msgstr ""
+
+msgid "Curve selectors resolve to the same curve more than once."
+msgstr ""
+
+msgid "one of curve, curves, or match is required"
+msgstr ""
+
+msgid "curves must be 'all', 'first', 'last', or a non-empty list"
+msgstr ""
+
+msgid "curves must contain non-empty curve names or identities"
+msgstr ""
+
+msgid "curves must not contain duplicate selectors"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid curve selector: {errors}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown curve selector: {value}"
+msgstr ""
+
+#, python-brace-format
+msgid "{name} must be a non-empty string"
+msgstr ""
+
+#, python-brace-format
+msgid "Curve selector '{value}' refers to an unavailable curve."
+msgstr ""
+
+#, python-brace-format
+msgid "Ambiguous curve selector '{value}'; use a unique alias or workflow identity."
+msgstr ""
+
+#, python-brace-format
+msgid "No curves selected by pattern '{pattern}'."
+msgstr ""
+
+msgid "must be a mapping"
+msgstr ""
+
+msgid "operation must be a supported operation name"
+msgstr ""
+
+msgid "must be a mapping with at least a method"
+msgstr ""
+
+msgid "method must be a background algorithm name"
+msgstr ""
+
+msgid "name must be a non-empty string"
+msgstr ""
+
+msgid "preprocess must be a list"
+msgstr ""
+
+msgid "value must be a finite number"
+msgstr ""
+
+msgid "y_divide requires a nonzero value"
+msgstr ""
+
+#, python-brace-format
+msgid "unknown field(s): {fields}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid preprocessing: {errors}"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix} must be a mapping"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix} has unknown field(s): {fields}"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix} must specify at least one preprocessing operation"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.clear_masks must be a boolean"
+msgstr ""
+
+#, python-brace-format
+msgid "method must be one of: {methods}"
+msgstr ""
+
+msgid "formula must be a non-empty string"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{name} must be a list of two-number intervals"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.transformations must be a list"
+msgstr ""
+
+msgid "axis must be x or y"
+msgstr ""
+
+#, python-brace-format
+msgid "unknown operation '{operation}'"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{name}[{number}] must contain two finite numbers"
+msgstr ""
+
+#, python-brace-format
+msgid "{target_key} must be a non-empty string"
+msgstr ""
+
+#, python-brace-format
+msgid "custom formula may use only {target}"
+msgstr ""
+
+msgid "imports must be a non-empty list"
+msgstr ""
+
+msgid "custom_functions must be a list"
+msgstr ""
+
+msgid "models must be a list"
+msgstr ""
+
+msgid "fit.equal_contribution must be a boolean"
+msgstr ""
+
+msgid "fit.spectrum_weights must map curve selectors to positive numbers"
+msgstr ""
+
+msgid "compare_models.candidates must list at least two candidate models"
+msgstr ""
+
+msgid "compare_models.candidates names must be unique"
+msgstr ""
+
+msgid "plugins must be a list of manifest paths"
+msgstr ""
+
+msgid "Batch imports, selectors and preprocessing require schema_version: 3"
+msgstr ""
+
+#, python-brace-format
+msgid "{label} must be one of {choices}"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.y must contain column names or zero-based indices"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.as_separated_files must be a boolean"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.error_confidence_level must be between zero and one"
+msgstr ""
+
+#, python-brace-format
+msgid "schema_version must be 1, 2, or {version}"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} must be a column name or a zero-based index"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} must be a list"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.spectra cannot contain another spectra list"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.spectra cannot be combined with x/y or pairs"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}: put uncertainty selectors inside each spectra mapping"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}: put error_confidence_level inside each spectra mapping"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix} requires x and nonempty y, pairs, or spectra"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.defaults must map names to finite numbers"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.derived must map names to formula strings"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.name must be a nonempty string"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.operation_order must be a list of component IDs"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.components must be a list"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.components must be a nonempty list"
+msgstr ""
+
+#, python-brace-format
+msgid "compare_models.{key} must be a nonempty path"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.pairs must contain two-column pairs"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{name} must be a list of nonempty strings"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}: choose {name} or {template}, not both"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} must be a nonempty string"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}: duplicate function identifier {identifier}"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} must be a mapping"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.function must be a registered function ID"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.id cannot contain dots, braces or whitespace"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.metadata must be a mapping"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.parameters must map names to finite numbers"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.constraints must be a mapping"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} must be a boolean"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.header must be a boolean or null"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.skip_rows must be a nonnegative integer"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.delimiter must be a nonempty string or null"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.comment_prefixes must contain nonempty strings"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.curve_ids cannot contain dots, braces or whitespace"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.bounds must map names to ordered numeric pairs"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.formula cannot reference project parameters"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.{key} must be a nonempty string"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.{key} must be a boolean"
+msgstr ""
+
+#, python-brace-format
+msgid "{label}.constraints keys must be parameter names"
+msgstr ""
+
+#, python-brace-format
+msgid "{location}.fixed must be a boolean"
+msgstr ""
+
+#, python-brace-format
+msgid "{location}.link must be a nonempty expression or null"
+msgstr ""
+
+#, python-brace-format
+msgid "{location}.link_reference_scopes must contain relative/absolute"
+msgstr ""
+
+#, python-brace-format
+msgid "{location}.link_tolerance must be finite and nonnegative"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} must be an integer"
+msgstr ""
+
+#, python-brace-format
+msgid "export.{key} must be a nonempty path"
+msgstr ""
+
+#, python-brace-format
+msgid "export.{key} must be a boolean"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.{name} must be a nonempty string"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.{name} must be a nonempty string or null"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.format '{format}' is not a known file format"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} has unknown parameter(s): {names}"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.derived.{name} must use only the function's parameters"
+msgstr ""
+
+#, python-brace-format
+msgid "{location}.{key} must be numeric (infinite bounds are allowed)"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.x_scale must be jac or a positive number"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.{key} must be a finite number"
+msgstr ""
+
+msgid "Ignore"
+msgstr ""
+
+msgid "Effective variance"
+msgstr ""
+
+msgid "Full ODR"
+msgstr ""
+
+msgid "Ignore X uncertainties"
+msgstr ""
+
+msgid "Fit only the vertical (Y) residuals. Imported sigma_x values are kept, plotted and exported, but they do not change the parameters or their uncertainties."
+msgstr ""
+
+msgid "X errors that are negligible compared with sigma_y divided by the model slope."
+msgstr ""
+
+msgid "Reproducing results obtained before X uncertainties were supported."
+msgstr ""
+
+msgid "The model is steep (narrow peaks, sharp edges) where sigma_x is not negligible: the fit is then over-confident and can be biased."
+msgstr ""
+
+msgid "Combine X and Y errors into one effective Y error per point, sigma_eff^2 = sigma_y^2 + (f'(x) sigma_x)^2, using the slope f' of the current model. The slope is updated at every iteration."
+msgstr ""
+
+msgid "Default whenever the data have sigma_x."
+msgstr ""
+
+msgid "sigma_x small compared with peak widths and other curvature scales of the model."
+msgstr ""
+
+msgid "Any solver, bounds, links, robust losses and global fits; costs about three model evaluations per residual."
+msgstr ""
+
+msgid "sigma_x is comparable to or larger than a peak width, or the model curves strongly within ±sigma_x: the linearisation then fails, use Full ODR."
+msgstr ""
+
+msgid "Exact maximum likelihood (identical to ODR) for a straight line."
+msgstr ""
+
+msgid "Requires Y standard deviations or inverse-variance weights so that X and Y errors share the same units; otherwise sigma_x is ignored with a warning."
+msgstr ""
+
+msgid "Monte Carlo and bootstrap resampling perturb x with Gaussian sigma_x noise."
+msgstr ""
+
+msgid "Full orthogonal-distance regression (ODR)"
+msgstr ""
+
+msgid "Fit one hidden X shift per point together with the model parameters, minimising ((y - f(x + delta)) / sigma_y)^2 + (delta / sigma_x)^2. The parameter uncertainties are marginalised over the shifts."
+msgstr ""
+
+msgid "Large sigma_x relative to peak widths, or narrow peaks and strongly curved models."
+msgstr ""
+
+msgid "Bounds, parameter links and global multi-spectrum fits (unlike scipy.odr)."
+msgstr ""
+
+msgid "Robust losses, derivative-free solvers or plugin solvers are required (Full ODR needs a least-squares solver and the linear loss)."
+msgstr ""
+
+msgid "Models containing convolution components (shifts are defined point by point)."
+msgstr ""
+
+msgid "sigma_x is tiny: effective variance gives the same result at lower cost."
+msgstr ""
+
+msgid "The Jacobian is sparse: each shift touches only its own residual rows, so thousands of points remain practical. Large problems use an iterative (LSMR) trust-region solver."
+msgstr ""
+
+msgid "Chi-square, AIC and BIC use the marginal likelihood with sigma_eff at x + delta and count only the model parameters."
+msgstr ""
+
+msgid "Full ODR supports only the linear loss; use effective variance with robust losses."
+msgstr ""
+
+msgid "Shifted abscissae are unavailable for convolution models."
+msgstr ""
+
+#, python-brace-format
+msgid "The model slope for '{name}' is not finite; X uncertainties cannot be used."
+msgstr ""
+
+#, python-brace-format
+msgid "X uncertainties of '{name}' need strictly monotonic x for a convolution model."
+msgstr ""
+
+#, python-brace-format
+msgid "X uncertainties of '{name}' are large compared with the model curvature (second-order term up to {nonlinearity:.2g} sigma_eff); Full ODR is more accurate."
+msgstr ""
+
+#, python-brace-format
+msgid "X uncertainties of '{name}' were ignored: they need Y uncertainties or inverse-variance weights to be combined with the Y residuals."
+msgstr ""
+
+#, python-brace-format
+msgid "Full ODR is unavailable for '{name}' because its model contains a convolution; use effective variance."
+msgstr ""
+
+msgid "Estimate a background with ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard and add it to the model as a frozen, non-destructive background function."
+msgstr ""
+
+msgid "Fluorescence and slowly curved baselines (Raman, FTIR, UV-Vis)"
+msgstr ""
+
+msgid "Step backgrounds in XPS (Shirley, Tougaard)"
+msgstr ""
+
+msgid "Peaky spectra in XRF and gamma (SNIP)"
+msgstr ""
+
+msgid "A simple constant or linear background describes the data well enough"
+msgstr ""
+
+msgid "Automatic background (ALS, SNIP, Shirley…)"
+msgstr ""
+
+msgid "Could not fit this peak to its control points. Move or add points and retry."
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."
+msgstr ""

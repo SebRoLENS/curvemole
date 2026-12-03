@@ -774,6 +774,32 @@ respective spectra. In the grouped view, the drop position sets the insertion
 row for each selected group. The mouse wheel scrolls the list while you hold
 the selection.
 
+### 5.9 Interface language
+
+CurveMole's interface is available in English and Italian; further languages are
+added by volunteers on Weblate and appear automatically in new versions.
+
+Choose **View > Language**:
+
+- **System language** (default) follows the operating system's list of preferred
+  languages, in order, and uses the first one CurveMole is translated into. A
+  regional variant falls back to its base language (for example Swiss Italian uses
+  Italian). If none is available, the interface is in English.
+- **English**, **Italiano**, … select a language explicitly.
+
+The new language is used the next time you start CurveMole. Standard Qt dialogs
+(file choosers, buttons) follow the same language. The language never changes
+numbers: '.' remains the decimal separator, and projects, exported tables,
+reports, YAML workflows and the command-line interface stay identical whatever
+language the interface uses. Method explanations shown inside CurveMole are
+translated; this manual is available in English only. The environment variable
+`CURVEMOLE_LANGUAGE` (for example `CURVEMOLE_LANGUAGE=en`) overrides the setting
+for one session.
+
+To improve a translation or add a language, see
+[docs/translations.md](translations.md): translations are edited on Weblate, or
+directly in the `.ts` and `.po` files with Qt Linguist or any PO editor.
+
 ## 6. Importing data
 
 ### 6.1 Supported text formats

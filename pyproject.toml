@@ -58,6 +58,8 @@ packages = ["src/curvemole"]
 [tool.hatch.build.targets.sdist]
 include = [
   "/src",
+  "/packaging/hatch_build.py",
+  "/scripts/update_translations.py",
   "/tests",
   "/docs",
   "/examples",
@@ -71,6 +73,17 @@ include = [
 include = [
   "src/curvemole/**/*.py",
   "src/curvemole/resources/*",
+  "src/curvemole/translations/*",
+  "src/curvemole/locale/**/*",
+]
+
+# Compiles the translation catalogs (.mo, and .qm when pyside6-lrelease is
+# available) into the wheel; see scripts/update_translations.py.
+[tool.hatch.build.targets.wheel.hooks.custom]
+path = "packaging/hatch_build.py"
+artifacts = [
+  "src/curvemole/translations/*.qm",
+  "src/curvemole/locale/*/LC_MESSAGES/*.mo",
 ]
 
 [dependency-groups]
