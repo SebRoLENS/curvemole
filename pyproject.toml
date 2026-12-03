@@ -49,9 +49,6 @@ curvemole-gui = "curvemole.desktop:main"
 
 [project.entry-points."curvemole.functions"]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/curvemole"]
-
 [tool.hatch.build.targets.wheel.force-include]
 "docs" = "curvemole/resources/docs"
 
@@ -81,6 +78,9 @@ include = [
 # available) into the wheel; see scripts/update_translations.py.
 [tool.hatch.build.targets.wheel.hooks.custom]
 path = "packaging/hatch_build.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/curvemole"]
 artifacts = [
   "src/curvemole/translations/*.qm",
   "src/curvemole/locale/*/LC_MESSAGES/*.mo",
