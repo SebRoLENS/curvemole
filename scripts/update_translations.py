@@ -406,7 +406,16 @@ def compile_translations(verbose: bool = True) -> list[Path]:
                 print(f"lrelease not found; {ts.name} will be read from its source at run time")
             continue
         qm = ts.with_suffix(".qm")
-        subprocess.run([lrelease, "-silent", "-nounfinished", str(ts), "-qm", str(qm)], check=True)
+        try:
+            subprocess.run([lrelease, "-silent", "-nounfinished", str(ts), "-qm", str(qm)],
+                           check=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            # A missing or broken lrelease must not break installs: the
+            # application reads the .ts source at run time instead.
+            qm.unlink(missing_ok=True)
+            print(f"lrelease failed for {ts.name} ({exc}); it will be read from its source "
+                  "at run time", file=sys.stderr)
+            continue
         built.append(qm)
     if verbose:
         for path in built:
