@@ -1796,6 +1796,11 @@ class MainWindow(QMainWindow):
             self.plugin_host.emit("project_refreshed")
         self._displayed_project_id = id(self.project)
         if previous_project != self._displayed_project_id:
+            # The calculator preview shares the arrays of the spectra it was
+            # computed from; drop it so the replaced project can be released.
+            calculator_controller = getattr(self, "calculator_controller", None)
+            if calculator_controller is not None:
+                calculator_controller.clear_preview()
             from curvemole.gui.garbage_collection import ensure_gui_garbage_collection
 
             ensure_gui_garbage_collection().retire_project()

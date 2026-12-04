@@ -179,3 +179,16 @@ def test_project_replacement_waits_for_running_activity(memory_window, monkeypat
     finally:
         window._thread = None
         window.automation_runner.process = None
+
+
+def test_calculator_preview_releases_replaced_project(memory_window):
+    app, window = memory_window
+    array_ref = weakref.ref(window.project.curves[0].original_x)
+    window.calculator_dock.show()
+    window.calculator.select_operation("y_multiply")
+    window.calculator._emit_preview()
+    assert window.calculator_controller.last_preview
+    window.new_project()
+    QTest.qWait(20)
+    assert window.calculator_controller.last_preview == []
+    assert array_ref() is None
