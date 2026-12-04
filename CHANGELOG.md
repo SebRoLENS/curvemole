@@ -5,6 +5,46 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+### Added
+
+- Add a shared format for in-app method documentation. ([`b228416e`](https://github.com/SebRoLENS/curvemole/commit/b228416e1f4d3dcba02a9754e1bcec4086e2b82a))
+- Add a Model comparison view with Save as candidate, restore and series fits. ([`461bde80`](https://github.com/SebRoLENS/curvemole/commit/461bde80ed6b945dcba8b37437f0cf3feee46313))
+- Add an Automatic background dialog with live preview, algorithm help and a selection guide. ([`403dea15`](https://github.com/SebRoLENS/curvemole/commit/403dea1513941b6128656e1235a6f2c06c28db57))
+- Add Pearson VII, split pseudo-Voigt, EMG, Doniach-Šunjić and 29 more built-in fit functions. ([`3f5d0a07`](https://github.com/SebRoLENS/curvemole/commit/3f5d0a07d1708cc1de89fcf901aff69ac09f386f))
+- Add multi-start, basin-hopping and dual-annealing optimisers with a distinct-minima report. ([`62616582`](https://github.com/SebRoLENS/curvemole/commit/62616582c6ade4f0853caa947c685668ed748c49))
+- Add Bayesian MCMC uncertainty analysis with Gaussian priors, corner and trace plots. ([`ef67c216`](https://github.com/SebRoLENS/curvemole/commit/ef67c21624069ac799aef7ef70be16c34e8a2092))
+- Include the effective-variance normalisation in the MCMC likelihood with X uncertainties. ([`6c65dd8e`](https://github.com/SebRoLENS/curvemole/commit/6c65dd8e20e3c2d4c60fc4bf8e85e2c94cc0864a))
+- Add smoothing, derivatives, more normalisations, averaging and resampling to the core and workflows. ([`639e1fce`](https://github.com/SebRoLENS/curvemole/commit/639e1fcee8952892a79560be9da8dbfd644cdce7))
+- Add the Italian translation and Weblate-ready translation catalogs. ([`f447df6f`](https://github.com/SebRoLENS/curvemole/commit/f447df6f92f9edec1be44738dd13e81e087c0354))
+- Include compiled translation catalogs in wheels. ([`6e386c36`](https://github.com/SebRoLENS/curvemole/commit/6e386c36f32b98a87c09ceb7e2aadea375a79860))
+
+### Changed
+
+- Save fitted models as named candidates and compare them with AIC, AICc, BIC and F-tests. ([`5371db0b`](https://github.com/SebRoLENS/curvemole/commit/5371db0b838f82816b7ac3fee580cab87e1be4d5))
+- Compare candidate models from YAML workflows, the command line and HTML reports. ([`431f13d8`](https://github.com/SebRoLENS/curvemole/commit/431f13d88c786afe5f5ee99cbe55893d23b6b8ea))
+- Estimate backgrounds automatically with ALS, arPLS, airPLS, SNIP, rolling ball, Shirley and Tougaard. ([`28e59e4b`](https://github.com/SebRoLENS/curvemole/commit/28e59e4b99d51ef9841992ef5ec1dcd316710b5e))
+- Choose fit functions from a categorised, searchable picker with favourites and previews. ([`36760bf3`](https://github.com/SebRoLENS/curvemole/commit/36760bf3e16e9d9bef349b91934bf303383f25de))
+- Offer Automatic background from the function picker's Backgrounds category. ([`4fba8058`](https://github.com/SebRoLENS/curvemole/commit/4fba80588420e5b7adc61268544269c8b2f11a70))
+- Record automatic backgrounds as verifiable functions in fit provenance. ([`a9a364ed`](https://github.com/SebRoLENS/curvemole/commit/a9a364ed22f8979665d164404fde13c4129beeba))
+- Use X uncertainties (sigma_x) in fits with effective variance or full ODR. ([`6484a998`](https://github.com/SebRoLENS/curvemole/commit/6484a998afc0801898ceea41d07fae922a0d4705))
+- Choose how X uncertainties enter the fit in the Fit dialog. ([`96d84307`](https://github.com/SebRoLENS/curvemole/commit/96d8430772b2c4c710caa1b50ce2970a89729b16))
+- Read 30 instrument and data formats (JCAMP-DX, Excel, HDF5/NeXus, OPUS, SPC, WDF, XRDML, VAMAS, …) and export Excel workbooks. ([`a1c1ee47`](https://github.com/SebRoLENS/curvemole/commit/a1c1ee47f8ba8085734c7e387a41a3a19b3246a9))
+- Use ASCII hyphens in the formats documentation and a clearer unknown-binary message. ([`ef28abca`](https://github.com/SebRoLENS/curvemole/commit/ef28abcaa5e05b27b67f831a4967a249585f8bbc))
+- Lock openpyxl and h5py for Excel and HDF5/NeXus support. ([`65b0acfb`](https://github.com/SebRoLENS/curvemole/commit/65b0acfbc52f7f6207a86e1988175e3d6b3f2f1f))
+- Reorganise the Spectrum calculator with a searchable operation picker, help and live preview. ([`07456d67`](https://github.com/SebRoLENS/curvemole/commit/07456d6713cfe3674cb88a3cc0fe1d9af4168af2))
+- Choose the interface language in View > Language, following the system language by default. ([`fe7d5470`](https://github.com/SebRoLENS/curvemole/commit/fe7d54707f57d39bf6577ea6d169d217fbe1d4d7))
+- Free the previous project's data when the Spectrum calculator preview was open. ([`bc456849`](https://github.com/SebRoLENS/curvemole/commit/bc4568490ef05d0a12f768b71ad90702e68931c4))
+- Install from source even when the system Qt lrelease tool is broken. ([`6a83533d`](https://github.com/SebRoLENS/curvemole/commit/6a83533d82e0fdb1acac82c8d28611e5ed5a22bd))
+
+### Documentation
+
+- Document model candidates and the model comparison in the manual. ([`02e53778`](https://github.com/SebRoLENS/curvemole/commit/02e53778680e65333d0c12b09f8bf337ad09e840))
+- Document every automatic background algorithm in the manual and the workflow reference. ([`404f3394`](https://github.com/SebRoLENS/curvemole/commit/404f339465912fe4eb102db0629d1844457387c4))
+- Document fitting with X uncertainties. ([`7464c366`](https://github.com/SebRoLENS/curvemole/commit/7464c366152c5e168110d00ce16d699fdf9dbb88))
+- Document the reorganised Spectrum calculator, new pre-processing operations and workflow steps. ([`ecf4b3a1`](https://github.com/SebRoLENS/curvemole/commit/ecf4b3a110065f43aa8e69fca2c4b4cbdfdfb659))
+<!-- END AUTOMATED CHANGES -->
+
 ## [1.4.3] - 2026-11-30
 
 ### Added
