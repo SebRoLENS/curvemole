@@ -226,26 +226,39 @@ def find_spe_files(folder, *, recursive=False, contains=""):
                                         for t in re.split(r"(\d+)", str(p))])
 
 
-def read_spectra(path):
-    """Read an SPE with CurveMole's importer: ``[(name, x_nm, y), ...]`` (one per frame).
+def load_curves(path):
+    """Import an SPE with CurveMole's own importer and return its curves (one per frame).
 
-    Raises ``ValueError`` with the importer's reason for anything it cannot read.
+    Works with CurveMole 1.4.3 and later. Raises ``ValueError`` with the importer's reason
+    for anything it cannot read.
     """
-    from curvemole.core.importers import default_mapping, import_file, inspect_file
+    from curvemole.core.importers import ColumnMapping, import_file, inspect_file
+    from curvemole.core.spe import is_spe
 
     path = Path(path)
     try:
-        inspection = inspect_file(path, rows=1)
-        if inspection.format_key not in SUPPORTED_FORMAT_KEYS:
+        inspection = inspect_file(path, rows=1) if path.is_file() else None
+        recognised = getattr(inspection, "format_key", None) in SUPPORTED_FORMAT_KEYS
+        if inspection is None or not (recognised or is_spe(path)):
             raise ValueError("not an SPE file supported by CurveMole")
-        mapping, config = default_mapping(path, inspection.config)
-        curves = import_file(path, mapping, config)
+        try:  # newer CurveMole builds choose the mapping of instrument formats themselves
+            from curvemole.core.importers import default_mapping
+        except ImportError:
+            mapping = ColumnMapping(x=0, y=list(range(1, len(inspection.columns))))
+            config = inspection.config
+        else:
+            mapping, config = default_mapping(path, inspection.config)
+        return import_file(path, mapping, config)
     except ValueError:
         raise
     except Exception as exc:  # the importer raises several error types
         raise ValueError(str(exc) or type(exc).__name__) from exc
+
+
+def read_spectra(path):
+    """Read an SPE: ``[(name, x_nm, y), ...]``, one per frame (see ``load_curves``)."""
     return [(curve.name, np.array(curve.original_x), np.array(curve.original_y))
-            for curve in curves]
+            for curve in load_curves(path)]
 
 
 def is_spe_curve(curve):

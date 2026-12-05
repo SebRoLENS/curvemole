@@ -231,12 +231,8 @@ def test_panel_auto_import_start_stop_and_ruby_button(panel, monkeypatch):
 def test_project_export_uses_selected_axis(panel, folder, tmp_path, monkeypatch):
     from curvemole import Project
     from curvemole.core.data import Series
-    from curvemole.core.importers import default_mapping, import_file, inspect_file
-
     widget, services, _ = panel
-    path = folder / "multi.spe"
-    mapping, config = default_mapping(path, inspect_file(path, rows=1).config)
-    curves = import_file(path, mapping, config)
+    curves = spe.load_curves(folder / "multi.spe")
     project = Project()
     project.add_series(Series("multi", curves))
     other = project.dataset.series[0]
@@ -351,10 +347,7 @@ def test_raman_uses_each_files_own_laser(tmp_path):
 
 
 def _import(path):
-    from curvemole.core.importers import default_mapping, import_file, inspect_file
-
-    mapping, config = default_mapping(path, inspect_file(path, rows=1).config)
-    return import_file(path, mapping, config)
+    return spe.load_curves(path)
 
 
 def test_processor_uses_the_files_laser_and_tags_curves(tmp_path):
