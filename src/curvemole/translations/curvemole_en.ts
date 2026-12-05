@@ -2232,6 +2232,14 @@ Trust and execute this plugin now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Two plugins are importing files from the same folder.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Import duplicates</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Import data</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2257,18 +2265,6 @@ WARNING: {issues}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Stopped</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Stopped because the project changed or became read-only.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Selected workflow is unavailable.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Workflow returned no spectra.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2286,6 +2282,22 @@ WARNING: {issues}</source>
     </message>
     <message>
         <source>Running: {folder} | contains: {contains}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{file} would be imported twice. Set filename filters so that each plugin imports different files, or choose Import duplicates to let both plugins proceed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Stopped because the project changed or became read-only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected workflow is unavailable.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6041,6 +6053,14 @@ Open File → Plugin Manager to review, enable or remove them.
     </message>
     <message>
         <source>Select editable masks</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose at least one file to import.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose at least one spectrum.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

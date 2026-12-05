@@ -2252,6 +2252,14 @@ Considerare attendibile ed eseguire ora questo plugin?</translation>
         <translation>Importazione automatica</translation>
     </message>
     <message>
+        <source>Two plugins are importing files from the same folder.</source>
+        <translation>Due plugin stanno importando file dalla stessa cartella.</translation>
+    </message>
+    <message>
+        <source>Import duplicates</source>
+        <translation>Importa duplicati</translation>
+    </message>
+    <message>
         <source>Import data</source>
         <translation>Importa dati</translation>
     </message>
@@ -2278,18 +2286,6 @@ AVVISO: {issues}</translation>
         <translation>Il progetto corrente è in sola lettura.</translation>
     </message>
     <message>
-        <source>Stopped</source>
-        <translation>Fermo</translation>
-    </message>
-    <message>
-        <source>Stopped because the project changed or became read-only.</source>
-        <translation>Fermato perché il progetto è cambiato o è diventato di sola lettura.</translation>
-    </message>
-    <message>
-        <source>Selected workflow is unavailable.</source>
-        <translation>Il workflow selezionato non è disponibile.</translation>
-    </message>
-    <message>
         <source>Workflow returned no spectra.</source>
         <translation>Il workflow non ha restituito alcuno spettro.</translation>
     </message>
@@ -2308,6 +2304,22 @@ AVVISO: {issues}</translation>
     <message>
         <source>Running: {folder} | contains: {contains}</source>
         <translation>In esecuzione: {folder} | contiene: {contains}</translation>
+    </message>
+    <message>
+        <source>Stopped</source>
+        <translation>Fermo</translation>
+    </message>
+    <message>
+        <source>{file} would be imported twice. Set filename filters so that each plugin imports different files, or choose Import duplicates to let both plugins proceed.</source>
+        <translation>{file} verrebbe importato due volte. Imposta filtri sui nomi dei file in modo che ogni plugin importi file diversi, oppure scegli Importa duplicati per lasciar procedere entrambi i plugin.</translation>
+    </message>
+    <message>
+        <source>Stopped because the project changed or became read-only.</source>
+        <translation>Fermato perché il progetto è cambiato o è diventato di sola lettura.</translation>
+    </message>
+    <message>
+        <source>Selected workflow is unavailable.</source>
+        <translation>Il workflow selezionato non è disponibile.</translation>
     </message>
     <message>
         <source>Selected processor has been disabled or unloaded.</source>
@@ -6098,6 +6110,14 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
     <message>
         <source>Select editable masks</source>
         <translation>Seleziona le maschere modificabili</translation>
+    </message>
+    <message>
+        <source>Choose at least one file to import.</source>
+        <translation>Scegli almeno un file da importare.</translation>
+    </message>
+    <message>
+        <source>Choose at least one spectrum.</source>
+        <translation>Scegli almeno uno spettro.</translation>
     </message>
     <message>
         <source>The requested mask no longer exists.</source>

@@ -54,6 +54,18 @@ def _colour_imports(curves, palette, offset=0):
             used[curve.colour] += 1
 
 
+def load_curves(path, x_column=0, y_column=1):
+    """Import one file headlessly with CurveMole's own engine (instrument formats keep all spectra)."""
+    from curvemole.core.importers import default_mapping, inspect_file
+
+    inspection = inspect_file(path, rows=1)
+    if inspection.default_mapping is not None or inspection.format_key == "spe":
+        # Instrument formats know their spectra; SPE keeps all frames.
+        mapping, config = default_mapping(path, inspection.config)
+        return import_file(path, mapping, config)
+    return import_file(path, ColumnMapping(x=x_column, y=[y_column]), inspection.config)
+
+
 def prepare_file(path, signature, x_column, y_column, entry, settings, cancellation):
     """Worker owns only a fresh acquisition project, never the GUI/live project."""
     if signature[0] > 256 * 1024 * 1024:
@@ -65,15 +77,7 @@ def prepare_file(path, signature, x_column, y_column, entry, settings, cancellat
             cancellation.raise_if_cancelled()
             hasher.update(chunk)
     digest = hasher.hexdigest()
-    from curvemole.core.importers import default_mapping, inspect_file
-
-    inspection = inspect_file(path, rows=1)
-    if inspection.default_mapping is not None or inspection.format_key == "spe":
-        # Instrument formats know their spectra; SPE keeps all frames.
-        mapping, config = default_mapping(path, inspection.config)
-        curves = import_file(path, mapping, config)
-    else:
-        curves = import_file(path, ColumnMapping(x=x_column, y=[y_column]), inspection.config)
+    curves = load_curves(path, x_column, y_column)
     acquisition = Project("Automatic import")
     series = Series(path.name, curves)
     acquisition.add_series(series)
@@ -180,9 +184,9 @@ class FolderImportDialog(QDialog):
         self.start_button = QPushButton(self.tr("Start"))
         self.start_button.clicked.connect(self.start)
         self.stop_button = QPushButton(self.tr("Stop"))
-        self.stop_button.clicked.connect(controller.stop)
+        self.stop_button.clicked.connect(lambda checked=False: controller.stop(controller.dialog_key))
         retry = QPushButton(self.tr("Retry failed files"))
-        retry.clicked.connect(controller.retry)
+        retry.clicked.connect(lambda checked=False: controller.retry(controller.dialog_key))
         close = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         close.rejected.connect(self.hide)
         for widget in (self.start_button, self.stop_button, retry, close):
@@ -193,8 +197,9 @@ class FolderImportDialog(QDialog):
         )
 
     def change_follow(self, follow):
-        if self.controller.scan is not None:
-            self.controller.follow = follow
+        session = self.controller.session(self.controller.dialog_key)
+        if session is not None:
+            session.follow = follow
 
     def choose_folder(self):
         path = QFileDialog.getExistingDirectory(
@@ -245,24 +250,56 @@ class FolderImportDialog(QDialog):
         self.stop_button.setEnabled(running)
 
 
+_ALL = object()
+
+
+class _Session:
+    """One independent monitored folder: own filter, consumed files and options."""
+
+    def __init__(self, key, scan, processor_id, x, y, follow, generation, project_id):
+        self.key = key
+        self.scan = scan
+        self.processor_id = processor_id
+        self.x = x
+        self.y = y
+        self.follow = follow
+        self.generation = generation
+        self.project_id = project_id
+        self.digests = {}
+        self.token = CancellationToken()
+
+
 class FolderImportController:
+    """Runs one import job at a time for any number of owner-scoped sessions.
+
+    The user's dialog owns the session keyed ``None``; every plugin owns at most one
+    session keyed by its identifier. Two sessions never import the same file unless
+    the user explicitly accepts duplicates.
+    """
+
     def __init__(self, window):
         self.window = window
-        self.scan = None
+        self.sessions = {}
+        self.claims = {}
+        self.duplicates_allowed = False
+        self._last_key = None
+        self.dialog_key = None
+        self._default_follow = True
+        self._rotation = 0
         self.dialog = None
         self.future = None
+        self.pending = None
+        self.pending_key = None
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="curvemole-import")
         self.timer = QTimer(window)
         self.timer.setInterval(500)
         self.timer.timeout.connect(self.tick)
-        self.token = CancellationToken()
         self.generation = 0
-        self.digests = {}
         self.action = QAction(window.tr("Automatic folder import…"), window)
         self.action.triggered.connect(self.show)
         self.stop_action = QAction(window.tr("Stop automatic import"), window)
         self.stop_action.setEnabled(False)
-        self.stop_action.triggered.connect(self.stop)
+        self.stop_action.triggered.connect(lambda checked=False: self.stop())
         file_menu = window.import_action.associatedObjects()
         # Locate by action identity, independent of translations.
         for obj in file_menu:
@@ -275,10 +312,46 @@ class FolderImportController:
                 obj.insertAction(window.import_action, self.stop_action)
                 break
 
+    # -- compatibility view: the most recently started session ---------------------
+    def _current(self):
+        session = self.sessions.get(self._last_key)
+        if session is None and self.sessions:
+            session = next(reversed(self.sessions.values()))
+        return session
+
+    @property
+    def scan(self):
+        session = self._current()
+        return session.scan if session else None
+
+    @property
+    def processor_id(self):
+        session = self._current()
+        return session.processor_id if session else None
+
+    @property
+    def follow(self):
+        session = self._current()
+        return session.follow if session else self._default_follow
+
+    @follow.setter
+    def follow(self, value):
+        session = self._current()
+        if session:
+            session.follow = bool(value)
+        else:
+            self._default_follow = bool(value)
+
+    def session(self, key=None):
+        return self.sessions.get(key)
+
     def show(self):
+        # The panel shows the user's session, else the one running plugin session.
+        user = self.sessions.get(None) or self._current()
+        self.dialog_key = user.key if user else None
         if self.dialog is None:
             self.dialog = FolderImportDialog(self)
-        if self.scan is None:
+        if user is None:
             combo = self.dialog.processor
             selected = combo.currentData()
             combo.blockSignals(True)
@@ -292,27 +365,27 @@ class FolderImportController:
             combo.setCurrentIndex(max(0, index))
             combo.blockSignals(False)
             combo.setToolTip(combo.currentData(Qt.ItemDataRole.ToolTipRole) or "")
-        if self.scan is not None:
-            self.dialog.folder.setText(str(self.scan.folder))
-            self.dialog.contains.setText(self.scan.contains)
+        else:
+            self.dialog.folder.setText(str(user.scan.folder))
+            self.dialog.contains.setText(user.scan.contains)
             self.dialog.processor.blockSignals(True)
-            self.dialog.processor.setCurrentIndex(self.dialog.processor.findData(self.processor_id))
+            self.dialog.processor.setCurrentIndex(self.dialog.processor.findData(user.processor_id))
             self.dialog.processor.blockSignals(False)
-            self.dialog.x_column.setValue(self.x + 1)
-            self.dialog.y_column.setValue(self.y + 1)
-            self.dialog.settle.setValue(self.scan.settle)
-            self.dialog.modified.setChecked(self.scan.modified)
-            self.dialog.follow.setChecked(self.follow)
-            self.dialog.status.setText(self._running_text(self.scan.contains))
-        self.dialog.set_running(self.scan is not None)
+            self.dialog.x_column.setValue(user.x + 1)
+            self.dialog.y_column.setValue(user.y + 1)
+            self.dialog.settle.setValue(user.scan.settle)
+            self.dialog.modified.setChecked(user.scan.modified)
+            self.dialog.follow.setChecked(user.follow)
+            self.dialog.status.setText(self._running_text(user.scan, user.scan.contains))
+        self.dialog.set_running(user is not None)
         self.dialog.show()
         self.dialog.raise_()
 
-    def _running_text(self, contains):
+    def _running_text(self, scan, contains):
         tr = self.window.tr
         if contains:
-            return tr("Running: {folder} | contains: {contains}").format(folder=self.scan.folder, contains=contains)
-        return tr("Running: {folder} | contains: (all)").format(folder=self.scan.folder)
+            return tr("Running: {folder} | contains: {contains}").format(folder=scan.folder, contains=contains)
+        return tr("Running: {folder} | contains: (all)").format(folder=scan.folder)
 
     def log(self, message):
         if self.dialog is not None:
@@ -331,44 +404,54 @@ class FolderImportController:
         x=0,
         y=1,
         follow=True,
+        owner=None,
     ):
-        if self.scan is not None or self.future is not None:
+        if owner in self.sessions or (self.future is not None and self.pending_key == owner):
             raise ValueError(self.window.tr("Stop the current session and wait for its task to finish."))
         if self.window.project.read_only:
             raise ValueError(self.window.tr("The current project is read-only."))
-        self.scan = FolderScan(
+        scan = FolderScan(
             folder, contains, include_existing=include_existing, modified=modified, settle=settle
         )
-        self.project_id = self.window.project.id
-        self.processor_id = processor
-        self.x = x
-        self.y = y
-        self.follow = follow
-        self.token = CancellationToken()
         self.generation += 1
-        self.digests = {}
-        self.window.settings.setValue("folder_import/path", str(self.scan.folder))
+        self.sessions[owner] = _Session(
+            owner, scan, processor, x, y, follow, self.generation, self.window.project.id
+        )
+        self._last_key = owner
+        self.window.settings.setValue("folder_import/path", str(scan.folder))
         self.timer.start()
         self.stop_action.setEnabled(True)
-        if self.dialog is not None:
+        if owner is None:
+            self.dialog_key = None
+        if owner == self.dialog_key and self.dialog is not None:
             self.dialog.set_running(True)
-            self.dialog.status.setText(self._running_text(contains))
+            self.dialog.status.setText(self._running_text(scan, contains))
         self.log(self.window.tr("Automatic import started. Existing data are never overwritten."))
 
-    def stop(self):
-        self.scan = None
-        self.generation += 1
-        self.token.cancel()
-        self.stop_action.setEnabled(False)
-        if self.future is None:
+    def stop(self, owner=_ALL):
+        keys = list(self.sessions) if owner is _ALL else [owner]
+        for key in keys:
+            session = self.sessions.pop(key, None)
+            if session is None:
+                continue
+            self.generation += 1
+            session.token.cancel()
+            self.claims = {p: c for p, c in self.claims.items() if c[0] != key}
+            if key == self.dialog_key and self.dialog is not None:
+                self.dialog.set_running(False)
+                self.dialog.status.setText(self.window.tr("Stopped"))
+        if not self.sessions:
+            self.duplicates_allowed = False
+            self.claims.clear()
+            self._last_key = None
+        self.stop_action.setEnabled(bool(self.sessions))
+        if self.future is None and not self.sessions:
             self.timer.stop()
-        if self.dialog is not None:
-            self.dialog.set_running(False)
-            self.dialog.status.setText(self.window.tr("Stopped"))
 
-    def retry(self):
-        if self.scan is not None:
-            self.scan.failed.clear()
+    def retry(self, owner=None):
+        session = self.sessions.get(owner)
+        if session is not None:
+            session.scan.failed.clear()
 
     def busy(self):
         modal = QApplication.activeModalWidget()
@@ -385,59 +468,103 @@ class FolderImportController:
             self.log(self.window.tr("Automatic import stopped: {error}").format(error=exc))
             self.stop()
 
+    def ask_duplicates(self, path, session):
+        """Return True when the user accepts importing the same file twice."""
+        box = QMessageBox(self.window)
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setWindowTitle(self.window.tr("Automatic import"))
+        box.setText(self.window.tr("Two plugins are importing files from the same folder."))
+        box.setInformativeText(self.window.tr(
+            "{file} would be imported twice. Set filename filters so that each plugin imports "
+            "different files, or choose Import duplicates to let both plugins proceed."
+        ).format(file=path.name))
+        box.addButton(QMessageBox.StandardButton.Ok)
+        duplicates = box.addButton(self.window.tr("Import duplicates"), QMessageBox.ButtonRole.AcceptRole)
+        box.setDefaultButton(QMessageBox.StandardButton.Ok)
+        try:
+            box.exec()
+            return box.clickedButton() is duplicates
+        finally:
+            box.deleteLater()
+
+    def _conflicts(self, session, path, signature):
+        claim = self.claims.get(path)
+        return claim is not None and claim[0] != session.key and claim[1] == signature
+
     def _tick(self):
-        if self.scan is not None and (
-            self.project_id != self.window.project.id or self.window.project.read_only
-        ):
-            self.stop()
-            self.log(self.window.tr("Stopped because the project changed or became read-only."))
+        window = self.window
+        for key, session in list(self.sessions.items()):
+            if session.project_id != window.project.id or window.project.read_only:
+                self.stop(key)
+                self.log(window.tr("Stopped because the project changed or became read-only."))
         if self.future is not None:
             if not self.future.done() or self.busy():
                 return
             future, self.future = self.future, None
             path, signature, generation, processor_id = self.pending
-            if self.scan is None or generation != self.generation:
-                self.timer.stop()
+            session = self.sessions.get(self.pending_key)
+            if session is None or generation != session.generation:
+                if not self.sessions:
+                    self.timer.stop()
                 return
             try:
                 acquisition, digest, summary, destinations = future.result()
                 if processor_id and (
                     processor_id not in extensions.entries
-                    or extensions.entries[processor_id].owner in self.window.plugin_manager.errors
+                    or extensions.entries[processor_id].owner in window.plugin_manager.errors
                 ):
-                    raise ValueError(self.window.tr("Selected processor has been disabled or unloaded."))
-                if self.digests.get(path) != digest:
-                    self.commit(acquisition, processor_id=processor_id, destinations=destinations)
-                    self.digests[path] = digest
+                    raise ValueError(window.tr("Selected processor has been disabled or unloaded."))
+                if session.digests.get(path) != digest:
+                    self.commit(acquisition, processor_id=processor_id, destinations=destinations,
+                                follow=session.follow)
+                    session.digests[path] = digest
+                    self.claims[path] = (session.key, signature)
                     self.log(summary)
-                self.scan.consumed[path] = signature
+                session.scan.consumed[path] = signature
             except Exception as exc:
-                self.scan.failed[path] = signature
-                self.log(self.window.tr("{file}: {error} — retry after correcting the file/settings.").format(
+                session.scan.failed[path] = signature
+                self.log(window.tr("{file}: {error} — retry after correcting the file/settings.").format(
                     file=path.name, error=exc))
             return
-        if self.scan is None or self.busy():
+        if not self.sessions or self.busy():
             return
-        ready = self.scan.ready()
-        if not ready:
+        keys = list(self.sessions)
+        self._rotation = (self._rotation + 1) % len(keys)
+        for key in keys[self._rotation:] + keys[:self._rotation]:
+            session = self.sessions.get(key)
+            if session is None:
+                continue
+            ready = session.scan.ready()
+            if not ready:
+                continue
+            entry = extensions.entries.get(session.processor_id) if session.processor_id else None
+            if session.processor_id and (
+                entry is None or entry.owner in window.plugin_manager.errors
+            ):
+                self.stop(key)
+                self.log(window.tr("Selected workflow is unavailable."))
+                return
+            path, signature = ready[0]
+            if not self.duplicates_allowed and self._conflicts(session, path, signature):
+                if self.ask_duplicates(path, session):
+                    self.duplicates_allowed = True
+                else:
+                    for other, other_signature in ready:
+                        if self._conflicts(session, other, other_signature):
+                            session.scan.consumed[other] = other_signature
+                    return
+            data = (
+                window.project.ui_state.get("plugin_data", {}).get(entry.owner, {})
+                if entry
+                else {}
+            )
+            self.pending = path, signature, session.generation, session.processor_id
+            self.pending_key = key
+            self.future = self.executor.submit(
+                prepare_file, path, signature, session.x, session.y, entry,
+                copy.deepcopy(data), session.token
+            )
             return
-        path, signature = ready[0]
-        entry = extensions.entries.get(self.processor_id) if self.processor_id else None
-        if self.processor_id and (
-            entry is None or entry.owner in self.window.plugin_manager.errors
-        ):
-            self.stop()
-            self.log(self.window.tr("Selected workflow is unavailable."))
-            return
-        data = (
-            self.window.project.ui_state.get("plugin_data", {}).get(entry.owner, {})
-            if entry
-            else {}
-        )
-        self.pending = path, signature, self.generation, self.processor_id
-        self.future = self.executor.submit(
-            prepare_file, path, signature, self.x, self.y, entry, copy.deepcopy(data), self.token
-        )
 
     def commit(self, acquisition, *, processor_id=None, destinations=None, destination=None, automatic=True,
                follow=None):

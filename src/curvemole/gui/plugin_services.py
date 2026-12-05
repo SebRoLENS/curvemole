@@ -249,15 +249,13 @@ class PluginServices:
 
     def monitor_status(self):
         controller = self._window().folder_import
-        own = controller.scan is not None and any(
-            e.identifier == controller.processor_id and e.owner == self.owner
-            for e in extensions.values("import_processors")
-        )
-        return {"running": own, "busy": controller.future is not None,
-                "other_running": controller.scan is not None and not own,
-                "follow": getattr(controller, "follow", True),
-                "folder": str(controller.scan.folder) if own else "",
-                "contains": controller.scan.contains if own else ""}
+        session = controller.session(self.owner)
+        return {"running": session is not None,
+                "busy": controller.future is not None and controller.pending_key == self.owner,
+                "other_running": any(key != self.owner for key in controller.sessions),
+                "follow": session.follow if session else getattr(controller, "follow", True),
+                "folder": str(session.scan.folder) if session else "",
+                "contains": session.scan.contains if session else ""}
 
     def start_monitor(self, folder, contains, *, include_existing=False, follow=True):
         window = self._window()
@@ -266,16 +264,157 @@ class PluginServices:
             raise ValueError("The panel requires exactly one automatic import processor.")
         window.folder_import.start(
             folder, contains, processor=entries[0].identifier,
-            include_existing=include_existing, follow=follow,
+            include_existing=include_existing, follow=follow, owner=self.owner,
         )
 
     def stop_monitor(self):
-        if self.monitor_status()["running"]:
-            self._window().folder_import.stop()
+        self._window().folder_import.stop(self.owner)
 
     def set_follow(self, follow):
-        if self.monitor_status()["running"]:
-            controller = self._window().folder_import
-            controller.follow = bool(follow)
-            if controller.dialog is not None:
-                controller.dialog.follow.setChecked(bool(follow))
+        session = self._window().folder_import.session(self.owner)
+        if session is not None:
+            session.follow = bool(follow)
+
+    def import_files(self, paths, *, series_name=None, x_formula=None, x_label=None, x_unit=None,
+                     metadata_key=None, metadata=None):
+        """Import files headlessly with CurveMole's engine as one undoable step.
+
+        Single-spectrum files share one series (``series_name`` or the next default name);
+        a file holding several spectra gets a series of its own. ``x_formula`` is applied to
+        X as a replayable transformation; ``x_label``/``x_unit`` relabel the axis;
+        ``metadata`` (JSON) is stored under ``metadata_key`` on every curve. ``x_formula`` and
+        ``metadata`` may also be callables taking the file ``Path`` (None from ``x_formula``
+        leaves that file's X untouched), for values that depend on each file. Returns
+        ``{"series": [series ids], "curves": [curve ids]}``.
+        """
+        window = self._window()
+        if window_busy(window) or window.project.read_only:
+            raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
+        from pathlib import Path
+
+        if metadata is not None and not metadata_key:
+            raise ValueError("A metadata key is required when metadata is supplied.")
+        if not callable(metadata):
+            json.dumps(metadata, allow_nan=False)
+
+        from curvemole.core.calculator import apply_custom_formula
+        from curvemole.core.data import Series
+        from curvemole.core.project import Project
+        from curvemole.gui.folder_import import load_curves
+
+        files = [Path(p) for p in paths]
+        if not files:
+            raise ValueError(tr("Choose at least one file to import."))
+        shared = Series(str(series_name) if series_name else window._next_series_name())
+        groups = []
+        for path in files:
+            curves = load_curves(path)
+            file_formula = x_formula(path) if callable(x_formula) else x_formula
+            file_metadata = copy.deepcopy(metadata(path) if callable(metadata) else metadata)
+            json.dumps(file_metadata, allow_nan=False)
+            for curve in curves:
+                if file_formula:
+                    apply_custom_formula(curve, "x", str(file_formula))
+                if x_label:
+                    curve.x_label = str(x_label)
+                if x_unit is not None:
+                    curve.x_unit = str(x_unit)
+                if metadata_key:
+                    curve.metadata[metadata_key] = copy.deepcopy(file_metadata)
+                if len(curves) == 1:
+                    curve.name = path.name
+                else:
+                    curve.name = f"{path.name}: {curve.name}"
+                curve.source = curve.source or str(path)
+            if len(curves) == 1:
+                shared.curves.extend(curves)
+            else:
+                groups.append(Series(path.name, list(curves)))
+        if shared.curves:
+            groups.insert(0, shared)
+        palette_name = window.default_series_palette()
+        palette = window._automatic_palette(palette_name)
+        offset = len(window.project.curves)
+        for group in groups:
+            group.metadata["palette"] = palette_name
+            for curve in group.curves:
+                curve.colour = palette[offset % len(palette)]
+                offset += 1
+        acquisition = Project()
+        for group in groups:
+            acquisition.add_series(group)
+        window.folder_import.commit(acquisition, automatic=False, follow=True)
+        return {"series": [g.id for g in groups],
+                "curves": [c.id for g in groups for c in g.curves]}
+
+    def apply_x_formula(self, curve_ids, formula, *, description="Convert X axis",
+                        x_label=None, x_unit=None, metadata_key=None, metadata=None):
+        """Apply a replayable calculator formula ``x = f(x)`` to several spectra.
+
+        A single undoable step; relabels the axis and stores ``metadata`` under
+        ``metadata_key`` on each curve. ``formula`` and ``metadata`` may be callables
+        taking the curve id, for values that differ per spectrum (a formula returning
+        None leaves that spectrum unchanged). Fits of the changed spectra become stale.
+        """
+        window = self._window()
+        if window_busy(window) or window.project.read_only:
+            raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
+        if metadata is not None and not metadata_key:
+            raise ValueError("A metadata key is required when metadata is supplied.")
+        from curvemole.core.calculator import apply_custom_formula
+
+        formulas, metas = {}, {}
+        for identity in dict.fromkeys(curve_ids):
+            curve = window.project.dataset.curve(identity)
+            text = formula(identity) if callable(formula) else formula
+            if not text:
+                continue
+            value = copy.deepcopy(metadata(identity) if callable(metadata) else metadata)
+            json.dumps(value, allow_nan=False)
+            apply_custom_formula(copy.deepcopy(curve), "x", text)  # validate on a copy first
+            formulas[identity], metas[identity] = str(text), value
+        if not formulas:
+            raise ValueError(tr("Choose at least one spectrum."))
+        ids = list(formulas)
+        missing = object()
+        previous = {
+            i: (c.x_label, c.x_unit,
+                copy.deepcopy(c.metadata[metadata_key]) if metadata_key and metadata_key in c.metadata
+                else missing)
+            for i in ids for c in [window.project.dataset.curve(i)]
+        }
+        applied = {}
+
+        def mine(item, identity):
+            reference = applied.get(identity)
+            return (reference is not None and item.created_at == reference.created_at
+                    and item.parameters == reference.parameters)
+
+        def redo():
+            for identity in ids:
+                current = window.project.dataset.curve(identity)
+                if current.redo_transformations and mine(current.redo_transformations[-1], identity):
+                    current.redo_transformation()
+                elif not any(mine(t, identity) for t in current.transformations):
+                    applied[identity] = apply_custom_formula(current, "x", formulas[identity])
+                if x_label is not None:
+                    current.x_label = str(x_label)
+                if x_unit is not None:
+                    current.x_unit = str(x_unit)
+                if metadata_key:
+                    current.metadata[metadata_key] = copy.deepcopy(metas[identity])
+
+        def undo():
+            for identity in ids:
+                current = window.project.dataset.curve(identity)
+                if current.transformations and mine(current.transformations[-1], identity):
+                    current.undo_transformation()
+                label, unit, old = previous[identity]
+                current.x_label, current.x_unit = label, unit
+                if metadata_key:
+                    if old is missing:
+                        current.metadata.pop(metadata_key, None)
+                    else:
+                        current.metadata[metadata_key] = copy.deepcopy(old)
+
+        window._push_change(str(description), redo, undo, modified_curve_ids=set(ids))

@@ -482,6 +482,23 @@ On newer hosts, `settings()` returns only a detached copy of this owner's
 settings, avoiding a full project snapshot. Feature-detect it and fall back to
 `snapshot().data` on older hosts. Retain only the services and values a panel
 needs, rather than closing over its initial context in its widget methods.
+
+Several plugins (and the user's own **Automatic folder import…**) can monitor folders
+at the same time, even the same folder, each with its own filename filter. Jobs run
+one at a time. If two sessions would import the same file, CurveMole shows
+"Two plugins are importing files from the same folder": **OK** skips that file for the
+second session so the user can set distinct filters; **Import duplicates** lets both
+proceed until all sessions stop. The message returns for each further shared file
+while filters still overlap.
+
+`services.import_files(paths, *, series_name=None, x_formula=None, x_label=None,
+x_unit=None)` imports files headlessly with CurveMole's own import engine as one
+undoable step (feature-detect it with `hasattr`). Single-spectrum files share one
+series; a file with several spectra gets a series of its own. `x_formula` is a
+replayable X transformation. It returns `{"series": [...], "curves": [...]}` and
+raises `ValueError` for unsupported files, so validate files first.
+`services.apply_x_formula(curve_ids, formula, ...)` applies a replayable calculator
+formula to X of several spectra as one undoable step (for example a unit switch).
 `apply_y_replacement(curve_id, values, description=..., metadata_key=...,
 metadata=...)` validates and commits one finite, full-length Y array as an
 ordinary undoable transformation; it preserves the x grid and invalidates stale
