@@ -78,3 +78,29 @@ def test_block_resampler_is_public_and_the_private_name_remains():
     assert uncertainty._sample_residual_blocks is uncertainty.sample_residual_blocks
     sample = uncertainty.sample_residual_blocks(np.random.default_rng(0), np.arange(10.), 3, circular=False)
     assert len(sample) == 10
+
+
+def test_community_validator_accepts_api_minor_versions_up_to_the_hosts(tmp_path):
+    import importlib.util
+    import json
+    import shutil
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = importlib.util.spec_from_file_location(
+        "_validator_under_test", root / "scripts" / "validate_community_plugins.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    source = root / "custom_plugins" / "by_main_developer" / "spe_manager"
+    folder = tmp_path / "plugin"
+    shutil.copytree(source, folder)
+    manifest = next(folder.glob("*.curvemole-plugin.json"))
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    for api, valid in (("1", True), (PLUGIN_API_VERSION, True), ("2", False), ("1.99", False),
+                       ("one", False)):
+        manifest.write_text(json.dumps({**data, "api_compatibility": api}), encoding="utf-8")
+        if valid:
+            assert module.inspect_manifest(manifest)["api_compatibility"] == api
+        else:
+            with pytest.raises(ValueError):
+                module.inspect_manifest(manifest)

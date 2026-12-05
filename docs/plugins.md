@@ -362,6 +362,16 @@ def register(api):
     api.add("actions", "smooth", _("Smooth spectrum"), run)
 ```
 
+Since plugin API 1.3, `context.services` also offers `import_files(...)` (CurveMole's
+import engine, one Undo step) and `apply_x_formula(...)` (a replayable calculator formula
+on X for several spectra), and several plugins can run folder-import sessions at once.
+Declare `"api_compatibility": "1.3"` if you rely on them: older CurveMole versions then
+refuse to load the plugin, and **Browse validated plugins…** shows "Update CurveMole
+first" instead of installing it. `api_compatibility` is therefore the minimum-host
+mechanism: it names a plugin API level, not an application version, so it keeps working
+whichever version number the next stable release gets. Alternatively keep `"1"` and
+feature-detect with `hasattr`, as the SPE Manager does.
+
 `current_language()` is the interface language CurveMole resolved at start-up
 (`"en"` when untranslated); `load_catalog` accepts `.po` or compiled `.mo` files
 and falls back from a regional variant to its base language.

@@ -31,8 +31,16 @@ def inspect_manifest(path: Path) -> dict:
             raise ValueError(f"{path}: {key} must be a nonempty string")
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._-]+", data["identifier"]):
         raise ValueError("Invalid plugin identifier")
-    if not re.fullmatch(r"\d+\.\d+\.\d+", data["version"]) or data["api_compatibility"] != "1":
-        raise ValueError("Use a major.minor.patch version and plugin API 1")
+    from curvemole.plugin_api import is_compatible, parse_api_version
+
+    try:
+        valid_api = parse_api_version(data["api_compatibility"])[0] == 1 and is_compatible(
+            data["api_compatibility"])
+    except ValueError:
+        valid_api = False
+    if not re.fullmatch(r"\d+\.\d+\.\d+", data["version"]) or not valid_api:
+        raise ValueError("Use a major.minor.patch version and a plugin API (1 or 1.N) this "
+                         "CurveMole provides")
     capabilities = data["capabilities"]
     if (not isinstance(capabilities, list) or not capabilities
             or any(not isinstance(value, str) or value not in KINDS for value in capabilities)

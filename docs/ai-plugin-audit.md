@@ -1,7 +1,7 @@
 # CurveMole plugin API audit for AI-assisted plugin development
 
 **Stable API baseline: CurveMole 1.4.3.**
-**Plugin API version: `"1"`.**
+**Plugin API version: `"1.3"`** (declare `"1"` unless you need a newer minor).
 **Audit date: 2026-11-26.**
 
 Download this Markdown file and attach it directly to an AI conversation. It is
@@ -115,7 +115,7 @@ baseline for every plugin:
 | `description` | Nonempty one-sentence description. |
 | `author` | Nonempty; for a new community submission, the GitHub username opening the PR. |
 | `version` | `major.minor.patch` (`\d+\.\d+\.\d+`). Increase it on every change. |
-| `api_compatibility` | The string `"1"`. Any other value is refused at load time. |
+| `api_compatibility` | `"1"`, or `"1.N"` when the plugin needs services added in API minor N (`import_files`, `apply_x_formula` and concurrent import sessions need `"1.3"`). CurveMole refuses plugins that need a newer minor than it provides, and the catalog shows "Update CurveMole first". |
 | `licence` | Licence identifier (British spelling of the key); full text in `LICENSE`. |
 | `capabilities` | Nonempty list, no duplicates, exactly the kinds actually registered (Section 4.3). |
 | `module` | Local filename such as `my_exporter.py` (validator regex `[a-zA-Z0-9_]+\.py`). |
@@ -180,7 +180,7 @@ plugin subfolders.
 
 Loading (`PluginManager.load(candidate, trust=..., expected_fingerprint=...)`):
 
-1. `api_compatibility` must equal `"1"`, otherwise `CurveMoleError`.
+1. `api_compatibility` must have major version 1 and a minor not newer than CurveMole's `PLUGIN_API_VERSION`, otherwise `CurveMoleError`.
 2. Untrusted plugins raise `PluginTrustError`; nothing is imported.
 3. A plugin already loaded must be disabled before reloading.
 4. The fingerprint is computed and, if expected, compared.
