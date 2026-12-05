@@ -361,3 +361,20 @@ def test_processor_uses_the_files_laser_and_tags_curves(tmp_path):
     curve = acquisition.curves[0]
     assert curve.metadata[spe.TAG_KEY] == {"x_unit": "raman", "laser_nm": 660.0}
     assert curve.x[0] == pytest.approx(1e7 / 660.0 - 1e7 / curve.original_x[0])
+
+
+def test_older_curvemole_gets_disabled_buttons_not_failures():
+    app = QApplication.instance() or QApplication([])
+    services = SimpleNamespace(settings=lambda: {}, monitor_status=lambda: {
+        "running": False, "folder": ""})
+    widget = spe.SpePanel(services)
+    try:
+        buttons = [b for b in widget.findChildren(type(widget.start_button))
+                   if b.text().startswith("Load")]
+        assert len(buttons) == 2
+        assert all(not b.isEnabled() and "newer than 1.4.3" in b.toolTip() for b in buttons)
+        assert "not converted" in widget.log.toPlainText()
+        assert app is not None
+    finally:
+        widget.timer.stop()
+        widget.deleteLater()

@@ -53,6 +53,7 @@ HEADER_SIZE = 4100
 LASER_OFFSET = 3311  # SPE 2.x: XCALIB laser_position, a little-endian double in nm
 MAX_XML_BYTES = 32 * 1024 * 1024
 TAG_KEY = "org.curvemole.community.spe_manager"
+NEEDS_NEWER = "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
 RUBY_IDENTIFIER = "org.curvemole.community.ruby_fluo_pressure_monitor"
 
 
@@ -402,6 +403,9 @@ class SpePanel(QWidget):
         layout.addWidget(self.log)
         for button in self.axis_buttons.values():
             button.toggled.connect(lambda checked: checked and self.guard(self.apply_axis))
+        if not hasattr(self.services, "apply_x_formula"):
+            self.say("Spectra already loaded are not converted when you change the axis: "
+                     + NEEDS_NEWER)
         self.laser_spin.editingFinished.connect(lambda: self.guard(self.apply_axis))
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
@@ -463,8 +467,14 @@ class SpePanel(QWidget):
     def _project_group(self):
         box = QGroupBox("Load into CurveMole", self)
         row = QHBoxLayout(box)
-        row.addWidget(self._button("Load SPE files…", self.load_files, box))
-        row.addWidget(self._button("Load folder…", self.load_folder, box))
+        buttons = [self._button("Load SPE files…", self.load_files, box),
+                   self._button("Load folder…", self.load_folder, box)]
+        if not hasattr(self.services, "import_files"):
+            for button in buttons:
+                button.setEnabled(False)
+                button.setToolTip(NEEDS_NEWER)
+        for button in buttons:
+            row.addWidget(button)
         return box
 
     def _export_group(self):
