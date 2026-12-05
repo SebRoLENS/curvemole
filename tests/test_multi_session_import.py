@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import struct
 import time
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
@@ -12,7 +14,27 @@ from curvemole import Project
 from curvemole.core.extensions import Contribution, extensions
 from curvemole.gui.app import CurveMoleMainWindow
 from curvemole.gui.plugin_services import PluginServices
-from tests.test_folder_import import spe_bytes, wait_until
+
+
+def spe_bytes(*, nx=100, frames=1):
+    """A minimal WinSpec 2.x file calibrated 690 nm + 0.01 nm/pixel."""
+    header = bytearray(4100)
+    for offset, fmt, value in [
+        (42, "H", nx), (656, "H", 1), (1446, "i", frames), (108, "h", 3), (1992, "f", 2.2),
+        (2996, "I", 0x01234567), (3098, "B", 1), (3100, "B", 4), (3101, "B", 2), (1510, "H", 1),
+    ]:
+        struct.pack_into("<" + fmt, header, offset, value)
+    struct.pack_into("<3H", header, 1512, 1, nx, 1)
+    struct.pack_into("<6d", header, 3263, 690.0, 0.01, 1e-6, 0.0, 0.0, 0.0)
+    return bytes(header) + np.arange(nx * frames, dtype="<u2").tobytes()
+
+
+def wait_until(app, predicate, timeout=5):
+    until = time.monotonic() + timeout
+    while not predicate() and time.monotonic() < until:
+        app.processEvents()
+        time.sleep(0.01)
+    assert predicate()
 
 
 @pytest.fixture
