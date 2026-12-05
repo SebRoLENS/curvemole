@@ -78,9 +78,12 @@ def test_conversion_formula_between_any_two_states(source, target):
 
 def test_settings_are_validated():
     assert spe.settings() == spe.DEFAULT_SETTINGS and "laser_nm" not in spe.DEFAULT_SETTINGS
-    cleaned = spe.settings({"x_unit": "bogus", "format": "exe", "export_unit": "x",
-                            "export_layout": "y", "contains": " ruby ", "series_name": " "})
-    assert cleaned["x_unit"] == "cm-1" and cleaned["format"] == "txt"
+    cleaned = spe.settings({"x_unit": "bogus", "export_format": "exe", "export_unit": "x",
+                            "export_layout": "y", "contains": " ruby ", "series_name": " ",
+                            "auto_unit": "z", "convert_folder": " /out "})
+    assert cleaned["x_unit"] == "cm-1" and cleaned["export_format"] == "txt"
+    assert cleaned["auto_unit"] == "display" and cleaned["convert_folder"] == "/out"
+    assert spe.settings({"format": "csv"})["export_format"] == "csv"  # settings of 1.2.0
     assert cleaned["export_unit"] == "display" and cleaned["export_layout"] == "columns"
     assert cleaned["contains"] == "ruby"
     assert cleaned["series_name"] == spe.DEFAULT_SETTINGS["series_name"]
@@ -426,14 +429,14 @@ def test_export_unit_and_layout_controls(panel_for, folder, tmp_path, monkeypatc
     services.active = curves[1].id
     out = tmp_path / "exported"
     monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a, **k: str(out))
-    assert not widget.export_layout.isEnabled()  # only for "All units"
+    assert not widget.export.layout_box.isEnabled()  # only for "All units"
     widget.scope.setCurrentIndex(0)
     widget.export_project()  # displayed unit (cm-1)
     (only,) = list(out.iterdir())
     assert only.read_text().splitlines()[0] == "Wavenumber_cm-1\tIntensity"
-    widget.export_unit.setCurrentIndex(widget.export_unit.findData("all"))
-    assert widget.export_layout.isEnabled()
-    widget.export_layout.setCurrentIndex(widget.export_layout.findData("folders"))
+    widget.export.unit.setCurrentIndex(widget.export.unit.findData("all"))
+    assert widget.export.layout_box.isEnabled()
+    widget.export.layout_box.setCurrentIndex(widget.export.layout_box.findData("folders"))
     widget.scope.setCurrentIndex(2)  # every spectrum of the project
     widget.export_project()
     assert sorted(p.name for p in out.iterdir()) == sorted([only.name, "cm-1", "nm", "raman_shift"])
@@ -441,16 +444,76 @@ def test_export_unit_and_layout_controls(panel_for, folder, tmp_path, monkeypatc
     assert services.saved[-1]["export_unit"] == "all" and services.saved[-1]["export_layout"] == "folders"
 
 
-def test_convert_buttons_use_the_export_options(panel_for, folder, tmp_path, monkeypatch):
+def test_convert_has_its_own_options(panel_for, folder, tmp_path, monkeypatch):
     widget, services = panel_for()
     out = tmp_path / "converted"
     monkeypatch.setattr(QFileDialog, "getExistingDirectory",
                         lambda *a, **k: str(out) if "Destination" in a[1] else str(folder))
-    widget.export_unit.setCurrentIndex(widget.export_unit.findData("nm"))
+    widget.convert.unit.setCurrentIndex(widget.convert.unit.findData("nm"))
     widget.convert_folder()
     names = sorted(p.name for p in out.iterdir())
     assert names == ["multi_001.txt", "multi_002.txt", "multi_003.txt", "ruby_1.txt", "ruby_2.txt"]
     assert "Skipped broken.spe" in widget.log.toPlainText()
+
+
+def test_folder_fields_are_used_without_dialogs(panel_for, folder, tmp_path, monkeypatch):
+    project, curves = project_with(folder, "ruby_1.spe")
+    widget, services = panel_for(FakeServices(project))
+    services.active = curves[0].id
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory",
+                        lambda *a, **k: pytest.fail("the folder box must be enough"))
+    widget.export.folder.setText(str(tmp_path / "a"))
+    widget.convert.folder.setText(str(tmp_path / "b"))
+    widget.convert.format.setCurrentIndex(widget.convert.format.findData("csv"))
+    widget.scope.setCurrentIndex(0)
+    widget.export_project()
+    widget._convert([folder / "ruby_1.spe"])
+    assert [p.suffix for p in (tmp_path / "a").iterdir()] == [".txt"]
+    assert [p.suffix for p in (tmp_path / "b").iterdir()] == [".csv"]  # independent settings
+    saved = services.saved[-1]
+    assert saved["export_format"] == "txt" and saved["convert_format"] == "csv"
+    assert saved["export_folder"].endswith("a") and saved["convert_folder"].endswith("b")
+
+
+def test_automatic_exporter_exports_only_new_spectra(panel_for, folder, tmp_path, monkeypatch):
+    project, curves = project_with(folder, "ruby_1.spe")
+    widget, services = panel_for(FakeServices(project))
+    out = tmp_path / "auto"
+    widget.auto_export.folder.setText(str(out))
+    widget.auto_export.unit.setCurrentIndex(widget.auto_export.unit.findData("nm"))
+    widget.auto_switch.setChecked(True)
+    assert not out.exists()  # the spectra already loaded are left alone
+    widget.refresh()
+    assert not out.exists()
+    project.add_series(Series("new", spe.load_curves(folder / "ruby_2.SPE")))
+    widget.refresh()
+    (written,) = list(out.iterdir())
+    assert written.read_text().splitlines()[0] == "Wavelength_nm\tIntensity"
+    widget.refresh()
+    assert len(list(out.iterdir())) == 1  # never exported twice
+    assert services.saved[-1]["auto_folder"] == str(out) and services.saved[-1]["auto_unit"] == "nm"
+    widget.auto_switch.setChecked(False)
+    project.add_series(Series("later", spe.load_curves(folder / "multi.spe")))
+    widget.refresh()
+    assert len(list(out.iterdir())) == 1
+
+
+def test_automatic_exporter_can_include_existing_and_needs_a_folder(
+        panel_for, folder, tmp_path, monkeypatch):
+    project, _ = project_with(folder, "ruby_1.spe")
+    widget, _ = panel_for(FakeServices(project))
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a, **k: "")
+    widget.auto_switch.setChecked(True)  # no folder chosen: stays off
+    assert not widget.auto_switch.isChecked()
+    widget.auto_export.folder.setText(str(tmp_path / "all"))
+    widget.auto_existing.setChecked(True)
+    widget.auto_switch.setChecked(True)
+    assert len(list((tmp_path / "all").iterdir())) == 1
+    widget.auto_export.folder.setText("")
+    project.add_series(Series("new", spe.load_curves(folder / "ruby_2.SPE")))
+    widget.refresh()
+    assert not widget.auto_switch.isChecked()
+    assert "choose a destination folder" in widget.log.toPlainText()
 
 
 def test_auto_import_start_stop(panel_for):
@@ -481,7 +544,7 @@ def test_older_curvemole_gets_disabled_buttons_not_failures():
         active_spectrum_state=lambda: ("p", None, None, None))
     widget = spe.SpePanel(services)
     try:
-        buttons = [b for b in widget.findChildren(QPushButton) if b.text().startswith("Load")]
+        buttons = [b for b in widget.findChildren(QPushButton) if b.text() in ("Files…", "Folder…")]
         assert len(buttons) == 2
         assert all(not b.isEnabled() and "newer than 1.4.3" in b.toolTip() for b in buttons)
         assert "not converted" in widget.log.toPlainText()

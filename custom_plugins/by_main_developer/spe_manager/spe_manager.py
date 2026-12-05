@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QFileDialog,
+    QFormLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -42,13 +43,22 @@ EXPORT_UNITS = ("display", *UNITS, "all")
 EXPORT_UNIT_TEXT = {"display": "Displayed unit", "nm": "nm", "cm-1": "cm⁻¹",
                     "raman": "Raman shift", "all": "All units"}
 LAYOUTS = ("columns", "suffix", "folders")
-LAYOUT_TEXT = {"columns": "One multi-column file", "suffix": "Separate files (unit in name)",
-               "folders": "Separate files (unit sub-folders)"}
+LAYOUT_TEXT = {"columns": "One file, all columns", "suffix": "Files named by unit",
+               "folders": "Unit sub-folders"}
 DEFAULT_SETTINGS = {
     "x_unit": "cm-1",
-    "format": "txt",
     "export_unit": "display",
     "export_layout": "columns",
+    "export_format": "txt",
+    "export_folder": "",
+    "convert_unit": "display",
+    "convert_layout": "columns",
+    "convert_format": "txt",
+    "convert_folder": "",
+    "auto_unit": "display",
+    "auto_layout": "columns",
+    "auto_format": "txt",
+    "auto_folder": "",
     "contains": "",
     "series_name": "SPE auto import",
 }
@@ -73,11 +83,19 @@ def settings(raw=None):
     """Return validated settings, falling back to defaults for anything invalid."""
     data = dict(DEFAULT_SETTINGS)
     raw = raw if isinstance(raw, dict) else {}
-    for key, allowed in (("x_unit", UNITS), ("format", EXPORT_FORMATS),
-                         ("export_unit", EXPORT_UNITS), ("export_layout", LAYOUTS)):
+    raw = dict(raw)
+    if "export_format" not in raw and "format" in raw:  # settings saved by SPE Manager 1.2.0
+        raw["export_format"] = raw["format"]
+    for key, allowed in (("x_unit", UNITS), ("export_unit", EXPORT_UNITS),
+                         ("export_layout", LAYOUTS), ("export_format", EXPORT_FORMATS),
+                         ("convert_unit", EXPORT_UNITS), ("convert_layout", LAYOUTS),
+                         ("convert_format", EXPORT_FORMATS),
+                         ("auto_unit", EXPORT_UNITS), ("auto_layout", LAYOUTS),
+                         ("auto_format", EXPORT_FORMATS)):
         if raw.get(key) in allowed:
             data[key] = raw[key]
-    for key in ("contains", "series_name"):
+    for key in ("contains", "series_name", "export_folder", "convert_folder",
+                "auto_folder"):
         if isinstance(raw.get(key), str):
             data[key] = raw[key].strip()
     if not data["series_name"]:
@@ -445,6 +463,72 @@ def process_import(context):
 
 # -- panel ------------------------------------------------------------------------------------
 
+def _combo(parent, values, texts, current):
+    combo = QComboBox(parent)
+    for value in values:
+        combo.addItem(texts.get(value, value), value)
+    combo.setCurrentIndex(max(0, combo.findData(current)))
+    # Never let the longest entry widen the panel.
+    combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+    combo.setMinimumContentsLength(8)
+    return combo
+
+
+def _form(parent):
+    form = QFormLayout()
+    form.setContentsMargins(0, 0, 0, 0)
+    form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+    form.setFieldGrowthPolicy(QFormLayout.FieldGrowthPolicy.AllNonFixedFieldsGrow)
+    return form
+
+
+class ExportOptions(QWidget):
+    """Unit, layout, format and destination folder, shared by Export and Convert."""
+
+    def __init__(self, parent, config, prefix):
+        super().__init__(parent)
+        self.prefix = prefix
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        form = _form(self)
+        self.unit = _combo(self, EXPORT_UNITS, EXPORT_UNIT_TEXT, config[f"{prefix}_unit"])
+        self.layout_box = _combo(self, LAYOUTS, LAYOUT_TEXT, config[f"{prefix}_layout"])
+        self.format = _combo(self, EXPORT_FORMATS, {}, config[f"{prefix}_format"])
+        self.folder = QLineEdit(config[f"{prefix}_folder"], self)
+        self.folder.setPlaceholderText("Destination folder")
+        browse = QPushButton("Browse…", self)
+        browse.clicked.connect(self.browse)
+        row = QHBoxLayout()
+        row.addWidget(self.folder, 1)
+        row.addWidget(browse)
+        form.addRow("Unit", self.unit)
+        form.addRow("Layout", self.layout_box)
+        form.addRow("Format", self.format)
+        layout.addLayout(form)
+        layout.addLayout(row)
+        self.unit.currentIndexChanged.connect(self._layout_state)
+        self._layout_state()
+
+    def _layout_state(self):
+        self.layout_box.setEnabled(self.unit.currentData() == "all")
+
+    def browse(self):
+        folder = QFileDialog.getExistingDirectory(self, "Destination folder", self.folder.text())
+        if folder:
+            self.folder.setText(folder)
+
+    def values(self, display):
+        """``(units, format, layout)`` for the current choices."""
+        return (resolve_units(self.unit.currentData(), display), self.format.currentData(),
+                self.layout_box.currentData())
+
+    def snapshot(self):
+        return {f"{self.prefix}_unit": self.unit.currentData(),
+                f"{self.prefix}_layout": self.layout_box.currentData(),
+                f"{self.prefix}_format": self.format.currentData(),
+                f"{self.prefix}_folder": self.folder.text()}
+
+
 class SpePanel(QWidget):
     def __init__(self, services):
         super().__init__()
@@ -452,12 +536,16 @@ class SpePanel(QWidget):
         self.config = settings(services.settings())
         self._shown = None
         self._last_unit = self.config["x_unit"]
+        self._seen = set()  # spectra the automatic exporter has handled
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(4, 4, 4, 4)
+        layout.setSpacing(4)
         layout.addWidget(self._display_group())
         layout.addWidget(self._project_group())
         layout.addWidget(self._export_group())
         layout.addWidget(self._convert_group())
         layout.addWidget(self._auto_group())
+        layout.addWidget(self._auto_export_group())
         self.hint = QLabel("", self)
         self.hint.setWordWrap(True)
         layout.addWidget(self.hint)
@@ -472,8 +560,6 @@ class SpePanel(QWidget):
         for button in self.unit_buttons.values():
             button.toggled.connect(lambda checked: checked and self.guard(self.apply_display))
         self.laser.editingFinished.connect(lambda: self.guard(self.set_laser))
-        self.export_unit.currentIndexChanged.connect(self._layout_state)
-        self._layout_state()
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
         self.timer.timeout.connect(self.refresh)
@@ -502,13 +588,6 @@ class SpePanel(QWidget):
                 return key
         return "cm-1"
 
-    def _combo(self, parent, values, texts, current):
-        combo = QComboBox(parent)
-        for value in values:
-            combo.addItem(texts.get(value, value), value)
-        combo.setCurrentIndex(max(0, combo.findData(current)))
-        return combo
-
     # groups
     def _display_group(self):
         box = QGroupBox("Display", self)
@@ -521,21 +600,21 @@ class SpePanel(QWidget):
             self.unit_buttons[key] = button
             row.addWidget(button)
         layout.addLayout(row)
-        row = QHBoxLayout()
-        row.addWidget(QLabel("Laser λ of the selected spectrum (nm):", box))
+        form = _form(box)
         self.laser = QLineEdit(box)
         self.laser.setPlaceholderText("not available")
         self.laser.setValidator(QDoubleValidator(0.0, 20000.0, 6, self.laser))
         self.laser.setEnabled(False)
-        row.addWidget(self.laser)
-        layout.addLayout(row)
+        self.laser.setToolTip("Laser wavelength of the selected spectrum, in nm.")
+        form.addRow("Laser λ (nm)", self.laser)
+        layout.addLayout(form)
         return box
 
     def _project_group(self):
         box = QGroupBox("Load into CurveMole", self)
         row = QHBoxLayout(box)
-        buttons = [self._button("Load SPE files…", self.load_files, box),
-                   self._button("Load folder…", self.load_folder, box)]
+        buttons = [self._button("Files…", self.load_files, box),
+                   self._button("Folder…", self.load_folder, box)]
         if not hasattr(self.services, "import_files"):
             for button in buttons:
                 button.setEnabled(False)
@@ -545,28 +624,29 @@ class SpePanel(QWidget):
         return box
 
     def _export_group(self):
-        box = QGroupBox("Export", self)
+        box = QGroupBox("Export loaded spectra", self)
         layout = QVBoxLayout(box)
-        row = QHBoxLayout()
+        form = _form(box)
         self.scope = QComboBox(box)
-        self.scope.addItems(["Selected spectrum", "Selected series", "All spectra in project"])
-        self.export_unit = self._combo(box, EXPORT_UNITS, EXPORT_UNIT_TEXT,
-                                       self.config["export_unit"])
-        self.export_layout = self._combo(box, LAYOUTS, LAYOUT_TEXT, self.config["export_layout"])
-        self.export_format = self._combo(box, EXPORT_FORMATS, {}, self.config["format"])
-        for widget in (self.scope, self.export_unit, self.export_layout, self.export_format):
-            row.addWidget(widget)
-        layout.addLayout(row)
-        layout.addWidget(self._button("Export…", self.export_project, box))
+        self.scope.addItems(["Selected spectrum", "Selected series", "All in project"])
+        self.scope.setSizeAdjustPolicy(
+            QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.scope.setMinimumContentsLength(8)
+        form.addRow("Spectra", self.scope)
+        layout.addLayout(form)
+        self.export = ExportOptions(box, self.config, "export")
+        layout.addWidget(self.export)
+        layout.addWidget(self._button("Export", self.export_project, box))
         return box
 
     def _convert_group(self):
-        box = QGroupBox("Convert without loading", self)
+        box = QGroupBox("Convert files without loading", self)
         layout = QVBoxLayout(box)
-        layout.addWidget(QLabel("Uses the unit, layout and format chosen under Export.", box))
+        self.convert = ExportOptions(box, self.config, "convert")
+        layout.addWidget(self.convert)
+        self.recursive = QCheckBox("Include subfolders", box)
+        layout.addWidget(self.recursive)
         row = QHBoxLayout()
-        self.recursive = QCheckBox("Subfolders", box)
-        row.addWidget(self.recursive)
         row.addWidget(self._button("Convert folder…", self.convert_folder, box))
         row.addWidget(self._button("Convert files…", self.convert_selection, box))
         layout.addLayout(row)
@@ -575,39 +655,49 @@ class SpePanel(QWidget):
     def _auto_group(self):
         box = QGroupBox("Automatic importer", self)
         layout = QVBoxLayout(box)
-        row = QHBoxLayout()
+        form = _form(box)
         self.folder = QLineEdit(box)
         self.folder.setPlaceholderText("Folder to watch")
-        row.addWidget(self.folder)
+        self.contains = QLineEdit(self.config["contains"], box)
+        self.contains.setPlaceholderText("empty: all files")
+        form.addRow("Name contains", self.contains)
+        row = QHBoxLayout()
+        row.addWidget(self.folder, 1)
         row.addWidget(self._button("Browse…", self.browse_watch_folder, box))
         layout.addLayout(row)
-        row = QHBoxLayout()
-        self.contains = QLineEdit(self.config["contains"], box)
-        self.contains.setPlaceholderText("Only files whose name contains… (empty: all)")
+        layout.addLayout(form)
         self.existing = QCheckBox("Also import existing files", box)
-        row.addWidget(self.contains)
-        row.addWidget(self.existing)
-        layout.addLayout(row)
+        layout.addWidget(self.existing)
         row = QHBoxLayout()
         self.start_button = self._button("Start", self.start_monitor, box)
         self.stop_button = self._button("Stop", self.stop_monitor, box)
-        self.status = QLabel("Stopped", box)
-        for widget in (self.start_button, self.stop_button, self.status):
-            row.addWidget(widget)
+        row.addWidget(self.start_button)
+        row.addWidget(self.stop_button)
         layout.addLayout(row)
+        self.status = QLabel("Stopped", box)
+        self.status.setWordWrap(True)
+        layout.addWidget(self.status)
         return box
 
-    def _layout_state(self):
-        self.export_layout.setEnabled(self.export_unit.currentData() == "all")
+    def _auto_export_group(self):
+        box = QGroupBox("Automatic exporter", self)
+        layout = QVBoxLayout(box)
+        self.auto_export = ExportOptions(box, self.config, "auto")
+        layout.addWidget(self.auto_export)
+        self.auto_existing = QCheckBox("Also export spectra already loaded", box)
+        layout.addWidget(self.auto_existing)
+        self.auto_switch = QCheckBox("Export new spectra automatically", box)
+        self.auto_switch.toggled.connect(lambda checked: self.guard(lambda: self.toggle_auto(checked)))
+        layout.addWidget(self.auto_switch)
+        return box
 
     # settings
     def remember(self):
         """Persist settings in the project (the automatic importer reads them)."""
         self.config = settings({
-            "x_unit": self.display_unit(), "format": self.export_format.currentData(),
-            "export_unit": self.export_unit.currentData(),
-            "export_layout": self.export_layout.currentData(),
-            "contains": self.contains.text(), "series_name": self.config["series_name"],
+            "x_unit": self.display_unit(), "contains": self.contains.text(),
+            "series_name": self.config["series_name"],
+            **self.export.snapshot(), **self.convert.snapshot(), **self.auto_export.snapshot(),
         })
         self.services.save_settings(self.config)
 
@@ -787,20 +877,28 @@ class SpePanel(QWidget):
         self._report_skipped(skipped)
         return spectra
 
-    def _export_options(self):
-        units = resolve_units(self.export_unit.currentData(), self.display_unit())
-        return units, self.export_format.currentData(), self.export_layout.currentData()
+    def _destination(self, options):
+        """The destination folder of ``options``; asks for one when the box is empty."""
+        folder = options.folder.text().strip()
+        if not folder:
+            folder = QFileDialog.getExistingDirectory(self, "Destination folder")
+            if folder:
+                options.folder.setText(folder)
+        return folder
 
     def export_project(self):
         spectra = self._project_spectra()
         if not spectra:
             self.say("Nothing to export: select SPE spectra first.")
             return
-        folder = QFileDialog.getExistingDirectory(self, "Export folder")
+        folder = self._destination(self.export)
         if not folder:
             return
         self.remember()
-        units, file_format, layout = self._export_options()
+        self._write(spectra, self.export, folder)
+
+    def _write(self, spectra, options, folder):
+        units, file_format, layout = options.values(self.display_unit())
         created, notes = export_spectra(spectra, folder, units, file_format, layout)
         for note in notes:
             self.say(note)
@@ -809,15 +907,47 @@ class SpePanel(QWidget):
         if notes:
             self.hint.setText(LASER_NEEDED)
 
+    # automatic exporter
+    def toggle_auto(self, checked):
+        if not checked:
+            self.say("Automatic export stopped.")
+            return
+        folder = self._destination(self.auto_export)
+        if not folder:
+            self.auto_switch.blockSignals(True)
+            self.auto_switch.setChecked(False)
+            self.auto_switch.blockSignals(False)
+            return
+        self.remember()
+        # Spectra already in the project are left alone unless asked for.
+        self._seen = set() if self.auto_existing.isChecked() \
+            else set(self._spe_curves(self.services.snapshot()))
+        self.say(f"Automatic export started: new spectra go to {folder}.")
+        self.export_new()
+
+    def export_new(self):
+        """Export the SPE spectra that appeared since the last check."""
+        curves = self._spe_curves(self.services.snapshot())
+        fresh = [c for i, c in curves.items() if i not in self._seen]
+        if not fresh:
+            return
+        folder = self.auto_export.folder.text().strip()
+        if not folder:
+            self.auto_switch.setChecked(False)
+            self.say("Automatic export stopped: choose a destination folder.")
+            return
+        self._seen.update(c.id for c in fresh)  # never retry: a failure is reported once
+        self._write([curve_spectrum(c) for c in fresh], self.auto_export, folder)
+
     def _convert(self, paths):
         if not paths:
             self.say("No SPE files found.")
             return
-        folder = QFileDialog.getExistingDirectory(self, "Destination folder")
+        folder = self._destination(self.convert)
         if not folder:
             return
         self.remember()
-        units, file_format, layout = self._export_options()
+        units, file_format, layout = self.convert.values(self.display_unit())
         created, skipped = convert_files(paths, folder, units, file_format, layout)
         self._report_skipped(skipped)
         self.say(f"Converted {len(created)} file(s) to {folder}.")
@@ -862,6 +992,8 @@ class SpePanel(QWidget):
         self.start_button.setEnabled(not running)
         self.stop_button.setEnabled(running)
         self.status.setText(f"Watching {status['folder']}" if running else "Stopped")
+        if self.auto_switch.isChecked():
+            self.guard(self.export_new)
         if state != self._shown:
             self._shown = state
             self.guard(self.show_laser)

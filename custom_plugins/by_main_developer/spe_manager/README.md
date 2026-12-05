@@ -37,16 +37,22 @@ stored in each spectrum's metadata. Spectra loaded outside the plugin are treate
 * **Load SPE files / folder**: loads the selection as one series, in the displayed unit.
   An SPE containing several spectra is loaded into a series of its own. Needs a CurveMole
   with plugin API 1.3.
-* **Export**: the selected spectrum, the selected spectrum's series, or every SPE spectrum in
-  the project, as `txt`, `dat`, `xy`, `csv` or `xlsx`. By default the file has two columns in
-  the displayed unit. Choose another unit, or **All units**, and for all units choose one
-  multi-column file, separate files with the unit in the name (`file_nm`, `file_cm-1`,
-  `file_raman_shift`) or separate files in unit sub-folders (`nm/`, `cm-1/`, `raman_shift/`).
-  Raman shift is left out, and reported, for spectra without a laser wavelength. Existing
-  files are never overwritten.
-* **Convert without loading**: converts a folder (optionally with subfolders) or a selection
-  of SPE files straight to files, with the unit, layout and format chosen under Export.
-  Nothing is loaded into CurveMole. Raman shift uses each file's own laser wavelength.
+* **Export loaded spectra**: the selected spectrum, the selected spectrum's series, or every
+  SPE spectrum in the project, as `txt`, `dat`, `xy`, `csv` or `xlsx`. By default the file has
+  two columns in the displayed unit. Choose another unit, or **All units**, and for all units
+  choose one multi-column file, separate files with the unit in the name (`file_nm`,
+  `file_cm-1`, `file_raman_shift`) or separate files in unit sub-folders (`nm/`, `cm-1/`,
+  `raman_shift/`). The destination folder is typed or chosen in the panel. Raman shift is left
+  out, and reported, for spectra without a laser wavelength. Existing files are never
+  overwritten.
+* **Convert files without loading**: converts a folder (optionally with subfolders) or a
+  selection of SPE files straight to files. It has its own unit, layout, format and
+  destination folder, with the same choices as Export. Nothing is loaded into CurveMole.
+  Raman shift uses each file's own laser wavelength.
+* **Automatic exporter**: exports each new SPE spectrum as soon as it appears in the project
+  (loaded from the panel, by the automatic importer or by CurveMole's own importer), using its
+  own unit, layout, format and folder. Spectra already loaded are left alone unless you tick
+  **Also export spectra already loaded**. It is off every time the project is opened.
 * **Automatic importer**: watches a folder and loads each new SPE in the displayed unit.
   Enter a word to import only files whose name contains it. Several plugins can watch the
   same folder; if two would import the same file CurveMole asks you to set distinct filters
