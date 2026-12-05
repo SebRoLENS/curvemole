@@ -1,14 +1,14 @@
-# CurveMole User Manual - 1.4.3
+# CurveMole User Manual - 1.5.0
 
-**Current manual version: 1.4.3**
+**Current manual version: 1.5.0**
 
 CurveMole is a desktop-first, scriptable application for fitting one-dimensional
-scientific curves. The stable API baseline is CurveMole 1.4.3 Stable.
+scientific curves. The stable API baseline is CurveMole 1.5.0 Stable.
 This release edition documents the released scientific engine and application.
 The Markdown file is the authoritative source. The LaTeX source and PDF edition are
 generated automatically from it and must carry the same version number.
 
-**Stable edition for CurveMole 1.4.3.** This release includes the workflow
+**Stable edition for CurveMole 1.5.0.** This release includes the workflow
 features documented in Appendices F/G and the scientific and data-integrity
 corrections summarized in Appendices I/J. Earlier executables can differ;
 keep the matching manual and automation references with your analysis.
@@ -215,14 +215,14 @@ choose **Open Anyway**, then **Open**, and authenticate if asked.
 In a terminal opened in the download directory:
 
 ```bash
-chmod +x CurveMole-1.4.3-linux-x86_64.AppImage
-./CurveMole-1.4.3-linux-x86_64.AppImage
+chmod +x CurveMole-1.5.0-linux-x86_64.AppImage
+./CurveMole-1.5.0-linux-x86_64.AppImage
 ```
 
 If the system cannot mount AppImages through FUSE, use extraction mode:
 
 ```bash
-APPIMAGE_EXTRACT_AND_RUN=1 ./CurveMole-1.4.3-linux-x86_64.AppImage
+APPIMAGE_EXTRACT_AND_RUN=1 ./CurveMole-1.5.0-linux-x86_64.AppImage
 ```
 
 Some minimal Linux installations may need graphical runtime libraries supplied by
@@ -254,13 +254,13 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 On macOS:
 
 ```bash
-shasum -a 256 CurveMole-1.4.3-macos-arm64.dmg
+shasum -a 256 CurveMole-1.5.0-macos-arm64.dmg
 ```
 
 On Windows PowerShell:
 
 ```powershell
-Get-FileHash .\CurveMole-1.4.3-windows-x86_64-setup.exe -Algorithm SHA256
+Get-FileHash .\CurveMole-1.5.0-windows-x86_64-setup.exe -Algorithm SHA256
 ```
 
 Compare the reported value with the corresponding line in `SHA256SUMS.txt`.
@@ -272,7 +272,7 @@ Use an isolated environment. From a downloaded wheel:
 ```bash
 python3 -m venv ~/.venv/curvemole
 source ~/.venv/curvemole/bin/activate
-python -m pip install ./curvemole-1.4.3-py3-none-any.whl
+python -m pip install ./curvemole-1.5.0-py3-none-any.whl
 curvemole gui
 ```
 
@@ -281,7 +281,7 @@ On Windows PowerShell, activation is:
 ```powershell
 py -m venv $env:USERPROFILE\.venv\curvemole
 & $env:USERPROFILE\.venv\curvemole\Scripts\Activate.ps1
-python -m pip install .\curvemole-1.4.3-py3-none-any.whl
+python -m pip install .\curvemole-1.5.0-py3-none-any.whl
 curvemole gui
 ```
 
@@ -5821,10 +5821,12 @@ trust only reviewed plugin code.
 #### 20.3.1 Research using CurveMole
 
 Cite the exact software version used in your bibliography. This manual describes
-**CurveMole 1.4.3**, whose reference is:
+**CurveMole 1.5.0**, whose reference is:
 
-> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.4.3) [Computer software]. Zenodo.
-> https://doi.org/10.5281/zenodo.24683174
+Zenodo archival is pending; use this version's GitHub release until its DOI is available.
+
+> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.5.0) [Computer software]. GitHub.
+> https://github.com/SebRoLENS/curvemole/releases/tag/v1.5.0
 
 If you used another release, including a beta, use that release's own version DOI
 from its GitHub release notes or Zenodo record. Never substitute the current
@@ -5834,7 +5836,7 @@ stable DOI for a different version.
 
 Use the software name, exact version and version-independent SciCrunch RRID:
 
-> Data were analysed with CurveMole version 1.4.3 (RRID:SCR_029214).
+> Data were analysed with CurveMole version 1.5.0 (RRID:SCR_029214).
 
 [RRID:SCR_029214](https://scicrunch.org/resolver/RRID:SCR_029214) identifies the software; the version DOI
 identifies the archived release. The methods sentence accompanies the bibliographic reference.
@@ -5964,7 +5966,7 @@ have no shortcut; disabled commands remain unavailable by keyboard.
 | `.zip` | Windows portable package or plugin download |
 | `.dmg` | macOS disk image |
 
-## Appendix D. Version 1.4.3 limitations
+## Appendix D. Version 1.5.0 limitations
 
 The following boundaries apply to this release:
 
@@ -6010,9 +6012,10 @@ verification version records an actual implementation review and must not be
 relabelled as a newly audited release without checking the contracts.
 
 <!-- BEGIN PYTHON SCRIPTING REFERENCE (docs/python-api.md) -->
+
 ## Appendix F. Python scripting reference
 
-**Stable API baseline: CurveMole 1.4.3.**
+**Stable API baseline: CurveMole 1.5.0.**
 **Current release behavior.** This edition includes the November 2026 scientific
 and data-integrity corrections. Use the documents matching your installed release;
 these corrections are not implied for older executables.
@@ -6033,7 +6036,7 @@ these corrections do not apply retroactively to earlier executables.
 
 ### 1. Installation and imports
 
-Install the 1.4.3 wheel in a Python environment, or run
+Install the 1.5.0 wheel in a Python environment, or run
 `python -m pip install -e .` from a source checkout. A desktop executable is not
 a general Python interpreter. Run scripts with `python analysis.py`; no Qt event
 loop or open CurveMole window is needed. A script creates its own objects and does
@@ -7320,7 +7323,7 @@ documented APIs, state assumptions, check success, retain warnings, preserve
 input files, and provide a run command. Supply a few non-sensitive representative
 rows when needed; repository source is unnecessary for this documented surface.
 
-> Using the attached CurveMole 1.4.3 Python audit, write `analysis.py` for Python
+> Using the attached CurveMole 1.5.0 Python audit, write `analysis.py` for Python
 > 3.12+. CSV has named columns `x`, `signal`, `sigma`. Fit constant background
 > plus an area-normalized Gaussian near 520 with positive sigma, mask 530-532,
 > report fitted values/errors/warnings, and save a new `.fitproj` plus numeric
@@ -7330,15 +7333,16 @@ rows when needed; repository source is unnecessary for this documented surface.
 For unsupported tasks, AI should name the missing capability rather than invent
 methods. This document audits API/automation capabilities; it is not a security
 certification or scientific validation of AI-generated analysis.
+
 <!-- END PYTHON SCRIPTING REFERENCE -->
 
 <!-- BEGIN YAML WORKFLOW REFERENCE (docs/workflows.md) -->
 
 ## Appendix G. YAML workflow reference
 
-**Stable API baseline: CurveMole 1.4.3.**
+**Stable API baseline: CurveMole 1.5.0.**
 **Workflow schema: 3; legacy schemas 1 and 2 remain accepted. Checked on 2026-11-02.**
-This reference documents CurveMole 1.4.3, including folder/pattern imports,
+This reference documents CurveMole 1.5.0, including folder/pattern imports,
 templates, shared selectors, preprocessing, validation and output controls.
 Use `schema_version: 3` for these workflow fields. Schemas 1 and 2 retain
 their legacy fields; older executables can reject newer recipes.
@@ -7394,7 +7398,7 @@ the workflow's existing import options for batch imports.
 ### W2. Run, validate, and inspect
 
 Install the exact downloaded CurveMole wheel in a Python 3.12+ environment. For
-the current operations install the `1.4.3` wheel; older wheels may support
+the current operations install the `1.5.0` wheel; older wheels may support
 only a subset of this interface. Then run:
 
 ```bash
@@ -8499,7 +8503,7 @@ certification or a guarantee that generated scientific choices are correct.
 Example prompt:
 
 > Use the attached CurveMole YAML audit as the API contract. I am running
-> CurveMole 1.4.3. Create one schema-3 workflow for the attached column
+> CurveMole 1.5.0. Create one schema-3 workflow for the attached column
 > layout. Use only documented fields
 > and function names. Ask for missing scientific assumptions. Return the complete
 > YAML, the validate/run commands, the expected outputs, and any limitations.
@@ -8551,8 +8555,8 @@ workflow with its own imported data; it does not edit the open GUI project.
 Use the audits matching your installed release.
 The exact stable-source editions are available here:
 
-- [Download Python audit](https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.4.3/docs/ai-python-audit.md)
-- [Download YAML audit](https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.4.3/docs/ai-yaml-audit.md)
+- [Download Python audit](https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.5.0/docs/ai-python-audit.md)
+- [Download YAML audit](https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.5.0/docs/ai-yaml-audit.md)
 
 Corrections to the audits published between releases are available from the
 `main` branch:
@@ -8597,7 +8601,7 @@ extension.
 A YAML request can be written as:
 
 ```text
-Use the attached audit for CurveMole 1.4.3. Generate a complete schema-3
+Use the attached audit for CurveMole 1.5.0. Generate a complete schema-3
 workflow and the CLI commands to validate and run it. Import *.csv from data/
 in natural filename order. Files have a comma separator, a header and x, y, sigma_y
 columns; sigma_y means one standard deviation. Apply a constant background and
@@ -8612,7 +8616,7 @@ A Python request can be written as:
 
 ```text
 Use the attached Python automation audit as the interface reference for CurveMole
-1.4.3. Write a complete runnable script, including imports, for the input layout
+1.5.0. Write a complete runnable script, including imports, for the input layout
 and model I describe below. Use the documented core API and exact argument names.
 Check fit success and warnings, keep input files unchanged, and save a new project
 and an analysis bundle. Include installation and execution commands. Ask for

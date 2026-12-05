@@ -1,6 +1,6 @@
 # CurveMole Python API audit for AI-assisted scripting
 
-**Stable API baseline: CurveMole 1.4.3.**
+**Stable API baseline: CurveMole 1.5.0.**
 **Audit date: 2026-11-02.**
 
 Download this Markdown file and attach it directly to an AI conversation. It is
@@ -40,7 +40,7 @@ Suggested user prompt:
 
 ## Complete scripting contract
 
-**Stable API baseline: CurveMole 1.4.3.**
+**Stable API baseline: CurveMole 1.5.0.**
 **Current release behavior.** This edition includes the November 2026 scientific
 and data-integrity corrections. Use the documents matching your installed release;
 these corrections are not implied for older executables.
@@ -61,7 +61,7 @@ these corrections do not apply retroactively to earlier executables.
 
 ## 1. Installation and imports
 
-Install the 1.4.3 wheel in a Python environment, or run
+Install the 1.5.0 wheel in a Python environment, or run
 `python -m pip install -e .` from a source checkout. A desktop executable is not
 a general Python interpreter. Run scripts with `python analysis.py`; no Qt event
 loop or open CurveMole window is needed. A script creates its own objects and does
@@ -152,12 +152,22 @@ Import the following from `curvemole.core.importers`:
 
 | Callable | Return/purpose |
 | --- | --- |
-| `detect_config(path)` | `ImportConfig`; infer numeric text layout or supported SPE format |
+| `detect_config(path, *, table=None, format=None)` | `ImportConfig`; infer the text layout, or detect an instrument/container format from the file contents (`format="text"` forces the text parser, a reader key forces that reader; `table` picks a sheet/dataset) |
 | `inspect_file(path, config=None, *, rows=30)` | `FileInspection(path, config, columns, preview, warnings)`; preview is a pandas DataFrame |
 | `import_file(path, mapping, config=None)` | `list[Curve]`, including multiple Y columns or X/Y pairs |
 | `import_many(paths, mapping, *, config=None, series_name="Imported series")` | `Series` of curves in input order |
 | `ImportPreview(path, config).curves(mapping)` | `list[Curve]`; parse once for repeated preview mappings |
 | `repeated_spectrum_mappings(...)` | `list[ColumnMapping]` for repeated positional groups |
+| `default_mapping(path, config=None)` | `(ColumnMapping, ImportConfig)`: every spectrum a format reader identified (with uncertainties), else columns 1 and 2 |
+
+`FileInspection` also reports `format`/`format_key` (None for text tables),
+`tables` (sheets, datasets or blocks), file-level `metadata` and the reader's
+suggested `default_mapping`. Curves read from instrument formats carry
+`metadata["instrument"]` (date, exposure, laser wavelength, grating, temperature,
+instrument, …) and the format name in `metadata["import"]["format"]`.
+`curvemole.core.formats` exposes the reader registry: `readers()`,
+`sniff_format(path)`, `read_format(path, config)` (returns `FormatResult` with
+`Spectrum` objects) and `register(FormatReader(...))` for additional formats.
 
 `repeated_spectrum_mappings(column_count, *, y_per_x=1, error_kind="none",
 first_column=0)` accepts the column count and returns repeated positional mappings.
@@ -182,8 +192,8 @@ explicit config uses its supplied/default values. Integer column selectors are
 | `spectra` | `[]` | Per-spectrum `ColumnMapping` objects, each with one X and one Y |
 
 Choose one Y uncertainty type: `sigma_y`, interval half-widths, `weights`,
-`variance`, or `inverse_variance`. `sigma_x` can coexist, but X errors do not
-implement orthogonal-distance regression. Repeated `error_kind` values are
+`variance`, or `inverse_variance`. `sigma_x` can coexist; `FitSettings.x_uncertainty`
+chooses how it enters the fit (effective variance by default, or full ODR). Repeated `error_kind` values are
 `none`, `sigma_y`, `interval`, `asymmetric`, `weights`, `variance`,
 `inverse_variance`; `interval` uses one half-width for both sides.
 
@@ -787,7 +797,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 
 | Field | Default | Meaning/choices |
 | --- | --- | --- |
-| `solver` | `"local"` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `nelder_mead`, `powell`, `lbfgsb`; loaded solver extensions may add IDs |
+| `solver` | `"local"` | `local`, `trf`, `dogbox`, `lm`, `differential_evolution`, `multistart`, `basinhopping`, `dual_annealing`, `nelder_mead`, `powell`, `lbfgsb`; loaded solver extensions may add IDs |
 | `local_method` | `"auto"` | `auto`, `trf`, `dogbox`, `lm`; local/DE refinement |
 | `loss` | `"linear"` | `linear`, `soft_l1`, `huber`, `cauchy` |
 | `f_scale` | `1.0` | Positive robust-loss residual scale |
@@ -799,7 +809,7 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `confidence_level` | `0.95` | Strictly between 0 and 1 |
 | `absolute_sigma` | `None` | Imported Y errors and inverse variance are absolute by default; `False` estimates a common scale and `True` declares a known scale |
 | `use_data_errors` | `True` | Apply imported errors/weights; False retains invalid-error rows if X/Y finite |
-| `x_uncertainty` | `"effective_variance"` | How `sigma_x` enters the fit: `"ignore"`, `"effective_variance"` or `"odr"` |
+| `x_uncertainty` | `"effective_variance"` | How `sigma_x` enters the fit: `"ignore"`, `"effective_variance"` or `"odr"` (see the manual, X uncertainties) |
 | `de_maxiter`, `de_popsize` | `400`, `15` | Positive generations/population multiplier |
 | `de_lower_percent`, `de_upper_percent` | `50.0`, `50.0` | Positive automatic finite search-bound percentages |
 | `de_mutation_min`, `de_mutation_max` | `0.5`, `1.0` | `0 <= min <= max < 2` |
@@ -812,14 +822,21 @@ normalization; supplied Nelder-Mead simplex vertices remain physical parameters.
 | `powell_xtol`, `powell_ftol` | `1e-4`, `1e-4` | Positive Powell tolerances |
 | `lbfgsb_ftol`, `lbfgsb_gtol` | `2.220446049250313e-9`, `1e-5` | Positive L-BFGS-B tolerances |
 | `lbfgsb_maxls`, `lbfgsb_maxcor` | `20`, `10` | Positive line-search/history limits |
-| `ms_starts`, `ms_search_scale`, `ms_cluster_tolerance` | `32`, `1.0`, `0.01` | Multi-start count (>= 2), search interval value ± k × scale for unbounded parameters, distinct-minimum tolerance (0-1) |
-| `bh_iterations`, `bh_temperature`, `bh_stepsize` | `50`, `1.0`, `0.1` | Basin-hopping jumps, temperature in residual-variance units, step fraction (0-1] |
+| `ms_starts` | `32` | Multi-start local fits (at least 2), including the current values |
+| `ms_search_scale` | `1.0` | Search interval of parameters without finite bounds: value ± k × parameter scale (multi-start, basin-hopping, dual annealing) |
+| `ms_cluster_tolerance` | `0.01` | Fraction of each search interval below which solutions are the same minimum |
+| `bh_iterations`, `bh_temperature`, `bh_stepsize` | `50`, `1.0`, `0.1` | Basin-hopping jumps, temperature in residual-variance units, jump fraction of the search interval (0-1] |
 | `da_maxiter`, `da_maxfun`, `da_initial_temp` | `200`, `20000`, `5230.0` | Dual-annealing iterations, evaluations, initial temperature (0.01-50000] |
 
 Auto local method selects TRF with bounds or robust loss, otherwise LM. Explicit
 LM requires an unbounded ordinary least-squares problem; peak widths are bounded
 by default. Differential evolution performs a finite search followed by local
-refinement. Static finite bounds override automatic search percentages. Simplex
+refinement. Static finite bounds override automatic search percentages.
+`multistart`, `basinhopping` and `dual_annealing` restart the local least-squares
+solver (respecting bounds and links) and then refine the best point; multi-start
+uses `workers` processes. `curvemole.core.global_search.distinct_minima(result)`
+returns the clustered minima (chi-square, difference, start count, parameters,
+`ambiguous`) recorded in `result.provenance["executions"]`. Simplex
 dimensions must match active free parameters; dynamic coordinates need care.
 
 Y standard deviations scale residuals by `1/sigma_y`. A directly constructed
@@ -1006,6 +1023,19 @@ for jobs `(baseline, plan, curves_mapping, models_mapping)`. Method IDs:
 length. Batch callbacks are `progress(completed_job_count)` and
 `on_result(job_index, result)`; other uncertainty progress uses `(fraction,text)`.
 
+`UncertaintyAnalyzer().mcmc(baseline, plan, curves, models, *, settings=None, workers=1,
+cancellation=None, progress=None)` samples the Bayesian posterior with emcee
+(`curvemole.core.mcmc.run_mcmc`). `McmcSettings(walkers=0, max_steps=10000,
+check_interval=500, stop_when_converged=True, tau_factor=50.0, tau_tolerance=0.01,
+burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={})`
+uses 0 for automatic values; `priors` maps parameter paths to
+`GaussianPrior(mean, sigma)`. The result is a `ResamplingResult` with
+`method == "mcmc"`, equal-tailed `intervals`, and `configuration` holding
+`median`, `hpd_intervals`, `derived`, `noise_scale`, `autocorrelation_time`,
+`converged`, `warnings` and a thinned `trace`. Linear loss and unit spectrum
+weights are required. `mcmc_summary(result)` gives table rows;
+`curvemole.core.mcmc_plots.export_mcmc_figures` writes corner and trace PNGs.
+
 ### 14.1 Uncertainty after background subtraction
 
 An estimated background subtraction (`apply_background_subtraction(...,
@@ -1183,7 +1213,10 @@ Import from `curvemole.core.export`:
 | `analysis_dataframes(project, *, registry=None)` | `(observations, components, curves)` DataFrames; identity `(curve_id, point_index)` |
 | `parameter_dataframe(project, result=None, *, registry=None)` | Parameter/derived-value DataFrame |
 | `fit_settings_dataframe(result)`, `uncertainty_dataframe(project)` | Settings/recorded uncertainty DataFrames |
-| `export_dataframe(frame, path, *, delimiter=",")` | `Path` to numeric table |
+| `export_dataframe(frame, path, *, delimiter=",")` | `Path` to numeric table (Excel workbook when the path ends in `.xlsx`) |
+| `xlsx.write_table_xlsx(path, rows, columns=None, *, sheet="Data", units=None)` | `Path`; one table (DataFrame, mappings or sequences) as an Excel sheet with `name (unit)` headers |
+| `xlsx.write_workbook(path, sheets, *, units=None, columns=None)` | `Path`; several named tables as sheets; reproducible bytes, text never evaluated as formulas |
+| `xlsx.export_results_workbook(project, path, *, result=None)` | `Path`; Data, Components, Parameters, Fit statistics, Curves and Provenance sheets |
 | `export_function_parameters(project, path, *, include_covariance=False)` | `Path`; one row per spectrum with parameter/error columns |
 | `export_parameter_covariances(project, parameter_path)` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records |
 | `value_with_error(value, error)` | Formatted value/error string |
@@ -1315,7 +1348,7 @@ documented APIs, state assumptions, check success, retain warnings, preserve
 input files, and provide a run command. Supply a few non-sensitive representative
 rows when needed; repository source is unnecessary for this documented surface.
 
-> Using the attached CurveMole 1.4.3 Python audit, write `analysis.py` for Python
+> Using the attached CurveMole 1.5.0 Python audit, write `analysis.py` for Python
 > 3.12+. CSV has named columns `x`, `signal`, `sigma`. Fit constant background
 > plus an area-normalized Gaussian near 520 with positive sigma, mask 530-532,
 > report fitted values/errors/warnings, and save a new `.fitproj` plus numeric

@@ -5,7 +5,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
-<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+## [1.5.0] - 2026-12-05
+
 ### Added
 
 - Add a shared format for in-app method documentation. ([`b228416e`](https://github.com/SebRoLENS/curvemole/commit/b228416e1f4d3dcba02a9754e1bcec4086e2b82a))
@@ -39,6 +40,13 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Install from source even when the system Qt lrelease tool is broken. ([`6a83533d`](https://github.com/SebRoLENS/curvemole/commit/6a83533d82e0fdb1acac82c8d28611e5ed5a22bd))
 - Plugins can import files, convert X and share monitored folders. ([`cc7bcf60`](https://github.com/SebRoLENS/curvemole/commit/cc7bcf60b531f7f6f0cf6de60e9519bc49dab156))
 - Make the multi-session import test self-contained. ([`c8bb4e86`](https://github.com/SebRoLENS/curvemole/commit/c8bb4e86b15c58043fb8ea3eb51ef747b052ce85))
+- Make SPE Manager work with the stable CurveMole importer [publish plugin: spe_manager]. ([`559bd1cf`](https://github.com/SebRoLENS/curvemole/commit/559bd1cffcbb47fbcea833d708ddea5fe6efc5ec))
+- Raise plugin API to 1.3 and let the community validator accept API minors. ([`c613b139`](https://github.com/SebRoLENS/curvemole/commit/c613b1391e010a2b6c60c5da7d16fdcc712902cb))
+- Disable SPE Manager loading on CurveMole versions without the import service [publish plugin: spe_manager]. ([`f3bf3c02`](https://github.com/SebRoLENS/curvemole/commit/f3bf3c0290cbdafac1e7bb41e4f7bee488c282c9))
+- Let plugins set the X axis label and unit per imported file. ([`e5a8609a`](https://github.com/SebRoLENS/curvemole/commit/e5a8609aec4fb2afdbdb4079b65291657379009c))
+- SPE Manager 1.2: laser per spectrum, display-only unit switch, export units and layouts [publish plugin: spe_manager]. ([`8ee823a7`](https://github.com/SebRoLENS/curvemole/commit/8ee823a7b9d2b9eff755a6c2391067028ac3448e))
+- SPE Manager 1.3.0: export options for Convert, compact panel, automatic exporter. ([`44480b81`](https://github.com/SebRoLENS/curvemole/commit/44480b81401cd7b7318ef9d658d04199dd6af938))
+- Target CurveMole 1.5.0 for the next stable release. ([`7841212c`](https://github.com/SebRoLENS/curvemole/commit/7841212c0594a1736a15f87b7765a3a74e938f61))
 
 ### Documentation
 
@@ -46,7 +54,6 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Document every automatic background algorithm in the manual and the workflow reference. ([`404f3394`](https://github.com/SebRoLENS/curvemole/commit/404f339465912fe4eb102db0629d1844457387c4))
 - Document fitting with X uncertainties. ([`7464c366`](https://github.com/SebRoLENS/curvemole/commit/7464c366152c5e168110d00ce16d699fdf9dbb88))
 - Document the reorganised Spectrum calculator, new pre-processing operations and workflow steps. ([`ecf4b3a1`](https://github.com/SebRoLENS/curvemole/commit/ecf4b3a110065f43aa8e69fca2c4b4cbdfdfb659))
-<!-- END AUTOMATED CHANGES -->
 
 ## [1.4.3] - 2026-11-30
 
