@@ -187,10 +187,14 @@ def test_per_file_and_per_curve_callables(window, tmp_path):
         paths.append(path)
     ids = service.import_files(
         paths, x_formula=lambda p: f"x + {int(p.stem[1:]) * 100}" if p.stem == "f1" else None,
-        metadata_key="k", metadata=lambda p: {"file": p.name})["curves"]
+        metadata_key="k", metadata=lambda p: {"file": p.name},
+        x_label=lambda p: f"label {p.stem}", x_unit=lambda p: "nm" if p.stem == "f0" else "cm-1",
+    )["curves"]
     first, second = (window.project.dataset.curve(i) for i in ids)
     assert second.x[0] == pytest.approx(first.x[0] + 100)
     assert (first.metadata["k"], second.metadata["k"]) == ({"file": "f0.spe"}, {"file": "f1.spe"})
+    assert (first.x_label, second.x_label) == ("label f0", "label f1")
+    assert (first.x_unit, second.x_unit) == ("nm", "cm-1")
     service.apply_x_formula(ids, lambda i: "x * 2" if i == ids[0] else None,
                             metadata_key="k", metadata=lambda i: {"id": i})
     assert first.x[0] == pytest.approx(2 * (second.x[0] - 100))

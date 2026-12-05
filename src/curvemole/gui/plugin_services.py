@@ -283,8 +283,8 @@ class PluginServices:
         a file holding several spectra gets a series of its own. ``x_formula`` is applied to
         X as a replayable transformation; ``x_label``/``x_unit`` relabel the axis;
         ``metadata`` (JSON) is stored under ``metadata_key`` on every curve. ``x_formula`` and
-        ``metadata`` may also be callables taking the file ``Path`` (None from ``x_formula``
-        leaves that file's X untouched), for values that depend on each file. Returns
+        ``metadata``, ``x_label`` and ``x_unit`` may also be callables taking the file ``Path`` (None
+        from ``x_formula`` leaves that file's X untouched), for values that depend on each file. Returns
         ``{"series": [series ids], "curves": [curve ids]}``.
         """
         window = self._window()
@@ -310,15 +310,17 @@ class PluginServices:
         for path in files:
             curves = load_curves(path)
             file_formula = x_formula(path) if callable(x_formula) else x_formula
+            file_label = x_label(path) if callable(x_label) else x_label
+            file_unit = x_unit(path) if callable(x_unit) else x_unit
             file_metadata = copy.deepcopy(metadata(path) if callable(metadata) else metadata)
             json.dumps(file_metadata, allow_nan=False)
             for curve in curves:
                 if file_formula:
                     apply_custom_formula(curve, "x", str(file_formula))
-                if x_label:
-                    curve.x_label = str(x_label)
-                if x_unit is not None:
-                    curve.x_unit = str(x_unit)
+                if file_label:
+                    curve.x_label = str(file_label)
+                if file_unit is not None:
+                    curve.x_unit = str(file_unit)
                 if metadata_key:
                     curve.metadata[metadata_key] = copy.deepcopy(file_metadata)
                 if len(curves) == 1:
