@@ -1,0 +1,15 @@
+{
+  "identifier": "org.curvemole.community.spe_manager",
+  "name": "SPE Manager",
+  "description": "View, export, convert and automatically import SPE spectra in nm, cm-1 or Raman shift.",
+  "author": "CurveMole contributors",
+  "version": "1.0.0",
+  "api_compatibility": "1",
+  "licence": "GPL-3.0-or-later",
+  "capabilities": [
+    "import_processors",
+    "panels"
+  ],
+  "module": "spe_manager.py",
+  "test_file": "test_plugin.py"
+}
