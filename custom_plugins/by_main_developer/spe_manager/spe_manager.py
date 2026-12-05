@@ -3,11 +3,13 @@
 Every SPE is read with CurveMole's own importer, so the plugin supports whatever SPE
 variants CurveMole supports now and in the future. Files the importer rejects are
 skipped and reported with the reason.
+
+The laser wavelength is never assumed: it is the value stored in the file or the one the
+user types for a spectrum. Without it a spectrum stays in nm and cannot become a Raman shift.
 """
 
 from __future__ import annotations
 
-import contextlib
 import math
 import re
 import struct
@@ -16,16 +18,15 @@ from xml.etree import ElementTree as ET
 
 import numpy as np
 from PySide6.QtCore import QTimer
+from PySide6.QtGui import QDoubleValidator
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFileDialog,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QRadioButton,
@@ -33,12 +34,21 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-AXES = ("nm", "cm-1", "raman")
-AXIS_TEXT = {"nm": "nm", "cm-1": "cm⁻¹", "raman": "Raman shift (cm⁻¹)"}
+UNITS = ("nm", "cm-1", "raman")
+UNIT_TEXT = {"nm": "nm", "cm-1": "cm⁻¹", "raman": "Raman shift"}
+#: Name used in file names and sub-folders.
+SUFFIX = {"nm": "nm", "cm-1": "cm-1", "raman": "raman_shift"}
+EXPORT_UNITS = ("display", *UNITS, "all")
+EXPORT_UNIT_TEXT = {"display": "Displayed unit", "nm": "nm", "cm-1": "cm⁻¹",
+                    "raman": "Raman shift", "all": "All units"}
+LAYOUTS = ("columns", "suffix", "folders")
+LAYOUT_TEXT = {"columns": "One multi-column file", "suffix": "Separate files (unit in name)",
+               "folders": "Separate files (unit sub-folders)"}
 DEFAULT_SETTINGS = {
     "x_unit": "cm-1",
-    "laser_nm": 532.0,
     "format": "txt",
+    "export_unit": "display",
+    "export_layout": "columns",
     "contains": "",
     "series_name": "SPE auto import",
 }
@@ -46,7 +56,7 @@ DEFAULT_SETTINGS = {
 #: when CurveMole learns to read more SPE variants; nothing else needs to change.
 SUPPORTED_FORMAT_KEYS = frozenset({"spe"})
 SPE_SUFFIXES = frozenset({".spe"})
-#: Delimiters of the two-column text formats, as exported by CurveMole.
+#: Delimiters of the text formats, as exported by CurveMole.
 TEXT_FORMATS = {"txt": "\t", "dat": "\t", "xy": " ", "csv": ","}
 EXPORT_FORMATS = (*TEXT_FORMATS, "xlsx")
 HEADER_SIZE = 4100
@@ -54,23 +64,19 @@ LASER_OFFSET = 3311  # SPE 2.x: XCALIB laser_position, a little-endian double in
 MAX_XML_BYTES = 32 * 1024 * 1024
 TAG_KEY = "org.curvemole.community.spe_manager"
 NEEDS_NEWER = "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
-RUBY_IDENTIFIER = "org.curvemole.community.ruby_fluo_pressure_monitor"
+LASER_NEEDED = "Enter the laser wavelength (nm) to convert to Raman shift."
 
 
-# -- pure helpers (no Qt, no project) -------------------------------------------------
+# -- settings -----------------------------------------------------------------------
 
 def settings(raw=None):
     """Return validated settings, falling back to defaults for anything invalid."""
     data = dict(DEFAULT_SETTINGS)
     raw = raw if isinstance(raw, dict) else {}
-    if raw.get("x_unit") in AXES:
-        data["x_unit"] = raw["x_unit"]
-    with contextlib.suppress(TypeError, ValueError):
-        laser = float(raw.get("laser_nm", data["laser_nm"]))
-        if math.isfinite(laser) and laser > 0:
-            data["laser_nm"] = laser
-    if raw.get("format") in EXPORT_FORMATS:
-        data["format"] = raw["format"]
+    for key, allowed in (("x_unit", UNITS), ("format", EXPORT_FORMATS),
+                         ("export_unit", EXPORT_UNITS), ("export_layout", LAYOUTS)):
+        if raw.get(key) in allowed:
+            data[key] = raw[key]
     for key in ("contains", "series_name"):
         if isinstance(raw.get(key), str):
             data[key] = raw[key].strip()
@@ -78,6 +84,15 @@ def settings(raw=None):
         data["series_name"] = DEFAULT_SETTINGS["series_name"]
     return data
 
+
+def resolve_units(choice, display):
+    """Units to export for an export-unit choice (``display`` is the current display mode)."""
+    if choice == "all":
+        return UNITS
+    return (display if choice == "display" else choice,)
+
+
+# -- laser wavelength ------------------------------------------------------------------
 
 def plausible_laser(value):
     """Return ``value`` as a float if it is a believable excitation wavelength, else None."""
@@ -123,11 +138,6 @@ def read_laser(path):
         return None
 
 
-def effective_laser(path, fallback):
-    """The laser stored in the file, else the user's fallback wavelength."""
-    return read_laser(path) or fallback
-
-
 def curve_file_laser(curve):
     """Laser read from the curve's source SPE, when that file is still on disk."""
     if curve.source and Path(curve.source).is_file():
@@ -135,77 +145,95 @@ def curve_file_laser(curve):
     return None
 
 
-def check_laser(laser_nm):
-    laser = float(laser_nm)
-    if not math.isfinite(laser) or laser <= 0:
-        raise ValueError("The excitation wavelength must be a positive number of nm.")
-    return laser
+def _tag(curve):
+    tag = curve.metadata.get(TAG_KEY) if isinstance(curve.metadata, dict) else None
+    return tag if isinstance(tag, dict) else {}
 
 
-def convert_x(x_nm, axis, laser_nm=532.0):
-    """Convert wavelengths in nm to nm, absolute wavenumber or Raman shift (cm-1)."""
-    x = np.asarray(x_nm, dtype=float)
-    if axis == "nm":
-        return x.copy()
-    if axis not in AXES:
-        raise ValueError(f"Unknown axis '{axis}'.")
-    with np.errstate(divide="ignore", invalid="ignore"):
-        wavenumber = 1e7 / x
-    if axis == "cm-1":
-        return wavenumber
-    return 1e7 / check_laser(laser_nm) - wavenumber
-
-
-def x_formula(axis, laser_nm=532.0):
-    """CurveMole formula turning nm into ``axis`` (None for nm)."""
-    if axis == "nm":
-        return None
-    if axis == "cm-1":
-        return "1e7 / x"
-    if axis == "raman":
-        return f"{1e7 / check_laser(laser_nm):.12g} - 1e7 / x"
-    raise ValueError(f"Unknown axis '{axis}'.")
+def curve_laser(curve):
+    """Laser of a spectrum: the value recorded on it, else the one in its file, else None."""
+    return plausible_laser(_tag(curve).get("laser_nm")) or curve_file_laser(curve)
 
 
 def state_of(curve):
-    """Axis state ``(unit, laser_nm)`` recorded on a curve; untagged SPE curves are raw nm."""
-    tag = curve.metadata.get(TAG_KEY) if isinstance(curve.metadata, dict) else None
-    tag = tag if isinstance(tag, dict) else {}
-    unit = tag.get("x_unit") if tag.get("x_unit") in AXES else "nm"
-    return unit, tag.get("laser_nm")
+    """``(unit, laser_nm)`` the spectrum is displayed in; untagged SPE curves are raw nm."""
+    tag = _tag(curve)
+    unit = tag.get("x_unit") if tag.get("x_unit") in UNITS else "nm"
+    return unit, plausible_laser(tag.get("laser_nm"))
 
 
-def tag_for(axis, laser_nm):
-    return {"x_unit": axis, "laser_nm": float(laser_nm) if axis == "raman" else None}
+def tag_for(unit, laser):
+    return {"x_unit": unit, "laser_nm": laser}
+
+
+# -- unit conversion --------------------------------------------------------------------
+
+def _need_laser(laser):
+    laser = plausible_laser(laser)
+    if laser is None:
+        raise ValueError(LASER_NEEDED)
+    return laser
+
+
+def convert_x(x_nm, unit, laser_nm=None):
+    """Convert wavelengths in nm to nm, absolute wavenumber or Raman shift (cm-1)."""
+    x = np.asarray(x_nm, dtype=float)
+    if unit == "nm":
+        return x.copy()
+    if unit not in UNITS:
+        raise ValueError(f"Unknown unit '{unit}'.")
+    with np.errstate(divide="ignore", invalid="ignore"):
+        wavenumber = 1e7 / x
+    if unit == "cm-1":
+        return wavenumber
+    return 1e7 / _need_laser(laser_nm) - wavenumber
+
+
+def x_formula(unit, laser_nm=None):
+    """CurveMole formula turning nm into ``unit`` (None for nm)."""
+    if unit == "nm":
+        return None
+    if unit == "cm-1":
+        return "1e7 / x"
+    if unit == "raman":
+        return f"{1e7 / _need_laser(laser_nm):.12g} - 1e7 / x"
+    raise ValueError(f"Unknown unit '{unit}'.")
 
 
 def conversion_formula(source, target):
     """Formula taking X from state ``source`` to ``target`` (``(unit, laser_nm)``), or None.
 
-    Both states go through the absolute wavenumber, so any pair (including Raman shift
-    with a changed laser) is one calculator formula on the current X.
+    Both states go through the absolute wavenumber, so any pair is one calculator formula
+    on the current X. Raman shift needs the laser of its state.
     """
-    (from_axis, from_laser), (to_axis, to_laser) = source, target
-    if from_axis == to_axis and (from_axis != "raman" or from_laser == to_laser):
+    (from_unit, from_laser), (to_unit, to_laser) = source, target
+    if from_unit == to_unit and (from_unit != "raman" or from_laser == to_laser):
         return None
-    if from_axis == "nm":
+    if from_unit == "nm":
         wavenumber = "(1e7 / x)"
-    elif from_axis == "cm-1":
+    elif from_unit == "cm-1":
         wavenumber = "x"
     else:
-        wavenumber = f"({1e7 / check_laser(from_laser):.12g} - x)"
-    if to_axis == "nm":
+        wavenumber = f"({1e7 / _need_laser(from_laser):.12g} - x)"
+    if to_unit == "nm":
         return f"1e7 / {wavenumber}"
-    if to_axis == "cm-1":
+    if to_unit == "cm-1":
         return wavenumber[1:-1] if wavenumber.startswith("(") else wavenumber
-    return f"{1e7 / check_laser(to_laser):.12g} - {wavenumber}"
+    return f"{1e7 / _need_laser(to_laser):.12g} - {wavenumber}"
 
 
-def axis_label(axis):
-    """Return ``(x_label, x_unit)`` for a curve on ``axis``."""
+def axis_label(unit):
+    """Return ``(x_label, x_unit)`` for a curve displayed in ``unit``."""
     return {"nm": ("Wavelength", "nm"), "cm-1": ("Wavenumber", "cm-1"),
-            "raman": ("Raman shift", "cm-1")}[axis]
+            "raman": ("Raman shift", "cm-1")}[unit]
 
+
+def column_label(unit):
+    label, symbol = axis_label(unit)
+    return f"{label.replace(' ', '_')}_{symbol}"
+
+
+# -- files ------------------------------------------------------------------------------
 
 def name_matches(name, contains):
     """Case-insensitive ``contains`` filter; an empty filter accepts everything."""
@@ -273,91 +301,122 @@ def is_spe_curve(curve):
 
 
 def curve_spectrum(curve):
-    """Return ``(name, x_nm, y, file_laser)`` for an SPE curve of the project, else None."""
+    """Return ``(name, x_nm, y, laser_nm)`` for an SPE curve of the project, else None."""
     if not is_spe_curve(curve):
         return None
     y = np.asarray(curve.y, dtype=float)
     original = np.asarray(curve.original_x, dtype=float)
     # Raw SPE wavelengths when the grid is untouched; otherwise the current X, in nm.
     x_nm = original if original.shape == y.shape else np.asarray(curve.x, dtype=float)
-    return curve.name, x_nm, y, curve_file_laser(curve)
+    return curve.name, x_nm, y, curve_laser(curve)
 
+
+# -- export -------------------------------------------------------------------------------
 
 def safe_name(name):
     cleaned = re.sub(r"[\\/:*?\"<>|\s]+", "_", str(name)).strip("._")
     return cleaned or "spectrum"
 
 
-def write_two_columns(path, x, y, file_format, axis, *, header=True):
-    """Write an x/y table: text (txt, dat, xy, csv) or xlsx. X is already converted."""
-    x_label, x_unit = axis_label(axis)
-    labels = (f"{x_label}_{x_unit}", "Intensity")
+def write_table(path, columns, file_format, *, header=True):
+    """Write ``[(label, values), ...]`` as text (txt, dat, xy, csv) or xlsx."""
     path = Path(path)
     if file_format == "xlsx":
         import pandas as pd
 
-        pd.DataFrame({labels[0]: x, labels[1]: y}).to_excel(path, index=False)
+        pd.DataFrame({label: values for label, values in columns}).to_excel(path, index=False)
         return path
     delimiter = TEXT_FORMATS[file_format]
-    lines = [delimiter.join(labels)] if header else []
-    lines += [f"{a:.10g}{delimiter}{b:.10g}" for a, b in zip(x, y, strict=True)]
+    lines = [delimiter.join(label for label, _ in columns)] if header else []
+    lines += [delimiter.join(f"{value:.10g}" for value in row)
+              for row in zip(*(values for _, values in columns), strict=True)]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
 
-def export_spectra(spectra, directory, axis, laser_nm, file_format, *, header=True):
-    """Export ``[(name, x_nm, y[, laser_nm])]`` to ``directory``.
+def _unique(folder, stem, file_format):
+    target = folder / f"{stem}.{file_format}"
+    counter = 2
+    while target.exists() or target.is_symlink():
+        target = folder / f"{stem}_{counter}.{file_format}"
+        counter += 1
+    return target
 
-    A spectrum's own laser wins over ``laser_nm`` for Raman shift. Existing files are never
-    overwritten.
+
+def export_spectra(spectra, directory, units, file_format, layout="columns", *, header=True):
+    """Export ``[(name, x_nm, y, laser_nm)]`` to ``directory``.
+
+    ``units`` is a sequence of units. With several, ``layout`` chooses one multi-column file
+    (``columns``), one file per unit with the unit in the name (``suffix``) or one per unit in
+    unit sub-folders (``folders``). Raman shift needs the spectrum's laser: without it that
+    unit is left out and reported. Existing files are never overwritten.
+
+    Returns ``(created, notes)``.
     """
     if file_format not in EXPORT_FORMATS:
         raise ValueError(f"Unknown export format '{file_format}'.")
-    if axis == "raman":
-        check_laser(laser_nm)
+    if layout not in LAYOUTS:
+        raise ValueError(f"Unknown layout '{layout}'.")
+    units = tuple(units)
+    if not units or any(unit not in UNITS for unit in units):
+        raise ValueError("Choose the unit(s) to export.")
     root = Path(directory)
-    root.mkdir(parents=True, exist_ok=True)
-    created = []
-    for name, x_nm, y, *own in spectra:
-        laser = own[0] if own and own[0] else laser_nm
+    created, notes = [], []
+    for name, x_nm, y, laser in spectra:
+        usable = [u for u in units if u != "raman" or plausible_laser(laser)]
+        if len(usable) < len(units):
+            notes.append(f"{name}: no laser wavelength, Raman shift not written")
+        if not usable:
+            continue
         stem = safe_name(name)
-        target = root / f"{stem}.{file_format}"
-        counter = 2
-        while target.exists() or target.is_symlink():
-            target = root / f"{stem}_{counter}.{file_format}"
-            counter += 1
-        write_two_columns(target, convert_x(x_nm, axis, laser), y, file_format, axis,
-                          header=header)
-        created.append(target)
-    return created
+        if len(usable) == 1 or layout == "columns":
+            plan = [(root, stem, usable)]
+        elif layout == "suffix":
+            plan = [(root, f"{stem}_{SUFFIX[u]}", [u]) for u in usable]
+        else:
+            plan = [(root / SUFFIX[u], stem, [u]) for u in usable]
+        for folder, base, group in plan:
+            folder.mkdir(parents=True, exist_ok=True)
+            columns = [(column_label(u), convert_x(x_nm, u, laser)) for u in group]
+            created.append(write_table(_unique(folder, base, file_format),
+                                       [*columns, ("Intensity", y)], file_format, header=header))
+    return created, notes
 
 
-def convert_files(paths, directory, axis, laser_nm, file_format, *, header=True):
+def convert_files(paths, directory, units, file_format, layout="columns", *, header=True):
     """Convert SPE files straight to text/xlsx without loading them into CurveMole.
 
-    Raman shift uses each file's own laser wavelength, ``laser_nm`` only when a file has
-    none. Returns ``(created, skipped)`` where ``skipped`` is ``[(path, reason), ...]``.
+    Raman shift uses each file's own laser wavelength and is left out (and reported) for
+    files that have none. Returns ``(created, skipped)``, ``skipped`` being
+    ``[(file name, reason), ...]``.
     """
     created, skipped = [], []
     for path in map(Path, paths):
         try:
             spectra = read_spectra(path)
         except ValueError as exc:
-            skipped.append((path, str(exc)))
+            skipped.append((path.name, str(exc)))
             continue
-        laser = effective_laser(path, laser_nm)
+        laser = read_laser(path)
         if len(spectra) == 1:
             named = [(path.stem, spectra[0][1], spectra[0][2], laser)]
         else:
             named = [(f"{path.stem}_{i:03d}", x, y, laser) for i, (_, x, y) in enumerate(spectra, 1)]
-        created += export_spectra(named, directory, axis, laser_nm, file_format, header=header)
+        done, notes = export_spectra(named, directory, units, file_format, layout, header=header)
+        created += done
+        skipped += [(path.name, note.split(": ", 1)[-1]) for note in notes[:1]]
     return created, skipped
 
 
-# -- automatic importer (runs on CurveMole's import worker thread) ----------------------
+# -- loading --------------------------------------------------------------------------------
+
+def loading_unit(display, laser):
+    """Unit a spectrum is shown in: the display mode, or nm when Raman is impossible."""
+    return "nm" if display == "raman" and plausible_laser(laser) is None else display
+
 
 def process_import(context):
-    """Route imported SPE spectra to series and convert X; never raises for bad files."""
+    """Automatic importer (CurveMole's worker thread): convert X, route series, tag curves."""
     from curvemole.core.calculator import apply_custom_formula
 
     config = settings(context.data)
@@ -366,52 +425,60 @@ def process_import(context):
     if not spectra or not all(is_spe_curve(curve) for curve in spectra):
         context.project.dataset.series.clear()
         return "SPE Manager: skipped a file that is not a supported SPE."
-    laser = effective_laser(context.path, config["laser_nm"]) if context.path else config["laser_nm"]
-    formula = x_formula(config["x_unit"], laser)
-    label, unit = axis_label(config["x_unit"])
+    laser = read_laser(context.path) if context.path else None
+    unit = loading_unit(config["x_unit"], laser)
+    formula = x_formula(unit, laser)
+    label, symbol = axis_label(unit)
     for group in series_list:
         for curve in group.curves:
             if formula:
                 apply_custom_formula(curve, "x", formula)
-            curve.x_label, curve.x_unit = label, unit
-            curve.metadata[TAG_KEY] = tag_for(config["x_unit"], laser)
+            curve.x_label, curve.x_unit = label, symbol
+            curve.metadata[TAG_KEY] = tag_for(unit, laser)
         if len(group.curves) == 1:
             context.set_series_destination(group.id, name=config["series_name"], key="spe")
         else:
             context.set_series_destination(group.id, name=group.name, key=f"spe:{group.name}")
-    return f"SPE Manager: {len(spectra)} spectrum/spectra in {AXIS_TEXT[config['x_unit']]}."
+    note = "" if unit == config["x_unit"] else " (no laser wavelength in the file: shown in nm)"
+    return f"SPE Manager: {len(spectra)} spectrum/spectra in {UNIT_TEXT[unit]}{note}."
 
 
-# -- panel -----------------------------------------------------------------------------
+# -- panel ------------------------------------------------------------------------------------
 
 class SpePanel(QWidget):
     def __init__(self, services):
         super().__init__()
         self.services = services
         self.config = settings(services.settings())
+        self._shown = None
+        self._last_unit = self.config["x_unit"]
         layout = QVBoxLayout(self)
-        layout.addWidget(self._axis_group())
+        layout.addWidget(self._display_group())
         layout.addWidget(self._project_group())
         layout.addWidget(self._export_group())
         layout.addWidget(self._convert_group())
         layout.addWidget(self._auto_group())
-        layout.addWidget(self._ruby_group())
+        self.hint = QLabel("", self)
+        self.hint.setWordWrap(True)
+        layout.addWidget(self.hint)
         self.log = QPlainTextEdit(self)
         self.log.setReadOnly(True)
         self.log.setMaximumBlockCount(500)
         self.log.setMinimumHeight(90)
         layout.addWidget(self.log)
-        for button in self.axis_buttons.values():
-            button.toggled.connect(lambda checked: checked and self.guard(self.apply_axis))
         if not hasattr(self.services, "apply_x_formula"):
-            self.say("Spectra already loaded are not converted when you change the axis: "
+            self.say("Spectra already loaded are not converted when you change the unit: "
                      + NEEDS_NEWER)
-        self.laser_spin.editingFinished.connect(lambda: self.guard(self.apply_axis))
+        for button in self.unit_buttons.values():
+            button.toggled.connect(lambda checked: checked and self.guard(self.apply_display))
+        self.laser.editingFinished.connect(lambda: self.guard(self.set_laser))
+        self.export_unit.currentIndexChanged.connect(self._layout_state)
+        self._layout_state()
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
-        self.timer.timeout.connect(self.refresh_status)
+        self.timer.timeout.connect(self.refresh)
         self.timer.start()
-        self.refresh_status()
+        self.refresh()
 
     # helpers
     def _button(self, text, handler, parent):
@@ -429,39 +496,39 @@ class SpePanel(QWidget):
     def say(self, message):
         self.log.appendPlainText(str(message))
 
-    def axis(self):
-        for key, button in self.axis_buttons.items():
+    def display_unit(self):
+        for key, button in self.unit_buttons.items():
             if button.isChecked():
                 return key
         return "cm-1"
 
-    def laser(self):
-        return float(self.laser_spin.value())
-
-    def _combo(self, parent, current):
+    def _combo(self, parent, values, texts, current):
         combo = QComboBox(parent)
-        combo.addItems(EXPORT_FORMATS)
-        combo.setCurrentText(current)
+        for value in values:
+            combo.addItem(texts.get(value, value), value)
+        combo.setCurrentIndex(max(0, combo.findData(current)))
         return combo
 
     # groups
-    def _axis_group(self):
-        box = QGroupBox("X axis", self)
-        row = QHBoxLayout(box)
-        self.axis_buttons = {}
-        for key in AXES:
-            button = QRadioButton(AXIS_TEXT[key], box)
+    def _display_group(self):
+        box = QGroupBox("Display", self)
+        layout = QVBoxLayout(box)
+        row = QHBoxLayout()
+        self.unit_buttons = {}
+        for key in UNITS:
+            button = QRadioButton(UNIT_TEXT[key], box)
             button.setChecked(key == self.config["x_unit"])
-            self.axis_buttons[key] = button
+            self.unit_buttons[key] = button
             row.addWidget(button)
-        self.laser_spin = QDoubleSpinBox(box)
-        self.laser_spin.setRange(1.0, 20000.0)
-        self.laser_spin.setDecimals(3)
-        self.laser_spin.setSuffix(" nm laser (if not in the file)")
-        self.laser_spin.setValue(self.config["laser_nm"])
-        row.addWidget(self.laser_spin)
-        self.axis_buttons["raman"].toggled.connect(self.laser_spin.setEnabled)
-        self.laser_spin.setEnabled(self.config["x_unit"] == "raman")
+        layout.addLayout(row)
+        row = QHBoxLayout()
+        row.addWidget(QLabel("Laser λ of the selected spectrum (nm):", box))
+        self.laser = QLineEdit(box)
+        self.laser.setPlaceholderText("not available")
+        self.laser.setValidator(QDoubleValidator(0.0, 20000.0, 6, self.laser))
+        self.laser.setEnabled(False)
+        row.addWidget(self.laser)
+        layout.addLayout(row)
         return box
 
     def _project_group(self):
@@ -479,29 +546,30 @@ class SpePanel(QWidget):
 
     def _export_group(self):
         box = QGroupBox("Export", self)
-        row = QHBoxLayout(box)
+        layout = QVBoxLayout(box)
+        row = QHBoxLayout()
         self.scope = QComboBox(box)
         self.scope.addItems(["Selected spectrum", "Selected series", "All spectra in project"])
-        self.export_format = self._combo(box, self.config["format"])
-        row.addWidget(self.scope)
-        row.addWidget(self.export_format)
-        row.addWidget(self._button("Export…", self.export_project, box))
+        self.export_unit = self._combo(box, EXPORT_UNITS, EXPORT_UNIT_TEXT,
+                                       self.config["export_unit"])
+        self.export_layout = self._combo(box, LAYOUTS, LAYOUT_TEXT, self.config["export_layout"])
+        self.export_format = self._combo(box, EXPORT_FORMATS, {}, self.config["format"])
+        for widget in (self.scope, self.export_unit, self.export_layout, self.export_format):
+            row.addWidget(widget)
+        layout.addLayout(row)
+        layout.addWidget(self._button("Export…", self.export_project, box))
         return box
 
     def _convert_group(self):
         box = QGroupBox("Convert without loading", self)
-        row = QHBoxLayout(box)
-        self.convert_axis = QComboBox(box)
-        for key in AXES:
-            self.convert_axis.addItem(AXIS_TEXT[key], key)
-        self.convert_axis.setCurrentIndex(AXES.index(self.config["x_unit"]))
-        self.convert_format = self._combo(box, self.config["format"])
+        layout = QVBoxLayout(box)
+        layout.addWidget(QLabel("Uses the unit, layout and format chosen under Export.", box))
+        row = QHBoxLayout()
         self.recursive = QCheckBox("Subfolders", box)
-        row.addWidget(self.convert_axis)
-        row.addWidget(self.convert_format)
         row.addWidget(self.recursive)
         row.addWidget(self._button("Convert folder…", self.convert_folder, box))
         row.addWidget(self._button("Convert files…", self.convert_selection, box))
+        layout.addLayout(row)
         return box
 
     def _auto_group(self):
@@ -529,29 +597,27 @@ class SpePanel(QWidget):
         layout.addLayout(row)
         return box
 
-    def _ruby_group(self):
-        box = QGroupBox("Ruby pressure monitor", self)
-        row = QHBoxLayout(box)
-        row.addWidget(self._button("Ruby plugin…", self.ruby_plugin, box))
-        return box
+    def _layout_state(self):
+        self.export_layout.setEnabled(self.export_unit.currentData() == "all")
 
-    # actions
+    # settings
     def remember(self):
         """Persist settings in the project (the automatic importer reads them)."""
         self.config = settings({
-            "x_unit": self.axis(), "laser_nm": self.laser(),
-            "format": self.export_format.currentText(),
+            "x_unit": self.display_unit(), "format": self.export_format.currentData(),
+            "export_unit": self.export_unit.currentData(),
+            "export_layout": self.export_layout.currentData(),
             "contains": self.contains.text(), "series_name": self.config["series_name"],
         })
         self.services.save_settings(self.config)
 
+    # loading
     def _report_skipped(self, skipped):
         for path, reason in skipped:
             self.say(f"Skipped {Path(path).name}: {reason}")
 
     def _supported(self, paths):
-        valid = []
-        skipped = []
+        valid, skipped = [], []
         for path in paths:
             try:
                 read_spectra(path)
@@ -565,19 +631,27 @@ class SpePanel(QWidget):
     def _load(self, paths):
         if not hasattr(self.services, "import_files"):
             raise ValueError("Update CurveMole: this version cannot import files for plugins.")
-        axis = self.axis()
-        label, unit = axis_label(axis)
+        display = self.display_unit()
         valid = self._supported([Path(p) for p in paths])
         if not valid:
             self.say("No supported SPE files to load.")
             return
-        fallback = self.laser()
+        lasers = {path: read_laser(path) for path in valid}
+        units = {path: loading_unit(display, lasers[path]) for path in valid}
         result = self.services.import_files(
-            valid, x_label=label, x_unit=unit, metadata_key=TAG_KEY,
-            x_formula=lambda path: x_formula(axis, effective_laser(path, fallback)),
-            metadata=lambda path: tag_for(axis, effective_laser(path, fallback)))
+            valid, metadata_key=TAG_KEY,
+            x_formula=lambda path: x_formula(units[Path(path)], lasers[Path(path)]),
+            x_label=lambda path: axis_label(units[Path(path)])[0],
+            x_unit=lambda path: axis_label(units[Path(path)])[1],
+            metadata=lambda path: tag_for(units[Path(path)], lasers[Path(path)]))
         self.say(f"Loaded {len(result['curves'])} spectrum/spectra in "
-                 f"{len(result['series'])} series ({AXIS_TEXT[axis]}).")
+                 f"{len(result['series'])} series ({UNIT_TEXT[display]}).")
+        without = [p.name for p in valid if units[p] != display]
+        self.hint.setText(
+            f"{len(without)} file(s) have no laser wavelength and are shown in nm. {LASER_NEEDED}"
+            if without else "")
+        self._shown = None
+        self.refresh()
 
     def load_files(self):
         paths, _ = QFileDialog.getOpenFileNames(self, "Load SPE files", "", "SPE files (*.spe *.SPE)")
@@ -589,30 +663,107 @@ class SpePanel(QWidget):
         if folder:
             self._load(find_spe_files(folder, contains=self.contains.text().strip()))
 
-    def apply_axis(self):
-        """Convert every SPE spectrum already in the project to the selected axis."""
+    # display unit and laser
+    def _spe_curves(self, snapshot):
+        return {c.id: c for c in snapshot.project.curves if is_spe_curve(c)}
+
+    def _bring_to_display(self, curves, lasers=None):
+        """Show ``curves`` in the display unit using each spectrum's laser.
+
+        Returns ``(converted, missing)``: spectra changed and spectra that need a laser.
+        """
         if not hasattr(self.services, "apply_x_formula"):
             self.say("Update CurveMole: this version cannot convert loaded spectra.")
+            return 0, 0
+        lasers = lasers or {}
+        display = self.display_unit()
+        groups, tags, missing = {}, {}, 0
+        for curve in curves:
+            laser = lasers[curve.id] if curve.id in lasers else curve_laser(curve)
+            target_unit = loading_unit(display, laser)
+            missing += display == "raman" and target_unit != "raman"
+            formula = conversion_formula(state_of(curve), (target_unit, laser))
+            tag = tag_for(target_unit, laser)
+            if formula:
+                groups.setdefault(target_unit, {})[curve.id] = (formula, tag)
+            elif tag != _tag(curve):
+                tags[curve.id] = tag
+        converted = 0
+        for unit, items in groups.items():
+            label, symbol = axis_label(unit)
+            self.services.apply_x_formula(
+                list(items), lambda i, items=items: items[i][0],
+                description=f"SPE Manager: X axis to {UNIT_TEXT[unit]}",
+                x_label=label, x_unit=symbol, metadata_key=TAG_KEY,
+                metadata=lambda i, items=items: items[i][1])
+            converted += len(items)
+        if tags:
+            self.services.save_settings(self.services.settings(), metadata_key=TAG_KEY,
+                                        curve_metadata=tags)
+        return converted, missing
+
+    def apply_display(self):
+        """The unit switch: show every SPE spectrum of the project in the chosen unit."""
+        display = self.display_unit()
+        curves = list(self._spe_curves(self.services.snapshot()).values())
+        converted, missing = self._bring_to_display(curves)
+        self.hint.setText("")
+        if missing:
+            self.hint.setText(f"{missing} spectrum/spectra have no laser wavelength and stay in "
+                              f"nm. {LASER_NEEDED}")
+            if not converted and missing == len(curves):
+                self._set_unit_button(self._last_unit)  # nothing could change: undo the switch
+                return
+        if converted:
+            self.say(f"Showing {converted} spectrum/spectra in {UNIT_TEXT[display]}.")
+        self._last_unit = display
+        self._shown = None
+        self.refresh()
+
+    def _set_unit_button(self, unit):
+        for key, button in self.unit_buttons.items():
+            button.blockSignals(True)
+            button.setChecked(key == unit)
+            button.blockSignals(False)
+
+    def set_laser(self):
+        """The laser box was edited: apply it to the selected spectra."""
+        text = self.laser.text().strip().replace(",", ".")
+        value = plausible_laser(text) if text else None
+        if text and value is None:
+            self.say("The laser wavelength must be between 100 and 20000 nm.")
+            self._shown = None
+            self.refresh()
             return
-        axis, fallback = self.axis(), self.laser()
-        if axis == "raman":
-            check_laser(fallback)
-        curves = {c.id: c for c in self.services.snapshot().project.curves if is_spe_curve(c)}
-
-        def target(curve):
-            return axis, ((curve_file_laser(curve) or fallback) if axis == "raman" else None)
-
-        formulas = {i: conversion_formula(state_of(c), target(c)) for i, c in curves.items()}
-        ids = [i for i, formula in formulas.items() if formula]
-        if not ids:
+        snapshot = self.services.spectrum_snapshot(include_selected=True)
+        curves = self._spe_curves(snapshot)
+        ids = [i for i in (*snapshot.selected_curve_ids, snapshot.active_curve_id) if i in curves]
+        chosen = [curves[i] for i in dict.fromkeys(ids)]
+        if not chosen:
             return
-        label, unit = axis_label(axis)
-        self.services.apply_x_formula(
-            ids, lambda identity: formulas[identity],
-            description=f"SPE Manager: X axis to {AXIS_TEXT[axis]}", x_label=label, x_unit=unit,
-            metadata_key=TAG_KEY, metadata=lambda identity: tag_for(*target(curves[identity])))
-        self.say(f"Converted {len(ids)} spectrum/spectra to {AXIS_TEXT[axis]}.")
+        lasers = {c.id: value or curve_file_laser(c) for c in chosen}
+        _, missing = self._bring_to_display(chosen, lasers)
+        self.hint.setText(
+            f"{missing} spectrum/spectra have no laser wavelength and stay in nm. {LASER_NEEDED}"
+            if missing else "")
+        what = f"set to {value:g} nm" if value else "cleared"
+        self.say(f"Laser wavelength {what} for {len(chosen)} spectrum/spectra.")
+        self._shown = None
+        self.refresh()
 
+    def show_laser(self):
+        """Show the laser of the selected spectrum (empty when it has none)."""
+        snapshot = self.services.spectrum_snapshot()
+        curve = None
+        if snapshot.active_curve_id is not None:
+            curve = snapshot.project.dataset.curve(snapshot.active_curve_id)
+        spectrum = curve is not None and is_spe_curve(curve)
+        laser = curve_laser(curve) if spectrum else None
+        self.laser.setEnabled(bool(spectrum))
+        self.laser.setText(f"{laser:g}" if laser else "")
+        self.laser.setPlaceholderText("not available" if spectrum else "select an SPE spectrum")
+
+    # export and conversion
     def _project_spectra(self):
         scope = self.scope.currentIndex()
         snapshot = self.services.snapshot()
@@ -636,6 +787,10 @@ class SpePanel(QWidget):
         self._report_skipped(skipped)
         return spectra
 
+    def _export_options(self):
+        units = resolve_units(self.export_unit.currentData(), self.display_unit())
+        return units, self.export_format.currentData(), self.export_layout.currentData()
+
     def export_project(self):
         spectra = self._project_spectra()
         if not spectra:
@@ -645,9 +800,14 @@ class SpePanel(QWidget):
         if not folder:
             return
         self.remember()
-        created = export_spectra(spectra, folder, self.axis(), self.laser(),
-                                 self.export_format.currentText())
-        self.say(f"Exported {len(created)} file(s) in {AXIS_TEXT[self.axis()]} to {folder}.")
+        units, file_format, layout = self._export_options()
+        created, notes = export_spectra(spectra, folder, units, file_format, layout)
+        for note in notes:
+            self.say(note)
+        names = ", ".join(UNIT_TEXT[u] for u in units)
+        self.say(f"Exported {len(created)} file(s) ({names}) to {folder}.")
+        if notes:
+            self.hint.setText(LASER_NEEDED)
 
     def _convert(self, paths):
         if not paths:
@@ -656,11 +816,11 @@ class SpePanel(QWidget):
         folder = QFileDialog.getExistingDirectory(self, "Destination folder")
         if not folder:
             return
-        created, skipped = convert_files(
-            paths, folder, self.convert_axis.currentData(), self.laser(),
-            self.convert_format.currentText())
+        self.remember()
+        units, file_format, layout = self._export_options()
+        created, skipped = convert_files(paths, folder, units, file_format, layout)
         self._report_skipped(skipped)
-        self.say(f"Converted {len(created)} file(s) from {len(paths) - len(skipped)} SPE to {folder}.")
+        self.say(f"Converted {len(created)} file(s) to {folder}.")
 
     def convert_folder(self):
         source = QFileDialog.getExistingDirectory(self, "Folder with SPE files")
@@ -673,6 +833,7 @@ class SpePanel(QWidget):
         if paths:
             self._convert([Path(p) for p in paths])
 
+    # automatic importer
     def browse_watch_folder(self):
         folder = QFileDialog.getExistingDirectory(self, "Folder to watch", self.folder.text())
         if folder:
@@ -684,29 +845,16 @@ class SpePanel(QWidget):
             self.folder.text().strip(), self.contains.text().strip(),
             include_existing=self.existing.isChecked())
         self.say("Automatic import started.")
-        self.refresh_status()
+        self.refresh()
 
     def stop_monitor(self):
         self.services.stop_monitor()
-        self.refresh_status()
+        self.refresh()
 
-    def ruby_plugin(self):
-        from curvemole.core.extensions import extensions
-
-        installed = any(e.owner == RUBY_IDENTIFIER and e.kind == "panels"
-                        for e in extensions.entries.values())
-        if installed:
-            text = ("The ruby pressure monitor is active. Open it from View > Plugins > Panels. "
-                    "It can watch the same folder as this plugin: set a different filename "
-                    "filter on each so that no file is imported twice.")
-        else:
-            text = ("The ruby pressure monitor plugin is not installed. Install it from "
-                    "File > Plugin Manager > Browse validated plugins…")
-        QMessageBox.information(self, "Ruby pressure monitor", text)
-
-    def refresh_status(self):
+    def refresh(self):
         try:
             status = self.services.monitor_status()
+            state = self.services.active_spectrum_state()
         except ValueError:  # plugin disabled or unloaded
             self.timer.stop()
             return
@@ -714,6 +862,9 @@ class SpePanel(QWidget):
         self.start_button.setEnabled(not running)
         self.stop_button.setEnabled(running)
         self.status.setText(f"Watching {status['folder']}" if running else "Stopped")
+        if state != self._shown:
+            self._shown = state
+            self.guard(self.show_laser)
 
 
 def create_panel(context):
@@ -724,4 +875,4 @@ def register(api):
     api.add("panels", "panel", "SPE Manager", create_panel,
             description="Load, convert and export SPE spectra in nm, cm-1 or Raman shift.")
     api.add("import_processors", "auto", "SPE Manager: automatic SPE import", process_import,
-            description="Convert X to the SPE Manager axis and group spectra into series.")
+            description="Convert X to the SPE Manager unit and group spectra into series.")
