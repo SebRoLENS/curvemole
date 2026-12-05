@@ -2,6 +2,19 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.4.4-beta.198](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.4-beta.198) — published 2026-12-05
+
+Changes since `v1.4.4-beta.196` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.4-beta.196...v1.4.4-beta.198)).
+
+### Added
+
+- Add SPE Manager plugin. ([`4381442e`](https://github.com/SebRoLENS/curvemole/commit/4381442e4af101c1484b34b92bee2362a0565758))
+
+### Changed
+
+- Plugins can import files, convert X and share monitored folders. ([`cc7bcf60`](https://github.com/SebRoLENS/curvemole/commit/cc7bcf60b531f7f6f0cf6de60e9519bc49dab156))
+- Make the multi-session import test self-contained. ([`c8bb4e86`](https://github.com/SebRoLENS/curvemole/commit/c8bb4e86b15c58043fb8ea3eb51ef747b052ce85))
+
 ## [1.4.4-beta.196](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.4-beta.196) — published 2026-12-04
 
 Changes since `v1.4.3-beta.194` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.3-beta.194...v1.4.4-beta.196)).

@@ -18,6 +18,7 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Add smoothing, derivatives, more normalisations, averaging and resampling to the core and workflows. ([`639e1fce`](https://github.com/SebRoLENS/curvemole/commit/639e1fcee8952892a79560be9da8dbfd644cdce7))
 - Add the Italian translation and Weblate-ready translation catalogs. ([`f447df6f`](https://github.com/SebRoLENS/curvemole/commit/f447df6f92f9edec1be44738dd13e81e087c0354))
 - Include compiled translation catalogs in wheels. ([`6e386c36`](https://github.com/SebRoLENS/curvemole/commit/6e386c36f32b98a87c09ceb7e2aadea375a79860))
+- Add SPE Manager plugin. ([`4381442e`](https://github.com/SebRoLENS/curvemole/commit/4381442e4af101c1484b34b92bee2362a0565758))
 
 ### Changed
 
@@ -36,6 +37,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Choose the interface language in View > Language, following the system language by default. ([`fe7d5470`](https://github.com/SebRoLENS/curvemole/commit/fe7d54707f57d39bf6577ea6d169d217fbe1d4d7))
 - Free the previous project's data when the Spectrum calculator preview was open. ([`bc456849`](https://github.com/SebRoLENS/curvemole/commit/bc4568490ef05d0a12f768b71ad90702e68931c4))
 - Install from source even when the system Qt lrelease tool is broken. ([`6a83533d`](https://github.com/SebRoLENS/curvemole/commit/6a83533d82e0fdb1acac82c8d28611e5ed5a22bd))
+- Plugins can import files, convert X and share monitored folders. ([`cc7bcf60`](https://github.com/SebRoLENS/curvemole/commit/cc7bcf60b531f7f6f0cf6de60e9519bc49dab156))
+- Make the multi-session import test self-contained. ([`c8bb4e86`](https://github.com/SebRoLENS/curvemole/commit/c8bb4e86b15c58043fb8ea3eb51ef747b052ce85))
 
 ### Documentation
 
