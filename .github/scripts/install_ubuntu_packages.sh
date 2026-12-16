@@ -22,14 +22,17 @@ if ! release_available "$archive" "$VERSION_CODENAME" ||
   release_available "$security" "$VERSION_CODENAME-security"
 fi
 
-for source in /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
-  if [[ -f "$source" ]]; then
-    sudo sed -Ei \
-      -e "s#https?://(azure\\.)?archive\\.ubuntu\\.com/ubuntu#$archive#g" \
-      -e "s#https?://security\\.ubuntu\\.com/ubuntu#$security#g" \
-      "$source"
-  fi
-done
+use_archive() {
+  for source in /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/ubuntu.sources; do
+    if [[ -f "$source" ]]; then
+      sudo sed -Ei \
+        -e "s#https?://(azure\\.)?archive\\.ubuntu\\.com/ubuntu#$1#g" \
+        -e "s#https?://security\\.ubuntu\\.com/ubuntu#$2#g" \
+        "$source"
+    fi
+  done
+}
+use_archive "$archive" "$security"
 options=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30)
 if [[ -n "${APT_ARCHIVE_CACHE:-}" ]]; then
   # Reuse downloaded .deb files restored by actions/cache. APT still checks each
@@ -37,7 +40,25 @@ if [[ -n "${APT_ARCHIVE_CACHE:-}" ]]; then
   mkdir -p "$APT_ARCHIVE_CACHE/partial"
   options+=(-o "Dir::Cache::Archives=$APT_ARCHIVE_CACHE")
 fi
-sudo apt-get "${options[@]}" -o APT::Update::Error-Mode=any update
+update_indexes() {
+  local attempt
+  for attempt in 1 2 3; do
+    if sudo apt-get "${options[@]}" -o APT::Update::Error-Mode=any update; then
+      return 0
+    fi
+    echo "Package index download failed (attempt $attempt); retrying."
+    sleep $((attempt * 10))
+  done
+  return 1
+}
+if ! update_indexes; then
+  # The Canonical archive answered the probe but failed to serve every index:
+  # retry once from the official mirror instead of failing the whole job.
+  mirror=https://mirror.math.princeton.edu/pub/ubuntu
+  echo "Package indexes unavailable from $archive; using the Princeton Ubuntu mirror."
+  use_archive "$mirror" "$mirror"
+  update_indexes
+fi
 sudo env DEBIAN_FRONTEND=noninteractive apt-get "${options[@]}" install -y "$@"
 if [[ -n "${APT_ARCHIVE_CACHE:-}" ]]; then
   sudo rm -rf "$APT_ARCHIVE_CACHE/partial" "$APT_ARCHIVE_CACHE/lock"
