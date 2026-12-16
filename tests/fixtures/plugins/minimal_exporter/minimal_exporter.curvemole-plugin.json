@@ -7,6 +7,7 @@
   "api_compatibility": "1",
   "licence": "MIT",
   "capabilities": ["exporters"],
+  "permissions": [],
   "module": "minimal_exporter.py",
   "test_file": "check_plugin.py"
 }

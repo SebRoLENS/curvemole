@@ -3,10 +3,11 @@
   "name": "Vertical markers",
   "description": "Insert labelled vertical markers at chosen abscissae by clicking the main graph in marker mode (Ctrl+Shift+M).",
   "author": "mattiamerlo-bot",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "api_compatibility": "1",
   "licence": "MIT",
   "capabilities": ["panels", "plot_layers", "analysis"],
+  "permissions": [],
   "module": "vertical_markers.py",
   "test_file": "test_plugin.py"
 }

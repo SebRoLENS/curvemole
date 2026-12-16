@@ -3,10 +3,11 @@
   "name": "TSV spectrum exporter",
   "description": "Export the active spectrum to a tab-separated text file with x/y headers.",
   "author": "MAtti0201",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "api_compatibility": "1",
   "licence": "MIT",
   "capabilities": ["exporters"],
+  "permissions": [],
   "module": "tsv_exporter.py",
   "test_file": "test_plugin.py"
 }

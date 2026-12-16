@@ -104,5 +104,5 @@ only in the project through CurveMole's services.
 
 ## Citation
 
-Mattia Merlo, *Vertical markers*, plugin for CurveMole, version 1.1.0 (2026),
+Mattia Merlo, *Vertical markers*, plugin for CurveMole, version 1.1.1 (2026),
 `io.github.mattiamerlo-bot.vertical-markers`.

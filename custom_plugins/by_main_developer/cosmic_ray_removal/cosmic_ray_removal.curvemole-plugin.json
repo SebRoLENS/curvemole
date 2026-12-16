@@ -3,10 +3,11 @@
   "name": "cosmic_ray_removal",
   "description": "Detect and review cosmic-ray spikes, or manually edit and remove individual spectrum points.",
   "author": "CurveMole contributors",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "api_compatibility": "1",
   "licence": "MIT",
   "capabilities": ["panels"],
+  "permissions": [],
   "module": "cosmic_ray_removal.py",
   "test_file": "test_plugin.py"
 }

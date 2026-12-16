@@ -4,5 +4,6 @@
   "api_compatibility": "1",
   "licence": "MIT",
   "capabilities": ["exporters", "importers", "fit_solvers", "transformations", "analysis", "plot_layers", "panels", "actions", "workflows", "hooks"],
+  "permissions": [],
   "module": "lab_tools.py"
 }
