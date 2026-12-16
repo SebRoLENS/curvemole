@@ -240,9 +240,10 @@ def test_selected_analysis_adds_asymmetric_errors_without_replacing_fit_sigma(ga
     with export.open(encoding="utf-8-sig", newline="") as stream:
         rows = list(csv.reader(stream))
     minus = rows[1].index("area_analysis_err_minus")
-    assert rows[2][minus:minus + 2] == ["0.2", "0.4"]
+    # Numbers are written with the shortest text that reads back exactly.
+    assert [float(cell) for cell in rows[2][minus:minus + 2]] == pytest.approx([0.2, 0.4])
     assert rows[2][-1] == "Residual bootstrap"
-    assert rows[2][rows[1].index("area_err")] == f"{original_sigma:.12g}"
+    assert float(rows[2][rows[1].index("area_err")]) == original_sigma
 
     saved = tmp_path / "saved.fitproj"
     save_project(project, saved)
