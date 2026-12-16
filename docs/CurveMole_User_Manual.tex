@@ -156,7 +156,7 @@
 
 \clearpairofpagestyles
 \ihead{\textcolor{CurveMoleTeal}{CurveMole User Manual}}
-\ohead{Version 1.5.0}
+\ohead{Version 1.6.0}
 \cfoot{\pagemark}
 \renewcommand*{\chapterpagestyle}{scrheadings}
 
@@ -175,7 +175,7 @@
     \vspace{1.5cm}
     {\sffamily\bfseries\fontsize{30}{35}\selectfont\color{CurveMoleTeal}\@title\par}
     \vspace{0.45cm}
-    {\sffamily\Large\color{CurveMoleGrey}Version 1.5.0\par}
+    {\sffamily\Large\color{CurveMoleGrey}Version 1.6.0\par}
     \vspace{0.55cm}
     {\color{CurveMoleGold}\rule{0.58\textwidth}{1.5pt}\par}
     \vfill
@@ -200,9 +200,9 @@
   \apptocmd{\@title}{\par {\large #1 \par}}{}{}
 }
 \makeatother
-\subtitle{Version 1.5.0}
+\subtitle{Version 1.6.0}
 \author{Sebastiano Romi}
-\date{Updated for CurveMole 1.5.0}
+\date{Updated for CurveMole 1.6.0}
 
 \begin{document}
 \maketitle
@@ -215,12 +215,12 @@
 }
 CurveMole is a desktop-first, scriptable application for fitting
 one-dimensional scientific curves. The stable API baseline is CurveMole
-1.5.0 Stable. This release edition documents the released scientific
+1.6.0 Stable. This release edition documents the released scientific
 engine and application. The Markdown file is the authoritative source.
 The LaTeX source and PDF edition are generated automatically from it and
 must carry the same version number.
 
-\textbf{Stable edition for CurveMole 1.5.0.} This release includes the
+\textbf{Stable edition for CurveMole 1.6.0.} This release includes the
 workflow features documented in Appendices F/G and the scientific and
 data-integrity corrections summarized in Appendices I/J. Earlier
 executables can differ; keep the matching manual and automation
@@ -570,8 +570,8 @@ In a terminal opened in the download directory:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.5.0{-}linux{-}x86\_64.AppImage}
-\ExtensionTok{./CurveMole{-}1.5.0{-}linux{-}x86\_64.AppImage}
+\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.6.0{-}linux{-}x86\_64.AppImage}
+\ExtensionTok{./CurveMole{-}1.6.0{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -579,7 +579,7 @@ If the system cannot mount AppImages through FUSE, use extraction mode:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.5.0{-}linux{-}x86\_64.AppImage}
+\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.6.0{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -623,7 +623,7 @@ On macOS:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.5.0{-}macos{-}arm64.dmg}
+\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.6.0{-}macos{-}arm64.dmg}
 \end{Highlighting}
 \end{Shaded}
 
@@ -631,7 +631,7 @@ On Windows PowerShell:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{5}\NormalTok{.}\FunctionTok{0}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
+\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{6}\NormalTok{.}\FunctionTok{0}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
 \end{Highlighting}
 \end{Shaded}
 
@@ -648,7 +648,7 @@ Use an isolated environment. From a downloaded wheel:
 \begin{Highlighting}[]
 \ExtensionTok{python3}\NormalTok{ {-}m venv \textasciitilde{}/.venv/curvemole}
 \BuiltInTok{source}\NormalTok{ \textasciitilde{}/.venv/curvemole/bin/activate}
-\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.5.0{-}py3{-}none{-}any.whl}
+\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.6.0{-}py3{-}none{-}any.whl}
 \ExtensionTok{curvemole}\NormalTok{ gui}
 \end{Highlighting}
 \end{Shaded}
@@ -659,7 +659,7 @@ On Windows PowerShell, activation is:
 \begin{Highlighting}[]
 \NormalTok{py {-}m venv }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole}
 \NormalTok{\& }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole\textbackslash{}Scripts\textbackslash{}Activate.}\FunctionTok{ps1}
-\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{5}\NormalTok{.}\FunctionTok{0}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
+\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{6}\NormalTok{.}\FunctionTok{0}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
 \NormalTok{curvemole gui}
 \end{Highlighting}
 \end{Shaded}
@@ -8685,10 +8685,10 @@ statistics of the recorded fit), \textbf{Curves} (names, sources, axis
 labels and units) and \textbf{Provenance} (CurveMole version, RRID/DOI,
 fit provenance, source file and format, and the instrument metadata of
 every spectrum). Units appear in the column headers as
-\texttt{name\ (unit)} when all spectra share them; numbers stay numeric
-cells and text is never interpreted as a formula. Identical content
-always produces an identical file, so updating an export reports an
-unchanged workbook as unchanged.
+\texttt{name\ {[}unit{]}} when all spectra share them; numbers stay
+numeric cells and text is never interpreted as a formula. Identical
+content always produces an identical file, so updating an export reports
+an unchanged workbook as unchanged.
 
 \hypertarget{detailed-fit-results-file}{%
 \section{14.2 Detailed fit-results
@@ -8748,8 +8748,21 @@ files.\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{manifest.json}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Exact file inventory and export metadata for scripts or archival
-checks.\strut
+Exact file inventory with sizes and SHA-256 checksums, CSV conventions
+and export metadata for scripts or archival checks. Always
+written.\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{datapackage.json}\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+Frictionless Data Package: type, unit and meaning of every CSV column,
+with the keys that join the tables. Always written.\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{analysis.h5}\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+HDF5 file with typed per-spectrum arrays, functions, dense model curves
+and parameter tables.\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{spectra/}\strut
@@ -8813,8 +8826,9 @@ metadata.\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{python/}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Sample data, component and curve-metadata tables, JSON fit results and a
-script to regenerate per-spectrum figures.\strut
+Sample data, component, curve, peak, fit-statistics and metadata tables,
+dense model curves, JSON fit results and a script to regenerate
+per-spectrum figures.\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{models/}\strut
@@ -8866,8 +8880,46 @@ Directories such as \texttt{data/}, \texttt{python/}, \texttt{figures/},
 created only when a selected output actually writes a file there. An
 option whose required fit result is unavailable does not create an empty
 folder. \texttt{index.csv} maps curve IDs and names to their exported
-files. When the README is selected, \texttt{manifest.json} also records
-the file inventory in machine-readable form.
+files. When the README is selected, \texttt{README.txt} explains them
+for people. \texttt{manifest.json} and \texttt{datapackage.json} are
+always written, so software can find, verify and type every file.
+
+\hypertarget{common-file-conventions}{%
+\subsection{Common file conventions}\label{common-file-conventions}}
+
+Every export follows one set of conventions, also recorded in
+\texttt{manifest.json}:
+
+\begin{itemize}
+\tightlist
+\item
+  CSV files are UTF-8 \textbf{without} byte-order mark, with
+  \texttt{\textbackslash{}n} line endings and the delimiter chosen for
+  the bundle (comma by default).
+\item
+  Numbers use the shortest text that reads back as exactly the same
+  value.
+\item
+  Missing values are empty cells; flags are
+  \texttt{true}/\texttt{false}. The per-spectrum tables in
+  \texttt{spectra/} and \texttt{data/} are fully numeric, so their flags
+  are \texttt{1}/\texttt{0}.
+\item
+  Units are written as \texttt{name\ {[}unit{]}}; whitespace-free
+  quick-export headers use \texttt{name{[}unit{]}}.
+\item
+  JSON files are standard JSON: infinite or undefined numbers are
+  written as the strings \texttt{"Infinity"}, \texttt{"-Infinity"} and
+  \texttt{"NaN"}.
+\item
+  Source files are identified by file name only; folders of the
+  exporting computer are not written.
+\end{itemize}
+
+Exports written by CurveMole 1.5 and earlier used a byte-order mark in
+some files, \texttt{True}/\texttt{False} flags, \texttt{name\ (unit)} in
+Excel headers and bare \texttt{Infinity} tokens in JSON. Scripts written
+for those exports should be checked against these conventions.
 
 \hypertarget{safe-overwrite-policy}{%
 \section{14.4 Safe overwrite policy}\label{safe-overwrite-policy}}
@@ -8937,17 +8989,43 @@ metadata in separate tables:
 \item
   \texttt{python/observations.csv} has one row per sampled point,
   identified by \texttt{curve\_id} and \texttt{point\_index}. It
-  includes x, measured y, the available fit, residual and background,
-  uncertainty or weight fields, and mask/validity flags.
+  includes x and measured y (current and as imported:
+  \texttt{x\_original}, \texttt{y\_original}), the current model,
+  residual, standardized residual and background, the model confidence
+  band (\texttt{model\_y\_standard\_error}, \texttt{model\_y\_lower},
+  \texttt{model\_y\_upper}), uncertainty or weight fields, mask/validity
+  flags and \texttt{in\_recorded\_fit}.
 \item
   \texttt{python/components.csv} stores evaluated model components with
-  the same curve and point keys and a component identifier. These are
-  individual function evaluations; multiply, divide, or convolve roles
-  must be respected rather than assuming every component is additive.
+  the same curve and point keys and a component identifier.
+  \texttt{value} is the individual function evaluation; multiply,
+  divide, or convolve roles must be respected rather than assuming every
+  component is additive. \texttt{display\_value} and
+  \texttt{display\_label} give the plot-ready trace drawn by CurveMole
+  figures, for example a peak on top of the background, and
+  \texttt{display\_order}/\texttt{operation\_index} give the order of
+  functions and operations.
 \item
-  \texttt{python/curves.csv} supplies the series/curve names, axis
-  labels and units needed to interpret each curve without repeating them
-  on every sample row.
+  \texttt{python/curves.csv} supplies the series/curve names and
+  positions, axis labels and units, colour and visibility, the model
+  formula (\texttt{model\_expression}) and operation order, and the fit
+  status (\texttt{state}, \texttt{fit\_current},
+  \texttt{fit\_timestamp}, \texttt{fit\_mode}) needed to interpret each
+  curve without repeating them on every sample row.
+\item
+  \texttt{python/peaks.csv} lists derived quantities of every function
+  (area, FWHM, \ldots) with standard errors propagated from the recorded
+  covariance.
+\item
+  \texttt{python/fit\_statistics.csv} lists the statistics of the
+  recorded fits, and \texttt{python/curve\_metadata.csv} the import and
+  instrument metadata of every spectrum, for plots against experimental
+  variables.
+\item
+  With \textbf{Smooth model curves}, \texttt{python/model\_grid.csv} and
+  \texttt{python/model\_grid\_components.csv} evaluate the models,
+  functions and confidence bands on a dense sorted X grid (650-4000
+  points), as in CurveMole figures.
 \item
   \texttt{python/replot.py} reads these tables and creates a figure for
   each curve. Run it with Python and the dependencies described in the
@@ -8967,12 +9045,27 @@ numeric quantity to plot. This replaces the earlier
 \texttt{point\_index} starts at zero in current row order;
 \texttt{original\_row\_index} identifies the imported row.
 \texttt{masked} describes current exclusions, including invalid points,
-and does not reconstruct which points were included in a historical fit.
+and does not reconstruct which points were included in a historical fit;
+when the recorded fit still describes the curve (\texttt{fit\_current}
+is true), \texttt{in\_recorded\_fit} marks the points that it used.
 \texttt{valid}, \texttt{finite\_xy}, and \texttt{model\_valid} record
 distinct checks of observations/errors/weights, finite coordinates, and
 model evaluations respectively.
 
-\texttt{python/results.json} records schema version, application
+Columns that come from the recorded fit (confidence bands,
+\texttt{in\_recorded\_fit} and the standard errors in
+\texttt{peaks.csv}) are filled only while \texttt{fit\_current} is true:
+after the data, the model or a parameter value changes, they stay empty
+until the spectrum is fitted again. Bands and peak errors use the delta
+method with the fit's covariance and confidence level.
+
+\texttt{datapackage.json} describes every column of these tables (type,
+unit, meaning) and their keys, so they can be validated or loaded by
+Frictionless tools. The \texttt{curvemole.bundle\_reader} module loads
+them with pandas alone, without the desktop application; see the Python
+scripting reference.
+
+\texttt{python/results.json} (schema version 3) records application
 version, result metadata, parameters, statistics, warnings, and settings
 without duplicating large numeric arrays. Its \texttt{result} describes
 the selected last fit, which may cover only a subset of the project
@@ -9047,19 +9140,25 @@ duplicate names receive a numeric suffix. Available error columns and
 explicit point weights are included. A numeric
 \texttt{weights\_are\_inverse\_variance} column distinguishes
 inverse-variance weights (1) from direct residual multipliers (0).
-Colliding column labels receive a \texttt{\_\_2}, \texttt{\_\_3},
-\ldots{} suffix, preserving all numeric fields. The original delimiter
-is retained when practical, otherwise the output is tab-delimited.
-Headers describe axis labels, units, functions, background state, total
-fit, and residuals, and never contain whitespace so they remain safe for
-whitespace parsers. An unknown original extension is preserved.
-\textbf{File format} chooses the layout: \emph{Same as the imported text
-file} (default), \emph{CSV (comma-separated)} or \emph{Excel workbook
-(XLSX)} (one workbook per spectrum with a Data sheet and a Provenance
-sheet holding axis units, source and instrument metadata). Spectra
-imported from binary or instrument formats (OPUS, SPC, WDF, JCAMP-DX,
-\ldots) are written as \texttt{.txt} tables rather than with the
-instrument's extension.
+Unless masked rows are omitted, a numeric \texttt{masked} column marks
+currently excluded points with 1. Colliding column labels receive a
+\texttt{\_\_2}, \texttt{\_\_3}, \ldots{} suffix, preserving all numeric
+fields. The original delimiter is retained when practical, otherwise the
+output is tab-delimited. Headers describe axis labels, units (as
+\texttt{name{[}unit{]}}, for example \texttt{Wavenumber{[}cm-1{]}}),
+functions, background state, total fit, and residuals, and never contain
+whitespace so they remain safe for whitespace parsers. A function that
+does not simply add to the model has its operator at the end of its
+header (\texttt{\_subtract}, \texttt{\_multiply}, \texttt{\_divide} or
+\texttt{\_convolve}): its column holds the raw function, not an additive
+trace. Numbers use the shortest text that reads back exactly. An unknown
+original extension is preserved. \textbf{File format} chooses the
+layout: \emph{Same as the imported text file} (default), \emph{CSV
+(comma-separated)} or \emph{Excel workbook (XLSX)} (one workbook per
+spectrum with a Data sheet and a Provenance sheet holding axis units,
+source and instrument metadata). Spectra imported from binary or
+instrument formats (OPUS, SPC, WDF, JCAMP-DX, \ldots) are written as
+\texttt{.txt} tables rather than with the instrument's extension.
 
 \hypertarget{quick-export-function-parameters}{%
 \section{14.9 Quick export: function
@@ -9074,11 +9173,15 @@ spectra, with duplicate names disambiguated. Spectra that are not
 currently Fitted retain their row but have blank numeric cells. Saved
 selected-analysis errors are added as separate minus/plus columns,
 together with the method. \textbf{Also export covariance matrices}
-optionally writes the labelled sibling matrices described in Section 12.
-The complete bundle includes available parameter covariance exports
-alongside its full constraints and reproducibility record. Choose the
-**Excel workbook (*.xlsx)** filter in the save dialog to write the same
-table as an Excel sheet with a single header row
+optionally writes the labelled sibling matrices described in Section 12;
+their \texttt{index.csv} lists every spectrum covered by each matrix
+(one row per spectrum, with \texttt{scope} \texttt{spectrum},
+\texttt{batch\ fit} or \texttt{global\ fit}), because one matrix can
+cover several spectra fitted together. The complete bundle includes
+available parameter covariance exports alongside its full constraints
+and reproducibility record, and writes them with the bundle's delimiter.
+Choose the **Excel workbook (*.xlsx)** filter in the save dialog to
+write the same table as an Excel sheet with a single header row
 (\texttt{function:\ parameter}) and numeric cells.
 
 \hypertarget{quick-export-current-plot-view}{%
@@ -9219,6 +9322,30 @@ project}\label{export-an-existing-project}}
 Use \texttt{-\/-versioned} for a timestamped subdirectory. Use
 \texttt{-\/-force} only when updating a directory whose CurveMole
 ownership manifest permits the overwrite.
+
+By default every export item is written. \texttt{-\/-only} and
+\texttt{-\/-exclude} take comma-separated item names
+(\texttt{curvemole\ export\ -\/-list-items} prints them), for example a
+fast, figure-free export for further processing:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{curvemole}\NormalTok{ export analysis.fitproj tables {-}{-}only tidy\_table,model\_grid,fit\_results,hdf5}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{-\/-delimiter\ comma\textbar{}semicolon\textbar{}tab} sets the
+CSV delimiter of the bundle tables and
+\texttt{-\/-no-uncertainty-samples} leaves full uncertainty samples out
+of the project copy. \texttt{manifest.json} and
+\texttt{datapackage.json} are always written.
+
+The packaged desktop application accepts the same commands: on Linux,
+for example,
+\texttt{./CurveMole.AppImage\ export\ analysis.fitproj\ out} or
+\texttt{./CurveMole.AppImage\ -\/-version} runs the command-line
+interface instead of opening a window. A file whose name matches a
+command is still opened in the desktop application.
 
 \hypertarget{exit-codes}{%
 \section{15.8 Exit codes}\label{exit-codes}}
@@ -10152,12 +10279,15 @@ expectations; trust only reviewed plugin code.
 CurveMole}\label{research-using-curvemole}}
 
 Cite the exact software version used in your bibliography. This manual
-describes \textbf{CurveMole 1.5.0}, whose reference is:
+describes \textbf{CurveMole 1.6.0}, whose reference is:
+
+Zenodo archival is pending; use this version's GitHub release until its
+DOI is available.
 
 \begin{quote}
 Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version
-1.5.0) {[}Computer software{]}. Zenodo.
-https://doi.org/10.5281/zenodo.24862187
+1.6.0) {[}Computer software{]}. GitHub.
+https://github.com/SebRoLENS/curvemole/releases/tag/v1.6.0
 \end{quote}
 
 If you used another release, including a beta, use that release's own
@@ -10172,7 +10302,7 @@ Use the software name, exact version and version-independent SciCrunch
 RRID:
 
 \begin{quote}
-Data were analysed with CurveMole version 1.5.0 (RRID:SCR\_029214).
+Data were analysed with CurveMole version 1.6.0 (RRID:SCR\_029214).
 \end{quote}
 
 \href{https://scicrunch.org/resolver/RRID:SCR_029214}{RRID:SCR\_029214}
@@ -10567,9 +10697,9 @@ macOS disk image\strut
 \bottomrule
 \end{longtable}
 
-\hypertarget{appendix-d.-version-1.5.0-limitations}{%
-\chapter{Appendix D. Version 1.5.0
-limitations}\label{appendix-d.-version-1.5.0-limitations}}
+\hypertarget{appendix-d.-version-1.6.0-limitations}{%
+\chapter{Appendix D. Version 1.6.0
+limitations}\label{appendix-d.-version-1.6.0-limitations}}
 
 The following boundaries apply to this release:
 
@@ -10643,7 +10773,7 @@ contracts.
 \chapter{Appendix F. Python scripting
 reference}\label{appendix-f.-python-scripting-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.5.0.} \textbf{Current release
+\textbf{Stable API baseline: CurveMole 1.6.0.} \textbf{Current release
 behavior.} This edition includes the November 2026 scientific and
 data-integrity corrections. Use the documents matching your installed
 release; these corrections are not implied for older executables.
@@ -10668,7 +10798,7 @@ executables.
 \hypertarget{installation-and-imports}{%
 \section{1. Installation and imports}\label{installation-and-imports}}
 
-Install the 1.5.0 wheel in a Python environment, or run
+Install the 1.6.0 wheel in a Python environment, or run
 \texttt{python\ -m\ pip\ install\ -e\ .} from a source checkout. A
 desktop executable is not a general Python interpreter. Run scripts with
 \texttt{python\ analysis.py}; no Qt event loop or open CurveMole window
@@ -12961,15 +13091,44 @@ never evaluated as formulas\strut
 Provenance sheets\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
-\texttt{export\_function\_parameters(project,\ path,\ *,\ include\_covariance=False)}\strut
+\texttt{export\_function\_parameters(project,\ path,\ *,\ include\_covariance=False,\ delimiter=",")}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{Path}; one row per spectrum with parameter/error columns\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
-\texttt{export\_parameter\_covariances(project,\ parameter\_path)}\strut
+\texttt{export\_parameter\_covariances(project,\ parameter\_path,\ *,\ delimiter=",")}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{list{[}Path{]}}; covariance directory derives from
-parameter-file path; requires per-curve fit records\strut
+parameter-file path; requires per-curve fit records. Its
+\texttt{index.csv} has one row per covered spectrum: \texttt{curve},
+\texttt{curve\_id}, \texttt{scope} (\texttt{spectrum},
+\texttt{batch\ fit}, \texttt{global\ fit}), \texttt{source},
+\texttt{method}, \texttt{file}, \texttt{samples}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{analysis\_dataframes(project,\ *,\ registry=None,\ result=None)}\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{(observations,\ components,\ curves)} DataFrames of
+\texttt{python/}; recorded-fit columns use the most specific stored fit
+of each curve\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{model\_grid\_dataframes(project,\ *,\ registry=None,\ result=None)}\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{(model\_grid,\ model\_grid\_components)} on a dense sorted grid
+(650-4000 points; measured grid for convolution)\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{peaks\_dataframe(project,\ *,\ registry=None,\ result=None)}\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+Derived quantities (area, FWHM, \ldots) with delta-method
+\texttt{standard\_error}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.47\columnwidth}\raggedright
+\texttt{fit\_statistics\_dataframe(project,\ result=None)} /
+\texttt{curve\_metadata\_dataframe(project)}\strut
+\end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
+Long-format fit statistics / import and instrument metadata\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{value\_with\_error(value,\ error)}\strut
@@ -13002,30 +13161,62 @@ table functions; for linked curves, \texttt{wide\_dataframe} needs
 \texttt{uncertainty}, \texttt{diagnostics}, \texttt{readme},
 \texttt{laboratory\_notebook}, \texttt{spectra},
 \texttt{function\_parameters}, \texttt{parameter\_covariances},
-\texttt{current\_view}. \texttt{.none(**enabled)} enables only named
-items; \texttt{.to\_dict()} / \texttt{.any\_selected()} inspect
-selection. Some items require results, recorded analyses or a
-GUI-provided view. Pass \texttt{result} explicitly or set
+\texttt{current\_view}, \texttt{workbook}, \texttt{model\_grid},
+\texttt{hdf5}. Every non-empty export also writes \texttt{manifest.json}
+(inventory with SHA-256 checksums and CSV conventions) and
+\texttt{datapackage.json} (Frictionless Data Package v2 schema of every
+CSV table). \texttt{.none(**enabled)} enables only named items;
+\texttt{.to\_dict()} / \texttt{.any\_selected()} inspect selection. Some
+items require results, recorded analyses or a GUI-provided view. Pass
+\texttt{result} explicitly or set
 \texttt{project.results{[}"last\_fit"{]}}. \texttt{versioned=True} uses
 a timestamped subdirectory. Default export refuses collisions;
 \texttt{overwrite=True} updates CurveMole-owned files and preserves
 external files. Keep the project's ownership metadata when rerunning.
 
+Export file conventions (schema version 3, CurveMole 1.6.0): CSV files
+are UTF-8 without BOM with \texttt{\textbackslash{}n} line endings and
+the bundle delimiter; numbers use the shortest text that reads back as
+the same double; missing values are empty cells; booleans are
+\texttt{true}/\texttt{false}, except the fully numeric per-spectrum
+tables (\texttt{spectra/}, \texttt{data/}), whose flags are 1/0. Units
+are written as \texttt{name\ {[}unit{]}} (\texttt{name{[}unit{]}} in
+whitespace-free quick-export headers and in XLSX headers as
+\texttt{name\ {[}unit{]}}). JSON files are strict RFC 8259: non-finite
+numbers are the strings \texttt{"Infinity"}, \texttt{"-Infinity"} and
+\texttt{"NaN"}. Source paths are reduced to file names.
+
 \texttt{curvemole.core.spectrum\_export} provides
-\texttt{SpectrumExportOptions(subtract\_background=False,\ unmasked\_only=False,\ include\_background=True,\ include\_components=True,\ include\_total\_fit=True,\ include\_residual=True)},
+\texttt{SpectrumExportOptions(subtract\_background=False,\ unmasked\_only=False,\ include\_background=True,\ include\_components=True,\ include\_total\_fit=True,\ include\_residual=True,\ file\_format="source")},
 \texttt{spectrum\_export\_dataframe(project,\ curve\_id,\ *,\ options=None,\ registry=None)\ -\textgreater{}\ DataFrame},
 \texttt{export\_spectra(project,\ directory,\ curve\_ids,\ *,\ options=None,\ registry=None,\ overwrite=False)\ -\textgreater{}\ list{[}Path{]}}.
-Numeric exports use 17 significant digits and stage conversions before
-publishing. Existing files require explicit overwrite; symbolic-link
-destinations are refused. Multi-file filesystem failures can still leave
-a partial set of published files. Numeric spectrum exports preserve
-explicit weights and write \texttt{weights\_are\_inverse\_variance} as 1
-(inverse variance) or 0 (direct multiplier). Wide and quick tables
-disambiguate all colliding headers with \texttt{\_\_2}, \texttt{\_\_3},
-\ldots{} . Returned DataFrames also expose
-\texttt{attrs{[}"column\_roles"{]}} for the allocated X/Y names (and
-original X in wide exports), so callers need not infer axis identity
-from display labels.
+Numeric exports use shortest round-trip numbers and stage conversions
+before publishing. A \texttt{masked} column (1/0) is written unless
+\texttt{unmasked\_only=True}; component headers end with the operator
+(\texttt{\_subtract}, \texttt{\_multiply}, \texttt{\_divide},
+\texttt{\_convolve}) when it is not \texttt{add}. Existing files require
+explicit overwrite; symbolic-link destinations are refused. Multi-file
+filesystem failures can still leave a partial set of published files.
+Numeric spectrum exports preserve explicit weights and write
+\texttt{weights\_are\_inverse\_variance} as 1 (inverse variance) or 0
+(direct multiplier). Wide and quick tables disambiguate all colliding
+headers with \texttt{\_\_2}, \texttt{\_\_3}, \ldots{} . Returned
+DataFrames also expose \texttt{attrs{[}"column\_roles"{]}} for the
+allocated X/Y names (and original X in wide exports), so callers need
+not infer axis identity from display labels.
+
+\texttt{curvemole.bundle\_reader.read\_bundle(root)\ -\textgreater{}\ Bundle}
+loads an export with pandas only (no Qt, no fitting engine):
+\texttt{observations}, \texttt{components}, \texttt{curves},
+\texttt{parameters} (fit\_results), \texttt{peaks},
+\texttt{fit\_statistics}, \texttt{curve\_metadata},
+\texttt{model\_grid}, \texttt{model\_grid\_components} DataFrames (None
+when absent), \texttt{results} (JSON with non-finite strings restored as
+floats) and \texttt{manifest}. \texttt{Bundle.curve(name\_or\_id)}
+returns one curve's points in order;
+\texttt{Bundle.component\_traces(name\_or\_id,\ *,\ dense=False)}
+returns plot-ready traces per \texttt{component\_id} sorted by
+\texttt{x}.
 
 \texttt{export\_figure(curves,\ models,\ path,\ *,\ registry=None,\ dpi=300,\ width=9.0,\ height=5.5,\ transparent=False,\ include\_components=True,\ include\_residuals=True,\ include\_error\_bars=True,\ parameter\_values=None,\ theme="light")\ -\textgreater{}\ Path}
 creates a standalone figure. Width/height are inches; theme is
@@ -13142,7 +13333,7 @@ command. Supply a few non-sensitive representative rows when needed;
 repository source is unnecessary for this documented surface.
 
 \begin{quote}
-Using the attached CurveMole 1.5.0 Python audit, write
+Using the attached CurveMole 1.6.0 Python audit, write
 \texttt{analysis.py} for Python 3.12+. CSV has named columns \texttt{x},
 \texttt{signal}, \texttt{sigma}. Fit constant background plus an
 area-normalized Gaussian near 520 with positive sigma, mask 530-532,
@@ -13161,9 +13352,9 @@ analysis.
 \chapter{Appendix G. YAML workflow
 reference}\label{appendix-g.-yaml-workflow-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.5.0.} \textbf{Workflow schema:
+\textbf{Stable API baseline: CurveMole 1.6.0.} \textbf{Workflow schema:
 3; legacy schemas 1 and 2 remain accepted. Checked on 2026-11-02.} This
-reference documents CurveMole 1.5.0, including folder/pattern imports,
+reference documents CurveMole 1.6.0, including folder/pattern imports,
 templates, shared selectors, preprocessing, validation and output
 controls. Use \texttt{schema\_version:\ 3} for these workflow fields.
 Schemas 1 and 2 retain their legacy fields; older executables can reject
@@ -13244,7 +13435,7 @@ existing import options for batch imports.
 inspect}\label{w2.-run-validate-and-inspect}}
 
 Install the exact downloaded CurveMole wheel in a Python 3.12+
-environment. For the current operations install the \texttt{1.5.0}
+environment. For the current operations install the \texttt{1.6.0}
 wheel; older wheels may support only a subset of this interface. Then
 run:
 
@@ -15765,7 +15956,7 @@ Example prompt:
 
 \begin{quote}
 Use the attached CurveMole YAML audit as the API contract. I am running
-CurveMole 1.5.0. Create one schema-3 workflow for the attached column
+CurveMole 1.6.0. Create one schema-3 workflow for the attached column
 layout. Use only documented fields and function names. Ask for missing
 scientific assumptions. Return the complete YAML, the validate/run
 commands, the expected outputs, and any limitations. If the task needs
@@ -15866,10 +16057,10 @@ editions are available here:
 \begin{itemize}
 \tightlist
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.5.0/docs/ai-python-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.6.0/docs/ai-python-audit.md}{Download
   Python audit}
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.5.0/docs/ai-yaml-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.6.0/docs/ai-yaml-audit.md}{Download
   YAML audit}
 \end{itemize}
 
@@ -15936,7 +16127,7 @@ cannot describe every user-installed extension.
 A YAML request can be written as:
 
 \begin{verbatim}
-Use the attached audit for CurveMole 1.5.0. Generate a complete schema-3
+Use the attached audit for CurveMole 1.6.0. Generate a complete schema-3
 workflow and the CLI commands to validate and run it. Import *.csv from data/
 in natural filename order. Files have a comma separator, a header and x, y, sigma_y
 columns; sigma_y means one standard deviation. Apply a constant background and
@@ -15951,7 +16142,7 @@ A Python request can be written as:
 
 \begin{verbatim}
 Use the attached Python automation audit as the interface reference for CurveMole
-1.5.0. Write a complete runnable script, including imports, for the input layout
+1.6.0. Write a complete runnable script, including imports, for the input layout
 and model I describe below. Use the documented core API and exact argument names.
 Check fit success and warnings, keep input files unchanged, and save a new project
 and an analysis bundle. Include installation and execution commands. Ask for
