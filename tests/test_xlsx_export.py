@@ -88,7 +88,7 @@ def test_function_parameters_spectrum_export_and_bundle(tmp_path):
     spectrum = read_workbook(files[0])
     assert list(spectrum) == ["Data", "Provenance"] and len(spectrum["Data"]) == 102
     csv_files = export_spectra(project, tmp_path / "csv", [curve_id], options=SpectrumExportOptions(file_format="csv"))
-    assert csv_files[0].suffix == ".csv" and "," in csv_files[0].read_text().splitlines()[0]
+    assert csv_files[0].suffix == ".csv" and "," in csv_files[0].read_text(encoding="utf-8").splitlines()[0]
     summary = export_bundle(project, tmp_path / "bundle", selection=BundleExportSelection.none(workbook=True))
     assert sorted(path.name for path in summary.created) == ["datapackage.json", "manifest.json", "workbook.xlsx"]
     again = export_bundle(project, tmp_path / "bundle", selection=BundleExportSelection.none(workbook=True),
