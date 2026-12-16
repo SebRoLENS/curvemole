@@ -4906,6 +4906,42 @@ msgstr ""
 msgid "{symbol} This feature belongs to plugin {name} ({identifier})."
 msgstr ""
 
+msgid "Connect to the network or the internet"
+msgstr ""
+
+msgid "Start other programs"
+msgstr ""
+
+msgid "Create, change or delete files anywhere (without it: only the temporary folder and files you choose for this plugin)"
+msgstr ""
+
+msgid "Load native libraries with ctypes"
+msgstr ""
+
+msgid "Plugin permissions must be a list of names."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin '{owner}' tried to {detail} without declaring the '{permission}' permission in its manifest."
+msgstr ""
+
+#, python-brace-format
+msgid "change the file '{path}'"
+msgstr ""
+
+#, python-brace-format
+msgid "Unknown plugin permission: {names}. Valid permissions: {valid}."
+msgstr ""
+
+msgid "use the network"
+msgstr ""
+
+msgid "start another program"
+msgstr ""
+
+msgid "load a native library"
+msgstr ""
+
 msgid "Invalid community plugin catalog."
 msgstr ""
 
@@ -4963,6 +4999,10 @@ msgstr ""
 msgid "Plugin must contain exactly one manifest."
 msgstr ""
 
+#, python-brace-format
+msgid "Plugin {identifier} requests new permissions; review them before updating."
+msgstr ""
+
 msgid "Unsafe or duplicate path in plugin archive."
 msgstr ""
 
@@ -4975,6 +5015,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Destination already exists: {final}"
+msgstr ""
+
+#, python-brace-format
+msgid "Invalid community plugin catalog entry: {error}"
 msgstr ""
 
 msgid "Only formula-based custom functions can be exported as JSON."
@@ -5004,9 +5048,6 @@ msgstr ""
 msgid "Plugin resource escapes its source folder."
 msgstr ""
 
-msgid "Plugin must define register(api)."
-msgstr ""
-
 #, python-brace-format
 msgid "Plugin metadata is missing: {missing}"
 msgstr ""
@@ -5030,6 +5071,13 @@ msgstr ""
 msgid "Plugin '{identifier}' is untrusted. Review source '{source}' and explicitly approve execution."
 msgstr ""
 
+msgid "Plugin must define register(api)."
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin loading failed: {exc}"
+msgstr ""
+
 #, python-brace-format
 msgid "Local plugin manifest '{manifest}' has no module field."
 msgstr ""
@@ -5051,10 +5099,6 @@ msgid "Plugin {owner} failed and was disabled: {exc}"
 msgstr ""
 
 msgid "Plugin entry point disappeared."
-msgstr ""
-
-#, python-brace-format
-msgid "Plugin loading failed: {exc}"
 msgstr ""
 
 #, python-brace-format

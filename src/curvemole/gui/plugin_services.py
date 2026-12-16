@@ -2,12 +2,15 @@
 from __future__ import annotations
 
 import copy
+import functools
+import inspect
 import json
 
 import numpy as np
 from PySide6.QtCore import QCoreApplication
 
 from curvemole.core.extensions import extensions
+from curvemole.core.plugin_sandbox import host_scope, plugin_scope
 from curvemole.gui.task_runner import window_busy
 
 
@@ -16,10 +19,42 @@ def tr(text: str) -> str:
     return QCoreApplication.translate("CurveMole", text)
 
 
+def _host_services(cls):
+    """Run every public method with CurveMole's rights (see ``plugin_sandbox.host_scope``).
+
+    Services are CurveMole's own code acting for a plugin: they write undo state,
+    import files and touch the live window, which a restricted plugin may not do
+    itself. Plugin callables passed to a service are scoped back by ``_plugin_call``.
+    """
+    def elevate(method):
+        @functools.wraps(method)
+        def run(*args, **kwargs):
+            with host_scope():
+                return method(*args, **kwargs)
+        return run
+
+    for name, value in list(vars(cls).items()):
+        if not name.startswith("_") and inspect.isfunction(value):
+            setattr(cls, name, elevate(value))
+    return cls
+
+
+@_host_services
 class PluginServices:
     def __init__(self, host, owner):
         self._host = host
         self.owner = owner
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        _host_services(cls)
+
+    def _plugin_call(self, callback, *args):
+        """Call plugin code passed to a service under the plugin's own permissions."""
+        manager = getattr(self._host.window, "plugin_manager", None)
+        permissions = getattr(manager, "permissions", {}).get(self.owner)
+        with plugin_scope(self.owner, permissions):
+            return callback(*args)
 
     def _window(self):
         window = self._host.window
@@ -309,10 +344,10 @@ class PluginServices:
         groups = []
         for path in files:
             curves = load_curves(path)
-            file_formula = x_formula(path) if callable(x_formula) else x_formula
-            file_label = x_label(path) if callable(x_label) else x_label
-            file_unit = x_unit(path) if callable(x_unit) else x_unit
-            file_metadata = copy.deepcopy(metadata(path) if callable(metadata) else metadata)
+            file_formula = self._plugin_call(x_formula, path) if callable(x_formula) else x_formula
+            file_label = self._plugin_call(x_label, path) if callable(x_label) else x_label
+            file_unit = self._plugin_call(x_unit, path) if callable(x_unit) else x_unit
+            file_metadata = copy.deepcopy(self._plugin_call(metadata, path) if callable(metadata) else metadata)
             json.dumps(file_metadata, allow_nan=False)
             for curve in curves:
                 if file_formula:
@@ -368,10 +403,10 @@ class PluginServices:
         formulas, metas = {}, {}
         for identity in dict.fromkeys(curve_ids):
             curve = window.project.dataset.curve(identity)
-            text = formula(identity) if callable(formula) else formula
+            text = self._plugin_call(formula, identity) if callable(formula) else formula
             if not text:
                 continue
-            value = copy.deepcopy(metadata(identity) if callable(metadata) else metadata)
+            value = copy.deepcopy(self._plugin_call(metadata, identity) if callable(metadata) else metadata)
             json.dumps(value, allow_nan=False)
             apply_custom_formula(copy.deepcopy(curve), "x", text)  # validate on a copy first
             formulas[identity], metas[identity] = str(text), value

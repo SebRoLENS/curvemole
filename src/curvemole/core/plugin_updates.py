@@ -9,11 +9,13 @@ import shutil
 import stat
 import tempfile
 import zipfile
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from curvemole.core.errors import CurveMoleError
+from curvemole.core.plugin_sandbox import parse_permissions
 from curvemole.core.plugins import PluginCandidate, PluginManager, PluginMetadata
 from curvemole.i18n import _
 from curvemole.version import PLUGIN_API_VERSION
@@ -26,6 +28,32 @@ MAX_EXTRACTED_BYTES = 80 * 1024 * 1024
 
 class PluginUpdateLocationError(CurveMoleError):
     """The user must choose another permanent plugin directory."""
+
+
+class PluginPermissionReviewError(CurveMoleError):
+    """The downloaded version requests permissions the user has not approved yet."""
+
+    def __init__(self, identifier: str, previous: tuple[str, ...] | None,
+                 requested: tuple[str, ...] | None) -> None:
+        super().__init__(_("Plugin {identifier} requests new permissions; review them before updating.").format(
+            identifier=identifier))
+        self.identifier = identifier
+        self.previous = previous
+        self.requested = requested
+
+
+_UNREVIEWED = object()
+
+
+def widens_permissions(previous: Iterable[str] | None, requested: Iterable[str] | None) -> bool:
+    """Whether ``requested`` allows more than ``previous`` (``None``: unrestricted legacy)."""
+    if previous is None:
+        return False
+    return requested is None or not set(requested) <= set(previous)
+
+
+def _permissions_tuple(value: Any) -> tuple[str, ...] | None:
+    return None if value is None else tuple(value)
 
 
 def version(value: str) -> tuple[int, ...] | None:
@@ -44,6 +72,8 @@ class PluginUpdate:
     sha256: str
     api: str
     capabilities: tuple[str, ...]
+    # Permissions the catalog lists for the new version (None: not listed).
+    permissions: tuple[str, ...] | None = None
 
     @property
     def url(self) -> str:
@@ -69,6 +99,8 @@ class CommunityPlugin:
     licence: str
     capabilities: tuple[str, ...]
     category: str = "by_community"
+    # Optional catalog field; None for catalogs that predate plugin permissions.
+    permissions: tuple[str, ...] | None = None
 
     @property
     def url(self) -> str:
@@ -101,6 +133,10 @@ def community_plugins(payload: Any) -> list[CommunityPlugin]:
                 or item.get("category", "by_community") not in
                 {"by_main_developer", "by_community"}):
             raise CurveMoleError(_("Invalid community plugin catalog entry."))
+        try:
+            permissions = parse_permissions(item.get("permissions"))
+        except CurveMoleError as exc:
+            raise CurveMoleError(_("Invalid community plugin catalog entry: {error}").format(error=exc)) from exc
         if item["identifier"] in identifiers:
             raise CurveMoleError(_("Duplicate plugin identifier in catalog."))
         identifiers.add(item["identifier"])
@@ -108,7 +144,7 @@ def community_plugins(payload: Any) -> list[CommunityPlugin]:
             item["identifier"], item["name"], item["description"], item["author"],
             item["version"], item["folder"], item["sha256"], item["api_compatibility"],
             item["licence"], tuple(item["capabilities"]),
-            item.get("category", "by_community"),
+            item.get("category", "by_community"), permissions,
         ))
     return result
 
@@ -133,8 +169,23 @@ def available_updates(manager: PluginManager, payload: Any) -> tuple[list[Plugin
         if latest <= max(current, pending or current):
             continue
         updates.append(PluginUpdate(identifier, item.name, metadata.version, item.latest,
-                                    item.folder, item.sha256, item.api, item.capabilities))
+                                    item.folder, item.sha256, item.api, item.capabilities,
+                                    item.permissions))
     return updates, unsupported
+
+
+def _matches_catalog(metadata: PluginMetadata, folder: Path, identifier: str, latest: str, api: str,
+                     capabilities: tuple[str, ...], permissions: tuple[str, ...] | None) -> bool:
+    """The downloaded manifest declares what the validated catalog lists.
+
+    Catalogs that predate plugin permissions omit them; the manifest is then the
+    only source and stage_update asks for review if it widens them.
+    """
+    return (metadata.identifier == identifier and metadata.version == latest
+            and metadata.api_compatibility == api and metadata.capabilities == capabilities
+            and (permissions is None or _permissions_tuple(metadata.permissions) == permissions)
+            and bool(re.fullmatch(r"[a-zA-Z0-9_]+\.py", metadata.module or ""))
+            and (folder / metadata.module).is_file())
 
 
 def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
@@ -271,8 +322,15 @@ def _relocate_source(record: dict, folder: Path, metadata: PluginMetadata, desti
 
 
 def stage_update(manager: PluginManager, update: PluginUpdate, archive: bytes,
-                 *, destination: str | Path | None = None) -> None:
-    """Replace plugin files in their directory or a user-selected alternative."""
+                 *, destination: str | Path | None = None,
+                 approved_permissions: Any = _UNREVIEWED) -> None:
+    """Replace plugin files in their directory or a user-selected alternative.
+
+    A version that requests more permissions than the approved one raises
+    :class:`PluginPermissionReviewError` before any file changes, unless the
+    caller passes exactly those permissions as ``approved_permissions`` after
+    the user reviewed them.
+    """
     current = manager.loaded.get(update.identifier)
     record = manager.installed.get(update.identifier)
     if (current is None or current.version != update.current or not record
@@ -301,12 +359,17 @@ def stage_update(manager: PluginManager, update: PluginUpdate, archive: bytes,
         manifest = manifests[0]
         metadata = PluginMetadata.from_mapping(json.loads(manifest.read_text(encoding="utf-8")),
                                                source=str(manifest))
-        if (metadata.identifier != update.identifier or metadata.version != update.latest
-                or metadata.api_compatibility != update.api
-                or metadata.capabilities != update.capabilities
-                or not re.fullmatch(r"[a-zA-Z0-9_]+\.py", metadata.module or "")
-                or not (folder / metadata.module).is_file()):
+        if not _matches_catalog(metadata, folder, update.identifier, update.latest, update.api,
+                                update.capabilities, update.permissions):
             raise CurveMoleError(_("Plugin manifest does not match the validated catalog."))
+        stored = record["metadata"]
+        # The last approved version: a staged update, else the running one.
+        previous = _permissions_tuple(stored.get("permissions", current.permissions))
+        requested = _permissions_tuple(metadata.permissions)
+        if widens_permissions(previous, requested) and (
+                approved_permissions is _UNREVIEWED
+                or _permissions_tuple(approved_permissions) != requested):
+            raise PluginPermissionReviewError(update.identifier, previous, requested)
         if destination is not None:
             replacement = _relocate_source(record, folder, metadata, destination)
         elif not Path(record["reference"]).resolve().is_relative_to(internal):
@@ -378,11 +441,8 @@ def install_community_plugin(
         metadata = PluginMetadata.from_mapping(
             json.loads(manifest.read_text(encoding="utf-8")), source=str(final / manifest.name)
         )
-        if (metadata.identifier != plugin.identifier or metadata.version != plugin.latest
-                or metadata.api_compatibility != plugin.api
-                or metadata.capabilities != plugin.capabilities
-                or not re.fullmatch(r"[a-zA-Z0-9_]+\.py", metadata.module or "")
-                or not (folder / metadata.module).is_file()):
+        if not _matches_catalog(metadata, folder, plugin.identifier, plugin.latest, plugin.api,
+                                plugin.capabilities, plugin.permissions):
             raise CurveMoleError(_("Plugin manifest does not match the validated catalog."))
         folder.rename(final)
         moved = True

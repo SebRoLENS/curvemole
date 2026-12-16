@@ -27,6 +27,7 @@ from curvemole.core.plugin_updates import (
     CATALOG_URL,
     MAX_ARCHIVE_BYTES,
     CommunityPlugin,
+    PluginPermissionReviewError,
     PluginUpdate,
     PluginUpdateLocationError,
     available_updates,
@@ -34,12 +35,14 @@ from curvemole.core.plugin_updates import (
     install_community_plugin,
     plugin_installation_root,
     stage_update,
+    widens_permissions,
 )
 from curvemole.gui.data_directories import (
     default_library_directory,
     library_directory,
     prepare_library_directory,
 )
+from curvemole.gui.plugin_permissions import permission_summary
 from curvemole.gui.updates import CHECK_INTERVAL_MS, UpdateController, semantic_version, update_kind
 from curvemole.gui.windowing import secondary_window_parent
 from curvemole.version import __version__
@@ -244,6 +247,10 @@ class PluginUpdateController(QObject):
             status = self.tr("Ready to update")
             if semantic_version(update.latest)[0] != semantic_version(update.current)[0]:
                 status = self.tr("Major update — review compatibility")
+            loaded = self.plugins.loaded.get(update.identifier)
+            if (update.permissions is not None and loaded is not None
+                    and widens_permissions(loaded.permissions, update.permissions)):
+                status = self.tr("Requests new permissions — you will be asked to review them")
             if not update.compatible:
                 status = self.tr("Update CurveMole first")
             self._add_row(update.identifier, update.current, update.latest, status, update.compatible)
@@ -294,7 +301,7 @@ class PluginUpdateController(QObject):
             help_text = QLabel(self.tr(
                 "Browse plugins that passed CurveMole's Linux, Windows and macOS validation. "
                 "Choose where their folders will be retained, then select plugins to download "
-                "and load. Python plugins run with your user permissions."
+                "and load. Each plugin declares the system access it needs, shown before you trust it."
             ))
             help_text.setWordWrap(True)
             layout.addWidget(help_text)
@@ -341,6 +348,26 @@ class PluginUpdateController(QObject):
             self.catalog_dialog.show()
             self.catalog_dialog.raise_()
             self.check_catalog()
+
+    def _catalog_permissions(self, plugin: CommunityPlugin) -> str:
+        if plugin.permissions is None:
+            return self.tr("Permissions: not listed in the catalog; shown in the Plugin Manager after installation.")
+        return permission_summary(plugin.permissions)
+
+    def _approve_permissions(self, review: PluginPermissionReviewError) -> bool:
+        answer = QMessageBox.warning(
+            self.dialog or self.window,
+            self.tr("Review plugin permissions"),
+            self.tr("The new version of {plugin} asks for more access than the version you approved.\n\n"
+                    "Before:\n{previous}\n\nNew version:\n{requested}\n\n"
+                    "Install this update and trust its permissions?").format(
+                plugin=self.plugins.plugin_name(review.identifier),
+                previous=permission_summary(review.previous),
+                requested=permission_summary(review.requested)),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        return answer == QMessageBox.StandardButton.Yes
 
     def _catalog_dialog_destroyed(self):
         self.catalog_dialog = None
@@ -423,9 +450,10 @@ class PluginUpdateController(QObject):
                     if column == 1:
                         item.setToolTip(
                             self.tr("{identifier}\n{category}\nAuthor: {author}\n"
-                                    "Licence: {licence}\nCapabilities: {capabilities}").format(
+                                    "Licence: {licence}\nCapabilities: {capabilities}\n{permissions}").format(
                                 identifier=plugin.identifier, category=heading, author=plugin.author,
-                                licence=plugin.licence, capabilities=", ".join(plugin.capabilities))
+                                licence=plugin.licence, capabilities=", ".join(plugin.capabilities),
+                                permissions=self._catalog_permissions(plugin))
                         )
                     self.catalog_table.setItem(row, column, item)
         self.catalog_table.resizeColumnsToContents()
@@ -460,11 +488,12 @@ class PluginUpdateController(QObject):
             self.catalog_status.setText(self.tr("Select at least one available plugin."))
             return
         if any(plugin.category != "by_main_developer" for plugin in plugins):
+            listing = "\n\n".join(f"{plugin.name}\n{self._catalog_permissions(plugin)}" for plugin in plugins)
             answer = QMessageBox.warning(
                 self.catalog_dialog,
                 self.tr("Install community plugins"),
-                self.tr("Loading the selected community plugins executes Python code with your user "
-                        "permissions. Download and load the selection now?"),
+                self.tr("Loading the selected community plugins executes Python code. "
+                        "Download and load the selection now?\n\n{plugins}").format(plugins=listing),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,
             )
@@ -527,23 +556,35 @@ class PluginUpdateController(QObject):
         self._fetch(update.url, MAX_ARCHIVE_BYTES,
                     lambda data, error: self._downloaded(update, data, error))
 
+    def _stage(self, update: PluginUpdate, data):
+        approved = {}
+        while True:
+            try:
+                try:
+                    stage_update(self.plugins, update, data, **approved)
+                except PluginUpdateLocationError:
+                    destination = QFileDialog.getExistingDirectory(
+                        self.dialog or self.window,
+                        self.tr("Choose a writable folder for the updated plugin"),
+                        self.settings.value("community_plugins/folder", "", type=str),
+                    )
+                    if not destination:
+                        raise ValueError(
+                            self.tr("Plugin update cancelled; the previous installation was retained.")) from None
+                    stage_update(self.plugins, update, data, destination=destination, **approved)
+                    self.settings.setValue("community_plugins/folder", destination)
+                return
+            except PluginPermissionReviewError as review:
+                if approved or not self._approve_permissions(review):
+                    raise ValueError(self.tr("Plugin update cancelled: its new permissions were not approved; "
+                                             "the previous installation was retained.")) from None
+                approved = {"approved_permissions": review.requested}
+
     def _downloaded(self, update: PluginUpdate, data, error):
         try:
             if error:
                 raise ValueError(error)
-            try:
-                stage_update(self.plugins, update, data)
-            except PluginUpdateLocationError:
-                destination = QFileDialog.getExistingDirectory(
-                    self.dialog or self.window,
-                    self.tr("Choose a writable folder for the updated plugin"),
-                    self.settings.value("community_plugins/folder", "", type=str),
-                )
-                if not destination:
-                    raise ValueError(
-                        self.tr("Plugin update cancelled; the previous installation was retained.")) from None
-                stage_update(self.plugins, update, data, destination=destination)
-                self.settings.setValue("community_plugins/folder", destination)
+            self._stage(update, data)
             self.updates = [u for u in self.updates if u.identifier != update.identifier]
         except Exception as exc:
             message = f"{update.identifier}: {exc}"

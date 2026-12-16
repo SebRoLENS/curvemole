@@ -22,6 +22,7 @@ from curvemole.core.errors import DataValidationError
 from curvemole.core.extensions import extensions
 from curvemole.core.folder_import import DEFAULT_IMPORT_DESTINATION, ImportSeriesDestination
 from curvemole.core.plugin_identity import contribution_tooltip
+from curvemole.core.plugin_sandbox import granted_paths
 from curvemole.gui.dock_collapse import DockViewport
 from curvemole.gui.documentation import plugin_manuals, show_markdown_document
 from curvemole.gui.plugin_snapshots import ProjectSnapshot, ProjectSnapshotStore
@@ -247,7 +248,9 @@ class PluginHost:
                 return
         context = self.context(entry.owner, path, with_services=entry.kind in {"panels", "actions"})
         try:
-            result = entry.callback(context)
+            # A restricted exporter may write the file the user just chose (importers only read).
+            with granted_paths(path if entry.kind == "exporters" else None):
+                result = entry.callback(context)
             if mutating and context.settings_only:
                 context.services.save_settings(context.data)
             elif mutating:

@@ -19,6 +19,12 @@ from types import ModuleType
 from typing import Any
 
 from curvemole.core.errors import CurveMoleError, PluginTrustError
+from curvemole.core.plugin_sandbox import (
+    parse_permissions,
+    plugin_scope,
+    register_code_root,
+    unregister_code_root,
+)
 from curvemole.core.process import process_alive as _process_alive
 from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.i18n import _
@@ -35,6 +41,8 @@ class PluginMetadata:
     source: str
     module: str | None = None
     name: str = ""
+    # None: the manifest declares no permissions (legacy, unrestricted).
+    permissions: tuple[str, ...] | None = None
 
     @classmethod
     def from_mapping(cls, value: Mapping[str, Any], *, source: str) -> PluginMetadata:
@@ -60,7 +68,26 @@ class PluginMetadata:
             source=source,
             name=str(value.get("name", "")),
             module=str(value["module"]) if value.get("module") else None,
+            permissions=parse_permissions(value.get("permissions")),
         )
+
+    @classmethod
+    def from_record(cls, value: Mapping[str, Any]) -> PluginMetadata:
+        """Rebuild metadata persisted with ``asdict`` in ``installed.json``.
+
+        JSON turns tuples into lists; restore them so restored metadata equals
+        (and hashes like) the metadata read from the manifest. Records written
+        before permissions existed have no such field and stay legacy.
+        """
+        if not isinstance(value, Mapping):
+            raise TypeError("plugin metadata record must be a mapping")
+        fields = dict(value)
+        fields["capabilities"] = tuple(str(item) for item in fields.get("capabilities", ()))
+        # In memory (just loaded) the record still holds the tuple; on disk a list.
+        permissions = fields.get("permissions")
+        fields["permissions"] = parse_permissions(
+            list(permissions) if isinstance(permissions, tuple) else permissions)
+        return cls(**fields)
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +133,8 @@ class PluginManager:
         self._disabled_owners: set[str] = set()
         self.symbols: dict[str, str] = {}
         self.names: dict[str, str] = {}
+        # Declared permissions per loaded plugin; None means legacy/unrestricted.
+        self.permissions: dict[str, tuple[str, ...] | None] = {}
         self.session_path: Path | None = None
         self.load_timings: dict[str, float] = {}
         self._saved_payload: str | None = None
@@ -196,9 +225,9 @@ class PluginManager:
         result = []
         for record in self.installed.values():
             try:
-                result.append(PluginCandidate(PluginMetadata(**record["metadata"]),
+                result.append(PluginCandidate(_installed_metadata(record),
                                                record["reference"], record["kind"]))
-            except (KeyError, TypeError):
+            except (KeyError, TypeError, CurveMoleError):
                 continue
         return result
 
@@ -241,7 +270,7 @@ class PluginManager:
             started = time.perf_counter()
             success = False
             try:
-                candidate = PluginCandidate(PluginMetadata(**record["metadata"]),
+                candidate = PluginCandidate(_installed_metadata(record),
                                             record["reference"], record["kind"])
                 if candidate.metadata.identifier != identifier:
                     raise CurveMoleError(_("Plugin identifier does not match its installed record."))
@@ -321,7 +350,8 @@ class PluginManager:
         if owner in self.errors:
             raise CurveMoleError(_("Plugin {owner} is disabled: {errors}").format(owner=owner, errors=self.errors[owner]))
         try:
-            return callback(*args, **kwargs)
+            with plugin_scope(owner, self.permissions.get(owner)):
+                return callback(*args, **kwargs)
         except BaseException as exc:
             from curvemole.core.errors import FitCancelled
             if isinstance(exc, FitCancelled):
@@ -358,6 +388,9 @@ class PluginManager:
     def remove(self, identifier: str) -> None:
         self.installed.pop(identifier, None)
         self.disable(identifier)
+        # Code roots deliberately survive disable(): Qt slots or threads a
+        # disabled plugin left behind must stay restricted.
+        unregister_code_root(identifier)
         self.trusted_identifiers.discard(identifier)
         self._save()
 
@@ -440,24 +473,39 @@ class PluginManager:
         self._disabled_owners.discard(metadata.identifier)
         self.source_fingerprints[metadata.identifier] = fingerprint
         self._loading.add(metadata.identifier)
+        self.permissions[metadata.identifier] = metadata.permissions
+        if candidate.kind == "local" and metadata.module:
+            # Code of this plugin that runs outside invoke() (Qt slots, timers,
+            # its own threads) is attributed to it through its source location.
+            manifest = Path(candidate.reference)
+            register_code_root(metadata.identifier, (manifest.parent / metadata.module, manifest.parent),
+                               metadata.permissions)
         try:
-            if candidate.kind == "local":
-                loaded = self._load_local(candidate)
-            elif candidate.kind == "entry_point":
-                entry = next((value for value in importlib.metadata.entry_points(
-                    group="curvemole.functions") if value.name == candidate.reference), None)
-                if entry is None:
-                    raise CurveMoleError(_("Plugin entry point disappeared."))
-                loaded = entry.load()
-            else:
-                raise CurveMoleError(_("Unknown plugin kind: {kind}").format(kind=candidate.kind))
-            register = getattr(loaded, "register", loaded if callable(loaded) else None)
-            if not callable(register):
-                raise CurveMoleError(_("Plugin must define register(api)."))
-            register(PluginAPI(self, metadata.identifier))
+            with plugin_scope(metadata.identifier, metadata.permissions):
+                if candidate.kind == "local":
+                    loaded = self._load_local(candidate)
+                elif candidate.kind == "entry_point":
+                    entry = next((value for value in importlib.metadata.entry_points(
+                        group="curvemole.functions") if value.name == candidate.reference), None)
+                    if entry is None:
+                        raise CurveMoleError(_("Plugin entry point disappeared."))
+                    loaded = entry.load()
+                    register_code_root(metadata.identifier, _entry_point_roots(entry), metadata.permissions)
+                else:
+                    raise CurveMoleError(_("Unknown plugin kind: {kind}").format(kind=candidate.kind))
+                register = getattr(loaded, "register", loaded if callable(loaded) else None)
+                if not callable(register):
+                    raise CurveMoleError(_("Plugin must define register(api)."))
+                register(PluginAPI(self, metadata.identifier))
         except BaseException as exc:
-            self.disable(metadata.identifier, "Loading failed")
-            raise CurveMoleError(_("Plugin loading failed: {exc}").format(exc=exc)) from exc
+            message = _("Plugin loading failed: {exc}").format(exc=exc)
+            # Keep the cause (e.g. the undeclared permission) for the plugin list.
+            self.disable(metadata.identifier, message)
+            self.permissions.pop(metadata.identifier, None)
+            if candidate.kind == "local":
+                # register() failed after a successful import: forget the module.
+                sys.modules.pop(f"curvemole_plugin_{metadata.identifier}", None)
+            raise CurveMoleError(message) from exc
         finally:
             self._loading.discard(metadata.identifier)
         previous = self.installed.get(metadata.identifier)
@@ -549,6 +597,39 @@ def import_custom_function(path: str | Path) -> Any:
         derived_formulas=payload.get("derived_formulas"),
     )
     return attach_roles(definition, payload.get("peak_roles"))
+
+
+def _installed_metadata(record: Mapping[str, Any]) -> PluginMetadata:
+    """Metadata of an installed record, with the permissions of its current manifest.
+
+    Records saved before permissions existed lack the field although the trusted
+    manifest may declare it; the manifest is authoritative for local plugins (the
+    fingerprint check on loading rejects a manifest changed since it was trusted).
+    If the manifest cannot be read, the record is used and loading reports why.
+    """
+    fields = record["metadata"]
+    if record.get("kind") == "local" and isinstance(record.get("reference"), str) and isinstance(fields, Mapping):
+        try:
+            manifest = json.loads(Path(record["reference"]).read_text(encoding="utf-8"))
+            permissions = parse_permissions(manifest.get("permissions"))
+        except (OSError, ValueError, AttributeError, CurveMoleError):
+            pass
+        else:
+            fields = {**fields, "permissions": None if permissions is None else list(permissions)}
+    return PluginMetadata.from_record(fields)
+
+
+def _entry_point_roots(entry: importlib.metadata.EntryPoint) -> tuple[str, ...]:
+    """Source location of an entry point's top-level package (or module)."""
+    module = sys.modules.get(str(getattr(entry, "module", "") or "").split(".")[0])
+    filename = getattr(module, "__file__", None)
+    if not isinstance(filename, str):
+        return ()
+    root = Path(filename).parent if Path(filename).stem == "__init__" else Path(filename)
+    package = Path(__file__).resolve().parents[1]
+    if package.is_relative_to(root.resolve()):
+        return ()  # Never attribute CurveMole itself (or a folder holding it) to a plugin.
+    return (str(root),)
 
 
 def _distribution_version(entry_point: importlib.metadata.EntryPoint) -> str:

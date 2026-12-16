@@ -4906,6 +4906,42 @@ msgstr "HWHM / gamma (semilarghezza a metà altezza)"
 msgid "{symbol} This feature belongs to plugin {name} ({identifier})."
 msgstr "{symbol} Questa funzionalità appartiene al plugin {name} ({identifier})."
 
+msgid "Connect to the network or the internet"
+msgstr "Connettersi alla rete o a internet"
+
+msgid "Start other programs"
+msgstr "Avviare altri programmi"
+
+msgid "Create, change or delete files anywhere (without it: only the temporary folder and files you choose for this plugin)"
+msgstr "Creare, modificare o eliminare file ovunque (senza: solo la cartella temporanea e i file che scegli per questo plugin)"
+
+msgid "Load native libraries with ctypes"
+msgstr "Caricare librerie native con ctypes"
+
+msgid "Plugin permissions must be a list of names."
+msgstr "I permessi del plugin devono essere un elenco di nomi."
+
+#, python-brace-format
+msgid "Plugin '{owner}' tried to {detail} without declaring the '{permission}' permission in its manifest."
+msgstr "Il plugin '{owner}' ha tentato di {detail} senza dichiarare il permesso '{permission}' nel suo manifest."
+
+#, python-brace-format
+msgid "change the file '{path}'"
+msgstr "modificare il file '{path}'"
+
+#, python-brace-format
+msgid "Unknown plugin permission: {names}. Valid permissions: {valid}."
+msgstr "Permesso di plugin sconosciuto: {names}. Permessi validi: {valid}."
+
+msgid "use the network"
+msgstr "usare la rete"
+
+msgid "start another program"
+msgstr "avviare un altro programma"
+
+msgid "load a native library"
+msgstr "caricare una libreria nativa"
+
 msgid "Invalid community plugin catalog."
 msgstr "Catalogo dei plugin della comunità non valido."
 
@@ -4963,6 +4999,10 @@ msgstr "Impossibile sostituire la cartella del plugin installato. Scegli un'altr
 msgid "Plugin must contain exactly one manifest."
 msgstr "Il plugin deve contenere esattamente un manifest."
 
+#, python-brace-format
+msgid "Plugin {identifier} requests new permissions; review them before updating."
+msgstr "Il plugin {identifier} richiede nuovi permessi; esaminali prima di aggiornare."
+
 msgid "Unsafe or duplicate path in plugin archive."
 msgstr "Percorso non sicuro o duplicato nell'archivio del plugin."
 
@@ -4976,6 +5016,10 @@ msgstr "Impossibile sostituire la destinazione scelta per il plugin: {target}"
 #, python-brace-format
 msgid "Destination already exists: {final}"
 msgstr "La destinazione esiste già: {final}"
+
+#, python-brace-format
+msgid "Invalid community plugin catalog entry: {error}"
+msgstr "Voce non valida nel catalogo dei plugin della comunità: {error}"
 
 msgid "Only formula-based custom functions can be exported as JSON."
 msgstr "Solo le funzioni personalizzate basate su formula possono essere esportate come JSON."
@@ -5004,9 +5048,6 @@ msgstr "La sorgente del plugin è cambiata; verificala e concedi di nuovo la fid
 msgid "Plugin resource escapes its source folder."
 msgstr "Una risorsa del plugin esce dalla sua cartella sorgente."
 
-msgid "Plugin must define register(api)."
-msgstr "Il plugin deve definire register(api)."
-
 #, python-brace-format
 msgid "Plugin metadata is missing: {missing}"
 msgstr "Metadati del plugin mancanti: {missing}"
@@ -5030,6 +5071,13 @@ msgstr "Il plugin '{identifier}' è destinato all'API {api_compatibility}; Curve
 msgid "Plugin '{identifier}' is untrusted. Review source '{source}' and explicitly approve execution."
 msgstr "Il plugin '{identifier}' non è attendibile. Verifica la sorgente '{source}' e approvane esplicitamente l'esecuzione."
 
+msgid "Plugin must define register(api)."
+msgstr "Il plugin deve definire register(api)."
+
+#, python-brace-format
+msgid "Plugin loading failed: {exc}"
+msgstr "Caricamento del plugin non riuscito: {exc}"
+
 #, python-brace-format
 msgid "Local plugin manifest '{manifest}' has no module field."
 msgstr "Il manifest del plugin locale '{manifest}' non ha il campo module."
@@ -5052,10 +5100,6 @@ msgstr "Il plugin {owner} ha generato un errore ed è stato disattivato: {exc}"
 
 msgid "Plugin entry point disappeared."
 msgstr "Il punto di ingresso del plugin è scomparso."
-
-#, python-brace-format
-msgid "Plugin loading failed: {exc}"
-msgstr "Caricamento del plugin non riuscito: {exc}"
 
 #, python-brace-format
 msgid "Unknown plugin kind: {kind}"

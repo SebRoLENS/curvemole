@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 from curvemole.core.plugin_identity import provenance
 from curvemole.core.plugins import PluginCandidate, PluginManager
 from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
+from curvemole.gui.plugin_permissions import permission_summary
 
 
 class PluginManagerDialog(QDialog):
@@ -89,7 +90,7 @@ class PluginManagerDialog(QDialog):
         layout.addWidget(self.list, 1)
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
-        self.details.setMaximumHeight(130)
+        self.details.setMaximumHeight(190)
         layout.addWidget(self.details)
         buttons_row = QHBoxLayout()
         load = QPushButton(self.tr("Review and trust selected plugin…"))
@@ -142,9 +143,10 @@ class PluginManagerDialog(QDialog):
         self.details.setPlainText(
             self.tr("Identifier: {identifier}\nVersion: {version}\n"
                     "API compatibility: {api}\nLicence: {licence}\n"
-                    "Capabilities: {capabilities}\nSource: {source}\n{error}").format(
+                    "Capabilities: {capabilities}\nSource: {source}\n{permissions}\n{error}").format(
                 identifier=value.identifier, version=value.version, api=value.api_compatibility,
                 licence=value.licence, capabilities=", ".join(value.capabilities), source=value.source,
+                permissions=permission_summary(value.permissions),
                 error=str(self.manager.installed.get(value.identifier, {}).get("error", "")))
         )
 
@@ -182,9 +184,10 @@ class PluginManagerDialog(QDialog):
         answer = QMessageBox.warning(
             self,
             self.tr("Trust Python plugin"),
-            self.tr("Loading executes Python code with your user permissions. Review this source first:"
-                    "\n\n{source}\n\nTrust and execute this plugin now?").format(
-                source=candidate.metadata.source),
+            self.tr("Loading executes Python code. Review this source first:"
+                    "\n\n{source}\n\n{permissions}\n\nTrust and execute this plugin now?").format(
+                source=candidate.metadata.source,
+                permissions=permission_summary(candidate.metadata.permissions)),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )

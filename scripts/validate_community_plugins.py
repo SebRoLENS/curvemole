@@ -46,6 +46,14 @@ def inspect_manifest(path: Path) -> dict:
             or any(not isinstance(value, str) or value not in KINDS for value in capabilities)
             or len(set(capabilities)) != len(capabilities)):
         raise ValueError("Invalid or duplicate capabilities")
+    # Validated plugins must declare their permissions so they run restricted;
+    # an invalid value here would otherwise invalidate the whole catalog.
+    permissions = data.get("permissions")
+    if (not isinstance(permissions, list) or any(not isinstance(value, str) for value in permissions)
+            or len(set(permissions)) != len(permissions)):
+        raise ValueError("Declare permissions as a list of unique names, [] when none are needed")
+    from curvemole.core.plugin_sandbox import parse_permissions
+    parse_permissions(permissions)
     for key in ("module", "test_file"):
         name = data[key]
         if not re.fullmatch(r"[a-zA-Z0-9_]+\.py", name) or not (path.parent / name).is_file():

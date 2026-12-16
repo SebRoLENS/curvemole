@@ -1914,13 +1914,16 @@ API compatibility: {api}
 Licence: {licence}
 Capabilities: {capabilities}
 Source: {source}
+{permissions}
 {error}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Loading executes Python code with your user permissions. Review this source first:
+        <source>Loading executes Python code. Review this source first:
 
 {source}
+
+{permissions}
 
 Trust and execute this plugin now?</source>
         <translation type="unfinished"></translation>
@@ -6016,6 +6019,19 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Warning: this plugin declares no permissions, so it runs unrestricted with full access to your files, the network and other programs.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Permissions: none. This plugin needs no system access.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Permissions requested:
+{permissions}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The plugin plot session is no longer current.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6124,6 +6140,14 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Review plugin permissions</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Choose plugin storage folder</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6174,6 +6198,10 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Requests new permissions — you will be asked to review them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Update CurveMole first</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6186,7 +6214,7 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Browse plugins that passed CurveMole&apos;s Linux, Windows and macOS validation. Choose where their folders will be retained, then select plugins to download and load. Python plugins run with your user permissions.</source>
+        <source>Browse plugins that passed CurveMole&apos;s Linux, Windows and macOS validation. Choose where their folders will be retained, then select plugins to download and load. Each plugin declares the system access it needs, shown before you trust it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6222,10 +6250,6 @@ Open File → Plugin Manager to review, enable or remove them.
     </message>
     <message>
         <source>Install community plugins</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Loading the selected community plugins executes Python code with your user permissions. Download and load the selection now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6289,6 +6313,18 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The new version of {plugin} asks for more access than the version you approved.
+
+Before:
+{previous}
+
+New version:
+{requested}
+
+Install this update and trust its permissions?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Community plugins</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6305,7 +6341,9 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Choose a writable folder for the updated plugin</source>
+        <source>Loading the selected community plugins executes Python code. Download and load the selection now?
+
+{plugins}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6317,6 +6355,14 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Choose a writable folder for the updated plugin</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Plugin update cancelled: its new permissions were not approved; the previous installation was retained.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Plugin update cancelled; the previous installation was retained.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6325,7 +6371,8 @@ Open File → Plugin Manager to review, enable or remove them.
 {category}
 Author: {author}
 Licence: {licence}
-Capabilities: {capabilities}</source>
+Capabilities: {capabilities}
+{permissions}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

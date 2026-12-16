@@ -1924,6 +1924,7 @@ API compatibility: {api}
 Licence: {licence}
 Capabilities: {capabilities}
 Source: {source}
+{permissions}
 {error}</source>
         <translation>Identificatore: {identifier}
 Versione: {version}
@@ -1931,17 +1932,22 @@ Compatibilità API: {api}
 Licenza: {licence}
 Funzionalità: {capabilities}
 Origine: {source}
+{permissions}
 {error}</translation>
     </message>
     <message>
-        <source>Loading executes Python code with your user permissions. Review this source first:
+        <source>Loading executes Python code. Review this source first:
 
 {source}
+
+{permissions}
 
 Trust and execute this plugin now?</source>
-        <translation>Il caricamento esegue codice Python con i tuoi permessi utente. Esamina prima questa origine:
+        <translation>Il caricamento esegue codice Python. Esamina prima questa origine:
 
 {source}
+
+{permissions}
 
 Considerare attendibile ed eseguire ora questo plugin?</translation>
     </message>
@@ -6072,6 +6078,20 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
 {problems}</translation>
     </message>
     <message>
+        <source>Warning: this plugin declares no permissions, so it runs unrestricted with full access to your files, the network and other programs.</source>
+        <translation>Attenzione: questo plugin non dichiara permessi, quindi viene eseguito senza restrizioni con pieno accesso ai tuoi file, alla rete e ad altri programmi.</translation>
+    </message>
+    <message>
+        <source>Permissions: none. This plugin needs no system access.</source>
+        <translation>Permessi: nessuno. Questo plugin non richiede accesso al sistema.</translation>
+    </message>
+    <message>
+        <source>Permissions requested:
+{permissions}</source>
+        <translation>Permessi richiesti:
+{permissions}</translation>
+    </message>
+    <message>
         <source>The plugin plot session is no longer current.</source>
         <translation>La sessione del grafico del plugin non è più attuale.</translation>
     </message>
@@ -6180,6 +6200,14 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Seleziona almeno un aggiornamento di plugin compatibile.</translation>
     </message>
     <message>
+        <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
+        <translation>Permessi: non indicati nel catalogo; visibili nel Gestore plugin dopo l&apos;installazione.</translation>
+    </message>
+    <message>
+        <source>Review plugin permissions</source>
+        <translation>Esamina i permessi del plugin</translation>
+    </message>
+    <message>
         <source>Choose plugin storage folder</source>
         <translation>Scegli la cartella di archiviazione dei plugin</translation>
     </message>
@@ -6230,6 +6258,10 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Aggiornamento principale — verifica la compatibilità</translation>
     </message>
     <message>
+        <source>Requests new permissions — you will be asked to review them</source>
+        <translation>Richiede nuovi permessi — ti verrà chiesto di esaminarli</translation>
+    </message>
+    <message>
         <source>Update CurveMole first</source>
         <translation>Aggiorna prima CurveMole</translation>
     </message>
@@ -6242,8 +6274,8 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Plugin convalidati</translation>
     </message>
     <message>
-        <source>Browse plugins that passed CurveMole&apos;s Linux, Windows and macOS validation. Choose where their folders will be retained, then select plugins to download and load. Python plugins run with your user permissions.</source>
-        <translation>Sfoglia i plugin che hanno superato la convalida di CurveMole su Linux, Windows e macOS. Scegli dove conservare le loro cartelle, poi seleziona i plugin da scaricare e caricare. I plugin Python vengono eseguiti con i tuoi permessi utente.</translation>
+        <source>Browse plugins that passed CurveMole&apos;s Linux, Windows and macOS validation. Choose where their folders will be retained, then select plugins to download and load. Each plugin declares the system access it needs, shown before you trust it.</source>
+        <translation>Sfoglia i plugin che hanno superato la convalida di CurveMole su Linux, Windows e macOS. Scegli dove conservare le loro cartelle, poi seleziona i plugin da scaricare e caricare. Ogni plugin dichiara l&apos;accesso al sistema di cui ha bisogno, mostrato prima di concedergli la fiducia.</translation>
     </message>
     <message>
         <source>Choose storage folder…</source>
@@ -6279,10 +6311,6 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
     <message>
         <source>Install community plugins</source>
         <translation>Installa plugin della comunità</translation>
-    </message>
-    <message>
-        <source>Loading the selected community plugins executes Python code with your user permissions. Download and load the selection now?</source>
-        <translation>Il caricamento dei plugin della comunità selezionati esegue codice Python con i tuoi permessi utente. Scaricare e caricare ora la selezione?</translation>
     </message>
     <message>
         <source>Selected updates installed. Reopen CurveMole to activate them.</source>
@@ -6345,6 +6373,26 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Descrizione</translation>
     </message>
     <message>
+        <source>The new version of {plugin} asks for more access than the version you approved.
+
+Before:
+{previous}
+
+New version:
+{requested}
+
+Install this update and trust its permissions?</source>
+        <translation>La nuova versione di {plugin} chiede più accesso della versione che hai approvato.
+
+Prima:
+{previous}
+
+Nuova versione:
+{requested}
+
+Installare questo aggiornamento e accettarne i permessi?</translation>
+    </message>
+    <message>
         <source>Community plugins</source>
         <translation>Plugin della comunità</translation>
     </message>
@@ -6361,8 +6409,12 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Nessuna sorgente di aggiornamento automatico: {plugins}</translation>
     </message>
     <message>
-        <source>Choose a writable folder for the updated plugin</source>
-        <translation>Scegli una cartella scrivibile per il plugin aggiornato</translation>
+        <source>Loading the selected community plugins executes Python code. Download and load the selection now?
+
+{plugins}</source>
+        <translation>Il caricamento dei plugin della comunità selezionati esegue codice Python. Scaricare e caricare ora la selezione?
+
+{plugins}</translation>
     </message>
     <message>
         <source>Could not load the catalog: {error}</source>
@@ -6373,6 +6425,14 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Installata {version}</translation>
     </message>
     <message>
+        <source>Choose a writable folder for the updated plugin</source>
+        <translation>Scegli una cartella scrivibile per il plugin aggiornato</translation>
+    </message>
+    <message>
+        <source>Plugin update cancelled: its new permissions were not approved; the previous installation was retained.</source>
+        <translation>Aggiornamento del plugin annullato: i nuovi permessi non sono stati approvati; l&apos;installazione precedente è stata mantenuta.</translation>
+    </message>
+    <message>
         <source>Plugin update cancelled; the previous installation was retained.</source>
         <translation>Aggiornamento del plugin annullato; l&apos;installazione precedente è stata mantenuta.</translation>
     </message>
@@ -6381,12 +6441,14 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
 {category}
 Author: {author}
 Licence: {licence}
-Capabilities: {capabilities}</source>
+Capabilities: {capabilities}
+{permissions}</source>
         <translation>{identifier}
 {category}
 Autore: {author}
 Licenza: {licence}
-Funzionalità: {capabilities}</translation>
+Funzionalità: {capabilities}
+{permissions}</translation>
     </message>
     <message>
         <source>Left-click adds a point; left-drag pans. </source>
