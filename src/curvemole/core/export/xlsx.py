@@ -2,7 +2,7 @@
 
 ``write_table_xlsx`` and ``write_workbook`` are generic helpers that other
 features (model comparison, plugins) reuse: one or more tables, units written
-into the header as ``name (unit)``, numbers kept numeric, text never evaluated
+into the header as ``name [unit]``, numbers kept numeric, text never evaluated
 as a formula, and byte-for-byte reproducible output for identical content.
 """
 
@@ -33,6 +33,10 @@ Table = Any  # pandas DataFrame, sequence of mappings, or sequence of sequences 
 _INVALID_SHEET = re.compile(r"[\[\]:*?/\\]")
 _FIXED_TIME = datetime(2000, 1, 1)
 MAX_TEXT = 32767
+try:  # pandas' missing scalar of nullable columns (pd.NA)
+    from pandas import NA as _MISSING
+except ImportError:  # pragma: no cover - pandas is a required dependency
+    _MISSING = object()
 
 
 def _openpyxl():
@@ -70,7 +74,7 @@ def _rows(table: Table, columns: Sequence[str] | None) -> tuple[list[str], list[
 
 
 def _value(value: Any) -> Any:
-    if value is None:
+    if value is None or value is _MISSING:
         return None
     if isinstance(value, (bool, np.bool_)):
         return bool(value)
@@ -112,7 +116,7 @@ def write_workbook(path: str | Path, sheets: Mapping[str, Table], *,
         labels = []
         for column in header:
             unit = sheet_units.get(column, "")
-            cell = WriteOnlyCell(sheet, value=_value(f"{column} ({unit})" if unit else column))
+            cell = WriteOnlyCell(sheet, value=_value(f"{column} [{unit}]" if unit else column))
             cell.font = bold
             labels.append(cell)
         if labels:
@@ -151,8 +155,10 @@ def _write_reproducible_zip(raw: bytes, destination: Path) -> None:
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
         for name, data in members:
             if name == "docProps/core.xml":
-                data = re.sub(rb"<dcterms:modified[^>]*>[^<]*</dcterms:modified>",
-                              b'<dcterms:modified xsi:type="dcterms:W3CDTF">2000-01-01T00:00:00Z</dcterms:modified>', data)
+                # Replace only the timestamp text: the element keeps its own
+                # namespace declarations, which openpyxl writes per element.
+                data = re.sub(rb"(<dcterms:modified\b[^>]*>)[^<]*(</dcterms:modified>)",
+                              rb"\g<1>2000-01-01T00:00:00Z\g<2>", data)
             info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = 0o600 << 16
@@ -206,6 +212,7 @@ def fit_statistics_rows(project: Project, result: FitResult | None) -> list[dict
 
 
 def provenance_rows(project: Project, result: FitResult | None) -> list[dict[str, Any]]:
+    from curvemole.core.export.common import _source_name
     from curvemole.identifiers import CONCEPT_DOI, RRID
     from curvemole.version import __version__
 
@@ -214,7 +221,7 @@ def provenance_rows(project: Project, result: FitResult | None) -> list[dict[str
         {"item": "software_rrid", "value": RRID},
         {"item": "software_concept_doi", "value": CONCEPT_DOI},
         {"item": "project", "value": project.name},
-        {"item": "project_file", "value": str(project.path or "")},
+        {"item": "project_file", "value": _source_name(str(project.path or ""))},
     ]
     if result is not None:
         rows += [{"item": "last_fit_timestamp", "value": result.timestamp},
@@ -223,7 +230,7 @@ def provenance_rows(project: Project, result: FitResult | None) -> list[dict[str
             rows.append({"item": f"fit_provenance.{name}", "value": value})
     for curve in project.curves:
         imported = curve.metadata.get("import", {}) if isinstance(curve.metadata, dict) else {}
-        rows.append({"item": f"curve:{curve.name}", "value": curve.source or "",
+        rows.append({"item": f"curve:{curve.name}", "value": _source_name(curve.source),
                      "format": imported.get("format", "text") if isinstance(imported, dict) else "",
                      "transformations": [item.to_dict() for item in curve.transformations]})
         instrument = curve.metadata.get("instrument") if isinstance(curve.metadata, dict) else None
@@ -245,7 +252,7 @@ def export_results_workbook(project: Project, path: str | Path, *, result: FitRe
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), _FitResult):
         result = project.results[ResultKey.LAST_FIT]
     registry = registry or _registry_for_project(project)
-    observations, components, curves = analysis_dataframes(project, registry=registry)
+    observations, components, curves = analysis_dataframes(project, registry=registry, result=result)
     parameters = parameter_dataframe(project, result, registry=registry)
     single_x = {curve.x_unit for curve in project.curves}
     single_y = {curve.y_unit for curve in project.curves}
@@ -254,9 +261,13 @@ def export_results_workbook(project: Project, path: str | Path, *, result: FitRe
         data_units.update(x=next(iter(single_x)), sigma_x=next(iter(single_x)))
     if len(single_y) == 1 and next(iter(single_y)):
         data_units.update({name: next(iter(single_y)) for name in
-                           ("y", "model_y", "residual", "background", "sigma_y", "error_y_minus", "error_y_plus")})
+                           ("y", "model_y", "residual", "background", "sigma_y", "error_y_minus", "error_y_plus",
+                            "y_original", "model_y_standard_error", "model_y_lower", "model_y_upper")})
+    if "x" in data_units:
+        data_units["x_original"] = data_units["x"]
     units = {"Data": _strip_units(observations, data_units),
-             "Components": _strip_units(components, {"value": data_units.get("y", "")})}
+             "Components": _strip_units(components, {"value": data_units.get("y", ""),
+                                                     "display_value": data_units.get("y", "")})}
     return write_workbook(path, {
         "Data": observations,
         "Components": components,

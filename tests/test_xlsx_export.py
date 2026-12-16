@@ -40,7 +40,7 @@ def test_write_table_round_trip_units_types_and_safety(tmp_path):
     sheets = read_workbook(path)
     (title, values), = sheets.items()
     assert title == "My_Data_1"
-    assert values[0] == ["x (nm)", "y", "label", "flag", "missing"]
+    assert values[0] == ["x [nm]", "y", "label", "flag", "missing"]
     assert values[1][:4] == [1.0, 2, "=SUM(A1:A2)", True] and values[1][4:] in ([], [None])
     assert values[2][2] == "-plain"
     first = path.read_bytes()
@@ -53,7 +53,7 @@ def test_workbook_with_dataframes_and_reimport_through_the_reader(tmp_path):
     path = write_workbook(tmp_path / "w.xlsx", {"Spectrum": frame, "Notes": [["a", 1]]},
                           units={"Spectrum": {"Wavelength": "nm"}}, columns={"Notes": ["key", "value"]})
     inspection = inspect_file(path)
-    assert inspection.tables == ["Spectrum", "Notes"] and inspection.columns == ["Wavelength (nm)", "Intensity"]
+    assert inspection.tables == ["Spectrum", "Notes"] and inspection.columns == ["Wavelength [nm]", "Intensity"]
     curve = import_file(path, ColumnMapping(x=0, y=[1]), inspection.config)[0]
     np.testing.assert_allclose(curve.y, np.arange(11.0))
     assert export_dataframe(frame, tmp_path / "frame.xlsx").suffix == ".xlsx"
@@ -66,7 +66,7 @@ def test_results_workbook_sheets(tmp_path):
     sheets = read_workbook(path)
     assert list(sheets) == ["Data", "Components", "Parameters", "Fit statistics", "Curves", "Provenance"]
     data_header = sheets["Data"][0]
-    assert "x (cm⁻¹)" in data_header and "y (counts)" in data_header and "model_y (counts)" in data_header
+    assert "x [cm⁻¹]" in data_header and "y [counts]" in data_header and "model_y [counts]" in data_header
     parameters = pd.DataFrame(sheets["Parameters"][1:], columns=sheets["Parameters"][0])
     center = parameters[parameters["parameter"] == "center"].iloc[0]
     assert abs(center["value"] - 0.5) < 0.05 and center["standard_error"] > 0
@@ -90,10 +90,12 @@ def test_function_parameters_spectrum_export_and_bundle(tmp_path):
     csv_files = export_spectra(project, tmp_path / "csv", [curve_id], options=SpectrumExportOptions(file_format="csv"))
     assert csv_files[0].suffix == ".csv" and "," in csv_files[0].read_text().splitlines()[0]
     summary = export_bundle(project, tmp_path / "bundle", selection=BundleExportSelection.none(workbook=True))
-    assert [path.name for path in summary.created] == ["workbook.xlsx"]
+    assert sorted(path.name for path in summary.created) == ["datapackage.json", "manifest.json", "workbook.xlsx"]
     again = export_bundle(project, tmp_path / "bundle", selection=BundleExportSelection.none(workbook=True),
                           overwrite=True)
-    assert [path.name for path in again.unchanged] == ["workbook.xlsx"]
+    assert "workbook.xlsx" in [path.name for path in again.unchanged]
+    # Only the manifest's export timestamp changes when the content is identical.
+    assert [path.name for path in again.updated] == ["manifest.json"]
 
 
 def test_binary_sources_are_exported_as_text_not_with_their_extension(tmp_path):
