@@ -10,6 +10,12 @@ on:
         description: Run the source test matrix (false only for plugin-only pull requests)
         type: boolean
         default: true
+      platforms:
+        description: >-
+          "all" (default) tests Linux, Windows and macOS; "linux" tests only Linux, for a
+          commit that adds generated release metadata to a source already validated everywhere
+        type: string
+        default: all
 
 permissions:
   contents: read
@@ -46,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-22.04, windows-2025, macos-15]
+        os: ${{ fromJSON(inputs.platforms == 'linux' && '["ubuntu-22.04"]' || '["ubuntu-22.04", "windows-2025", "macos-15"]') }}
         python: ["3.12"]
         include:
           - os: ubuntu-22.04

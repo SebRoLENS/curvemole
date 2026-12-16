@@ -116,7 +116,11 @@ The workflow snapshots that testing commit, verifies the requested version and
 branch ancestry, runs the full validation matrix, and fast-forwards `main` only if
 neither branch has changed. It then prepares the stable version, manuals and
 screenshots, validates them, builds all desktop/Python packages and publishes the
-verified stable release. The existing website/DOI publication flow is notified.
+verified stable release. The release commit can only add generated metadata,
+manuals and screenshots to the snapshot just validated on every platform, so after
+a promotion it is validated on Linux only (Python 3.12-3.14 and lint); the desktop
+packages are still built and smoke-tested on every platform. Releases started from
+`main` keep the full matrix. The existing website/DOI publication flow is notified.
 After successful publication it merges the released metadata back into `testing`,
 preserving work added since promotion. This sync advances an exhausted target to
 its next patch (`1.1.0` → `1.1.1`), so later testing builds cannot publish betas of an

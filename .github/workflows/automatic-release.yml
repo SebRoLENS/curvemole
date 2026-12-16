@@ -144,11 +144,16 @@ jobs:
         run: python .github/scripts/release_state.py commit --version "$VERSION"
 
   validate:
-    needs: commit
+    needs: [promotion, commit]
     if: always() && !cancelled() && needs.commit.result == 'success'
     uses: ./.github/workflows/validate.yml
     with:
       source_ref: ${{ needs.commit.outputs.commit_sha }}
+      # The release commit only adds generated version metadata, manuals and
+      # screenshots (release_state.py commit refuses any other file) on top of its
+      # source. A promotion has just validated that source on every platform, so
+      # Linux suffices; releases from main keep the full matrix.
+      platforms: ${{ needs.promotion.result == 'success' && 'linux' || 'all' }}
 
   draft:
     needs: [plan, commit, validate]
