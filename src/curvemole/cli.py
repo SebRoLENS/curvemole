@@ -37,6 +37,12 @@ EXIT_PROJECT = 5
 EXIT_PLUGIN = 6
 EXIT_UNEXPECTED = 10
 
+from curvemole.cli_names import CLI_COMMANDS, CLI_OPTIONS  # noqa: E402,F401  (re-exported)
+
+
+class UsageError(ValueError):
+    """Invalid command-line arguments detected after parsing (exit code 2)."""
+
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
@@ -65,11 +71,19 @@ def build_parser() -> argparse.ArgumentParser:
     fit_series.add_argument("--mode", choices=["independent", "sequential", "global"], default="independent")
 
     export = subparsers.add_parser("export", help="Export a project analysis bundle")
-    export.add_argument("project", type=Path, help="project file (.fitproj)")
-    export.add_argument("directory", type=Path, help="output directory")
+    export.add_argument("project", type=Path, nargs="?", help="project file (.fitproj)")
+    export.add_argument("directory", type=Path, nargs="?", help="output directory")
     export.add_argument("--force", action="store_true", help="update files in an existing export directory")
     export.add_argument("--versioned", action="store_true",
                         help="write a new numbered export next to an existing one")
+    export.add_argument("--only", metavar="ITEMS",
+                        help="comma-separated export items to write (see --list-items); default: all")
+    export.add_argument("--exclude", metavar="ITEMS", help="comma-separated export items to leave out")
+    export.add_argument("--delimiter", choices=["comma", "semicolon", "tab"], default="comma",
+                        help="CSV delimiter of the bundle tables (default: comma)")
+    export.add_argument("--list-items", action="store_true", help="print the available export items and exit")
+    export.add_argument("--no-uncertainty-samples", action="store_true",
+                        help="leave full uncertainty samples out of the project copy")
     export.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
 
     inspect = subparsers.add_parser("inspect", help="Inspect a project or data file")
@@ -184,7 +198,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     except CurveMoleError as exc:
         _error(exc, json_output)
         return EXIT_PLUGIN
-    except FileExistsError as exc:
+    except (FileExistsError, UsageError) as exc:
         _error(exc, json_output)
         return EXIT_USAGE
     except (FileNotFoundError, IsADirectoryError, NotADirectoryError, PermissionError) as exc:
@@ -244,12 +258,34 @@ def _dispatch(args: argparse.Namespace) -> Any:
         inputs = args.input if isinstance(args.input, list) else [args.input]
         return _fit_files(inputs, args)
     if args.command == "export":
+        from curvemole.core.export import BundleExportSelection
+
+        items = list(BundleExportSelection.__dataclass_fields__)
+        if args.list_items:
+            return {"items": items}
+        if args.project is None or args.directory is None:
+            raise UsageError("export requires a project and an output directory")
+
+        def parse_items(text: str | None) -> set[str]:
+            names = {item.strip().replace("-", "_") for item in (text or "").split(",") if item.strip()}
+            unknown = sorted(names - set(items))
+            if unknown:
+                raise UsageError(f"unknown export item(s): {', '.join(unknown)}; use --list-items")
+            return names
+
+        only, excluded = parse_items(args.only), parse_items(args.exclude)
+        chosen = (only or set(items)) - excluded
+        if not chosen:
+            raise UsageError("no export item selected")
         project = load_project(args.project)
         summary = export_bundle(
             project,
             args.directory,
             overwrite=args.force,
             versioned=args.versioned,
+            delimiter={"comma": ",", "semicolon": ";", "tab": "\t"}[args.delimiter],
+            selection=BundleExportSelection.none(**dict.fromkeys(chosen, True)),
+            include_uncertainty_samples=not args.no_uncertainty_samples,
         )
         return {
             "directory": str(summary.directory),

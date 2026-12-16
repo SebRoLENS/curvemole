@@ -6,6 +6,19 @@ from collections.abc import Sequence
 from pathlib import Path
 
 
+def _wants_cli(arguments: Sequence[str]) -> bool:
+    """A CLI command or option as first argument, rather than files to open."""
+    if len(arguments) < 2:
+        return False
+    from curvemole.cli_names import CLI_COMMANDS, CLI_OPTIONS
+
+    first = arguments[1]
+    if first in CLI_OPTIONS:
+        return True
+    # A file that happens to be called like a command is still opened.
+    return first in CLI_COMMANDS and first != "gui" and not Path(first).exists()
+
+
 def main(argv: Sequence[str] | None = None, *, instance_directory: Path | None = None) -> int:
     import multiprocessing
     multiprocessing.freeze_support()
@@ -13,6 +26,11 @@ def main(argv: Sequence[str] | None = None, *, instance_directory: Path | None =
     if len(arguments) == 3 and arguments[1] == "--run-automation-job":
         from curvemole.core.automation_job import run_job
         return run_job(arguments[2])
+    if _wants_cli(arguments):
+        # The packaged desktop executable (AppImage, DMG, installer) doubles as
+        # the command-line interface: `CurveMole.AppImage export project.fitproj out`.
+        from curvemole.cli import main as cli_main
+        return cli_main(arguments[1:])
 
     from PySide6.QtCore import QCoreApplication, QLocale, Qt, QTimer
 
