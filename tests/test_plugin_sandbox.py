@@ -440,10 +440,12 @@ def test_subprocess_refused_without_permission_and_allowed_with_it(box):
 
 
 def test_native_libraries_need_native_code(box):
+    # The C library of the process; Windows cannot load "None", use a system DLL.
+    library = "kernel32" if os.name == "nt" else None
     with plugin_scope("p", ()), pytest.raises(PluginPermissionError, match="'native_code' permission"):
-        ctypes.CDLL(None)
+        ctypes.CDLL(library)
     with plugin_scope("p", ("native_code",)):
-        ctypes.CDLL(None)
+        ctypes.CDLL(library)
 
 
 def test_legacy_plugin_is_unrestricted(box):
