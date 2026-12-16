@@ -2,6 +2,39 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.7.0-beta.211](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.211) — published 2026-12-16
+
+Changes since `v1.4.4-beta.198` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.4-beta.198...v1.7.0-beta.211)).
+
+### Changed
+
+- Make SPE Manager work with the stable CurveMole importer [publish plugin: spe_manager]. ([`559bd1cf`](https://github.com/SebRoLENS/curvemole/commit/559bd1cffcbb47fbcea833d708ddea5fe6efc5ec))
+- Raise plugin API to 1.3 and let the community validator accept API minors. ([`c613b139`](https://github.com/SebRoLENS/curvemole/commit/c613b1391e010a2b6c60c5da7d16fdcc712902cb))
+- Disable SPE Manager loading on CurveMole versions without the import service [publish plugin: spe_manager]. ([`f3bf3c02`](https://github.com/SebRoLENS/curvemole/commit/f3bf3c0290cbdafac1e7bb41e4f7bee488c282c9))
+- Let plugins set the X axis label and unit per imported file. ([`e5a8609a`](https://github.com/SebRoLENS/curvemole/commit/e5a8609aec4fb2afdbdb4079b65291657379009c))
+- SPE Manager 1.2: laser per spectrum, display-only unit switch, export units and layouts [publish plugin: spe_manager]. ([`8ee823a7`](https://github.com/SebRoLENS/curvemole/commit/8ee823a7b9d2b9eff755a6c2391067028ac3448e))
+- SPE Manager 1.3.0: export options for Convert, compact panel, automatic exporter. ([`44480b81`](https://github.com/SebRoLENS/curvemole/commit/44480b81401cd7b7318ef9d658d04199dd6af938))
+- Target CurveMole 1.5.0 for the next stable release. ([`7841212c`](https://github.com/SebRoLENS/curvemole/commit/7841212c0594a1736a15f87b7765a3a74e938f61))
+- Make analysis exports machine-readable with a data package, HDF5 and plot-ready traces. ([`545f0e3a`](https://github.com/SebRoLENS/curvemole/commit/545f0e3ad04b081172e4aabb3c8eebc9d40c8805))
+- Choose export items and delimiter on the command line and run CLI commands from the desktop app. ([`62e2fda8`](https://github.com/SebRoLENS/curvemole/commit/62e2fda86fe8a562879cdb43ea4dbf77cc84f279))
+- Load analysis exports with pandas alone through curvemole.bundle_reader. ([`674c4c01`](https://github.com/SebRoLENS/curvemole/commit/674c4c01787881a879b806fda9b2fa38f98185c2))
+- Compare exported analysis errors numerically after exact number formatting. ([`947709e4`](https://github.com/SebRoLENS/curvemole/commit/947709e413916ea63519a33a34705c06b03141dd))
+- Give slower Windows runners time to finish the test suite. ([`0eba2d95`](https://github.com/SebRoLENS/curvemole/commit/0eba2d9586d1db6641bf4b92c4fc0be07b329df1))
+- Retry Ubuntu package index downloads in CI before falling back to a mirror. ([`75e607eb`](https://github.com/SebRoLENS/curvemole/commit/75e607ebfdc568e4208747276cd1f649bf810c44))
+- Read exported spectrum tables as UTF-8 in tests on Windows. ([`28725b6e`](https://github.com/SebRoLENS/curvemole/commit/28725b6e2a10029bfda188b0dfbe3c35a336d60f))
+- Target CurveMole 1.7.0 for the plugin permission release. ([`4541873e`](https://github.com/SebRoLENS/curvemole/commit/4541873e6e053eedacf568327aed82bcf4e01d03))
+- Restrict plugins to the system access declared in their manifest. ([`4e156d7d`](https://github.com/SebRoLENS/curvemole/commit/4e156d7dc0621ec7a45669298f12e4d1bda17927))
+- Declare the system access of the bundled and community plugins. ([`c08f09fc`](https://github.com/SebRoLENS/curvemole/commit/c08f09fc23230aa52e0ab2fdbc52e7f8ceba0b62))
+
+### Fixed
+
+- Fix Excel workbooks that openpyxl and pandas could not open. ([`b823c63a`](https://github.com/SebRoLENS/curvemole/commit/b823c63a78717cd809865aa99302c8f183ff82f9))
+
+### Documentation
+
+- Document export schema 3 and target CurveMole 1.6.0. ([`e2997b97`](https://github.com/SebRoLENS/curvemole/commit/e2997b979af9d1305e8a2bdaf37fee2db3753f6c))
+- Document the plugin trust model, permissions and evaluated isolation options. ([`0df2af6d`](https://github.com/SebRoLENS/curvemole/commit/0df2af6d353006918056d9fefce7513b1607e1ee))
+
 ## [1.4.4-beta.198](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.4-beta.198) — published 2026-12-05
 
 Changes since `v1.4.4-beta.196` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.4-beta.196...v1.4.4-beta.198)).
