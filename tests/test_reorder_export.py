@@ -65,7 +65,7 @@ def test_reordered_exports_follow_display_names_and_keep_numeric_fit(tmp_path, o
     assert tidy["component"].drop_duplicates().tolist() == expected_names
 
     matrix_path = export_function_parameters(project, tmp_path / "parameters.csv")
-    with matrix_path.open(encoding="utf-8-sig", newline="") as stream:
+    with matrix_path.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.reader(stream))
     assert list(dict.fromkeys(rows[0][1:])) == expected_names
     for name, center in zip(expected_names, (0, 1, 2), strict=True):
@@ -75,7 +75,9 @@ def test_reordered_exports_follow_display_names_and_keep_numeric_fit(tmp_path, o
 
     spectrum_path = export_spectra(project, tmp_path / "spectra", [curve.id])[0]
     spectrum = pd.read_csv(spectrum_path)
-    spectrum_headers = [f"Component_{name}_gaussian" for name in expected_names]
+    # Raw operands name their operator: they are not additive traces.
+    spectrum_headers = [f"Component_{name}_gaussian" + (f"_{operator}" if name == "Gaussian1" else "")
+                        for name in expected_names]
     assert [column for column in spectrum if column.startswith("Component_")] == spectrum_headers
     np.testing.assert_allclose(spectrum["Total_fit"], total)
     for header, component_id in zip(spectrum_headers, expected_ids, strict=True):

@@ -141,7 +141,8 @@ def test_explicit_fit_results_only_export_remains_available(gaussian_curve, tmp_
     project.add_curve(gaussian_curve)
     project.model_for(gaussian_curve.id).add(Component.create("gaussian"))
     summary = export_bundle(project, tmp_path, selection=BundleExportSelection.none(fit_results=True))
-    assert [path.name for path in summary.created] == ["fit_results.csv"]
+    # The machine-readable inventory and table schema accompany every export.
+    assert sorted(path.name for path in summary.created) == ["datapackage.json", "fit_results.csv", "manifest.json"]
 
 
 def test_duplicate_names_have_separate_files_and_indexed_source_metadata(tmp_path):
@@ -254,14 +255,16 @@ def test_current_view_is_optional_and_its_files_are_preflighted(tmp_path, monkey
     root = tmp_path / "bundle"
     summary = export_bundle(project, root, selection=selection, current_view=snapshot)
     assert {path.relative_to(root).as_posix() for path in summary.created} == {
-        "figures/png/current_view.png", "figures/svg/current_view.svg", "figures/pdf/current_view.pdf"}
+        "figures/png/current_view.png", "figures/svg/current_view.svg", "figures/pdf/current_view.pdf",
+        "manifest.json", "datapackage.json"}
     assert not (root / "report").exists()
     with pytest.raises(FileExistsError):
         export_bundle(project, root, selection=selection, current_view=snapshot)
     assert len(calls) == 3
     update = export_bundle(project, root, selection=selection, current_view=snapshot, overwrite=True)
-    assert len(update.unchanged) == 3
-    assert not update.created and not update.updated
+    assert {path.name for path in update.unchanged} == {
+        "current_view.png", "current_view.svg", "current_view.pdf", "datapackage.json"}
+    assert not update.created and [path.name for path in update.updated] == ["manifest.json"]
     assert len(calls) == 6
 
 

@@ -51,7 +51,7 @@ def test_dataframe_can_subtract_background_and_drop_masked_rows() -> None:
 
     assert len(frame) == 3
     assert list(frame.columns) == [
-        "Wavenumber_cm-1",
+        "Wavenumber[cm-1]",
         "Spectrum_Intensity_background_subtracted",
         "Background",
         "Component_Baseline_1_constant_background",
@@ -60,7 +60,7 @@ def test_dataframe_can_subtract_background_and_drop_masked_rows() -> None:
         "Residual_data_minus_fit",
     ]
     assert all(not any(char.isspace() for char in column) for column in frame.columns)
-    assert frame["Wavenumber_cm-1"].tolist() == [0.0, 2.0, 3.0]
+    assert frame["Wavenumber[cm-1]"].tolist() == [0.0, 2.0, 3.0]
     assert frame["Spectrum_Intensity_background_subtracted"].tolist() == [9.0, 11.0, 12.0]
     assert frame["Background"].tolist() == [1.0, 1.0, 1.0]
     assert frame["Total_fit_background_subtracted"].tolist() == [2.0, 2.0, 2.0]
@@ -75,7 +75,7 @@ def test_export_preserves_original_extension_and_writes_replottable_columns(tmp_
     assert [path.name for path in created] == ["sample A_curvemole.xy"]
     assert spectrum_export_filename(curve) == "sample A_curvemole.xy"
     frame = pd.read_csv(created[0], sep="\t")
-    assert frame.columns[0] == "Wavenumber_cm-1"
+    assert frame.columns[0] == "Wavenumber[cm-1]"
     assert "Spectrum_Intensity" in frame.columns
     assert "Total_fit" in frame.columns
     assert "Residual_data_minus_fit" in frame.columns
@@ -99,8 +99,9 @@ def test_whitespace_in_labels_and_units_is_never_written_to_headers() -> None:
     frame = spectrum_export_dataframe(project, curve.id)
 
     assert list(frame.columns) == [
-        "Raman_shift_cm_-1",
-        "Spectrum_Relative_intensity_arb._units",
+        "Raman_shift[cm_-1]",
+        "Spectrum_Relative_intensity[arb._units]",
+        "masked",
     ]
     assert all(not any(char.isspace() for char in column) for column in frame.columns)
 

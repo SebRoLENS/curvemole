@@ -128,6 +128,14 @@ class ExportBundleDialog(QDialog):
         self.parameter_covariances = QCheckBox(self.tr("Parameter covariance matrices"))
         self.current_view = QCheckBox(self.tr("Current view (PNG, SVG, PDF)"))
         self.workbook = QCheckBox(self.tr("Excel workbook (XLSX)"))
+        self.model_grid = QCheckBox(self.tr("Smooth model curves (CSV)"))
+        self.model_grid.setToolTip(self.tr(
+            "python/model_grid.csv: current models, functions and confidence bands on a dense X grid, "
+            "for smooth curves in other plotting software."))
+        self.hdf5 = QCheckBox(self.tr("HDF5 analysis file"))
+        self.hdf5.setToolTip(self.tr(
+            "analysis.h5: typed arrays of every spectrum, model, function and parameter table, "
+            "with units as attributes."))
         self.workbook.setToolTip(self.tr(
             "workbook.xlsx: data and model, components, parameters with uncertainties, "
             "fit statistics and provenance, with units in the column headers."))
@@ -136,7 +144,9 @@ class ExportBundleDialog(QDialog):
         self.main_plot_svg.setToolTip(self.tr("Separate SVG figures in figures/svg/."))
         self.pdf_summary.setToolTip(self.tr("Separate PDF figures in figures/pdf/ and the combined report at report/summary.pdf."))
         self.current_view.setToolTip(self.tr("The visible plot, including zoom and display settings. Each format has its own figures/png/, figures/svg/ or figures/pdf/ folder."))
-        self.tidy_table.setToolTip(self.tr("Observation and component tables, curve metadata, and a script to regenerate the figures with Python."))
+        self.tidy_table.setToolTip(self.tr(
+            "Observation, component, peak, statistics and metadata tables with a data package "
+            "schema, and a script to regenerate the figures with Python."))
         self.fitmodel.setToolTip(self.tr("One reusable .fitmodel file per curve, inside models/."))
         self.full_samples = QCheckBox(
             self.tr("Include full uncertainty samples in the project copy")
@@ -149,7 +159,7 @@ class ExportBundleDialog(QDialog):
                 self.main_plot_png, self.main_plot_svg, self.pdf_summary, self.current_view,
             ]),
             ("export_data", self.tr("Data tables"), [
-                self.spectra, self.wide_tables, self.workbook,
+                self.spectra, self.wide_tables, self.workbook, self.model_grid, self.hdf5,
             ]),
             ("export_parameters", self.tr("Fit parameters and uncertainty"), [
                 self.function_parameters, self.fit_results, self.fit_settings,
@@ -208,6 +218,8 @@ class ExportBundleDialog(QDialog):
             parameter_covariances=self.parameter_covariances.isChecked(),
             current_view=self.current_view.isChecked(),
             workbook=self.workbook.isChecked(),
+            model_grid=self.model_grid.isChecked(),
+            hdf5=self.hdf5.isChecked(),
             fit_results=self.fit_results.isChecked(),
             fit_settings=self.fit_settings.isChecked(),
             wide_tables=self.wide_tables.isChecked(),

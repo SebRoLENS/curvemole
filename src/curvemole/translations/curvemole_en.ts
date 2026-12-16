@@ -1228,6 +1228,22 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Smooth model curves (CSV)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>python/model_grid.csv: current models, functions and confidence bands on a dense X grid, for smooth curves in other plotting software.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>HDF5 analysis file</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>analysis.h5: typed arrays of every spectrum, model, function and parameter table, with units as attributes.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>workbook.xlsx: data and model, components, parameters with uncertainties, fit statistics and provenance, with units in the column headers.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1248,7 +1264,7 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Observation and component tables, curve metadata, and a script to regenerate the figures with Python.</source>
+        <source>Observation, component, peak, statistics and metadata tables with a data package schema, and a script to regenerate the figures with Python.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -116,6 +116,9 @@ def spectrum_export_dataframe(
             parts = ["Component", component.name, component.function_id]
             if component.is_background:
                 parts.append("background")
+            if component.operator != "add":
+                # Raw evaluations: the operator says how the trace enters the model.
+                parts.append(component.operator)
             header = _header_token(*parts)
             # Name/function pairs are display labels, not unique identities.
             # Retain every trace when users give two components the same name.
@@ -135,6 +138,9 @@ def spectrum_export_dataframe(
 
     if total is not None and options.include_residual:
         columns["Residual_data_minus_fit"] = data - total
+
+    if not options.unmasked_only:
+        columns.add("masked", np.asarray(curve.effective_mask, dtype=np.int8), role="masked")
 
     frame = pd.DataFrame(columns)
     frame.attrs["column_roles"] = columns.roles
@@ -199,8 +205,8 @@ def export_spectra(
                 continue
             delimiter = "," if options.file_format == "csv" else _source_delimiter(curve)
             with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as stream:
-                frame.to_csv(stream, sep=delimiter, index=False,
-                             lineterminator="\n", float_format="%.17g")
+                # Default float text is the shortest that reads back as the same double.
+                frame.to_csv(stream, sep=delimiter, index=False, lineterminator="\n")
                 stream.flush()
                 os.fsync(stream.fileno())
         for temporary, destination in staged:
@@ -238,7 +244,9 @@ def _write_spectrum_workbook(curve: Curve, frame: pd.DataFrame, path: Path) -> N
 
     imported = curve.metadata.get("import", {}) if isinstance(curve.metadata, dict) else {}
     instrument = curve.metadata.get("instrument", {}) if isinstance(curve.metadata, dict) else {}
-    details = [{"item": "spectrum", "value": curve.name}, {"item": "source", "value": curve.source or ""},
+    from curvemole.core.export.common import _source_name
+
+    details = [{"item": "spectrum", "value": curve.name}, {"item": "source", "value": _source_name(curve.source)},
                {"item": "x", "value": curve.x_label, "unit": curve.x_unit},
                {"item": "y", "value": curve.y_label, "unit": curve.y_unit},
                {"item": "format", "value": imported.get("format", "text") if isinstance(imported, dict) else ""}]
@@ -292,17 +300,21 @@ def _header_token(*parts: str) -> str:
     return token or "column"
 
 
+def _with_unit(token: str, unit: str) -> str:
+    """Append ``[unit]`` without whitespace, the token form of ``name [unit]``."""
+    unit_token = re.sub(r"[\s\[\]]+", "_", str(unit).strip()).strip("_")
+    return f"{token}[{unit_token}]" if unit_token else token
+
+
 def _axis_label(label: str, unit: str) -> str:
-    return _header_token(label, unit) if unit else _header_token(label)
+    return _with_unit(_header_token(label), unit)
 
 
 def _data_label(curve: Curve, background_subtracted: bool) -> str:
     parts = ["Spectrum", curve.y_label]
-    if curve.y_unit:
-        parts.append(curve.y_unit)
     if background_subtracted:
         parts.append("background_subtracted")
-    return _header_token(*parts)
+    return _with_unit(_header_token(*parts), curve.y_unit)
 
 
 def _deduplicate_filename(filename: str, used_names: set[str]) -> str:

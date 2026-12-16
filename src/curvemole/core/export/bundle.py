@@ -29,31 +29,43 @@ from curvemole.version import __version__
 if TYPE_CHECKING:
     import pandas as pd
 from curvemole.core.export.common import (
+    EXPORT_SCHEMA_VERSION,
     BundleExportSelection,
     ExportSummary,
     _BundleRollbackError,
     _curve_export_stems,
-    _json_default,
     _normalise_owned_path,
+    _numeric_flags,
     _registry_for_project,
     _safe_name,
     _sha256,
+    _source_name,
     _spectrum_export_names,
+    _strict_json_dumps,
 )
 from curvemole.core.export.figures import _export_figure, _release_export_figure, export_figure
 from curvemole.core.export.reports import generate_html_report, generate_pdf_report
 from curvemole.core.export.tables import (
     _write_labeled_matrix,
     analysis_dataframes,
+    curve_metadata_dataframe,
     export_dataframe,
     export_function_parameters,
     export_parameter_covariances,
     fit_settings_dataframe,
+    fit_statistics_dataframe,
     mcmc_dataframe,
+    model_grid_dataframes,
     parameter_dataframe,
+    peaks_dataframe,
     uncertainty_dataframe,
     wide_dataframe,
 )
+
+#: Tables of the python/ folder, written by the "Python tables" choice.
+PYTHON_TABLES = ("observations.csv", "components.csv", "curves.csv", "peaks.csv",
+                 "fit_statistics.csv", "curve_metadata.csv")
+MODEL_GRID_TABLES = ("model_grid.csv", "model_grid_components.csv")
 
 
 def export_bundle(
@@ -244,9 +256,9 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
 
     parameter_path = root / "function_parameters.csv"
     if selection.function_parameters:
-        export_function_parameters(project, parameter_path)
+        export_function_parameters(project, parameter_path, delimiter=delimiter)
     if selection.parameter_covariances:
-        export_parameter_covariances(project, parameter_path)
+        export_parameter_covariances(project, parameter_path, delimiter=delimiter)
 
     if selection.fit_results:
         export_dataframe(
@@ -271,35 +283,50 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
                 registry=registry,
                 parameter_values=parameter_values,
             )
+            # Per-spectrum tables are fully numeric: flags are written as 1/0.
             export_dataframe(
-                frame,
+                _numeric_flags(frame),
                 root / "data" / f"{stems[curve.id]}_wide.csv",
                 delimiter=delimiter,
             )
 
     if selection.tidy_table:
-        for name, frame in zip(("observations.csv", "components.csv", "curves.csv"),
-                               analysis_dataframes(project, registry=registry), strict=True):
-            export_dataframe(frame, root / "python" / name, delimiter=delimiter)
+        observations, components, curves = analysis_dataframes(project, registry=registry, result=result)
+        tables = {
+            "observations.csv": observations, "components.csv": components, "curves.csv": curves,
+            "peaks.csv": peaks_dataframe(project, registry=registry, result=result),
+            "fit_statistics.csv": fit_statistics_dataframe(project, result),
+            "curve_metadata.csv": curve_metadata_dataframe(project),
+        }
+        for name in PYTHON_TABLES:
+            export_dataframe(tables[name], root / "python" / name, delimiter=delimiter)
         (root / "python" / "replot.py").write_text(_replot_script(delimiter), encoding="utf-8")
+
+    if selection.model_grid and _has_models(project):
+        for name, frame in zip(MODEL_GRID_TABLES,
+                               model_grid_dataframes(project, registry=registry, result=result), strict=True):
+            export_dataframe(frame, root / "python" / name, delimiter=delimiter)
+
+    if selection.hdf5 and project.curves:
+        from curvemole.core.export.hdf5 import export_hdf5
+
+        export_hdf5(project, root / "analysis.h5", result=result, registry=registry)
 
     if selection.results_json:
         results_path = root / "python" / "results.json"
         results_path.parent.mkdir(parents=True, exist_ok=True)
         results_path.write_text(
-            json.dumps(
+            _strict_json_dumps(
                 {
-                    "schema_version": 2,
+                    "schema_version": EXPORT_SCHEMA_VERSION,
                     "application_version": __version__, "software_rrid": RRID, "software_concept_doi": CONCEPT_DOI,
                     "scope": "Recorded fits; current model evaluations are in observations.csv.",
+                    "non_finite_numbers": "Infinity, -Infinity and NaN are written as JSON strings.",
                     "result": result.to_dict(arrays=False) if result else None,
                     "fit_by_curve": project.results.get(ResultKey.FIT_BY_CURVE, {}),
                     "global_fit_baselines": project.results.get(ResultKey.GLOBAL_FIT_BASELINES, {}),
                 },
-                indent=2,
-                default=_json_default,
-            )
-            + "\n",
+            ),
             encoding="utf-8",
         )
 
@@ -389,14 +416,15 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
                 output.weighted_residual if standardized else output.residual,
                 indices=indices, x=output.x,
             )
-            diagnostics_path = root / "diagnostics" / f"{curve_id}_autocorrelation.csv"
-            diagnostics_path.parent.mkdir(parents=True, exist_ok=True)
-            pd.DataFrame(
-                {
+            export_dataframe(
+                pd.DataFrame({
+                    "curve_id": curve_id,
                     "lag": np.arange(len(diagnostics.autocorrelation)),
                     "autocorrelation": diagnostics.autocorrelation,
-                }
-            ).to_csv(diagnostics_path, index=False)
+                }),
+                root / "diagnostics" / f"{_diagnostics_stem(stems, curve_id)}_autocorrelation.csv",
+                delimiter=delimiter,
+            )
 
     if selection.laboratory_notebook:
         export_notebook(project, root / "laboratory_notebook.txt")
@@ -404,25 +432,10 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     if "index.csv" in planned:
         export_dataframe(_bundle_curve_index(project, selection, root), root / "index.csv", delimiter=delimiter)
 
-    if selection.readme:
-        documented = {"README.txt", "manifest.json"}
-        if selection.project_copy:
-            documented.add(f"{base}.fitproj")
-        actual_paths = sorted(relative for relative in planned
-                              if (root / relative).is_file() or relative in documented)
-        (root / "manifest.json").write_text(json.dumps({
-            "schema_version": 2, "application_version": __version__, "software_rrid": RRID, "software_concept_doi": CONCEPT_DOI,
-            "project": project.name, "exported_at": datetime.now(UTC).isoformat(),
-            "csv_delimiter": delimiter, "selection": selection.to_dict(),
-            "files": [{"path": relative, "description": _bundle_file_description(relative)}
-                      for relative in actual_paths],
-            "curves": _bundle_curve_index(project, selection, root).to_dict(orient="records"),
-        }, indent=2, default=_json_default) + "\n", encoding="utf-8")
-        (root / "README.txt").write_text(_bundle_readme(project, actual_paths, delimiter), encoding="utf-8")
-
-    written = sorted(relative for relative in planned if (root / relative).is_file()
-                     or selection.project_copy and relative == f"{base}.fitproj")
-    owned = sorted(previous_owned | set(written))
+    metadata_files = {"manifest.json", "datapackage.json", "README.txt"}
+    data_paths = sorted(relative for relative in planned if relative not in metadata_files
+                        and ((root / relative).is_file() or selection.project_copy and relative == f"{base}.fitproj"))
+    owned = sorted(previous_owned | set(planned))
     config = {**project.export_config, "directory": str(destination), "owned_files": owned,
               "selection": selection.to_dict()}
     if selection.project_copy:
@@ -431,6 +444,32 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
         save_project(export_project, root / f"{base}.fitproj",
                      include_uncertainty_samples=include_uncertainty_samples,
                      update_project_path=False)
+
+    from curvemole.core.export.datapackage import datapackage_descriptor
+
+    if "datapackage.json" in planned:
+        (root / "datapackage.json").write_text(_strict_json_dumps(
+            datapackage_descriptor(project, root, data_paths, delimiter)), encoding="utf-8")
+    documented = [*data_paths, *(name for name in ("datapackage.json", "README.txt") if name in planned)]
+    if selection.readme:
+        (root / "README.txt").write_text(
+            _bundle_readme(project, sorted({*documented, "manifest.json"}), delimiter), encoding="utf-8")
+    (root / "manifest.json").write_text(_strict_json_dumps({
+        "schema_version": EXPORT_SCHEMA_VERSION, "application_version": __version__,
+        "software_rrid": RRID, "software_concept_doi": CONCEPT_DOI,
+        "project": project.name, "exported_at": datetime.now(UTC).isoformat(),
+        "csv": {"delimiter": delimiter, "encoding": "utf-8", "bom": False, "line_terminator": "\n",
+                "missing_value": "", "true": "true", "false": "false",
+                "per_spectrum_flags": "1/0 in spectra/ and data/ tables"},
+        "csv_delimiter": delimiter,
+        "selection": selection.to_dict(),
+        "files": [{"path": relative, "description": _bundle_file_description(relative),
+                   **({"bytes": (root / relative).stat().st_size, "sha256": _sha256(root / relative)}
+                      if (root / relative).is_file() else {})}
+                  for relative in sorted({*documented, "manifest.json"})],
+        "curves": _bundle_curve_index(project, selection, root).to_dict(orient="records"),
+    }), encoding="utf-8")
+    written = sorted(relative for relative in planned if (root / relative).is_file())
     return written, config
 
 
@@ -464,7 +503,11 @@ def _bundle_paths(
             for curve in project.curves
         )
     if selection.tidy_table:
-        paths.extend(f"python/{name}" for name in ("observations.csv", "components.csv", "curves.csv", "replot.py"))
+        paths.extend(f"python/{name}" for name in (*PYTHON_TABLES, "replot.py"))
+    if selection.model_grid and _has_models(project):
+        paths.extend(f"python/{name}" for name in MODEL_GRID_TABLES)
+    if selection.hdf5 and project.curves:
+        paths.append("analysis.h5")
     if selection.results_json:
         paths.append("python/results.json")
     if selection.fitmodel:
@@ -497,18 +540,30 @@ def _bundle_paths(
         paths.extend(relative for relative, *_ in _mcmc_figure_jobs(project, stems))
     if selection.diagnostics and result:
         paths.extend(
-            f"diagnostics/{curve_id}_autocorrelation.csv"
+            f"diagnostics/{_diagnostics_stem(stems, curve_id)}_autocorrelation.csv"
             for curve_id in result.curve_outputs
         )
     if selection.readme:
-        paths.extend(("README.txt", "manifest.json"))
+        paths.append("README.txt")
+    if paths:
+        # The machine-readable inventory and table schema accompany every export.
+        paths.extend(("manifest.json", "datapackage.json"))
     if selection.laboratory_notebook:
         paths.append("laboratory_notebook.txt")
     if project.curves and any((selection.spectra, selection.wide_tables, selection.tidy_table,
                               selection.fitmodel, selection.main_plot_png, selection.main_plot_svg,
-                              selection.pdf_summary)):
+                              selection.pdf_summary, selection.model_grid, selection.hdf5)):
         paths.append("index.csv")
     return paths
+
+
+def _has_models(project: Project) -> bool:
+    return any(model is not None and any(c.enabled for c in model.components)
+               for model in project.models.values())
+
+
+def _diagnostics_stem(stems: dict[str, str], curve_id: str) -> str:
+    return stems.get(curve_id, _safe_name(curve_id) or "curve")
 
 
 def _bundle_curve_index(
@@ -525,7 +580,7 @@ def _bundle_curve_index(
             row = {
                 "series_id": series.id, "series": series.name,
                 "curve_id": curve.id, "curve": curve.name, "file_stem": stem,
-                "source": curve.source or "", "state": str(curve.state),
+                "source": _source_name(curve.source), "state": str(curve.state),
                 "x_label": curve.x_label, "x_unit": curve.x_unit,
                 "y_label": curve.y_label, "y_unit": curve.y_unit,
             }
@@ -586,11 +641,18 @@ def _bundle_file_description(relative: str) -> str:
         "fit_settings.csv": "Solver and loss settings recorded for the last fit.",
         "function_parameters.csv": "Quick-export parameter table: one row per spectrum, with function and parameter names in two header rows.",
         "index.csv": "Look up each spectrum's name, source, axis units and exported filenames using its stable ID.",
-        "manifest.json": "Exact file inventory and export settings for software or automated processing.",
+        "manifest.json": "Exact file inventory with sizes and SHA-256 checksums, CSV conventions and export settings for software.",
+        "datapackage.json": "Frictionless Data Package: the type, unit and meaning of every column of every CSV table, with join keys.",
+        "analysis.h5": "HDF5 file with typed per-spectrum arrays (data, model, components, uncertainties, flags) and parameter tables.",
+        "python/peaks.csv": "Derived quantities of every function (area, FWHM, ...) with delta-method standard errors from the recorded fit.",
+        "python/fit_statistics.csv": "Statistics of the recorded fits (chi-square, R squared, AIC, BIC, ...), per spectrum and per fit.",
+        "python/curve_metadata.csv": "Import and instrument metadata of every spectrum, one row per item, for plots against experimental variables.",
+        "python/model_grid.csv": "Current total model and background on a dense sorted X grid, with confidence bands, for smooth curves.",
+        "python/model_grid_components.csv": "Every enabled function on the dense model grid: raw values and plot-ready display values.",
         "README.txt": "This guide to the exported files, their interpretation and use.",
-        "python/observations.csv": "Measured points, current model, residuals, background, errors, weights and exclusion flags. One row per point.",
-        "python/components.csv": "Evaluated values for each enabled model component, with its identity and composition operator.",
-        "python/curves.csv": "Spectrum names, sources, axis labels and units, fit state and applied transformations.",
+        "python/observations.csv": "Measured points, current model with confidence band, residuals, background, errors, weights and exclusion flags. One row per point.",
+        "python/components.csv": "Evaluated values for each enabled model component, with its identity, composition operator and plot-ready display values.",
+        "python/curves.csv": "Spectrum names, order, sources, axis labels and units, fit state, model expression and applied transformations.",
         "python/replot.py": "Run this pandas/Matplotlib script to redraw each spectrum from the exported tables, without CurveMole.",
         "python/results.json": "Stored fit records, including settings, statistics, warnings and parameter estimates, with their scope and timestamps.",
         "summary_report.html": "Open in a browser to read the project, parameter and last-fit statistics summary.",
@@ -629,7 +691,7 @@ def _bundle_file_description(relative: str) -> str:
         }.get(image_format, "Spectrum figures.")
         return f"{format_note} One file per spectrum, with data, current model, components, errors and residuals."
     if relative.startswith("diagnostics/"):
-        return "Residual autocorrelation versus lag, one CSV per spectrum covered by the last fit."
+        return "Residual autocorrelation versus lag, one CSV per spectrum covered by the last fit (named by file stem)."
     if relative.endswith(".fitproj"):
         return "Open in CurveMole to resume the analysis: spectra, models, transformations, masks, parameter links, fit records and saved uncertainty samples."
     return "Selected CurveMole export output."
@@ -658,9 +720,10 @@ def _bundle_readme_inventory(paths: list[str]) -> list[tuple[str, list[tuple[str
             category = "Figures"
             if Path(relative).stem != "current_view":
                 family = str(Path(relative).parent.as_posix()) + "/*" + Path(relative).suffix
-        elif relative.startswith(("spectra/", "data/")):
+        elif relative.startswith(("spectra/", "data/")) or relative == "analysis.h5":
             category = "Data tables"
-            family = "spectra/*" if relative.startswith("spectra/") else "data/*_wide.csv"
+            family = (None if relative == "analysis.h5" else
+                      "spectra/*" if relative.startswith("spectra/") else "data/*_wide.csv")
         elif relative in {"fit_results.csv", "fit_settings.csv", "function_parameters.csv", "workbook.xlsx"} or relative.startswith(("function_parameters_covariance/", "uncertainty/", "diagnostics/")):
             category = "Fit parameters and uncertainty"
             if relative.startswith("diagnostics/"):
@@ -719,7 +782,7 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
              f"Application version: {__version__}",
              f"Software RRID: RRID:{RRID} ({RRID_URL})",
              f"Concept DOI (all versions): {CONCEPT_DOI} ({CONCEPT_DOI_URL})",
-             f"Spectra: {len(project.curves)}. CSV delimiter: {delimiter!r}; encoding: UTF-8.",
+             f"Spectra: {len(project.curves)}. CSV delimiter: {delimiter!r}; encoding: UTF-8 without BOM.",
              "", "This folder contains the selected, available outputs of your analysis.",
              "Only files included in this export are listed below.", "",
              "Software citation", "=================",
@@ -755,11 +818,17 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
     if "index.csv" in available:
         start.append("Use index.csv to find the files belonging to a spectrum. Names include a stable ID suffix, so spectra with the same display name still have different files.")
     if "manifest.json" in available:
-        start.append("manifest.json contains its exact file inventory, export settings and curve-to-file mapping.")
+        start.append("manifest.json contains its exact file inventory with SHA-256 checksums, the CSV conventions, export settings and curve-to-file mapping.")
+    if "datapackage.json" in available:
+        start.append("datapackage.json is a Frictionless Data Package descriptor: it gives the type, unit and meaning of every CSV column and the keys that join the tables. Frictionless tools and many data libraries can load and validate the tables from it.")
+    if "analysis.h5" in available:
+        start.append("analysis.h5 stores the same per-spectrum arrays in HDF5 (one group per spectrum, units as attributes) for fast typed loading.")
     if any(path.startswith("spectra/") for path in paths):
         start.append("spectra/ contains the same tables as Quick export spectra. A vendor extension still contains a plain-text table; its delimiter follows the source file.")
     if "function_parameters.csv" in available:
         start.append("function_parameters.csv is the Quick export function parameters table. The first two rows name the function and parameter/error; spectra follow project order. Parameter cells are empty unless the spectrum is in the Fitted state.")
+    if any(path.endswith(".csv") for path in paths):
+        start.append("All CSV files use UTF-8 without BOM, the same delimiter, empty cells for missing values, true/false for flags and the shortest decimal text that reproduces each number exactly. The per-spectrum tables in spectra/ and data/ are fully numeric: their flags are 1/0. Units appear as 'name [unit]'.")
     section("Using these files", start)
 
     interpretation = []
@@ -781,8 +850,9 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
     if "python/observations.csv" in available:
         section("Understanding the Python tables", [
             "observations.csv has one row per current point. Join tables using (curve_id, point_index): point_index starts at zero in current row order. original_row_index starts at zero in the imported data. X values can repeat, so never join on x alone.",
-            "x/y are transformed measurements; model_y is the current total model; residual = y - model_y; background is the evaluated background. Missing model values, errors or weights are empty, not zero. curves.csv holds the names, sources, transformations, state and units.",
-            "components.csv uses the same point keys plus component_id to distinguish components with the same name. Values are individual function evaluations: follow add/multiply/divide/convolve operators rather than blindly summing them.",
+            "x/y are transformed measurements and x_original/y_original the imported values; model_y is the current total model; residual = y - model_y; standardized_residual is the residual scaled by the data errors or weights; background is the evaluated background. Missing model values, errors or weights are empty, not zero. curves.csv holds the names, order, sources, transformations, state and units.",
+            "model_y_lower/model_y_upper is the confidence band of the model at the fit's confidence level, propagated from the recorded covariance (delta method); it is empty unless fit_current is true in curves.csv. in_recorded_fit marks the points used by that fit.",
+            "components.csv uses the same point keys plus component_id to distinguish components with the same name. value is the individual function evaluation: follow add/subtract/multiply/divide/convolve operators rather than blindly summing it. display_value is the plot-ready trace drawn by CurveMole figures (for example a peak on top of the background), labelled by display_label.",
         ])
         section("Units, errors and excluded points", [
             "x and sigma_x use x_unit. y, model_y, residual, background, sigma_y and error_y_minus/plus use y_unit. Component units provide axis context; multiplication or division factors can have a different dimensional meaning.",
@@ -801,7 +871,7 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
         section("Redraw the figures in Python", [
             "Install pandas and matplotlib, then run: python python/replot.py",
             "The script locates its tables relative to itself and writes PNG images in python/replotted/png/ and SVG images in python/replotted/svg/. It redraws exported values without installing CurveMole or rerunning a fit.",
-            "Replotted residuals exclude currently masked points. Models using multiplication, division or convolution show their total without misleading raw-component overlays.",
+            "Replotted residuals exclude currently masked points. Components are drawn with their plot-ready display values, as in CurveMole figures, and the model confidence band is shaded when available.",
         ])
     return "\n".join(lines) + "\n"
 
@@ -853,16 +923,22 @@ def replot():
             axis.plot(sample.loc[excluded, "x"], sample.loc[excluded, "y"], "x", ms=3,
                       color="#B4BDC3", label="Excluded" if excluded.any() else None)
             if sample.model_y.notna().any():
-                axis.plot(sample.x, sample.model_y, color="#E88B52", lw=1.8, label="Current model")
+                ordered = sample.sort_values("x")
+                axis.plot(ordered.x, ordered.model_y, color="#E88B52", lw=1.8, label="Current model")
                 residual.plot(sample.loc[keep, "x"], sample.loc[keep, "residual"], color="#087F8C", lw=.8)
+            if sample.model_y_lower.notna().any():
+                ordered = sample.sort_values("x")
+                axis.fill_between(ordered.x, ordered.model_y_lower, ordered.model_y_upper,
+                                  color="#E88B52", alpha=.18, lw=0, label="Model confidence band")
             selected = components.loc[components.curve_id == curve.curve_id]
-            # Raw multiplication/division/convolution operands are not
-            # independently additive traces on the observed Y axis.
-            additive = selected.loc[selected.composition == "add"] if selected.composition.eq("add").all() else selected.iloc[:0]
-            for _, component in additive.groupby("component_id", sort=False):
+            # display_value is the plot-ready trace that CurveMole figures draw:
+            # peaks sit on the background and operands are labelled as such.
+            for _, component in selected.groupby("component_id", sort=False):
                 component = component.sort_values("point_index")
                 points = component.merge(sample[["point_index", "x"]], on="point_index", validate="one_to_one")
-                axis.plot(points.x, points.value, "--", lw=.9, alpha=.8, label=str(component.component.iloc[0]))
+                points = points.sort_values("x")
+                axis.plot(points.x, points.display_value, "--", lw=.9, alpha=.8,
+                          label=str(component.display_label.iloc[0]))
             axis.set_title(str(curve.curve), loc="left", fontweight="bold", color="#263D48")
             axis.set_ylabel(str(curve.y_label) + (f" [{curve.y_unit}]" if curve.y_unit else ""))
             residual.set_xlabel(str(curve.x_label) + (f" [{curve.x_unit}]" if curve.x_unit else ""))

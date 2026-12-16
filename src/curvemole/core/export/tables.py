@@ -14,7 +14,7 @@ import numpy as np
 
 from curvemole.core.data import Curve, CurveState
 from curvemole.core.export_columns import ExportColumns
-from curvemole.core.fitting import FitMode, FitResult
+from curvemole.core.fitting import FitResult
 from curvemole.core.matrices import BlockDiagonalMatrix, matrix_from_value
 from curvemole.core.models import Model
 from curvemole.core.project import Project
@@ -25,9 +25,11 @@ if TYPE_CHECKING:
     import pandas as pd
 from curvemole.core.export.common import (
     ExportSelection,
+    _csv_booleans,
     _curve_export_stems,
     _label,
     _registry_for_project,
+    _source_name,
     _tidy_column,
 )
 
@@ -144,7 +146,7 @@ def tidy_dataframe(
 
 
 def analysis_dataframes(
-    project: Project, *, registry: FunctionRegistry | None = None,
+    project: Project, *, registry: FunctionRegistry | None = None, result: FitResult | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Return observations, component samples, and curve metadata for Python.
 
@@ -153,19 +155,36 @@ def analysis_dataframes(
     """
     import pandas as pd
 
+    from curvemole.core.export.records import (
+        fit_inclusion,
+        fit_is_current,
+        model_band,
+        recorded_fit,
+        standardized_residuals,
+    )
+    from curvemole.core.figure_export import _component_trace
+
     registry = registry or _registry_for_project(project)
+    if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
+        result = project.results[ResultKey.LAST_FIT]
     values = project.resolved_parameter_values()
     observations: list[pd.DataFrame] = []
     components: list[pd.DataFrame] = []
     metadata: list[dict[str, Any]] = []
     stems = _curve_export_stems(project)
-    for series in project.dataset.series:
-        for curve in series.curves:
+    project_index = 0
+    for series_index, series in enumerate(project.dataset.series):
+        for curve_index, curve in enumerate(series.curves):
             n = len(curve)
             model = project.models.get(curve.id)
             total = np.full(n, np.nan)
             background = np.full(n, np.nan)
+            band_error = np.full(n, np.nan)
+            band_low = np.full(n, np.nan)
+            band_high = np.full(n, np.nan)
             evaluated: dict[str, np.ndarray] = {}
+            fit = recorded_fit(project, curve.id, result)
+            current = fit_is_current(project, curve, fit, values)
             if model is not None and model.components:
                 total, evaluated = model.evaluate(
                     curve.x, curve_id=curve.id, values=values, registry=registry, components=True,
@@ -174,22 +193,43 @@ def analysis_dataframes(
                     curve.x, curve_id=curve.id, values=values, registry=registry,
                     evaluated_components=evaluated,
                 )
-                for component in model.display_components:
+                if current:
+                    band = model_band(project, curve, model, fit, values, registry)
+                    if band is not None:
+                        band_error, critical = band
+                        band_low, band_high = total - critical * band_error, total + critical * band_error
+                operations = {component.id: index for index, component in enumerate(model.ordered_operations)}
+                for display_order, component in enumerate(model.display_components):
                     if component.enabled and component.id in evaluated:
+                        display, label = _component_trace(model, component, curve.x, evaluated, background)
                         components.append(pd.DataFrame({
                             "curve_id": curve.id, "point_index": np.arange(n),
                             "component_id": component.id, "component": component.name,
                             "function_id": component.function_id,
                             "is_background": component.is_background,
                             "composition": component.operator,
+                            "display_order": display_order,
+                            "operation_index": operations.get(component.id, pd.NA),
                             "x_unit": curve.x_unit, "y_unit": curve.y_unit,
                             "value": evaluated[component.id],
+                            "display_value": display,
+                            "display_label": label,
                         }))
+            residual = curve.y - total
+            weighted = standardized_residuals(curve, residual)
+            included = fit_inclusion(curve, fit, current)
+            original_x = curve.original_x[curve.row_indices]
+            original_y = curve.original_y[curve.row_indices]
             observations.append(pd.DataFrame({
                 "curve_id": curve.id, "point_index": np.arange(n),
                 "original_row_index": curve.row_indices,
                 "x": curve.x, "y": curve.y,
-                "model_y": total, "residual": curve.y - total, "background": background,
+                "x_original": original_x, "y_original": original_y,
+                "model_y": total, "residual": residual,
+                "standardized_residual": np.full(n, np.nan) if weighted is None else weighted,
+                "background": background,
+                "model_y_standard_error": band_error,
+                "model_y_lower": band_low, "model_y_upper": band_high,
                 "sigma_x": curve.current_sigma_x, "sigma_y": curve.current_sigma_y,
                 "error_y_minus": curve.current_error_y_minus,
                 "error_y_plus": curve.current_error_y_plus,
@@ -198,37 +238,209 @@ def analysis_dataframes(
                 "valid": ~curve.invalid,
                 "finite_xy": np.isfinite(curve.x) & np.isfinite(curve.y),
                 "model_valid": np.isfinite(total),
+                "in_recorded_fit": pd.array([pd.NA] * n, dtype="boolean") if included is None
+                else pd.array(included, dtype="boolean"),
             }))
             metadata.append({
                 "series_id": series.id, "series": series.name,
                 "curve_id": curve.id, "curve": curve.name, "file_stem": stems[curve.id],
-                "source": curve.source or "", "state": str(curve.state),
+                "project_index": project_index, "series_index": series_index, "curve_index": curve_index,
+                "source": _source_name(curve.source), "state": str(curve.state),
+                "fit_current": pd.NA if current is None else bool(current),
+                "fit_timestamp": "" if fit is None else fit.timestamp,
+                "fit_mode": "" if fit is None else fit.mode.value,
                 "x_label": curve.x_label, "x_unit": curve.x_unit,
                 "y_label": curve.y_label, "y_unit": curve.y_unit,
                 "points": n, "error_confidence_level": curve.error_confidence_level,
                 "weights_are_inverse_variance": curve.weights_are_inverse_variance,
+                "visible": curve.visible, "colour": curve.colour,
+                "model_expression": "" if model is None else model.calculation_expression(),
+                "operation_order": json.dumps([] if model is None else
+                                              [component.id for component in model.ordered_operations
+                                               if component.enabled]),
                 "fit_ranges": json.dumps(curve.fit_ranges),
                 "transformations": json.dumps([item.to_dict() for item in curve.transformations]),
             })
-    observation_columns = [
-        "curve_id", "point_index", "original_row_index", "x", "y", "model_y", "residual",
-        "background", "sigma_x", "sigma_y", "error_y_minus", "error_y_plus", "weight",
-        "masked", "valid", "finite_xy", "model_valid",
-    ]
-    component_columns = [
-        "curve_id", "point_index", "component_id", "component", "function_id",
-        "is_background", "composition", "x_unit", "y_unit", "value",
-    ]
-    curve_columns = [
-        "series_id", "series", "curve_id", "curve", "file_stem", "source", "state",
-        "x_label", "x_unit", "y_label", "y_unit", "points", "error_confidence_level",
-        "weights_are_inverse_variance", "fit_ranges", "transformations",
-    ]
+            project_index += 1
+    observations_frame = (pd.concat(observations, ignore_index=True) if observations
+                          else pd.DataFrame(columns=OBSERVATION_COLUMNS))
+    components_frame = (pd.concat(components, ignore_index=True) if components
+                        else pd.DataFrame(columns=COMPONENT_COLUMNS))
+    if len(components_frame):
+        components_frame["operation_index"] = components_frame["operation_index"].astype("Int64")
+    curves_frame = pd.DataFrame(metadata, columns=CURVE_COLUMNS)
+    if len(curves_frame):
+        curves_frame["fit_current"] = curves_frame["fit_current"].astype("boolean")
+    return observations_frame, components_frame, curves_frame
+
+
+OBSERVATION_COLUMNS = [
+    "curve_id", "point_index", "original_row_index", "x", "y", "x_original", "y_original",
+    "model_y", "residual", "standardized_residual", "background", "model_y_standard_error",
+    "model_y_lower", "model_y_upper", "sigma_x", "sigma_y", "error_y_minus", "error_y_plus", "weight",
+    "masked", "valid", "finite_xy", "model_valid", "in_recorded_fit",
+]
+COMPONENT_COLUMNS = [
+    "curve_id", "point_index", "component_id", "component", "function_id", "is_background",
+    "composition", "display_order", "operation_index", "x_unit", "y_unit", "value", "display_value",
+    "display_label",
+]
+CURVE_COLUMNS = [
+    "series_id", "series", "curve_id", "curve", "file_stem", "project_index", "series_index",
+    "curve_index", "source", "state", "fit_current", "fit_timestamp", "fit_mode", "x_label", "x_unit",
+    "y_label", "y_unit", "points", "error_confidence_level", "weights_are_inverse_variance", "visible",
+    "colour", "model_expression", "operation_order", "fit_ranges", "transformations",
+]
+GRID_POINTS_MIN, GRID_POINTS_MAX = 650, 4000
+
+
+def model_grid_dataframes(
+    project: Project, *, registry: FunctionRegistry | None = None, result: FitResult | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Evaluate every current model on a dense, sorted X grid, as CurveMole figures do.
+
+    Models with convolution keep the measured grid, because numerical convolution
+    is defined on the sampled points.
+    """
+    import pandas as pd
+
+    from curvemole.core.export.records import fit_is_current, model_band, recorded_fit
+    from curvemole.core.figure_export import _component_trace
+
+    registry = registry or _registry_for_project(project)
+    if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
+        result = project.results[ResultKey.LAST_FIT]
+    values = project.resolved_parameter_values()
+    totals: list[pd.DataFrame] = []
+    parts: list[pd.DataFrame] = []
+    for curve in project.curves:
+        model = project.models.get(curve.id)
+        finite = np.isfinite(curve.x) & np.isfinite(curve.y)
+        if model is None or not any(c.enabled for c in model.components) or not np.any(finite):
+            continue
+        if any(c.enabled and c.operator == "convolve" for c in model.components):
+            grid = np.asarray(curve.x, dtype=float)
+        else:
+            measured = curve.x[finite]
+            grid = np.linspace(float(np.min(measured)), float(np.max(measured)),
+                               max(GRID_POINTS_MIN, min(GRID_POINTS_MAX, len(measured) * 4)))
+        total, evaluated = model.evaluate(grid, curve_id=curve.id, values=values, registry=registry,
+                                          components=True)
+        background = model.background(grid, curve_id=curve.id, values=values, registry=registry,
+                                      evaluated_components=evaluated)
+        error = low = high = np.full(len(grid), np.nan)
+        fit = recorded_fit(project, curve.id, result)
+        if fit_is_current(project, curve, fit, values):
+            band = model_band(project, curve, model, fit, values, registry, x=grid)
+            if band is not None:
+                error, critical = band
+                low, high = total - critical * error, total + critical * error
+        totals.append(pd.DataFrame({
+            "curve_id": curve.id, "grid_index": np.arange(len(grid)), "x": grid, "model_y": total,
+            "background": background, "model_y_standard_error": error,
+            "model_y_lower": low, "model_y_upper": high,
+        }))
+        for component in model.display_components:
+            if component.enabled and component.id in evaluated:
+                display, _label_text = _component_trace(model, component, grid, evaluated, background)
+                parts.append(pd.DataFrame({
+                    "curve_id": curve.id, "grid_index": np.arange(len(grid)), "component_id": component.id,
+                    "value": evaluated[component.id], "display_value": display,
+                }))
     return (
-        pd.concat(observations, ignore_index=True) if observations else pd.DataFrame(columns=observation_columns),
-        pd.concat(components, ignore_index=True) if components else pd.DataFrame(columns=component_columns),
-        pd.DataFrame(metadata, columns=curve_columns),
+        pd.concat(totals, ignore_index=True) if totals else pd.DataFrame(columns=GRID_COLUMNS),
+        pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=GRID_COMPONENT_COLUMNS),
     )
+
+
+GRID_COLUMNS = ["curve_id", "grid_index", "x", "model_y", "background", "model_y_standard_error",
+                "model_y_lower", "model_y_upper"]
+GRID_COMPONENT_COLUMNS = ["curve_id", "grid_index", "component_id", "value", "display_value"]
+
+
+def peaks_dataframe(
+    project: Project, *, registry: FunctionRegistry | None = None, result: FitResult | None = None,
+) -> pd.DataFrame:
+    """Derived component quantities (area, FWHM, ...) with delta-method standard errors."""
+    import pandas as pd
+
+    from curvemole.core.export.records import derived_uncertainties, fit_is_current, recorded_fit
+
+    registry = registry or _registry_for_project(project)
+    if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
+        result = project.results[ResultKey.LAST_FIT]
+    values = project.resolved_parameter_values()
+    rows = []
+    for series in project.dataset.series:
+        for curve in series.curves:
+            model = project.models.get(curve.id)
+            if model is None:
+                continue
+            derived = model.derived_quantities(curve_id=curve.id, values=values, registry=registry)
+            fit = recorded_fit(project, curve.id, result)
+            errors = (derived_uncertainties(project, curve, model, fit, values, registry)
+                      if fit_is_current(project, curve, fit, values) else {})
+            for component in model.display_components:
+                for quantity, value in derived.get(component.id, {}).items():
+                    rows.append({
+                        "series_id": series.id, "curve_id": curve.id, "curve": curve.name,
+                        "component_id": component.id, "component": component.name,
+                        "function_id": component.function_id, "enabled": component.enabled,
+                        "is_background": component.is_background, "composition": component.operator,
+                        "quantity": quantity, "value": value,
+                        "standard_error": errors.get((component.id, quantity)),
+                    })
+    return pd.DataFrame(rows, columns=PEAK_COLUMNS)
+
+
+PEAK_COLUMNS = ["series_id", "curve_id", "curve", "component_id", "component", "function_id", "enabled",
+                "is_background", "composition", "quantity", "value", "standard_error"]
+
+
+def fit_statistics_dataframe(project: Project, result: FitResult | None = None) -> pd.DataFrame:
+    """Per-spectrum and whole-fit statistics of the recorded fits, in long format."""
+    import pandas as pd
+
+    from curvemole.core.export.xlsx import fit_statistics_rows
+
+    if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
+        result = project.results[ResultKey.LAST_FIT]
+    return pd.DataFrame(fit_statistics_rows(project, result),
+                        columns=["curve_id", "curve", "scope", "statistic", "value"])
+
+
+def curve_metadata_dataframe(project: Project) -> pd.DataFrame:
+    """Import and instrument metadata of every curve: one row per scalar item."""
+    import pandas as pd
+
+    rows = []
+    for curve in project.curves:
+        metadata = curve.metadata if isinstance(curve.metadata, dict) else {}
+        for section in ("import", "instrument"):
+            content = metadata.get(section)
+            if not isinstance(content, Mapping):
+                continue
+            for key, value in _flatten(content):
+                if section == "import" and key in {"path", "file_path", "source"}:
+                    value = _source_name(str(value))
+                rows.append({"curve_id": curve.id, "curve": curve.name, "section": section,
+                             "key": key, "value": value})
+    return pd.DataFrame(rows, columns=["curve_id", "curve", "section", "key", "value"])
+
+
+def _flatten(content: Mapping[str, Any], prefix: str = "") -> list[tuple[str, Any]]:
+    items = []
+    for key, value in content.items():
+        name = f"{prefix}{key}"
+        if isinstance(value, Mapping):
+            items.extend(_flatten(value, name + "."))
+        elif isinstance(value, (list, tuple)):
+            items.append((name, json.dumps(value, default=str)))
+        elif value is None or isinstance(value, (str, int, float, bool, np.generic)):
+            items.append((name, value.item() if isinstance(value, np.generic) else value))
+        else:
+            items.append((name, str(value)))
+    return items
 
 
 def parameter_dataframe(
@@ -243,26 +455,11 @@ def parameter_dataframe(
     rows: list[dict[str, Any]] = []
     estimates: Mapping[str, Any] = result.parameters if isinstance(result, FitResult) else {}
     parameter_values = project.resolved_parameter_values()
-    incompatible = set()
+    incompatible: set[str] = set()
     if isinstance(result, FitResult):
-        from curvemole.core.fit_records import fit_model_matches
+        from curvemole.core.export.records import incompatible_curves
 
-        recorded_hashes = result.provenance.get("input_hashes", {})
-        schema = result.provenance.get("schema_version", 1)
-        current_curves = {curve.id: curve for curve in project.curves}
-        for curve_id, output in result.curve_outputs.items():
-            curve = current_curves.get(curve_id)
-            model = project.models.get(curve_id)
-            if (curve is None or model is None
-                    or (not result.success and (result.mode == FitMode.GLOBAL or curve.state != CurveState.FITTED))
-                    or (curve_id in recorded_hashes and not curve.matches_fit_input_hash(recorded_hashes[curve_id], schema))
-                    or np.any(output.indices < 0) or np.any(output.indices >= len(curve))
-                    or not np.array_equal(curve.x[output.indices], output.x)
-                    or not np.array_equal(curve.y[output.indices], output.observed)
-                    or not fit_model_matches(result, curve_id, model, parameter_values)):
-                incompatible.add(curve_id)
-        if incompatible and result.mode == FitMode.GLOBAL:
-            incompatible.update(result.curve_outputs)
+        incompatible = incompatible_curves(project, result, parameter_values)
     for series in project.dataset.series:
         for curve in series.curves:
             model = project.models.get(curve.id)
@@ -355,7 +552,7 @@ def parameter_dataframe(
 
 
 def export_function_parameters(
-    project: Project, path: str | Path, *, include_covariance: bool = False,
+    project: Project, path: str | Path, *, include_covariance: bool = False, delimiter: str = ",",
 ) -> Path:
     """Write fit errors and, when selected, separate analysis error bounds."""
     from curvemole.core.analysis_errors import DISPLAY_METHODS, analysis_error, selected_method
@@ -403,14 +600,14 @@ def export_function_parameters(
                         parameter_path = model.parameter_path(curve.id, component.id, name)
                         value = resolved.get(parameter_path, parameter.value)
                         error = parameter.standard_error
-                        cells[identity, name, "value"] = f"{value:.12g}"
+                        cells[identity, name, "value"] = _number(value)
                         if error is not None and math.isfinite(error) and error >= 0:
-                            cells[identity, name, "err"] = f"{error:.12g}"
+                            cells[identity, name, "err"] = _number(error)
                         if include_analysis:
                             offsets = analysis_error(project, curve.id, parameter_path)
                             if offsets:
-                                cells[identity, name, "analysis_err_minus"] = f"{offsets[0]:.12g}"
-                                cells[identity, name, "analysis_err_plus"] = f"{offsets[1]:.12g}"
+                                cells[identity, name, "analysis_err_minus"] = _number(offsets[0])
+                                cells[identity, name, "analysis_err_plus"] = _number(offsets[1])
         values.append(cells)
 
     destination = Path(path)
@@ -430,20 +627,25 @@ def export_function_parameters(
                     *row[1 + len(columns):]] for row in body]
         write_table_xlsx(destination, numeric, header, sheet="Function parameters")
     else:
-        with destination.open("w", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.writer(stream)
+        with destination.open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream, delimiter=delimiter, lineterminator="\n")
             writer.writerow(["Spectrum", *(function for function, _ in columns.values()),
                              *(["Analysis"] if include_analysis else [])])
             writer.writerow(["", *(parameter for _, parameter in columns.values()),
                              *(["method"] if include_analysis else [])])
             writer.writerows(body)
     if include_covariance:
-        export_parameter_covariances(project, destination)
+        export_parameter_covariances(project, destination, delimiter=delimiter)
     return destination
 
 
+def _number(value: float) -> str:
+    """Shortest text that reads back as exactly the same double."""
+    return repr(float(value))
+
+
 def export_parameter_covariances(
-    project: Project, parameter_path: str | Path, *, _dry_run: bool = False,
+    project: Project, parameter_path: str | Path, *, delimiter: str = ",", _dry_run: bool = False,
 ) -> list[Path]:
     """Export fit covariance and separate sample covariance for selected analyses.
 
@@ -456,11 +658,12 @@ def export_parameter_covariances(
     directory = destination.with_name(destination.stem + "_covariance")
     records = project.results.get(ResultKey.FIT_BY_CURVE, {})
     written: list[Path] = []
-    manifest: list[tuple[str, str, str, str, int]] = []
+    manifest: list[tuple[str, str, str, str, str, str, int]] = []
     seen: set[tuple[str, str]] = set()
+    names = {curve.id: curve.name for curve in project.curves}
 
     def write_matrix(paths: list[str], matrix: np.ndarray, source: str,
-                     method: str, curve_name: str, samples: int = 0) -> None:
+                     method: str, scope: str, samples: int = 0) -> None:
         if matrix.shape != (len(paths), len(paths)) or not len(paths):
             return
         if not all(np.isfinite(block).all() for block in (matrix.blocks if isinstance(matrix, BlockDiagonalMatrix) else (matrix,))):
@@ -469,9 +672,13 @@ def export_parameter_covariances(
         output = directory / filename
         if not _dry_run:
             directory.mkdir(parents=True, exist_ok=True)
-            _write_labeled_matrix(output, matrix, paths)
+            _write_labeled_matrix(output, matrix, paths, delimiter=delimiter)
         written.append(output)
-        manifest.append((curve_name, source, method, filename, samples))
+        # One index row per spectrum whose parameters the matrix covers: a batch
+        # of independent fits shares one block-diagonal matrix.
+        covered = list(dict.fromkeys(path.split(".", 1)[0] for path in paths))
+        for curve_id in covered:
+            manifest.append((names.get(curve_id, curve_id), curve_id, scope, source, method, filename, samples))
 
     for curve in project.curves:
         if curve.state != CurveState.FITTED:
@@ -495,7 +702,8 @@ def export_parameter_covariances(
             covariance = fit.covariance if isinstance(fit, FitResult) else fit.get("covariance")
             if covariance is not None:
                 write_matrix(paths, matrix_from_value(covariance), "fit", "covariance",
-                             "Global fit" if global_key is not None else curve.name)
+                             "global fit" if global_key is not None else
+                             "batch fit" if len({path.split(".", 1)[0] for path in paths}) > 1 else "spectrum")
         method = selected_method(project, curve.id)
         if method not in {"parametric_monte_carlo", "residual_bootstrap", "block_bootstrap", "mcmc"}:
             continue
@@ -515,12 +723,12 @@ def export_parameter_covariances(
         with np.errstate(invalid="ignore", divide="ignore"):
             covariance = np.atleast_2d(np.cov(samples, rowvar=False))
         write_matrix(paths, covariance, "analysis", method,
-                     "Global fit" if global_key is not None else curve.name,
+                     "global fit" if global_key is not None else "spectrum",
                      len(samples))
     if manifest and not _dry_run:
-        with (directory / "index.csv").open("w", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.writer(stream)
-            writer.writerow(["Spectrum or scope", "Source", "Method", "File", "Samples"])
+        with (directory / "index.csv").open("w", encoding="utf-8", newline="") as stream:
+            writer = csv.writer(stream, delimiter=delimiter, lineterminator="\n")
+            writer.writerow(["curve", "curve_id", "scope", "source", "method", "file", "samples"])
             writer.writerows(manifest)
     return written
 
@@ -530,11 +738,11 @@ def _write_labeled_matrix(
 ) -> None:
     """Stream matrix rows, retaining labels and block-diagonal memory usage."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8-sig", newline="") as stream:
-        writer = csv.writer(stream, delimiter=delimiter)
+    with path.open("w", encoding="utf-8", newline="") as stream:
+        writer = csv.writer(stream, delimiter=delimiter, lineterminator="\n")
         writer.writerow(["parameter_path", *parameter_paths])
         for parameter, row in zip(parameter_paths, matrix, strict=True):
-            writer.writerow([parameter, *(f"{value:.12g}" for value in row)])
+            writer.writerow([parameter, *(_number(value) for value in row)])
 
 
 def fit_settings_dataframe(result: FitResult | None) -> pd.DataFrame:
@@ -623,13 +831,18 @@ def value_with_error(value: float, error: float | None) -> str:
 
 
 def export_dataframe(frame: pd.DataFrame, path: str | Path, *, delimiter: str = ",") -> Path:
-    """Write a table as delimited text, or as an Excel workbook for '.xlsx' paths."""
+    """Write a table as delimited text, or as an Excel workbook for '.xlsx' paths.
+
+    Every CSV export follows one convention: UTF-8 without BOM, ``\\n`` line
+    endings, shortest round-trip floats, empty cells for missing values and
+    ``true``/``false`` booleans.
+    """
     destination = Path(path)
     if destination.suffix.casefold() == ".xlsx":
         from curvemole.core.export.xlsx import write_table_xlsx
 
         return write_table_xlsx(destination, frame)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(destination, sep=delimiter, index=False, encoding="utf-8", lineterminator="\n")
+    _csv_booleans(frame).to_csv(destination, sep=delimiter, index=False, encoding="utf-8", lineterminator="\n")
     return destination
 

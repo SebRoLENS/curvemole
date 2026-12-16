@@ -1238,6 +1238,22 @@ Sei sicuro? Verranno rimossi dal progetto anche tutti i dati di questa serie. L&
         <translation>Cartella di lavoro Excel (XLSX)</translation>
     </message>
     <message>
+        <source>Smooth model curves (CSV)</source>
+        <translation>Curve del modello continue (CSV)</translation>
+    </message>
+    <message>
+        <source>python/model_grid.csv: current models, functions and confidence bands on a dense X grid, for smooth curves in other plotting software.</source>
+        <translation>python/model_grid.csv: modelli attuali, funzioni e bande di confidenza su una griglia X fitta, per curve continue in altri programmi di grafica.</translation>
+    </message>
+    <message>
+        <source>HDF5 analysis file</source>
+        <translation>File di analisi HDF5</translation>
+    </message>
+    <message>
+        <source>analysis.h5: typed arrays of every spectrum, model, function and parameter table, with units as attributes.</source>
+        <translation>analysis.h5: array tipizzati di ogni spettro, modello, funzione e tabella dei parametri, con le unità come attributi.</translation>
+    </message>
+    <message>
         <source>workbook.xlsx: data and model, components, parameters with uncertainties, fit statistics and provenance, with units in the column headers.</source>
         <translation>workbook.xlsx: dati e modello, componenti, parametri con incertezze, statistiche del fit e provenienza, con le unità nelle intestazioni delle colonne.</translation>
     </message>
@@ -1258,8 +1274,8 @@ Sei sicuro? Verranno rimossi dal progetto anche tutti i dati di questa serie. L&
         <translation>Il grafico visibile, inclusi zoom e impostazioni di visualizzazione. Ogni formato ha la propria cartella figures/png/, figures/svg/ o figures/pdf/.</translation>
     </message>
     <message>
-        <source>Observation and component tables, curve metadata, and a script to regenerate the figures with Python.</source>
-        <translation>Tabelle delle osservazioni e delle componenti, metadati delle curve e uno script per rigenerare le figure con Python.</translation>
+        <source>Observation, component, peak, statistics and metadata tables with a data package schema, and a script to regenerate the figures with Python.</source>
+        <translation>Tabelle di osservazioni, componenti, picchi, statistiche e metadati con lo schema data package, e uno script per rigenerare le figure con Python.</translation>
     </message>
     <message>
         <source>One reusable .fitmodel file per curve, inside models/.</source>

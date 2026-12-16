@@ -58,6 +58,8 @@ class BundleExportSelection:
     parameter_covariances: bool = True
     current_view: bool = True
     workbook: bool = True
+    model_grid: bool = True
+    hdf5: bool = True
 
     @classmethod
     def none(cls, **enabled: bool) -> BundleExportSelection:
@@ -108,8 +110,77 @@ def _tidy_column(column: str) -> tuple[str, str]:
     return "", column
 
 
+#: Version of the exported table layouts, recorded in manifest.json and datapackage.json.
+EXPORT_SCHEMA_VERSION = 3
+
+
 def _label(name: str, unit: str) -> str:
+    """Human-readable header: ``name [unit]``, the single unit style of every export."""
     return f"{name} [{unit}]" if unit else name
+
+
+def _source_name(source: str | None) -> str:
+    """Return the imported file name without the exporting machine's directories."""
+    if not source:
+        return ""
+    return str(source).replace("\\", "/").rsplit("/", 1)[-1]
+
+
+def _csv_booleans(frame: Any) -> Any:
+    """Write boolean columns as ``true``/``false``, the convention of every CSV table."""
+    import pandas as pd
+
+    frame = frame.copy()
+    for column in frame.columns:
+        values = frame[column]
+        if pd.api.types.is_bool_dtype(values):
+            frame[column] = values.map({True: "true", False: "false"})
+        elif values.dtype == object:
+            non_null = values.dropna()
+            if len(non_null) and all(isinstance(value, (bool, np.bool_)) for value in non_null):
+                frame[column] = values.map(lambda value: "true" if value is True or value is np.True_
+                                           else "false" if value is False or value is np.False_ else value)
+    return frame
+
+
+def _numeric_flags(frame: Any) -> Any:
+    """Write boolean columns as 1/0 in fully numeric per-spectrum tables."""
+    import pandas as pd
+
+    frame = frame.copy()
+    for column in frame.columns:
+        if pd.api.types.is_bool_dtype(frame[column]):
+            frame[column] = frame[column].astype(np.int8)
+    return frame
+
+
+def _strict_json_value(value: Any) -> Any:
+    """Spell non-finite floats as ``"Infinity"``, ``"-Infinity"`` and ``"NaN"``.
+
+    This is the convention of ``.fitmodel`` and ``.fitproj`` archives and keeps
+    exported JSON valid for strict parsers (RFC 8259).
+    """
+    if isinstance(value, Mapping):
+        return {str(key): _strict_json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_strict_json_value(item) for item in value]
+    if isinstance(value, np.ndarray):
+        return [_strict_json_value(item) for item in value.tolist()]
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, float) and not np.isfinite(value):
+        return "NaN" if np.isnan(value) else "Infinity" if value > 0 else "-Infinity"
+    if hasattr(value, "to_dict") and not isinstance(value, (str, bytes)):
+        return _strict_json_value(value.to_dict())
+    if isinstance(value, Path):
+        return str(value)
+    return value
+
+
+def _strict_json_dumps(value: Any) -> str:
+    import json
+
+    return json.dumps(_strict_json_value(value), indent=2, allow_nan=False, default=_json_default) + "\n"
 
 
 def _safe_name(value: str) -> str:

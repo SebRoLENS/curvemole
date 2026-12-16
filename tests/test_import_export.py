@@ -141,15 +141,16 @@ def test_optional_covariance_export_keeps_fit_and_sample_estimates_separate(
     directory = tmp_path / "parameters_covariance"
     files = sorted(directory.glob("*.csv"))
     assert len(files) == 3  # fit covariance, sample covariance, and index
-    index = list(csv.DictReader((directory / "index.csv").open(encoding="utf-8-sig")))
-    assert {entry["Source"] for entry in index} == {"fit", "analysis"}
-    sample_file = next(directory / entry["File"] for entry in index if entry["Source"] == "analysis")
-    with sample_file.open(encoding="utf-8-sig", newline="") as stream:
+    index = list(csv.DictReader((directory / "index.csv").open(encoding="utf-8")))
+    assert {entry["source"] for entry in index} == {"fit", "analysis"}
+    assert {entry["curve_id"] for entry in index} == {curve_id}
+    sample_file = next(directory / entry["file"] for entry in index if entry["source"] == "analysis")
+    with sample_file.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.reader(stream))
     assert rows[0][1:] == paths
     np.testing.assert_allclose(float(rows[1][1]), np.cov(samples, rowvar=False)[0, 0])
-    fit_file = next(directory / entry["File"] for entry in index if entry["Source"] == "fit")
-    with fit_file.open(encoding="utf-8-sig", newline="") as stream:
+    fit_file = next(directory / entry["file"] for entry in index if entry["source"] == "fit")
+    with fit_file.open(encoding="utf-8", newline="") as stream:
         fit_rows = list(csv.reader(stream))
     np.testing.assert_allclose(float(fit_rows[1][1]), baseline.covariance[0, 0], rtol=1e-10)
 
