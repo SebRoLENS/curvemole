@@ -5,6 +5,26 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+### Changed
+
+- Make analysis exports machine-readable with a data package, HDF5 and plot-ready traces. ([`545f0e3a`](https://github.com/SebRoLENS/curvemole/commit/545f0e3ad04b081172e4aabb3c8eebc9d40c8805))
+- Choose export items and delimiter on the command line and run CLI commands from the desktop app. ([`62e2fda8`](https://github.com/SebRoLENS/curvemole/commit/62e2fda86fe8a562879cdb43ea4dbf77cc84f279))
+- Load analysis exports with pandas alone through curvemole.bundle_reader. ([`674c4c01`](https://github.com/SebRoLENS/curvemole/commit/674c4c01787881a879b806fda9b2fa38f98185c2))
+- Compare exported analysis errors numerically after exact number formatting. ([`947709e4`](https://github.com/SebRoLENS/curvemole/commit/947709e413916ea63519a33a34705c06b03141dd))
+- Give slower Windows runners time to finish the test suite. ([`0eba2d95`](https://github.com/SebRoLENS/curvemole/commit/0eba2d9586d1db6641bf4b92c4fc0be07b329df1))
+- Retry Ubuntu package index downloads in CI before falling back to a mirror. ([`75e607eb`](https://github.com/SebRoLENS/curvemole/commit/75e607ebfdc568e4208747276cd1f649bf810c44))
+- Read exported spectrum tables as UTF-8 in tests on Windows. ([`28725b6e`](https://github.com/SebRoLENS/curvemole/commit/28725b6e2a10029bfda188b0dfbe3c35a336d60f))
+
+### Fixed
+
+- Fix Excel workbooks that openpyxl and pandas could not open. ([`b823c63a`](https://github.com/SebRoLENS/curvemole/commit/b823c63a78717cd809865aa99302c8f183ff82f9))
+
+### Documentation
+
+- Document export schema 3 and target CurveMole 1.6.0. ([`e2997b97`](https://github.com/SebRoLENS/curvemole/commit/e2997b979af9d1305e8a2bdaf37fee2db3753f6c))
+<!-- END AUTOMATED CHANGES -->
+
 ### Export format changes (schema version 3)
 
 Exports are now designed for further processing by other software. Scripts that
