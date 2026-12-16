@@ -44,6 +44,16 @@ A `.csv` output is comma-separated; any other suffix is tab-separated text.
 Other commands are `gui`, `export`, `inspect`, and `validate`. Run
 `curvemole <command> --help` for every option.
 
+`curvemole export PROJECT DIRECTORY` writes the analysis bundle. Choose items with
+`--only`/`--exclude` (comma-separated; `--list-items` prints them), the CSV delimiter
+with `--delimiter comma|semicolon|tab`, and leave uncertainty samples out of the
+project copy with `--no-uncertainty-samples`. `manifest.json` and
+`datapackage.json` (the schema of every CSV table) are always written.
+
+The packaged desktop application (AppImage, macOS app, Windows installation) runs
+the same commands when its first argument is a command or a global option, for
+example `./CurveMole.AppImage export analysis.fitproj out`.
+
 Automation mode never prompts. Data go to stdout, logs and actionable errors go to
 stderr, and exit codes distinguish:
 

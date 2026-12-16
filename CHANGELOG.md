@@ -5,6 +5,26 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+### Export format changes (schema version 3)
+
+Exports are now designed for further processing by other software. Scripts that
+read exports of CurveMole 1.5 or earlier should be checked:
+
+- CSV files are UTF-8 without byte-order mark and every bundle table uses the
+  chosen delimiter (previously `function_parameters.csv`, covariance matrices and
+  diagnostics differed).
+- Flags are `true`/`false` in long tables and `1`/`0` in the numeric per-spectrum
+  tables (`spectra/`, `data/`); numbers use the shortest exact text.
+- Units are written as `name [unit]` everywhere (Excel headers previously used
+  `name (unit)`; quick-export headers now use `name[unit]` instead of `name_unit`).
+- `results.json` and `manifest.json` are strict JSON: non-finite numbers are the
+  strings `"Infinity"`, `"-Infinity"` and `"NaN"`.
+- `function_parameters_covariance/index.csv` has the columns `curve, curve_id,
+  scope, source, method, file, samples`, one row per covered spectrum.
+- Residual diagnostics are named by file stem and carry a `curve_id` column.
+- Source paths are reduced to file names.
+- `manifest.json` (with SHA-256 checksums) and `datapackage.json` are always written.
+
 ## [1.5.0] - 2026-12-05
 
 ### Added

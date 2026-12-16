@@ -1177,8 +1177,12 @@ Import from `curvemole.core.export`:
 | `xlsx.write_table_xlsx(path, rows, columns=None, *, sheet="Data", units=None)` | `Path`; one table (DataFrame, mappings or sequences) as an Excel sheet with `name (unit)` headers |
 | `xlsx.write_workbook(path, sheets, *, units=None, columns=None)` | `Path`; several named tables as sheets; reproducible bytes, text never evaluated as formulas |
 | `xlsx.export_results_workbook(project, path, *, result=None)` | `Path`; Data, Components, Parameters, Fit statistics, Curves and Provenance sheets |
-| `export_function_parameters(project, path, *, include_covariance=False)` | `Path`; one row per spectrum with parameter/error columns |
-| `export_parameter_covariances(project, parameter_path)` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records |
+| `export_function_parameters(project, path, *, include_covariance=False, delimiter=",")` | `Path`; one row per spectrum with parameter/error columns |
+| `export_parameter_covariances(project, parameter_path, *, delimiter=",")` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records. Its `index.csv` has one row per covered spectrum: `curve`, `curve_id`, `scope` (`spectrum`, `batch fit`, `global fit`), `source`, `method`, `file`, `samples` |
+| `analysis_dataframes(project, *, registry=None, result=None)` | `(observations, components, curves)` DataFrames of `python/`; recorded-fit columns use the most specific stored fit of each curve |
+| `model_grid_dataframes(project, *, registry=None, result=None)` | `(model_grid, model_grid_components)` on a dense sorted grid (650-4000 points; measured grid for convolution) |
+| `peaks_dataframe(project, *, registry=None, result=None)` | Derived quantities (area, FWHM, ...) with delta-method `standard_error` |
+| `fit_statistics_dataframe(project, result=None)` / `curve_metadata_dataframe(project)` | Long-format fit statistics / import and instrument metadata |
 | `value_with_error(value, error)` | Formatted value/error string |
 | `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists |
 
@@ -1191,7 +1195,10 @@ needs `parameter_values=project.resolved_parameter_values()`.
 `wide_tables`, `tidy_table`, `results_json`, `fitmodel`, `project_copy`,
 `main_plot_png`, `main_plot_svg`, `html_summary`, `html_reproducibility`,
 `pdf_summary`, `uncertainty`, `diagnostics`, `readme`, `laboratory_notebook`,
-`spectra`, `function_parameters`, `parameter_covariances`, `current_view`.
+`spectra`, `function_parameters`, `parameter_covariances`, `current_view`,
+`workbook`, `model_grid`, `hdf5`. Every non-empty export also writes
+`manifest.json` (inventory with SHA-256 checksums and CSV conventions) and
+`datapackage.json` (Frictionless Data Package v2 schema of every CSV table).
 `.none(**enabled)` enables only named items; `.to_dict()` / `.any_selected()`
 inspect selection. Some items require results, recorded analyses or a
 GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`.
@@ -1199,14 +1206,26 @@ GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`
 collisions; `overwrite=True` updates CurveMole-owned files and preserves external
 files. Keep the project's ownership metadata when rerunning.
 
+Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
+UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use
+the shortest text that reads back as the same double; missing values are empty
+cells; booleans are `true`/`false`, except the fully numeric per-spectrum tables
+(`spectra/`, `data/`), whose flags are 1/0. Units are written as `name [unit]`
+(`name[unit]` in whitespace-free quick-export headers and in XLSX headers as
+`name [unit]`). JSON files are strict RFC 8259: non-finite numbers are the
+strings `"Infinity"`, `"-Infinity"` and `"NaN"`. Source paths are reduced to
+file names.
+
 `curvemole.core.spectrum_export` provides
 `SpectrumExportOptions(subtract_background=False, unmasked_only=False,
 include_background=True, include_components=True, include_total_fit=True,
-include_residual=True)`, `spectrum_export_dataframe(project, curve_id, *,
+include_residual=True, file_format="source")`, `spectrum_export_dataframe(project, curve_id, *,
 options=None, registry=None) -> DataFrame`,
 `export_spectra(project, directory, curve_ids, *, options=None,
-registry=None, overwrite=False) -> list[Path]`. Numeric exports use 17 significant
-digits and stage conversions before publishing. Existing files require explicit
+registry=None, overwrite=False) -> list[Path]`. Numeric exports use shortest
+round-trip numbers and stage conversions before publishing. A `masked` column
+(1/0) is written unless `unmasked_only=True`; component headers end with the
+operator (`_subtract`, `_multiply`, `_divide`, `_convolve`) when it is not `add`. Existing files require explicit
 overwrite; symbolic-link destinations are refused. Multi-file filesystem failures
 can still leave a partial set of published files.
 Numeric spectrum exports preserve explicit weights and write
@@ -1215,6 +1234,15 @@ Wide and quick tables disambiguate all colliding headers with `__2`, `__3`, ... 
 Returned DataFrames also expose `attrs["column_roles"]` for the allocated X/Y
 names (and original X in wide exports), so callers need not infer axis identity
 from display labels.
+
+`curvemole.bundle_reader.read_bundle(root) -> Bundle` loads an export with
+pandas only (no Qt, no fitting engine): `observations`, `components`, `curves`,
+`parameters` (fit_results), `peaks`, `fit_statistics`, `curve_metadata`,
+`model_grid`, `model_grid_components` DataFrames (None when absent), `results`
+(JSON with non-finite strings restored as floats) and `manifest`.
+`Bundle.curve(name_or_id)` returns one curve's points in order;
+`Bundle.component_traces(name_or_id, *, dense=False)` returns plot-ready traces
+per `component_id` sorted by `x`.
 
 `export_figure(curves, models, path, *, registry=None, dpi=300, width=9.0,
 height=5.5, transparent=False, include_components=True, include_residuals=True,

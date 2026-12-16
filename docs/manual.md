@@ -4798,7 +4798,7 @@ errors, weights and mask flags), **Components** (every evaluated function),
 **Fit statistics** (per-spectrum and global statistics of the recorded fit),
 **Curves** (names, sources, axis labels and units) and **Provenance** (CurveMole
 version, RRID/DOI, fit provenance, source file and format, and the instrument
-metadata of every spectrum). Units appear in the column headers as `name (unit)`
+metadata of every spectrum). Units appear in the column headers as `name [unit]`
 when all spectra share them; numbers stay numeric cells and text is never
 interpreted as a formula. Identical content always produces an identical file, so
 updating an export reports an unchanged workbook as unchanged.
@@ -4833,7 +4833,9 @@ The main files and folders in a complete bundle are:
 | --- | --- |
 | `README.txt` | Start here for a readable guide to this export and the meaning of its data. |
 | `index.csv` | Matches spectra, names, IDs and source files to their exported files. |
-| `manifest.json` | Exact file inventory and export metadata for scripts or archival checks. |
+| `manifest.json` | Exact file inventory with sizes and SHA-256 checksums, CSV conventions and export metadata for scripts or archival checks. Always written. |
+| `datapackage.json` | Frictionless Data Package: type, unit and meaning of every CSV column, with the keys that join the tables. Always written. |
+| `analysis.h5` | HDF5 file with typed per-spectrum arrays, functions, dense model curves and parameter tables. |
 | `spectra/` | One numeric spectrum file per curve, including the available fit and component traces; the same output as the spectra quick export. |
 | `data/` | Wide CSV tables of measured data and evaluated model functions. |
 | `fit_results.csv` | Detailed parameter values, errors, constraints and fit state. |
@@ -4845,7 +4847,7 @@ The main files and folders in a complete bundle are:
 | `summary_report.html` | Compact readable project and parameter summary. |
 | `report/summary.pdf` | One summary page per spectrum in a single PDF. |
 | `report/full_reproducibility.html` | Full reproducibility report, including recorded fit settings and project metadata. |
-| `python/` | Sample data, component and curve-metadata tables, JSON fit results and a script to regenerate per-spectrum figures. |
+| `python/` | Sample data, component, curve, peak, fit-statistics and metadata tables, dense model curves, JSON fit results and a script to regenerate per-spectrum figures. |
 | `models/` | A reusable `.fitmodel` for each curve's model. |
 | `<project>.fitproj` | Portable project snapshot, optionally including full uncertainty samples. |
 | `fit_settings.csv` | All recorded settings for the last fit. |
@@ -4866,7 +4868,28 @@ Directories such as `data/`, `python/`, `figures/`, `report/`, `uncertainty/`, a
 `diagnostics/` are created only when a selected output actually writes a file there.
 An option whose required fit result is unavailable does not create an empty folder.
 `index.csv` maps curve IDs and names to their exported files. When the README is
-selected, `manifest.json` also records the file inventory in machine-readable form.
+selected, `README.txt` explains them for people. `manifest.json` and `datapackage.json`
+are always written, so software can find, verify and type every file.
+
+#### Common file conventions
+
+Every export follows one set of conventions, also recorded in `manifest.json`:
+
+- CSV files are UTF-8 **without** byte-order mark, with `\n` line endings and the
+  delimiter chosen for the bundle (comma by default).
+- Numbers use the shortest text that reads back as exactly the same value.
+- Missing values are empty cells; flags are `true`/`false`. The per-spectrum tables
+  in `spectra/` and `data/` are fully numeric, so their flags are `1`/`0`.
+- Units are written as `name [unit]`; whitespace-free quick-export headers use
+  `name[unit]`.
+- JSON files are standard JSON: infinite or undefined numbers are written as the
+  strings `"Infinity"`, `"-Infinity"` and `"NaN"`.
+- Source files are identified by file name only; folders of the exporting computer
+  are not written.
+
+Exports written by CurveMole 1.5 and earlier used a byte-order mark in some files,
+`True`/`False` flags, `name (unit)` in Excel headers and bare `Infinity` tokens in
+JSON. Scripts written for those exports should be checked against these conventions.
 
 ### 14.4 Safe overwrite policy
 
@@ -4910,14 +4933,30 @@ The Python export keeps sample data, component evaluations, and curve metadata i
 separate tables:
 
 - `python/observations.csv` has one row per sampled point, identified by `curve_id`
-  and `point_index`. It includes x, measured y, the available fit, residual and
-  background, uncertainty or weight fields, and mask/validity flags.
+  and `point_index`. It includes x and measured y (current and as imported:
+  `x_original`, `y_original`), the current model, residual, standardized residual
+  and background, the model confidence band (`model_y_standard_error`,
+  `model_y_lower`, `model_y_upper`), uncertainty or weight fields, mask/validity
+  flags and `in_recorded_fit`.
 - `python/components.csv` stores evaluated model components with the same curve and
-  point keys and a component identifier. These are individual function evaluations;
-  multiply, divide, or convolve roles must be respected rather than assuming every
-  component is additive.
-- `python/curves.csv` supplies the series/curve names, axis labels and units needed
-  to interpret each curve without repeating them on every sample row.
+  point keys and a component identifier. `value` is the individual function
+  evaluation; multiply, divide, or convolve roles must be respected rather than
+  assuming every component is additive. `display_value` and `display_label` give the
+  plot-ready trace drawn by CurveMole figures, for example a peak on top of the
+  background, and `display_order`/`operation_index` give the order of functions and
+  operations.
+- `python/curves.csv` supplies the series/curve names and positions, axis labels and
+  units, colour and visibility, the model formula (`model_expression`) and operation
+  order, and the fit status (`state`, `fit_current`, `fit_timestamp`, `fit_mode`)
+  needed to interpret each curve without repeating them on every sample row.
+- `python/peaks.csv` lists derived quantities of every function (area, FWHM, ...)
+  with standard errors propagated from the recorded covariance.
+- `python/fit_statistics.csv` lists the statistics of the recorded fits, and
+  `python/curve_metadata.csv` the import and instrument metadata of every spectrum,
+  for plots against experimental variables.
+- With **Smooth model curves**, `python/model_grid.csv` and
+  `python/model_grid_components.csv` evaluate the models, functions and confidence
+  bands on a dense sorted X grid (650-4000 points), as in CurveMole figures.
 - `python/replot.py` reads these tables and creates a figure for each curve. Run it
   with Python and the dependencies described in the exported README. It writes PNG
   figures to `python/replotted/png/` and SVG figures to `python/replotted/svg/`.
@@ -4930,11 +4969,24 @@ separate numeric quantity to plot. This replaces the earlier `data_tidy.csv` tab
 
 `point_index` starts at zero in current row order; `original_row_index` identifies
 the imported row. `masked` describes current exclusions, including invalid points,
-and does not reconstruct which points were included in a historical fit. `valid`,
-`finite_xy`, and `model_valid` record distinct checks of observations/errors/weights,
-finite coordinates, and model evaluations respectively.
+and does not reconstruct which points were included in a historical fit; when the
+recorded fit still describes the curve (`fit_current` is true), `in_recorded_fit`
+marks the points that it used. `valid`, `finite_xy`, and `model_valid` record
+distinct checks of observations/errors/weights, finite coordinates, and model
+evaluations respectively.
 
-`python/results.json` records schema version, application version, result metadata,
+Columns that come from the recorded fit (confidence bands, `in_recorded_fit` and
+the standard errors in `peaks.csv`) are filled only while `fit_current` is true:
+after the data, the model or a parameter value changes, they stay empty until the
+spectrum is fitted again. Bands and peak errors use the delta method with the fit's
+covariance and confidence level.
+
+`datapackage.json` describes every column of these tables (type, unit, meaning) and
+their keys, so they can be validated or loaded by Frictionless tools. The
+`curvemole.bundle_reader` module loads them with pandas alone, without the desktop
+application; see the Python scripting reference.
+
+`python/results.json` (schema version 3) records application version, result metadata,
 parameters, statistics, warnings, and settings without duplicating large numeric
 arrays. Its `result` describes the selected last fit, which may cover only a subset
 of the project curves; `fit_by_curve` and `global_fit_baselines` retain the other
@@ -4978,12 +5030,17 @@ The x and spectrum columns are always written. Output names follow
 `<spectrum>_curvemole.<original extension>`; duplicate names receive a numeric suffix.
 Available error columns and explicit point weights are included. A numeric
 `weights_are_inverse_variance` column distinguishes inverse-variance weights (1)
-from direct residual multipliers (0). Colliding column labels receive a `__2`,
-`__3`, ... suffix, preserving all numeric fields.
+from direct residual multipliers (0). Unless masked rows are omitted, a numeric
+`masked` column marks currently excluded points with 1. Colliding column labels
+receive a `__2`, `__3`, ... suffix, preserving all numeric fields.
 The original delimiter is retained when practical, otherwise the output is
-tab-delimited. Headers describe axis labels, units, functions, background state, total
-fit, and residuals, and never contain whitespace so they remain safe for whitespace
-parsers. An unknown original extension is preserved.
+tab-delimited. Headers describe axis labels, units (as `name[unit]`, for example
+`Wavenumber[cm-1]`), functions, background state, total fit, and residuals, and
+never contain whitespace so they remain safe for whitespace parsers. A function
+that does not simply add to the model has its operator at the end of its header
+(`_subtract`, `_multiply`, `_divide` or `_convolve`): its column holds the raw
+function, not an additive trace. Numbers use the shortest text that reads back
+exactly. An unknown original extension is preserved.
 **File format** chooses the layout: *Same as the imported text file* (default),
 *CSV (comma-separated)* or *Excel workbook (XLSX)* (one workbook per spectrum with a
 Data sheet and a Provenance sheet holding axis units, source and instrument
@@ -5001,9 +5058,12 @@ name align across spectra, with duplicate names disambiguated. Spectra that are
 not currently Fitted retain their row but have blank numeric cells. Saved
 selected-analysis errors are added as separate minus/plus columns, together with
 the method. **Also export covariance matrices** optionally writes the labelled
-sibling matrices described in Section 12. The complete bundle includes available
-parameter covariance exports alongside its full constraints and reproducibility
-record.
+sibling matrices described in Section 12; their `index.csv` lists every spectrum
+covered by each matrix (one row per spectrum, with `scope` `spectrum`, `batch fit`
+or `global fit`), because one matrix can cover several spectra fitted together.
+The complete bundle includes available parameter covariance exports alongside its
+full constraints and reproducibility record, and writes them with the bundle's
+delimiter.
 Choose the **Excel workbook (*.xlsx)** filter in the save dialog to write the same
 table as an Excel sheet with a single header row (`function: parameter`) and
 numeric cells.
@@ -5109,6 +5169,23 @@ curvemole export analysis.fitproj exported_analysis
 
 Use `--versioned` for a timestamped subdirectory. Use `--force` only when updating a
 directory whose CurveMole ownership manifest permits the overwrite.
+
+By default every export item is written. `--only` and `--exclude` take
+comma-separated item names (`curvemole export --list-items` prints them), for
+example a fast, figure-free export for further processing:
+
+```bash
+curvemole export analysis.fitproj tables --only tidy_table,model_grid,fit_results,hdf5
+```
+
+`--delimiter comma|semicolon|tab` sets the CSV delimiter of the bundle tables and
+`--no-uncertainty-samples` leaves full uncertainty samples out of the project copy.
+`manifest.json` and `datapackage.json` are always written.
+
+The packaged desktop application accepts the same commands: on Linux, for example,
+`./CurveMole.AppImage export analysis.fitproj out` or `./CurveMole.AppImage --version`
+runs the command-line interface instead of opening a window. A file whose name
+matches a command is still opened in the desktop application.
 
 ### 15.8 Exit codes
 
@@ -7190,8 +7267,12 @@ Import from `curvemole.core.export`:
 | `xlsx.write_table_xlsx(path, rows, columns=None, *, sheet="Data", units=None)` | `Path`; one table (DataFrame, mappings or sequences) as an Excel sheet with `name (unit)` headers |
 | `xlsx.write_workbook(path, sheets, *, units=None, columns=None)` | `Path`; several named tables as sheets; reproducible bytes, text never evaluated as formulas |
 | `xlsx.export_results_workbook(project, path, *, result=None)` | `Path`; Data, Components, Parameters, Fit statistics, Curves and Provenance sheets |
-| `export_function_parameters(project, path, *, include_covariance=False)` | `Path`; one row per spectrum with parameter/error columns |
-| `export_parameter_covariances(project, parameter_path)` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records |
+| `export_function_parameters(project, path, *, include_covariance=False, delimiter=",")` | `Path`; one row per spectrum with parameter/error columns |
+| `export_parameter_covariances(project, parameter_path, *, delimiter=",")` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records. Its `index.csv` has one row per covered spectrum: `curve`, `curve_id`, `scope` (`spectrum`, `batch fit`, `global fit`), `source`, `method`, `file`, `samples` |
+| `analysis_dataframes(project, *, registry=None, result=None)` | `(observations, components, curves)` DataFrames of `python/`; recorded-fit columns use the most specific stored fit of each curve |
+| `model_grid_dataframes(project, *, registry=None, result=None)` | `(model_grid, model_grid_components)` on a dense sorted grid (650-4000 points; measured grid for convolution) |
+| `peaks_dataframe(project, *, registry=None, result=None)` | Derived quantities (area, FWHM, ...) with delta-method `standard_error` |
+| `fit_statistics_dataframe(project, result=None)` / `curve_metadata_dataframe(project)` | Long-format fit statistics / import and instrument metadata |
 | `value_with_error(value, error)` | Formatted value/error string |
 | `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists |
 
@@ -7204,7 +7285,10 @@ needs `parameter_values=project.resolved_parameter_values()`.
 `wide_tables`, `tidy_table`, `results_json`, `fitmodel`, `project_copy`,
 `main_plot_png`, `main_plot_svg`, `html_summary`, `html_reproducibility`,
 `pdf_summary`, `uncertainty`, `diagnostics`, `readme`, `laboratory_notebook`,
-`spectra`, `function_parameters`, `parameter_covariances`, `current_view`.
+`spectra`, `function_parameters`, `parameter_covariances`, `current_view`,
+`workbook`, `model_grid`, `hdf5`. Every non-empty export also writes
+`manifest.json` (inventory with SHA-256 checksums and CSV conventions) and
+`datapackage.json` (Frictionless Data Package v2 schema of every CSV table).
 `.none(**enabled)` enables only named items; `.to_dict()` / `.any_selected()`
 inspect selection. Some items require results, recorded analyses or a
 GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`.
@@ -7212,14 +7296,26 @@ GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`
 collisions; `overwrite=True` updates CurveMole-owned files and preserves external
 files. Keep the project's ownership metadata when rerunning.
 
+Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
+UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use
+the shortest text that reads back as the same double; missing values are empty
+cells; booleans are `true`/`false`, except the fully numeric per-spectrum tables
+(`spectra/`, `data/`), whose flags are 1/0. Units are written as `name [unit]`
+(`name[unit]` in whitespace-free quick-export headers and in XLSX headers as
+`name [unit]`). JSON files are strict RFC 8259: non-finite numbers are the
+strings `"Infinity"`, `"-Infinity"` and `"NaN"`. Source paths are reduced to
+file names.
+
 `curvemole.core.spectrum_export` provides
 `SpectrumExportOptions(subtract_background=False, unmasked_only=False,
 include_background=True, include_components=True, include_total_fit=True,
-include_residual=True)`, `spectrum_export_dataframe(project, curve_id, *,
+include_residual=True, file_format="source")`, `spectrum_export_dataframe(project, curve_id, *,
 options=None, registry=None) -> DataFrame`,
 `export_spectra(project, directory, curve_ids, *, options=None,
-registry=None, overwrite=False) -> list[Path]`. Numeric exports use 17 significant
-digits and stage conversions before publishing. Existing files require explicit
+registry=None, overwrite=False) -> list[Path]`. Numeric exports use shortest
+round-trip numbers and stage conversions before publishing. A `masked` column
+(1/0) is written unless `unmasked_only=True`; component headers end with the
+operator (`_subtract`, `_multiply`, `_divide`, `_convolve`) when it is not `add`. Existing files require explicit
 overwrite; symbolic-link destinations are refused. Multi-file filesystem failures
 can still leave a partial set of published files.
 Numeric spectrum exports preserve explicit weights and write
@@ -7228,6 +7324,15 @@ Wide and quick tables disambiguate all colliding headers with `__2`, `__3`, ... 
 Returned DataFrames also expose `attrs["column_roles"]` for the allocated X/Y
 names (and original X in wide exports), so callers need not infer axis identity
 from display labels.
+
+`curvemole.bundle_reader.read_bundle(root) -> Bundle` loads an export with
+pandas only (no Qt, no fitting engine): `observations`, `components`, `curves`,
+`parameters` (fit_results), `peaks`, `fit_statistics`, `curve_metadata`,
+`model_grid`, `model_grid_components` DataFrames (None when absent), `results`
+(JSON with non-finite strings restored as floats) and `manifest`.
+`Bundle.curve(name_or_id)` returns one curve's points in order;
+`Bundle.component_traces(name_or_id, *, dense=False)` returns plot-ready traces
+per `component_id` sorted by `x`.
 
 `export_figure(curves, models, path, *, registry=None, dpi=300, width=9.0,
 height=5.5, transparent=False, include_components=True, include_residuals=True,
