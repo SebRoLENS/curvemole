@@ -33,9 +33,10 @@ When using this document to generate a plugin:
 - Keep `register(api)` free of computation, file I/O, dialogs and network access.
 - Never let ordinary user mistakes raise from a hosted callback: in CurveMole an
   exception from a plugin callback **disables the whole plugin** (Section 5).
-- Plugins run with the user's permissions. Do not add network access, telemetry,
-  process execution or writes outside user-chosen paths unless explicitly requested,
-  and explain them in the README when present.
+- Always declare `"permissions"` in the manifest (Section 14.1), normally `[]`.
+  Do not add network access, telemetry, process execution, `ctypes` or writes
+  outside user-chosen paths and the temporary folder unless explicitly requested;
+  when present, declare the matching permission and explain it in the README.
 
 Suggested user prompt:
 
@@ -121,6 +122,7 @@ baseline for every plugin:
 | `module` | Local filename such as `my_exporter.py` (validator regex `[a-zA-Z0-9_]+\.py`). |
 | `test_file` | Local pytest filename such as `test_plugin.py`. |
 | `files` | Optional list of extra resource paths inside the folder to include in the source fingerprint (data tables, calibration files). Must not escape the folder. |
+| `permissions` | List of operating-system permissions the code needs, from `network`, `subprocess`, `write_files`, `native_code` (Section 14.1). Use `[]` when none is needed. Unknown names or a non-list make the manifest invalid. Omitting the key makes a **legacy, unrestricted** plugin that the trust prompt warns about: always include it. |
 
 Unknown extra fields are allowed (author metadata). Example:
 
@@ -135,14 +137,15 @@ Unknown extra fields are allowed (author metadata). Example:
   "licence": "MIT",
   "capabilities": ["exporters"],
   "module": "tsv_exporter.py",
-  "test_file": "test_plugin.py"
+  "test_file": "test_plugin.py",
+  "permissions": []
 }
 ```
 
 Allowed capabilities: `functions`, `importers`, `exporters`, `transformations`,
 `analysis`, `actions`, `workflows`, `import_processors`, `panels`, `plot_layers`,
 `hooks`, `fit_solvers`. Capabilities describe contributions; they are **not**
-operating-system permissions.
+operating-system permissions, which are declared in `permissions`.
 
 ### 2.3 Source fingerprint and re-trust
 
@@ -152,13 +155,15 @@ other manifests' entry modules in a shared flat folder), local modules imported
 by the entry module, all files below the module's folder when the module lives
 in a subfolder, and the manifest's `files` resources. `__pycache__`,
 `.pytest_cache` and `.pyc` are ignored; **symlinks are rejected**. When any owned
-file changes, automatic loading fails with "Plugin source changed; review and
-trust it again." and the plugin is disabled until the user trusts it again.
+file changes, including the manifest's `permissions`, automatic loading fails
+with "Plugin source changed; review and trust it again." and the plugin is
+disabled until the user trusts it again.
 Consequences for plugin code:
 
 - Never write into the plugin's own folder at run time (caches, settings,
-  results). Use `context.data` (project-scoped), user-chosen paths, or a
-  `platformdirs` user data directory.
+  results). Use `context.data` (project-scoped, no permission needed),
+  user-chosen paths, the system temporary folder, or a `platformdirs` user data
+  directory (needs `write_files`).
 - Declare data files read by the plugin in `files` so tampering is detected.
 - Tests must write only to pytest's `tmp_path` (the validator fails a plugin
   whose files change during validation).
@@ -167,8 +172,9 @@ Consequences for plugin code:
 
 Installed Python packages can also expose `register` through the entry-point
 group `curvemole.functions`. They are discovered with capability `functions`,
-version from the distribution, and still require explicit trust. Prefer local
-manifest plugins for new work.
+version from the distribution, and still require explicit trust. They have no
+manifest and therefore run unrestricted, like legacy manifests without
+`permissions`. Prefer local manifest plugins for new work.
 
 ## 3. Discovery, trust, loading and lifecycle
 
@@ -189,7 +195,9 @@ Loading (`PluginManager.load(candidate, trust=..., expected_fingerprint=...)`):
    importable by plain `import helper`** unless the plugin folder is on
    `sys.path`. Keep a plugin in one module, or load helpers explicitly with
    `importlib.util.spec_from_file_location` relative to `__file__`.
-6. `register(api)` is called once. If the module itself is callable or defines
+6. Module import and `register(api)` run under the plugin's declared
+   permissions (Section 14.1), as does every later hosted callback.
+   `register(api)` is called once. If the module itself is callable or defines
    `register`, that is used; otherwise loading fails ("Plugin must define
    register(api).").
 7. Any exception during import or registration rolls back **all** contributions
@@ -261,6 +269,9 @@ than fit cancellation marks the plugin as failed, disables it persistently
 (`installed.json`), removes its menus and panels, and shows "Plugin disabled".**
 The user must re-enable it in Plugin Manager. `FitCancelled` (raised by
 `cancellation.raise_if_cancelled()`) is propagated without disabling.
+An operation the manifest's `permissions` do not allow raises
+`PluginPermissionError` (a `PermissionError`) and disables the plugin in the
+same way; never catch it to continue silently (Section 14.1).
 
 Design rules that follow:
 
@@ -366,8 +377,11 @@ Menu locations (submenus are hidden when empty):
 
 `callback(context)`; the host asks for the destination with a Save dialog and
 passes it as `context.path` (a string). The plugin writes the file itself; this
-is not undoable. Write to a temporary file in the same directory and
-`os.replace` it when partial output would be harmful.
+is not undoable. The chosen path may always be written, so exporters declare
+`"permissions": []`. When partial output would be harmful, build the content in
+memory or in the system temporary folder (`tempfile`) and then write or copy it to
+`context.path`; a temporary file next to the destination is a different path and
+would need `write_files`.
 
 ```python
 import numpy as np
@@ -799,7 +813,9 @@ several series; masked spectra; deterministic outputs (fixed seeds); a
 deliberate failure path that is reported without raising; Undo/Redo and
 save/reopen of `context.data`; solver cancellation, bounds and fixed/linked
 parameters. Tests must be offline, non-interactive (no blocking dialogs), and
-write only under `tmp_path`.
+write only under `tmp_path`. Callbacks called through `extensions.entries` run
+under the declared permissions (pytest's `tmp_path` is inside the temporary
+folder), so the tests also show that the manifest declares what the code needs.
 
 ### 12.3 The validator (community plugins)
 
@@ -891,10 +907,15 @@ fitter = Fitter(registry)
 
 ## 14. Security and trust
 
-- Plugins are ordinary Python with the user's permissions; CurveMole's guard is
-  failure recovery, **not a sandbox**. Native crashes, infinite loops and
-  process termination cannot be contained in-process (the next start disables
-  all plugins for review).
+- The user trusts each plugin explicitly, per identifier and source fingerprint,
+  after seeing its requested permissions. CLI workflows trust with
+  `--trust-plugin` and run plugins under the same permissions.
+- Declared permissions (Section 14.1) are a guard rail against mistakes and
+  undeclared behaviour, **not a sandbox**: code in the same process can bypass
+  them deliberately, processes started by the plugin are not checked (its Qt
+  slots, timers and threads are attributed to it through the call stack), and Qt/native file operations (`QSettings`, `QFile`, C extensions) are not
+  audited. Native crashes, infinite loops and process termination cannot be
+  contained in-process (the next start disables all plugins for review).
 - Validation proves tested behaviour, not absence of bugs or malicious code.
 - Generated plugins must avoid `eval`/`exec` of user text, shell commands,
   network access and writes outside user-chosen locations unless the user asked
@@ -902,10 +923,40 @@ fitter = Fitter(registry)
 - Use CurveMole's safe expression language (`formula_definition`) when users
   must type formulas.
 
+### 14.1 Permissions
+
+| Permission | Allows |
+| --- | --- |
+| `network` | Sockets: connect, bind, send, host-name resolution (`urllib`, `http.client`, `requests`...). |
+| `subprocess` | `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. |
+| `write_files` | Creating, writing, appending, truncating, deleting, renaming, linking, `chmod` of files and folders anywhere. |
+| `native_code` | Loading native libraries with `ctypes`. |
+
+Always allowed without permissions: reading files and listing folders; writing in
+the system temporary folder (`tempfile.gettempdir()`) and `os.devnull`; writing the
+files the user chose for the plugin (an exporter's `context.path`); calling
+CurveMole APIs and `context.services`, which run with CurveMole's rights; NumPy,
+SciPy and other computation.
+
+Checks apply while plugin code runs: module import, `register(api)` and every
+hosted callback, including model functions, solvers and import processors. A
+package imported for the first time inside the plugin runs its import code under
+the same checks. A refused operation disables the plugin with a message such as
+"Plugin 'org.yourlab.tools' tried to use the network without declaring the
+'network' permission in its manifest."
+
+When generating a plugin, choose the minimal list: `[]` for functions, solvers,
+analyses, transformations, exporters, panels and plot layers; `["network"]` only
+for requested downloads; `["write_files"]` only for files outside user-chosen
+paths and the temporary folder (prefer `context.data`); `["subprocess"]` only to
+run a requested external program; `["native_code"]` only for `ctypes`. List and
+justify each permission in the README.
+
 ## 15. Checklist for generated plugins
 
 - [ ] Manifest has every field of Section 2.2; `api_compatibility` `"1"`;
-      capabilities exactly match registrations.
+      capabilities exactly match registrations; `permissions` present and
+      minimal (normally `[]`), each one justified in the README.
 - [ ] `register(api)` only registers; no work at import time.
 - [ ] Namespaced identifiers; unique local IDs; clear labels and descriptions.
 - [ ] No exception for ordinary user situations (Section 5); panel slots wrapped.

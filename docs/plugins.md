@@ -31,7 +31,8 @@ major updates. An available version is announced once. Open the badge or
 
 Updating downloads and trusts the selected versions. CurveMole verifies the archive
 against the catalog and checks plugin identity and API compatibility before switching
-the saved installation. Save your project and reopen CurveMole to activate updates.
+the saved installation. An update that requests different
+[permissions](#permissions) is shown for review before it is trusted. Save your project and reopen CurveMole to activate updates.
 Current panels, fits and folder monitoring continue with the running version until
 then. Updates replace the plugin's files in its existing user-selected folder,
 including its README/manual, while retaining unrelated user files. Obsolete files
@@ -75,7 +76,8 @@ To install a private or locally developed plugin instead:
    in a permanent directory. Review the source and install any dependencies in the
    Python environment running CurveMole. The manager does not download dependencies.
 2. Open **File > Plugin Manager**, **Choose folder**, then **Scan**.
-3. Select the plugin and inspect its identifier, version, API, licence and source.
+3. Select the plugin and inspect its identifier, version, API, licence, source and
+   requested permissions (see [Trust model and permissions](#trust-model-and-permissions)).
 4. Choose **Review and trust selected plugin…** and approve execution. Contributions
    appear after closing the manager. Enabled plugins load automatically next time,
    independently of the project you open.
@@ -97,7 +99,157 @@ external dependencies under your own version control: the fingerprint checks the
 manifest and primary module, not every imported dependency. Legacy Python package
 entry points in `curvemole.functions` remain discoverable; their version is checked.
 
-## Recovery and trust
+## Trust model and permissions
+
+### Who decides and what trust grants
+
+A plugin is Python code. CurveMole never runs it until **you** trust it: per plugin,
+in **Review and trust selected plugin…**, in **Browse validated plugins…** (community
+entries ask before installing), or with `--trust-plugin` for an unattended workflow.
+CurveMole reads the manifest first and shows its identifier, version, API, licence,
+source and the **permissions** it requests, so you can decide before any code runs.
+
+Trust applies to one plugin **and its source fingerprint**. The fingerprint covers
+the manifest, the module, its local helper modules and the files listed in `files`.
+Changing any of them, including the manifest's `permissions`, disables automatic
+loading with "Plugin source changed; review and trust it again." An update that
+requests different permissions also requires your review before it runs.
+
+Trusting a plugin lets it run inside CurveMole's process whenever it is enabled:
+at start-up, from its menu entries, panels, solvers, hooks and import processors.
+What its code may do to the rest of your computer depends on its permissions.
+
+Before trusting, check:
+
+1. **Origin.** Main-developer and validated community plugins come from the
+   official catalog, verified by SHA-256. Do not trust a plugin because its
+   identifier resembles a known package.
+2. **Requested permissions.** They should match what the plugin claims to do. An
+   exporter needs none; a plugin that downloads reference data needs `network`.
+   Be cautious with legacy plugins that declare nothing (see below).
+3. **Source.** Read the module, especially code that uses the network, starts
+   programs, writes files or loads native libraries.
+4. **Dependencies.** Imported packages outside the plugin folder are part of your
+   Python environment; they are not fingerprinted.
+
+Community validation proves that tests pass on clean machines; it is not a proof
+of absence of bugs or malicious code.
+
+### Permissions
+
+A manifest declares the operating-system resources its code needs:
+
+```json
+{
+  "identifier": "org.example.reference-lines",
+  "version": "1.0.0",
+  "api_compatibility": "1",
+  "licence": "MIT",
+  "capabilities": ["plot_layers"],
+  "module": "reference_lines.py",
+  "permissions": ["network"]
+}
+```
+
+| Permission | Covers |
+| --- | --- |
+| `network` | Connecting, binding, sending and resolving host names (`socket`, `urllib`, `http.client`, `requests`...). |
+| `subprocess` | Starting other programs: `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. |
+| `write_files` | Creating, changing or deleting files and folders anywhere: opening for writing, appending or truncating, `os.remove`, `os.rename`, `os.mkdir`, `os.rmdir`, `shutil.rmtree`, `chmod`, links and similar. |
+| `native_code` | Loading native libraries with `ctypes` (`ctypes.CDLL`, `cdll.LoadLibrary`...). |
+
+Always allowed, with or without permissions:
+
+- reading files and listing folders;
+- writing inside the system temporary folder (`tempfile.gettempdir()`) and to
+  `os.devnull`;
+- writing the files you chose for the plugin, such as an exporter's `context.path`;
+- everything done through CurveMole's own APIs and `context.services` (for example
+  `import_files`). These run with CurveMole's rights, not the plugin's;
+- computation with NumPy, SciPy and the other bundled packages.
+
+`"permissions": []` declares that the plugin needs none of them. This is the right
+value for most fitting functions, solvers, analyses, transformations, exporters,
+panels and plot layers. Declare only what the plugin actually does, and explain
+each permission in its README. Typical choices:
+
+- read files with Python, write only the exported path, or use the temporary folder:
+  `[]`;
+- save a cache or settings file in a `platformdirs` user folder: `["write_files"]`
+  (prefer `context.data`, which needs no permission);
+- download reference tables: `["network"]`;
+- call an external instrument program: `["subprocess"]`.
+
+Checks apply while the plugin's code runs: importing its module, `register(api)` and
+every callback CurveMole calls (menu commands, panels created by it, plot layers,
+hooks, fit solvers, model functions and import processors). Importing a package for
+the first time inside the plugin also runs that package's import code under these
+checks. If a library writes a cache or loads a library with `ctypes` on first import,
+declare the corresponding permission or import it in a way that does not need one.
+
+An undeclared operation raises an error and, like any other callback failure,
+disables the plugin with a message naming the missing permission:
+
+```text
+Plugin org.example.reference-lines failed and was disabled: Plugin
+'org.example.reference-lines' tried to use the network without declaring the
+'network' permission in its manifest.
+```
+
+Add the permission to the manifest only if the operation is intended, then review
+and trust the plugin again.
+
+**Legacy plugins.** A manifest without the `permissions` key, and Python
+entry-point plugins, run unrestricted, as in earlier versions. The trust prompt and
+Plugin Manager warn about them. New plugins should always declare `permissions`,
+even when empty. Unknown permission names or a value that is not a list of names
+make the manifest invalid.
+
+### Isolation options evaluated
+
+Issue #127 compared these options:
+
+- **Separate process per plugin.** This would contain crashes and could be combined
+  with operating-system restrictions. It is not used now: model functions and solvers
+  are called thousands of times per fit with NumPy arrays, so inter-process calls
+  would slow fitting considerably; panels, plot sessions and plot layers need live Qt
+  objects in the GUI process; and the plugin API would change for every plugin. An
+  optional out-of-process mode for compute-only plugins remains possible later.
+- **Restricted API surface.** Already applied: plugins receive the `PluginAPI` and
+  `PluginContext` facades and detached project snapshots, never the main window, and
+  edits are committed by CurveMole. Python cannot hide modules from code in the same
+  process, so this limits mistakes, not deliberate access.
+- **Operating-system sandboxes** (seccomp, AppContainer, the macOS sandbox) apply to
+  a whole process. Used in CurveMole's process, they would restrict CurveMole itself,
+  including opening and saving your files.
+- **Declared permissions with prompts** (chosen). Permissions are shown at trust
+  time, are part of the fingerprint, and are enforced in-process with a Python audit
+  hook (PEP 578) while plugin code runs.
+
+### Limitations
+
+Permissions are a **guard rail** that catches mistakes and undeclared behaviour of
+code you have reviewed. **They are not a security boundary**, and a trusted plugin
+must still be trusted:
+
+- Code in the same Python process can deliberately bypass audit hooks, for example
+  through already-imported native modules or by modifying CurveMole's internals.
+- Outside hosted callbacks (Qt slots, timers and threads of the plugin), the
+  innermost plugin or CurveMole code on the call stack decides which rights apply.
+  A CurveMole function called directly by plugin code therefore runs with
+  CurveMole's rights, and a thread whose target is library code, or code created
+  with `exec`, is not attributed to the plugin. Programs started by the plugin
+  (with the `subprocess` permission) are not checked.
+- A refusal is a `PermissionError`: plugin code that catches it keeps running, and
+  a refusal outside a hosted callback (for example in a slot) fails that operation
+  without disabling the plugin.
+- Operations performed by native code, including Qt classes such as `QSettings`
+  and `QFile` and C extensions writing files themselves, are not audited.
+- Reading files, including private ones, is always possible.
+- Native crashes, infinite loops and excessive memory use are not prevented; crash
+  recovery (below) handles their consequences.
+
+### Recovery after failures
 
 A Python exception in a hosted callback disables its owner for future calls and
 restarts, and identifies it in the error. Failed registration rolls back everything
@@ -108,17 +260,13 @@ A session marker remains after a crash or forced termination. On the next launch
 CurveMole disables all persisted plugins before importing their code, displays a
 recovery explanation and lets you review them in **File > Plugin Manager**. Re-enable
 one at a time. A normal window close removes the marker. A still-running second
-CurveMole process is not treated as a crashed session.
+CurveMole process is not treated as a crashed session. Callbacks connected directly
+by a custom Qt panel are outside the hosted boundaries.
 
 For a manual safe start, set `CURVEMOLE_DISABLE_PLUGINS=1` before launching CurveMole.
 This skips automatic loading without deleting the installation list.
 
-**This is failure recovery, not a Python sandbox.** Plugins run with your account's
-permissions and can read/write files, import native libraries or deliberately bypass
-APIs. Native crashes, infinite loops, callbacks connected directly by a custom Qt
-panel, and process termination cannot all be caught in-process. The next-start
-recovery prevents repeated automatic loading after such a crash. Only load trusted
-code. Frozen desktop builds include CurveMole's dependencies; arbitrary third-party
+Frozen desktop builds include CurveMole's dependencies; arbitrary third-party
 packages are not installed by copying a plugin. Use a Python installation of
 CurveMole when your plugin requires extra packages.
 
@@ -135,7 +283,8 @@ Create two files in one directory:
   "api_compatibility": "1",
   "licence": "MIT",
   "capabilities": ["exporters"],
-  "module": "my_tools.py"
+  "module": "my_tools.py",
+  "permissions": []
 }
 ```
 
@@ -174,6 +323,11 @@ This adds **File > Plugins: Exporters > ◆ My CSV export**. CurveMole asks for 
 the built-in export commands remain available. The callback owns the external file
 write; use a temporary file followed by atomic replacement if partial output would
 be a problem. File writes cannot be undone by CurveMole's Undo.
+`"permissions": []` is enough: the destination chosen by the user may always be
+written, so the exporter needs no `write_files` permission. A temporary file
+created next to the destination for an atomic replacement is a different path and
+needs `write_files`; the system temporary folder does not. See
+[Permissions](#permissions) before adding network, program or other file access.
 
 ## Registration API
 
@@ -183,7 +337,8 @@ be a problem. File writes cannot be undone by CurveMole's Undo.
 `api.add(kind, local_id, label, callback, description="...")` returns an identifier
 `<plugin identifier>:<local_id>`. Local IDs must be unique across a plugin's kinds.
 Duplicate IDs are rejected. The manifest capabilities describe the extension; they
-are not operating-system permissions. New optional extension kinds retain API 1
+are not operating-system permissions, which are declared in `permissions` (see
+[Permissions](#permissions)). New optional extension kinds retain API 1
 compatibility with existing function plugins.
 
 | Kind | Visible location | Callback contract |

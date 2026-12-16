@@ -5349,7 +5349,11 @@ curvemole run workflow.yml \
   --trust-plugin org.example.lineshape
 ```
 
-Trust is never inferred merely because a manifest is present.
+Trust is never inferred merely because a manifest is present. Trusted plugins run
+under the permissions declared in their manifests, as in the desktop application
+(Section 18.4); an undeclared operation stops the plugin and the workflow reports
+the error. Pass `--trust-plugin` only for plugins whose current source and permissions
+you have reviewed.
 
 ## 17. Python API
 
@@ -5523,7 +5527,8 @@ module in the same directory. Example manifest:
   "api_compatibility": "1",
   "licence": "GPL-3.0-or-later",
   "capabilities": ["functions"],
-  "module": "my_lineshape.py"
+  "module": "my_lineshape.py",
+  "permissions": []
 }
 ```
 
@@ -5540,11 +5545,39 @@ how to use it.
 ### 18.4 Trust boundary
 
 Formula Builder expressions are interpreted safely. Plugins are different: a plugin
-is Python code and can perform any action allowed to the current user account.
+is Python code running inside CurveMole's process.
 
 CurveMole reads manifests before executing a module and requires an explicit trust
-decision. Review source, origin, license, and version before trusting. Do not trust a
-plugin merely because its identifier resembles a known package.
+decision from you, per plugin. The trust prompt and Plugin Manager show the source,
+origin, licence, version and the **permissions** the plugin requests. Review them
+before trusting. Do not trust a plugin merely because its identifier resembles a
+known package. Trust is bound to the plugin's source fingerprint, which includes
+its manifest: changed code or changed permissions require trusting again.
+
+A manifest may declare `"permissions"`, a list chosen from:
+
+- `network`: connect to the network or the internet;
+- `subprocess`: start other programs;
+- `write_files`: create, change or delete files anywhere;
+- `native_code`: load native libraries with `ctypes`.
+
+While the plugin's code runs (import, registration and every callback), CurveMole
+refuses undeclared operations of these kinds and disables the plugin with a message
+naming the missing permission. Reading files, writing in the system temporary
+folder, writing files you chose for the plugin (for example an export destination)
+and calling CurveMole's own services are always allowed. `"permissions": []`
+suits most functions, solvers, analyses and exporters. A manifest without the
+`permissions` key is a legacy plugin: it runs unrestricted, and the trust prompt
+and Plugin Manager warn about it.
+
+Permissions are a guard rail against mistakes and undeclared behaviour of code you
+have reviewed, not a security boundary. Python code in the same process can bypass
+them deliberately; programs started by the plugin, and file operations performed by
+Qt or other native code, are not checked. The plugin's own Qt slots, timers and
+threads are checked like its other code. Trust only code whose origin
+and source you accept. The
+[plugin guide](plugins.md#trust-model-and-permissions) explains the trust model,
+each permission and the isolation options that were evaluated.
 
 ### 18.5 Plugin Manager
 
@@ -5572,7 +5605,8 @@ previous installation in place. The saved updated copy remains selected after
 disabling, restarting and re-enabling the plugin, even if the original folder
 still contains an older copy. Running plugin code is replaced on the next load.
 Set `CURVEMOLE_DISABLE_PLUGINS=1` to skip
-automatic loading manually. This is failure recovery, not a sandbox for Python code.
+automatic loading manually. This is failure recovery: native crashes and infinite
+loops are not prevented, and declared permissions (Section 18.4) are not a sandbox.
 
 \newpage
 
@@ -5890,8 +5924,9 @@ These checks do not upload scientific data. Opening documentation or
 release notes, downloading an update, reporting an issue, or using Zenodo is otherwise
 an explicit external action.
 
-Plugins run locally with the user's permissions and can violate these expectations;
-trust only reviewed plugin code.
+Plugins run locally inside CurveMole and can violate these expectations. Declared
+plugin permissions (Section 18.4) refuse undeclared network access, but they are
+not a security boundary; trust only reviewed plugin code.
 
 ### 20.3 Citation
 
@@ -6054,7 +6089,10 @@ The following boundaries apply to this release:
 - Windows and macOS packages are unsigned; Linux release provenance is available
   through GitHub artifact attestation;
 - the interface and manual are currently maintained in English;
-- executable plugins run with the user's permissions; they are not sandboxed.
+- executable plugins run inside CurveMole's process; declared permissions refuse
+  undeclared network, program, file-change and `ctypes` operations, but they are
+  a guard rail, not a sandbox, and legacy plugins without permissions are
+  unrestricted.
 
 Inspect fit quality and uncertainty for each analysis as described in Section 1.4.
 Report unclear workflows and reproducible defects through the issue tracker.
@@ -8775,7 +8813,7 @@ The third downloadable document, the **plugin API audit**
 ([ai-plugin-audit.md](ai-plugin-audit.md)), is the equivalent context pack for
 executable plugins rather than automations. It records the plugin API `"1"`
 contract as implemented in CurveMole 1.4.2: manifest fields and validation rules,
-loading, trust and source fingerprints, the registration API, every extension
+loading, trust, permissions and source fingerprints, the registration API, every extension
 kind with its callback contract and menu location, the detached project context
 and Undo commit rules, panel services and main-graph plot sessions, threading
 limits, test patterns and the community validator. It also states which
