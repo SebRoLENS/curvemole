@@ -5,7 +5,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
-<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+## [1.6.0] - 2026-12-16
+
 ### Changed
 
 - Make analysis exports machine-readable with a data package, HDF5 and plot-ready traces. ([`545f0e3a`](https://github.com/SebRoLENS/curvemole/commit/545f0e3ad04b081172e4aabb3c8eebc9d40c8805))
@@ -23,7 +24,6 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 ### Documentation
 
 - Document export schema 3 and target CurveMole 1.6.0. ([`e2997b97`](https://github.com/SebRoLENS/curvemole/commit/e2997b979af9d1305e8a2bdaf37fee2db3753f6c))
-<!-- END AUTOMATED CHANGES -->
 
 ### Export format changes (schema version 3)
 
