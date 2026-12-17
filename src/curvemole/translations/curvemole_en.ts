@@ -1144,6 +1144,14 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Fit statistics by spectrum (CSV)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>fit_statistics_by_spectrum.csv: one row per spectrum with chi-square, reduced chi-square, R-squared, AIC, AICc, BIC, N, k and convergence; global fits add one row with their joint statistics.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Recorded last-fit settings (CSV)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2153,6 +2161,30 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>WARNING: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CSV (*.csv)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Excel workbook (*.xlsx)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fit statistics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show the fit statistics of every spectrum in one table (RSS, χ², R², AIC, BIC and more).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export fit statistics</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fit statistics exported to {path}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4376,6 +4408,261 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The spectrum changed after this fit; refit to update.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Series</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spectrum</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fitted at</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Converged</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Evaluations</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>k</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Degrees of freedom</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RSS</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RMSE</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>χ²</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reduced χ²</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>R²</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AIC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AICc</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BIC</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The series that contains the spectrum.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The spectrum, or the global fit that joins several spectra. Double-click a spectrum to make it active.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Whether the row describes one spectrum or a whole global fit.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The current state of the spectrum.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Whether the recorded fit still describes the spectrum (same data, model and parameter values).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>How the spectrum was fitted: independent, copied, sequential or global.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When the fit was recorded, in local time.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Whether the optimizer reported convergence.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Number of model evaluations used by the optimizer.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>N: number of fitted data points.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Degrees of freedom: N − k. For a global fit it is shown only on the global-fit row.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RSS: residual sum of squares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>RMSE: root-mean-square residual.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>χ²: sum of squared residuals weighted by the data uncertainties.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Reduced χ²: χ² divided by the degrees of freedom; about 1 when the model and the uncertainties are adequate. For a global fit it is shown only on the global-fit row.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>R²: fraction of the data variance explained by the model.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AIC: Akaike information criterion. Lower is better when comparing models on the same data. For a global fit it is shown only on the global-fit row.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>AICc: AIC corrected for small samples. Lower is better when comparing models on the same data. For a global fit it is shown only on the global-fit row.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>BIC: Bayesian information criterion. Lower is better when comparing models on the same data. For a global fit it is shown only on the global-fit row.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>spectrum</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>global fit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>independent</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>sequential</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>global</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Not fitted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fitted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Modified/outdated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>All spectra</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected series only</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Show every spectrum of the project, or only the series selected in the Spectra list (or the series of the active spectrum).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Hide spectra without a fit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No spectrum has been fitted yet. Fit spectra to see their statistics here.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Copy the selected rows (or all shown rows) as tab-separated text for spreadsheets (Ctrl+C).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Save the shown rows as CSV or as an Excel workbook.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Global fit ({count} spectra)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outdated fit(s): refit to update.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fitted spectra: {fitted} of {total}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Peak-shaped function</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4437,14 +4724,6 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Automatic (AICc when N/k &lt; 40)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>AIC</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>AICc</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4552,10 +4831,6 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>BIC</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Akaike and BIC weights</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4593,26 +4868,6 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>No spectrum has two comparable candidates yet.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>k</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>N</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>χ²</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Reduced χ²</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>R²</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6277,10 +6532,6 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Running</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Available</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6998,10 +7249,6 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Specific spectrum (fixed when copied)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Show:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8088,10 +8335,6 @@ These options change only what is shown on the graph.</source>
     </message>
     <message>
         <source>Current spectrum</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>All spectra</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -874,6 +874,8 @@ class MainWindow(QMainWindow):
         self.model_edit = ModelEditController(self)
         from curvemole.gui.model_comparison_controller import ModelComparisonController
         self.model_comparison = ModelComparisonController(self)
+        from curvemole.gui.fit_statistics_controller import FitStatisticsController
+        self.fit_statistics = FitStatisticsController(self)
         from curvemole.gui.uncertainty_controller import UncertaintyController
         self.uncertainty_controller = UncertaintyController(self)
         self.undo_stack = QUndoStack(self)
@@ -1810,6 +1812,9 @@ class MainWindow(QMainWindow):
         comparison = getattr(self, "model_comparison", None)
         if comparison is not None:
             comparison.refresh()
+        fit_statistics = getattr(self, "fit_statistics", None)
+        if fit_statistics is not None:
+            fit_statistics.refresh()
 
     def new_project(self) -> None:
         return self.session.new_project()

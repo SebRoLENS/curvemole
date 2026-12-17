@@ -45,7 +45,9 @@ Other commands are `gui`, `export`, `inspect`, and `validate`. Run
 `curvemole <command> --help` for every option.
 
 `curvemole export PROJECT DIRECTORY` writes the analysis bundle. Choose items with
-`--only`/`--exclude` (comma-separated; `--list-items` prints them), the CSV delimiter
+`--only`/`--exclude` (comma-separated; `--list-items` prints them; for example
+`--only fit_statistics` writes only `fit_statistics_by_spectrum.csv`, one row of
+fit statistics per spectrum and per global fit), the CSV delimiter
 with `--delimiter comma|semicolon|tab`, and leave uncertainty samples out of the
 project copy with `--no-uncertainty-samples`. `manifest.json` and
 `datapackage.json` (the schema of every CSV table) are always written.

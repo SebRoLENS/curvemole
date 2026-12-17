@@ -1154,6 +1154,14 @@ Sei sicuro? Verranno rimossi dal progetto anche tutti i dati di questa serie. L&
         <translation>fit_results.csv: funzioni, parametri, errori, limiti e collegamenti per ogni curva.</translation>
     </message>
     <message>
+        <source>Fit statistics by spectrum (CSV)</source>
+        <translation>Statistiche del fit per spettro (CSV)</translation>
+    </message>
+    <message>
+        <source>fit_statistics_by_spectrum.csv: one row per spectrum with chi-square, reduced chi-square, R-squared, AIC, AICc, BIC, N, k and convergence; global fits add one row with their joint statistics.</source>
+        <translation>fit_statistics_by_spectrum.csv: una riga per spettro con chi quadro, chi quadro ridotto, R quadro, AIC, AICc, BIC, N, k e convergenza; i fit globali aggiungono una riga con le loro statistiche congiunte.</translation>
+    </message>
+    <message>
         <source>Recorded last-fit settings (CSV)</source>
         <translation>Impostazioni dell&apos;ultimo fit registrate (CSV)</translation>
     </message>
@@ -2177,6 +2185,30 @@ Considerare attendibile ed eseguire ora questo plugin?</translation>
     <message>
         <source>WARNING: {message}</source>
         <translation>AVVISO: {message}</translation>
+    </message>
+    <message>
+        <source>CSV (*.csv)</source>
+        <translation>CSV (*.csv)</translation>
+    </message>
+    <message>
+        <source>Excel workbook (*.xlsx)</source>
+        <translation>Cartella di lavoro Excel (*.xlsx)</translation>
+    </message>
+    <message>
+        <source>Fit statistics</source>
+        <translation>Statistiche del fit</translation>
+    </message>
+    <message>
+        <source>Show the fit statistics of every spectrum in one table (RSS, χ², R², AIC, BIC and more).</source>
+        <translation>Mostra le statistiche del fit di ogni spettro in un&apos;unica tabella (RSS, χ², R², AIC, BIC e altro).</translation>
+    </message>
+    <message>
+        <source>Export fit statistics</source>
+        <translation>Esporta le statistiche del fit</translation>
+    </message>
+    <message>
+        <source>Fit statistics exported to {path}.</source>
+        <translation>Statistiche del fit esportate in {path}.</translation>
     </message>
     <message>
         <source>File exceeds the 256 MiB automatic import limit.</source>
@@ -4424,6 +4456,261 @@ Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
         <translation>Non sono disponibili residui del fit.</translation>
     </message>
     <message>
+        <source>The spectrum changed after this fit; refit to update.</source>
+        <translation>Lo spettro è cambiato dopo questo fit; ripeti il fit per aggiornarlo.</translation>
+    </message>
+    <message>
+        <source>Series</source>
+        <translation>Serie</translation>
+    </message>
+    <message>
+        <source>Spectrum</source>
+        <translation>Spettro</translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation>Ambito</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Attuale</translation>
+    </message>
+    <message>
+        <source>Fitted at</source>
+        <translation>Fit eseguito il</translation>
+    </message>
+    <message>
+        <source>Converged</source>
+        <translation>Convergenza</translation>
+    </message>
+    <message>
+        <source>Evaluations</source>
+        <translation>Valutazioni</translation>
+    </message>
+    <message>
+        <source>N</source>
+        <translation>N</translation>
+    </message>
+    <message>
+        <source>k</source>
+        <translation>k</translation>
+    </message>
+    <message>
+        <source>Degrees of freedom</source>
+        <translation>Gradi di libertà</translation>
+    </message>
+    <message>
+        <source>RSS</source>
+        <translation>RSS</translation>
+    </message>
+    <message>
+        <source>RMSE</source>
+        <translation>RMSE</translation>
+    </message>
+    <message>
+        <source>χ²</source>
+        <translation>χ²</translation>
+    </message>
+    <message>
+        <source>Reduced χ²</source>
+        <translation>χ² ridotto</translation>
+    </message>
+    <message>
+        <source>R²</source>
+        <translation>R²</translation>
+    </message>
+    <message>
+        <source>AIC</source>
+        <translation>AIC</translation>
+    </message>
+    <message>
+        <source>AICc</source>
+        <translation>AICc</translation>
+    </message>
+    <message>
+        <source>BIC</source>
+        <translation>BIC</translation>
+    </message>
+    <message>
+        <source>The series that contains the spectrum.</source>
+        <translation>La serie che contiene lo spettro.</translation>
+    </message>
+    <message>
+        <source>The spectrum, or the global fit that joins several spectra. Double-click a spectrum to make it active.</source>
+        <translation>Lo spettro, o il fit globale che unisce più spettri. Fai doppio clic su uno spettro per renderlo attivo.</translation>
+    </message>
+    <message>
+        <source>Whether the row describes one spectrum or a whole global fit.</source>
+        <translation>Indica se la riga descrive un singolo spettro o un intero fit globale.</translation>
+    </message>
+    <message>
+        <source>The current state of the spectrum.</source>
+        <translation>Lo stato attuale dello spettro.</translation>
+    </message>
+    <message>
+        <source>Whether the recorded fit still describes the spectrum (same data, model and parameter values).</source>
+        <translation>Indica se il fit registrato descrive ancora lo spettro (stessi dati, modello e valori dei parametri).</translation>
+    </message>
+    <message>
+        <source>How the spectrum was fitted: independent, copied, sequential or global.</source>
+        <translation>Come è stato eseguito il fit dello spettro: indipendente, copiato, sequenziale o globale.</translation>
+    </message>
+    <message>
+        <source>When the fit was recorded, in local time.</source>
+        <translation>Quando è stato registrato il fit, in ora locale.</translation>
+    </message>
+    <message>
+        <source>Whether the optimizer reported convergence.</source>
+        <translation>Indica se l&apos;ottimizzatore ha segnalato la convergenza.</translation>
+    </message>
+    <message>
+        <source>Number of model evaluations used by the optimizer.</source>
+        <translation>Numero di valutazioni del modello usate dall&apos;ottimizzatore.</translation>
+    </message>
+    <message>
+        <source>N: number of fitted data points.</source>
+        <translation>N: numero di punti dati usati nel fit.</translation>
+    </message>
+    <message>
+        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra.</source>
+        <translation>k: numero di parametri liberi. Per un fit globale è mostrato solo nella riga del fit globale, perché i parametri sono condivisi tra gli spettri.</translation>
+    </message>
+    <message>
+        <source>Degrees of freedom: N − k. For a global fit it is shown only on the global-fit row.</source>
+        <translation>Gradi di libertà: N − k. Per un fit globale sono mostrati solo nella riga del fit globale.</translation>
+    </message>
+    <message>
+        <source>RSS: residual sum of squares.</source>
+        <translation>RSS: somma dei quadrati dei residui.</translation>
+    </message>
+    <message>
+        <source>RMSE: root-mean-square residual.</source>
+        <translation>RMSE: residuo quadratico medio.</translation>
+    </message>
+    <message>
+        <source>χ²: sum of squared residuals weighted by the data uncertainties.</source>
+        <translation>χ²: somma dei quadrati dei residui pesati con le incertezze dei dati.</translation>
+    </message>
+    <message>
+        <source>Reduced χ²: χ² divided by the degrees of freedom; about 1 when the model and the uncertainties are adequate. For a global fit it is shown only on the global-fit row.</source>
+        <translation>χ² ridotto: χ² diviso per i gradi di libertà; vale circa 1 quando il modello e le incertezze sono adeguati. Per un fit globale è mostrato solo nella riga del fit globale.</translation>
+    </message>
+    <message>
+        <source>R²: fraction of the data variance explained by the model.</source>
+        <translation>R²: frazione della varianza dei dati spiegata dal modello.</translation>
+    </message>
+    <message>
+        <source>AIC: Akaike information criterion. Lower is better when comparing models on the same data. For a global fit it is shown only on the global-fit row.</source>
+        <translation>AIC: criterio d&apos;informazione di Akaike. Più basso è meglio quando si confrontano modelli sugli stessi dati. Per un fit globale è mostrato solo nella riga del fit globale.</translation>
+    </message>
+    <message>
+        <source>AICc: AIC corrected for small samples. Lower is better when comparing models on the same data. For a global fit it is shown only on the global-fit row.</source>
+        <translation>AICc: AIC corretto per piccoli campioni. Più basso è meglio quando si confrontano modelli sugli stessi dati. Per un fit globale è mostrato solo nella riga del fit globale.</translation>
+    </message>
+    <message>
+        <source>BIC: Bayesian information criterion. Lower is better when comparing models on the same data. For a global fit it is shown only on the global-fit row.</source>
+        <translation>BIC: criterio d&apos;informazione bayesiano. Più basso è meglio quando si confrontano modelli sugli stessi dati. Per un fit globale è mostrato solo nella riga del fit globale.</translation>
+    </message>
+    <message>
+        <source>spectrum</source>
+        <translation>spettro</translation>
+    </message>
+    <message>
+        <source>global fit</source>
+        <translation>fit globale</translation>
+    </message>
+    <message>
+        <source>independent</source>
+        <translation>indipendente</translation>
+    </message>
+    <message>
+        <source>copy</source>
+        <translation>copia</translation>
+    </message>
+    <message>
+        <source>sequential</source>
+        <translation>sequenziale</translation>
+    </message>
+    <message>
+        <source>global</source>
+        <translation>globale</translation>
+    </message>
+    <message>
+        <source>Not fitted</source>
+        <translation>Senza fit</translation>
+    </message>
+    <message>
+        <source>Running</source>
+        <translation>In esecuzione</translation>
+    </message>
+    <message>
+        <source>Fitted</source>
+        <translation>Fit eseguito</translation>
+    </message>
+    <message>
+        <source>Modified/outdated</source>
+        <translation>Modificato/non aggiornato</translation>
+    </message>
+    <message>
+        <source>Failed</source>
+        <translation>Non riuscito</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>No</translation>
+    </message>
+    <message>
+        <source>Show:</source>
+        <translation>Mostra:</translation>
+    </message>
+    <message>
+        <source>All spectra</source>
+        <translation>Tutti gli spettri</translation>
+    </message>
+    <message>
+        <source>Selected series only</source>
+        <translation>Solo le serie selezionate</translation>
+    </message>
+    <message>
+        <source>Show every spectrum of the project, or only the series selected in the Spectra list (or the series of the active spectrum).</source>
+        <translation>Mostra tutti gli spettri del progetto, oppure solo le serie selezionate nell&apos;elenco Spettri (o la serie dello spettro attivo).</translation>
+    </message>
+    <message>
+        <source>Hide spectra without a fit</source>
+        <translation>Nascondi gli spettri senza fit</translation>
+    </message>
+    <message>
+        <source>No spectrum has been fitted yet. Fit spectra to see their statistics here.</source>
+        <translation>Non è ancora stato eseguito il fit di nessuno spettro. Esegui il fit degli spettri per vederne qui le statistiche.</translation>
+    </message>
+    <message>
+        <source>Copy the selected rows (or all shown rows) as tab-separated text for spreadsheets (Ctrl+C).</source>
+        <translation>Copia le righe selezionate (o tutte le righe mostrate) come testo separato da tabulazioni per i fogli di calcolo (Ctrl+C).</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Esporta…</translation>
+    </message>
+    <message>
+        <source>Save the shown rows as CSV or as an Excel workbook.</source>
+        <translation>Salva le righe mostrate come CSV o come cartella di lavoro Excel.</translation>
+    </message>
+    <message>
+        <source>Global fit ({count} spectra)</source>
+        <translation>Fit globale ({count} spettri)</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n outdated fit(s): refit to update.</source>
+        <translation>
+            <numerusform>%n fit non aggiornato: ripeti il fit per aggiornarlo.</numerusform>
+            <numerusform>%n fit non aggiornati: ripeti il fit per aggiornarli.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Fitted spectra: {fitted} of {total}.</source>
+        <translation>Spettri con fit: {fitted} di {total}.</translation>
+    </message>
+    <message>
         <source>Peak-shaped function</source>
         <translation>Funzione a forma di picco</translation>
     </message>
@@ -4486,14 +4773,6 @@ Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
     <message>
         <source>Automatic (AICc when N/k &lt; 40)</source>
         <translation>Automatico (AICc quando N/k &lt; 40)</translation>
-    </message>
-    <message>
-        <source>AIC</source>
-        <translation>AIC</translation>
-    </message>
-    <message>
-        <source>AICc</source>
-        <translation>AICc</translation>
     </message>
     <message>
         <source>Criterion used for the Akaike Δ, the preferred model and the interpretation. AIC, AICc and BIC are always listed.</source>
@@ -4600,10 +4879,6 @@ Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
         <translation>Spiegazione:</translation>
     </message>
     <message>
-        <source>BIC</source>
-        <translation>BIC</translation>
-    </message>
-    <message>
         <source>Akaike and BIC weights</source>
         <translation>Pesi di Akaike e BIC</translation>
     </message>
@@ -4642,26 +4917,6 @@ Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
     <message>
         <source>No spectrum has two comparable candidates yet.</source>
         <translation>Nessuno spettro ha ancora due candidati confrontabili.</translation>
-    </message>
-    <message>
-        <source>k</source>
-        <translation>k</translation>
-    </message>
-    <message>
-        <source>N</source>
-        <translation>N</translation>
-    </message>
-    <message>
-        <source>χ²</source>
-        <translation>χ²</translation>
-    </message>
-    <message>
-        <source>Reduced χ²</source>
-        <translation>χ² ridotto</translation>
-    </message>
-    <message>
-        <source>R²</source>
-        <translation>R²</translation>
     </message>
     <message>
         <source>ΔAIC</source>
@@ -6337,10 +6592,6 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Plugin</translation>
     </message>
     <message>
-        <source>Running</source>
-        <translation>In esecuzione</translation>
-    </message>
-    <message>
         <source>Available</source>
         <translation>Disponibile</translation>
     </message>
@@ -7085,10 +7336,6 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     <message>
         <source>Specific spectrum (fixed when copied)</source>
         <translation>Spettro specifico (fisso quando copiato)</translation>
-    </message>
-    <message>
-        <source>Show:</source>
-        <translation>Mostra:</translation>
     </message>
     <message>
         <source>Choose spectra — Data Calculator</source>
@@ -8180,10 +8427,6 @@ Queste opzioni cambiano solo ciò che è mostrato nel grafico.</translation>
     <message>
         <source>Current spectrum</source>
         <translation>Spettro corrente</translation>
-    </message>
-    <message>
-        <source>All spectra</source>
-        <translation>Tutti gli spettri</translation>
     </message>
     <message>
         <source>As stored</source>

@@ -745,6 +745,8 @@ The **View** and **Tools** menus show or hide these docks:
 - **Data Calculator:** reversible scalar and curve-to-curve transformations;
 - **Function Builder:** safe mathematical custom functions;
 - **Uncertainty Analysis:** Monte Carlo, bootstrap, and profile calculations;
+- **Fit statistics:** one table with the fit statistics of every spectrum
+  (Section 11.3);
 - **Laboratory notebook:** project notes and searchable object descriptions;
 - plugin panels contributed by installed plugins.
 
@@ -4102,9 +4104,9 @@ The main plot shows data, total model, individual component curves, and residual
 The parameter table shows fitted values and standard errors. A curve state changes to
 Fitted only after solver success.
 
-The full numeric result is stored in the project and written to exports. The GUI
-does not provide a single comprehensive on-screen results table; use the analysis
-bundle for archival inspection.
+The full numeric result is stored in the project and written to exports. The
+**Fit statistics** view (Section 11.3) shows the statistics of every spectrum in
+one table; use the analysis bundle for archival inspection.
 
 ### 11.2 Reported global statistics
 
@@ -4138,6 +4140,38 @@ quality score.
 Each curve output records the original usable indices, x, observed y, fitted y,
 residual, weighted residual, N, RSS, RMSE, and descriptive $R^2$. The global result
 combines all curves in the plan.
+
+#### Fit statistics view
+
+Open **Fit > Fit statistics** or **View > Fit statistics** to show one table with
+the fit statistics of every spectrum. The view is a dockable panel like the other
+tools (Section 5.6) and updates as the project changes.
+
+- Each spectrum has one row, in project order, with its series, state, fit mode,
+  fit time, convergence, number of evaluations, $N$, $k$, degrees of freedom,
+  RSS, RMSE, chi-square, reduced chi-square, $R^2$, AIC, AICc and BIC. A spectrum
+  without a fit keeps its row with empty statistics.
+- Statistics are computed from the spectrum's own residuals with the formulas of
+  Section 11.2, so a spectrum fitted in an independent batch shows the same values
+  as if it had been fitted alone.
+- In a global fit parameters are shared between spectra, so each spectrum shows
+  only its $N$, RSS, RMSE, chi-square and $R^2$. One extra **global fit** row holds
+  the statistics of the whole fit, including $k$, reduced chi-square and the
+  information criteria.
+- Click a column header to sort; click it again to reverse or clear the order.
+  Double-click a row to select that spectrum in the Spectra list and the plot.
+- Rows of an outdated fit, whose data, model or parameter values changed after
+  fitting, are greyed: they still show the statistics of the fit as it was
+  recorded. Refit to update them.
+- **Show** limits the table to the selected series, and **Hide spectra without a
+  fit** removes empty rows.
+- **Copy** (or Ctrl+C) copies the selected rows, or all shown rows, as
+  tab-separated text for spreadsheets. **Export** saves the shown rows as CSV or
+  as an Excel workbook.
+
+The same table is written by the analysis export as
+`fit_statistics_by_spectrum.csv` (Section 14.3) and by the Python function
+`curvemole.core.fit_statistics.fit_statistics_table` (Appendix F).
 
 ### 11.4 Covariance and correlation
 
@@ -4779,6 +4813,15 @@ The choices are grouped as **Figures**, **Data tables**, **Fit parameters and
 uncertainty**, **Project and Python**, and **Reports and documentation**. All figure
 formats and the current-view figure are together in the first group. The option to
 include full uncertainty samples is beside the project-copy option.
+**Fit statistics by spectrum (CSV)**, in the *Fit parameters and uncertainty*
+group, writes `fit_statistics_by_spectrum.csv`: the table of the **Fit statistics**
+view (Section 11.3), with one row per spectrum and one per global fit. Its columns
+are `series`, `spectrum`, `curve_id`, `scope`, `spectra`, `state`, `fit_current`,
+`fit_mode`, `fit_timestamp`, `converged`, `evaluations`, `N`, `k`,
+`degrees_of_freedom`, `RSS`, `RMSE`, `chi_square`, `reduced_chi_square`,
+`R_squared`, `AIC`, `AICc` and `BIC`; `curve_id` is empty on global-fit rows and
+`spectra` counts the spectra a row covers (1 for a fitted spectrum, the number of
+spectra on a global-fit row, empty without a fit).
 
 Select a parent directory and use the named-subfolder option to put the export in
 its own folder. This option is enabled by default; the folder name can be edited.
@@ -4795,7 +4838,9 @@ The other save modes remain available:
 the sheets **Data** (one row per point: x, y, total model, residual, background,
 errors, weights and mask flags), **Components** (every evaluated function),
 **Parameters** (values, standard errors, confidence intervals, bounds and links),
-**Fit statistics** (per-spectrum and global statistics of the recorded fit),
+**Fit statistics** (per-spectrum and global statistics of the recorded fit, one
+row per statistic), **Statistics by spectrum** (the same statistics with one row
+per spectrum and per global fit, as in `fit_statistics_by_spectrum.csv`),
 **Curves** (names, sources, axis labels and units) and **Provenance** (CurveMole
 version, RRID/DOI, fit provenance, source file and format, and the instrument
 metadata of every spectrum). Units appear in the column headers as `name [unit]`
@@ -4839,6 +4884,7 @@ The main files and folders in a complete bundle are:
 | `spectra/` | One numeric spectrum file per curve, including the available fit and component traces; the same output as the spectra quick export. |
 | `data/` | Wide CSV tables of measured data and evaluated model functions. |
 | `fit_results.csv` | Detailed parameter values, errors, constraints and fit state. |
+| `fit_statistics_by_spectrum.csv` | One row per spectrum with chi-square, reduced chi-square, $R^2$, AIC, AICc, BIC, N, k and convergence; global fits add one row with their joint statistics. |
 | `function_parameters.csv` | Wide function-parameter table, as offered by the parameter quick export. |
 | `function_parameters_covariance/` | Available labelled covariance matrices for the parameter export. |
 | `figures/png/` | One PNG image per spectrum and the current-view image when selected. |
@@ -6085,7 +6131,6 @@ The following boundaries apply to this release:
 - multi-source relations use the advanced expression editor, with readable parameter
   references inserted through the source picker and **Add**;
 - fit ranges exist in the core model but do not yet have a complete graphical editor;
-- the GUI does not yet provide one consolidated table for every fit statistic;
 - Windows and macOS packages are unsigned; Linux release provenance is available
   through GitHub artifact attestation;
 - the interface and manual are currently maintained in English;
@@ -6974,6 +7019,32 @@ quantities and omits the full matrix. Matrix rows follow
 `free_parameter_paths`. Independent-batch matrices may be `BlockDiagonalMatrix`;
 `np.asarray(matrix)` densifies and can require substantial memory.
 
+`curvemole.core.fit_statistics.fit_statistics_table(project, result=None) ->
+DataFrame` gathers the statistics of every spectrum in one table, as the GUI
+**Fit statistics** view does. It has one row per spectrum in project order
+(`scope == "spectrum"`) and one row per global fit (`scope == "global fit"`,
+`spectrum` = `"Global fit (n spectra)"`, empty `curve_id`), with the columns of
+`COLUMNS`: `series`, `spectrum`, `curve_id`, `scope`, `spectra`, `state`, `fit_current`,
+`fit_mode`, `fit_timestamp`, `converged`, `evaluations`, `N`, `k`,
+`degrees_of_freedom`, `RSS`, `RMSE`, `chi_square`, `reduced_chi_square`,
+`R_squared`, `AIC`, `AICc`, `BIC` (`STATISTIC_COLUMNS` are the last eleven).
+`spectra` counts the spectra a row covers: 1 on a fitted spectrum, the number of
+spectra of the fit on a global-fit row, missing without a fit.
+`result` is preferred when it covers a spectrum; otherwise each spectrum uses its
+most specific recorded fit. Statistics come from the spectrum's own residuals, so
+an independent-batch row equals a fit of that spectrum alone, `k` counts its own
+free parameters and, with known noise scales, the batch's joint AIC is the sum of
+the rows. Spectra of a global fit have empty `k`, `degrees_of_freedom`,
+`reduced_chi_square` and information criteria (parameters are shared); the
+global-fit row holds the joint values. `chi_square` falls back to the weighted
+residual sum when no likelihood is defined. `fit_current` is False when data,
+model or values changed after fitting; the recorded statistics are kept. A
+spectrum without a fit keeps its row with missing values. Dtypes: `boolean` for
+`fit_current`/`converged`, `Int64` for `spectra`, `evaluations`, `N`, `k`,
+`degrees_of_freedom`, `Float64` for the other statistics; missing values are
+`pd.NA`. `fit_statistics_rows(project, result=None)` returns the same rows as
+dictionaries.
+
 `result.to_dict(arrays=False)` omits sampled curve/matrix arrays;
 `to_dict(arrays=True)` includes them. `FitResult.from_dict(mapping)` restores
 only outputs with complete arrays. Save full arrays for uncertainty baselines.
@@ -7304,7 +7375,7 @@ Import from `curvemole.core.export`:
 | `export_dataframe(frame, path, *, delimiter=",")` | `Path` to numeric table (Excel workbook when the path ends in `.xlsx`) |
 | `xlsx.write_table_xlsx(path, rows, columns=None, *, sheet="Data", units=None)` | `Path`; one table (DataFrame, mappings or sequences) as an Excel sheet with `name (unit)` headers |
 | `xlsx.write_workbook(path, sheets, *, units=None, columns=None)` | `Path`; several named tables as sheets; reproducible bytes, text never evaluated as formulas |
-| `xlsx.export_results_workbook(project, path, *, result=None)` | `Path`; Data, Components, Parameters, Fit statistics, Curves and Provenance sheets |
+| `xlsx.export_results_workbook(project, path, *, result=None)` | `Path`; Data, Components, Parameters, Fit statistics (long), Statistics by spectrum (`fit_statistics_table`), Curves and Provenance sheets |
 | `export_function_parameters(project, path, *, include_covariance=False, delimiter=",")` | `Path`; one row per spectrum with parameter/error columns |
 | `export_parameter_covariances(project, parameter_path, *, delimiter=",")` | `list[Path]`; covariance directory derives from parameter-file path; requires per-curve fit records. Its `index.csv` has one row per covered spectrum: `curve`, `curve_id`, `scope` (`spectrum`, `batch fit`, `global fit`), `source`, `method`, `file`, `samples` |
 | `analysis_dataframes(project, *, registry=None, result=None)` | `(observations, components, curves)` DataFrames of `python/`; recorded-fit columns use the most specific stored fit of each curve |
@@ -7319,7 +7390,7 @@ Import from `curvemole.core.export`:
 `mask_flag`. Pass it to table functions; for linked curves, `wide_dataframe`
 needs `parameter_values=project.resolved_parameter_values()`.
 
-`BundleExportSelection` defaults every field True: `fit_results`, `fit_settings`,
+`BundleExportSelection` defaults every field True: `fit_results`, `fit_statistics`, `fit_settings`,
 `wide_tables`, `tidy_table`, `results_json`, `fitmodel`, `project_copy`,
 `main_plot_png`, `main_plot_svg`, `html_summary`, `html_reproducibility`,
 `pdf_summary`, `uncertainty`, `diagnostics`, `readme`, `laboratory_notebook`,
@@ -7327,6 +7398,11 @@ needs `parameter_values=project.resolved_parameter_values()`.
 `workbook`, `model_grid`, `hdf5`. Every non-empty export also writes
 `manifest.json` (inventory with SHA-256 checksums and CSV conventions) and
 `datapackage.json` (Frictionless Data Package v2 schema of every CSV table).
+`fit_statistics` writes `fit_statistics_by_spectrum.csv` at the bundle root: the
+`fit_statistics_table` of the bundle's `result`, with no primary key in its
+data-package schema because `curve_id` is empty on global-fit rows. The same
+table is the workbook sheet "Statistics by spectrum" and the HDF5 group
+`/tables/fit_statistics_by_spectrum`.
 `.none(**enabled)` enables only named items; `.to_dict()` / `.any_selected()`
 inspect selection. Some items require results, recorded analyses or a
 GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`.
@@ -7365,8 +7441,9 @@ from display labels.
 
 `curvemole.bundle_reader.read_bundle(root) -> Bundle` loads an export with
 pandas only (no Qt, no fitting engine): `observations`, `components`, `curves`,
-`parameters` (fit_results), `peaks`, `fit_statistics`, `curve_metadata`,
-`model_grid`, `model_grid_components` DataFrames (None when absent), `results`
+`parameters` (fit_results), `peaks`, `fit_statistics`, `statistics_by_spectrum`
+(`fit_statistics_by_spectrum.csv`), `curve_metadata`, `model_grid`,
+`model_grid_components` DataFrames (None when absent), `results`
 (JSON with non-finite strings restored as floats) and `manifest`.
 `Bundle.curve(name_or_id)` returns one curve's points in order;
 `Bundle.component_traces(name_or_id, *, dense=False)` returns plot-ready traces
