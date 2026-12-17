@@ -7,7 +7,8 @@ Layout::
         <observation column>  1-D datasets (float64, int64 or bool), attrs: unit
         components/<component_id>/value, display_value   attrs: name, function_id, composition, ...
         model_grid/x, model_y, background, ...            dense model curves
-    /tables/<name>/<column>   column datasets of fit_results, peaks, fit_statistics, curves
+    /tables/<name>/<column>   column datasets of curves, fit_results, peaks,
+                              fit_statistics, fit_statistics_by_spectrum
 
 Text is stored as UTF-8 variable-length strings; missing numbers are NaN and
 missing booleans are stored with a companion ``<column>_known`` mask.
@@ -74,6 +75,7 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
         parameter_dataframe,
         peaks_dataframe,
     )
+    from curvemole.core.fit_statistics import fit_statistics_table
 
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -131,6 +133,7 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
             ("fit_results", parameter_dataframe(project, result, registry=registry)),
             ("peaks", peaks_dataframe(project, registry=registry, result=result)),
             ("fit_statistics", fit_statistics_dataframe(project, result)),
+            ("fit_statistics_by_spectrum", fit_statistics_table(project, result)),
         ):
             _write_table(tables.create_group(name, track_order=True), frame)
     return destination

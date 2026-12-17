@@ -28,10 +28,13 @@ _BOOLEAN_COLUMNS = {
     "components": ("is_background",),
     "curves": ("fit_current", "weights_are_inverse_variance", "visible"),
     "peaks": ("enabled", "is_background"),
+    "statistics_by_spectrum": ("fit_current", "converged"),
 }
 _TEXT_COLUMNS = {
     "curves": ("x_label", "x_unit", "y_label", "y_unit", "source", "series", "curve", "model_expression"),
     "components": ("x_unit", "y_unit", "component", "display_label"),
+    "statistics_by_spectrum": ("series", "spectrum", "curve_id", "scope", "state", "fit_mode",
+                               "fit_timestamp"),
 }
 
 
@@ -63,6 +66,8 @@ class Bundle:
     parameters: pd.DataFrame | None = None
     peaks: pd.DataFrame | None = None
     fit_statistics: pd.DataFrame | None = None
+    #: One row per spectrum (and per global fit) with all its fit statistics.
+    statistics_by_spectrum: pd.DataFrame | None = None
     curve_metadata: pd.DataFrame | None = None
     model_grid: pd.DataFrame | None = None
     model_grid_components: pd.DataFrame | None = None
@@ -139,7 +144,7 @@ def read_bundle(root: str | Path) -> Bundle:
         "curves": "python/curves.csv", "peaks": "python/peaks.csv",
         "fit_statistics": "python/fit_statistics.csv", "curve_metadata": "python/curve_metadata.csv",
         "model_grid": "python/model_grid.csv", "model_grid_components": "python/model_grid_components.csv",
-        "parameters": "fit_results.csv",
+        "parameters": "fit_results.csv", "statistics_by_spectrum": "fit_statistics_by_spectrum.csv",
     }
     for attribute, relative in tables.items():
         setattr(bundle, attribute, _read_table(root, relative, delimiter, attribute))

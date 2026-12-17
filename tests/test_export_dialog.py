@@ -15,6 +15,8 @@ def test_export_dialog_defaults_to_complete_bundle() -> None:
 
     selected = dialog.selection().to_dict()
     assert selected["fit_results"] is True
+    assert selected["fit_statistics"] is True
+    assert "fit_statistics_by_spectrum.csv" in dialog.fit_statistics.toolTip()
     assert all(selected.values())
     assert dialog.full_samples.isEnabled() is True
     assert dialog.create_subfolder.isChecked()

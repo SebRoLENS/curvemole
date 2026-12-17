@@ -81,7 +81,8 @@ def test_workbook_metadata_is_well_formed_and_openpyxl_loads_it(bundle):
     with zipfile.ZipFile(bundle / "workbook.xlsx") as archive:
         ElementTree.fromstring(archive.read("docProps/core.xml"))
     workbook = openpyxl.load_workbook(bundle / "workbook.xlsx", read_only=True)
-    assert workbook.sheetnames == ["Data", "Components", "Parameters", "Fit statistics", "Curves", "Provenance"]
+    assert workbook.sheetnames == ["Data", "Components", "Parameters", "Fit statistics",
+                                   "Statistics by spectrum", "Curves", "Provenance"]
     workbook.close()
     pd.read_excel(bundle / "workbook.xlsx", sheet_name="Data")
 
@@ -249,6 +250,9 @@ def test_bundle_reader_and_replot_script(bundle):
     dense = loaded.component_traces("specB", dense=True)
     assert all(len(trace) >= 650 for trace in dense.values())
     assert math.isinf(next(iter(loaded.results["result"]["parameters"].values()))["maximum"])
+    statistics = loaded.statistics_by_spectrum
+    assert statistics.spectrum.tolist() == ["specA", "specB"]
+    assert pd.api.types.is_bool_dtype(statistics["converged"]) and statistics.converged.all()
     completed = subprocess.run([sys.executable, str(bundle / "python" / "replot.py")], capture_output=True,
                                text=True, timeout=300, env={**os.environ, "MPLBACKEND": "Agg"})
     assert completed.returncode == 0, completed.stderr

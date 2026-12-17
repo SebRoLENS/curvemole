@@ -38,6 +38,7 @@ class BundleExportSelection:
     """Contents of a complete analysis export; use ``none`` for a subset."""
 
     fit_results: bool = True
+    fit_statistics: bool = True
     fit_settings: bool = True
     wide_tables: bool = True
     tidy_table: bool = True

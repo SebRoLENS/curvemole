@@ -104,6 +104,34 @@ _KNOWN: dict[str, dict[str, tuple[str, str]]] = {
         "statistic": ("string", "Statistic name (N, k, chi_square, R_squared, AIC, BIC, ...)."),
         "value": ("number", "Statistic value."),
     },
+    # One row per spectrum plus one per global fit. curve_id is empty on the global-fit
+    # rows, so the table deliberately has no primary key (see _KEYS). No column has a
+    # fixed unit: RSS and RMSE follow each spectrum's y_unit, the rest are counts or
+    # dimensionless.
+    "fit_statistics_by_spectrum.csv": {
+        "series": ("string", "Series name."),
+        "spectrum": ("string", "Spectrum name; 'Global fit (n spectra)' on a global-fit row."),
+        "curve_id": ("string", "Curve key; joins curves.csv. Empty on global-fit rows, so the table has no primary key."),
+        "scope": ("string", "spectrum or global fit."),
+        "spectra": ("integer", "Number of spectra the row covers: 1 for a fitted spectrum, the number of spectra of the fit on a global-fit row; empty without a fit."),
+        "state": ("string", "Fit state of the spectrum; empty on global-fit rows."),
+        "fit_current": ("boolean", "The recorded fit still describes the current data, model and values; empty without a fit and on global-fit rows."),
+        "fit_mode": ("string", "independent, copy, sequential or global; empty without a fit."),
+        "fit_timestamp": ("string", "ISO-8601 UTC timestamp of the recorded fit."),
+        "converged": ("boolean", "The optimizer reported success."),
+        "evaluations": ("integer", "Number of model evaluations of the whole fit."),
+        "N": ("integer", "Number of fitted points."),
+        "k": ("integer", "Number of free parameters; empty for spectra of a global fit (parameters are shared)."),
+        "degrees_of_freedom": ("integer", "N - k."),
+        "RSS": ("number", "Residual sum of squares (unweighted). Unit: y_unit squared."),
+        "RMSE": ("number", "Root-mean-square residual. Unit: y_unit of the curve in curves.csv."),
+        "chi_square": ("number", "Weighted residual sum of squares (chi-square)."),
+        "reduced_chi_square": ("number", "chi_square / degrees_of_freedom."),
+        "R_squared": ("number", "Coefficient of determination."),
+        "AIC": ("number", "Akaike information criterion; empty when undefined."),
+        "AICc": ("number", "Small-sample corrected AIC; empty when undefined."),
+        "BIC": ("number", "Bayesian information criterion; empty when undefined."),
+    },
     "python/curve_metadata.csv": {
         "curve_id": ("string", "Curve key."), "curve": ("string", "Curve name."),
         "section": ("string", "import or instrument."), "key": ("string", "Dotted metadata key."),

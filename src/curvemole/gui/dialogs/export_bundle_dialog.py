@@ -105,6 +105,11 @@ class ExportBundleDialog(QDialog):
         )
         self.fit_results.setToolTip(self.tr("fit_results.csv: functions, parameters, errors, bounds and links for each curve."))
         self.fit_results.setChecked(True)
+        self.fit_statistics = QCheckBox(self.tr("Fit statistics by spectrum (CSV)"))
+        self.fit_statistics.setToolTip(self.tr(
+            "fit_statistics_by_spectrum.csv: one row per spectrum with chi-square, reduced chi-square, "
+            "R-squared, AIC, AICc, BIC, N, k and convergence; global fits add one row with their joint "
+            "statistics."))
         self.fit_settings = QCheckBox(self.tr("Recorded last-fit settings (CSV)"))
         self.fit_settings.setToolTip(self.tr(
             "Export every recorded optimizer and loss parameter, with the fit timestamp and curve IDs. "
@@ -162,7 +167,7 @@ class ExportBundleDialog(QDialog):
                 self.spectra, self.wide_tables, self.workbook, self.model_grid, self.hdf5,
             ]),
             ("export_parameters", self.tr("Fit parameters and uncertainty"), [
-                self.function_parameters, self.fit_results, self.fit_settings,
+                self.function_parameters, self.fit_results, self.fit_statistics, self.fit_settings,
                 self.parameter_covariances, self.uncertainty, self.diagnostics,
             ]),
             ("export_project", self.tr("Project and Python"), [
@@ -221,6 +226,7 @@ class ExportBundleDialog(QDialog):
             model_grid=self.model_grid.isChecked(),
             hdf5=self.hdf5.isChecked(),
             fit_results=self.fit_results.isChecked(),
+            fit_statistics=self.fit_statistics.isChecked(),
             fit_settings=self.fit_settings.isChecked(),
             wide_tables=self.wide_tables.isChecked(),
             tidy_table=self.tidy_table.isChecked(),

@@ -64,7 +64,13 @@ def test_results_workbook_sheets(tmp_path):
     project = fitted_project()
     path = export_results_workbook(project, tmp_path / "results.xlsx")
     sheets = read_workbook(path)
-    assert list(sheets) == ["Data", "Components", "Parameters", "Fit statistics", "Curves", "Provenance"]
+    assert list(sheets) == ["Data", "Components", "Parameters", "Fit statistics", "Statistics by spectrum",
+                            "Curves", "Provenance"]
+    by_spectrum = sheets["Statistics by spectrum"]
+    from curvemole.core.fit_statistics import COLUMNS
+
+    assert by_spectrum[0] == list(COLUMNS)
+    assert len(by_spectrum) == 1 + len(project.curves)
     data_header = sheets["Data"][0]
     assert "x [cm⁻¹]" in data_header and "y [counts]" in data_header and "model_y [counts]" in data_header
     parameters = pd.DataFrame(sheets["Parameters"][1:], columns=sheets["Parameters"][0])

@@ -267,6 +267,12 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
             delimiter=delimiter,
         )
 
+    if selection.fit_statistics:
+        from curvemole.core.fit_statistics import fit_statistics_table
+
+        export_dataframe(fit_statistics_table(project, result), root / "fit_statistics_by_spectrum.csv",
+                         delimiter=delimiter)
+
     if selection.fit_settings and result is not None:
         export_dataframe(fit_settings_dataframe(result), root / "fit_settings.csv", delimiter=delimiter)
 
@@ -493,6 +499,8 @@ def _bundle_paths(
             paths.append("function_parameters_covariance/index.csv")
     if selection.fit_results:
         paths.append("fit_results.csv")
+    if selection.fit_statistics:
+        paths.append("fit_statistics_by_spectrum.csv")
     if selection.workbook and project.curves:
         paths.append("workbook.xlsx")
     if selection.fit_settings and result is not None:
@@ -637,7 +645,8 @@ def _mcmc_figure_jobs(project: Project, stems: dict[str, str]) -> list[tuple[str
 def _bundle_file_description(relative: str) -> str:
     descriptions = {
         "fit_results.csv": "Current parameter values, units, bounds and links, with recorded fit errors. One row per parameter.",
-        "workbook.xlsx": "Excel workbook: data and model, components, parameters with uncertainties, fit statistics, curves and provenance (units in the headers).",
+        "fit_statistics_by_spectrum.csv": "One row per spectrum with χ², reduced χ², R², AIC, AICc, BIC, N, k and convergence; global fits add one row with their joint statistics.",
+        "workbook.xlsx": "Excel workbook: data and model, components, parameters with uncertainties, fit statistics (long and by spectrum), curves and provenance (units in the headers).",
         "fit_settings.csv": "Solver and loss settings recorded for the last fit.",
         "function_parameters.csv": "Quick-export parameter table: one row per spectrum, with function and parameter names in two header rows.",
         "index.csv": "Look up each spectrum's name, source, axis units and exported filenames using its stable ID.",
@@ -724,7 +733,8 @@ def _bundle_readme_inventory(paths: list[str]) -> list[tuple[str, list[tuple[str
             category = "Data tables"
             family = (None if relative == "analysis.h5" else
                       "spectra/*" if relative.startswith("spectra/") else "data/*_wide.csv")
-        elif relative in {"fit_results.csv", "fit_settings.csv", "function_parameters.csv", "workbook.xlsx"} or relative.startswith(("function_parameters_covariance/", "uncertainty/", "diagnostics/")):
+        elif relative in {"fit_results.csv", "fit_statistics_by_spectrum.csv", "fit_settings.csv",
+                          "function_parameters.csv", "workbook.xlsx"} or relative.startswith(("function_parameters_covariance/", "uncertainty/", "diagnostics/")):
             category = "Fit parameters and uncertainty"
             if relative.startswith("diagnostics/"):
                 family = "diagnostics/*_autocorrelation.csv"
@@ -837,6 +847,8 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
         interpretation.append("Data tables and per-spectrum figures use the CURRENT model and CURRENT transformed observations, even if a model is unfitted or has changed. A model curve is not proof of a converged or up-to-date fit. Background subtraction is not applied to the exported observations.")
     if "fit_results.csv" in available:
         interpretation.append("fit_results.csv gives current resolved parameter values. Its error and confidence columns may retain recorded fit estimates; these are not uncertainties of a model changed since fitting. Check curve_state/state for the spectrum's fit status.")
+    if "fit_statistics_by_spectrum.csv" in available:
+        interpretation.append("fit_statistics_by_spectrum.csv has one row per spectrum with the statistics of its recorded fit, computed from that spectrum's own residuals; fit_current=false marks a fit that no longer matches the current data, model or values. In a global fit, k, degrees of freedom, reduced chi-square and the information criteria are given only on the extra 'global fit' row (empty curve_id), because parameters are shared.")
     recorded = {"fit_settings.csv", "python/results.json", "summary_report.html",
                 "report/full_reproducibility.html", "uncertainty/covariance.csv", "uncertainty/correlation.csv"}
     if available & recorded or any(path.startswith("diagnostics/") for path in paths):

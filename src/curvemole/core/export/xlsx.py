@@ -243,9 +243,15 @@ def provenance_rows(project: Project, result: FitResult | None) -> list[dict[str
 
 def export_results_workbook(project: Project, path: str | Path, *, result: FitResult | None = None,
                             registry: FunctionRegistry | None = None) -> Path:
-    """Data, components, parameters with uncertainties, fit statistics and provenance."""
+    """Data, components, parameters with uncertainties, fit statistics and provenance.
+
+    Fit statistics appear twice: the long "Fit statistics" sheet (one row per
+    statistic) and the wide "Statistics by spectrum" sheet (one row per spectrum
+    and per global fit, see :func:`curvemole.core.fit_statistics.fit_statistics_table`).
+    """
     from curvemole.core.export.common import _registry_for_project
     from curvemole.core.export.tables import analysis_dataframes, parameter_dataframe
+    from curvemole.core.fit_statistics import fit_statistics_table
     from curvemole.core.fitting import FitResult as _FitResult
     from curvemole.core.results_store import ResultKey
 
@@ -273,6 +279,7 @@ def export_results_workbook(project: Project, path: str | Path, *, result: FitRe
         "Components": components,
         "Parameters": parameters,
         "Fit statistics": fit_statistics_rows(project, result),
+        "Statistics by spectrum": fit_statistics_table(project, result),
         "Curves": curves,
         "Provenance": provenance_rows(project, result),
     }, units=units, columns={"Fit statistics": ["curve_id", "curve", "scope", "statistic", "value"],
