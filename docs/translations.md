@@ -4,6 +4,14 @@ CurveMole's interface is written in English and translated through two catalogs.
 Both are plain text files in the repository, edited on
 [Weblate](https://weblate.org/) or with any translation editor.
 
+**Help translate:** <https://hosted.weblate.org/engage/curvemole/> (project *CurveMole* on Hosted
+Weblate). Sign in, choose a component and your language, and translate in the
+browser; Weblate commits the work to the repository. Pull requests that edit the
+`.ts`/`.po` files directly are possible but may conflict with Weblate, so please
+prefer Weblate.
+
+[![Translation status](https://hosted.weblate.org/widget/curvemole/multi-auto.svg)](https://hosted.weblate.org/engage/curvemole/)
+
 | Catalog | What it contains | Files | Template |
 | --- | --- | --- | --- |
 | Qt (TS) | Desktop interface: menus, dialogs, buttons, tooltips, messages | `src/curvemole/translations/curvemole_<lang>.ts` | `src/curvemole/translations/curvemole_en.ts` |
@@ -108,7 +116,13 @@ and does not use the English rule (`n != 1`).
 
 ## Weblate setup (maintainers)
 
-Create one project, *CurveMole*, with two components on the repository
+The project lives on Hosted Weblate (<https://hosted.weblate.org/projects/curvemole/>),
+under the free *Libre* hosting plan for open-source projects. The README badge,
+CONTRIBUTING.md and the website (contact page, home page, footers) link to
+`https://hosted.weblate.org/engage/curvemole/`; update them if the project slug
+changes.
+
+Create one project, *CurveMole* (slug `curvemole`), with two components on the repository
 `https://github.com/SebRoLENS/curvemole`:
 
 1. **Interface (Qt)** — file format *Qt Linguist translation file*;
