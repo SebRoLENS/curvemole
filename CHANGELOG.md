@@ -11,6 +11,9 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Target CurveMole 1.7.0 for the plugin permission release. ([`4541873e`](https://github.com/SebRoLENS/curvemole/commit/4541873e6e053eedacf568327aed82bcf4e01d03))
 - Restrict plugins to the system access declared in their manifest. ([`4e156d7d`](https://github.com/SebRoLENS/curvemole/commit/4e156d7dc0621ec7a45669298f12e4d1bda17927))
 - Declare the system access of the bundled and community plugins. ([`c08f09fc`](https://github.com/SebRoLENS/curvemole/commit/c08f09fc23230aa52e0ab2fdbc52e7f8ceba0b62))
+- Invite translators to CurveMole on Weblate. ([`73d8c4d5`](https://github.com/SebRoLENS/curvemole/commit/73d8c4d5de15cce58d61e42eae9a5807e0538ad0))
+- Export one table with the fit statistics of every spectrum. ([`26b7eaab`](https://github.com/SebRoLENS/curvemole/commit/26b7eaab732bac3e5cfdade14801e108d3a320bf))
+- Compare the fit statistics of all spectra in a Fit statistics view. ([`52cc0d65`](https://github.com/SebRoLENS/curvemole/commit/52cc0d651a6dafa23082afdb75b387ea1c0f9670))
 
 ### Documentation
 

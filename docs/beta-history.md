@@ -2,6 +2,16 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.7.0-beta.212](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.212) — published 2026-12-17
+
+Changes since `v1.7.0-beta.211` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.0-beta.211...v1.7.0-beta.212)).
+
+### Changed
+
+- Invite translators to CurveMole on Weblate. ([`73d8c4d5`](https://github.com/SebRoLENS/curvemole/commit/73d8c4d5de15cce58d61e42eae9a5807e0538ad0))
+- Export one table with the fit statistics of every spectrum. ([`26b7eaab`](https://github.com/SebRoLENS/curvemole/commit/26b7eaab732bac3e5cfdade14801e108d3a320bf))
+- Compare the fit statistics of all spectra in a Fit statistics view. ([`52cc0d65`](https://github.com/SebRoLENS/curvemole/commit/52cc0d651a6dafa23082afdb75b387ea1c0f9670))
+
 ## [1.7.0-beta.211](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.211) — published 2026-12-16
 
 Changes since `v1.4.4-beta.198` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.4.4-beta.198...v1.7.0-beta.211)).
