@@ -12,7 +12,7 @@
 [samplot]
 format_version = 3
 program_version = "0.6.0"
-saved = "2026-12-18 13:41:32"
+saved = "2026-12-18 14:00:38"
 
 [figure]
 width_cm = 16.0
@@ -205,9 +205,9 @@ formulas = {}
 excluded = []
 source = "oscillation-analysis (CurveMole analysis bundle)"
 columns = "CurveMole: Exponentially damped cosine / Data"
-loaded = "2026-12-18 13:41:31"
+loaded = "2026-12-18 14:00:38"
 format = null
-curvemole = {"source": "oscillation-analysis (CurveMole analysis bundle)", "project": "CurveMole scientific example: oscillation", "curvemole_version": "1.6.0", "exported": "2026-12-18T12:41:31.803766+00:00", "curve_id": "curve_81f688f6c930", "curve": "Exponentially damped cosine", "series": "Imported data", "role": "data", "state": "Fitted", "fit_current": true, "x_label": "x", "x_unit": "", "y_label": "y", "y_unit": "", "model": "Exponentially damped cosine", "options": {"dense": true, "hide_masked": true}}
+curvemole = {"source": "oscillation-analysis (CurveMole analysis bundle)", "project": "CurveMole scientific example: oscillation", "curvemole_version": "1.6.0", "exported": "2026-12-18T13:00:38.350932+00:00", "curve_id": "curve_66c176ce75b7", "curve": "Exponentially damped cosine", "series": "Imported data", "role": "data", "state": "Fitted", "fit_current": true, "x_label": "x", "x_unit": "", "y_label": "y", "y_unit": "", "model": "Exponentially damped cosine", "options": {"dense": true, "hide_masked": true}}
 label = "Synthetic data ±1σ"
 visible = true
 in_legend = true
@@ -340,10 +340,10 @@ formulas = {}
 excluded = []
 source = "oscillation-analysis (CurveMole analysis bundle)"
 columns = "CurveMole: Exponentially damped cosine / Fit"
-loaded = "2026-12-18 13:41:31"
+loaded = "2026-12-18 14:00:38"
 format = null
-curvemole = {"source": "oscillation-analysis (CurveMole analysis bundle)", "project": "CurveMole scientific example: oscillation", "curvemole_version": "1.6.0", "exported": "2026-12-18T12:41:31.803766+00:00", "curve_id": "curve_81f688f6c930", "curve": "Exponentially damped cosine", "series": "Imported data", "role": "fit", "state": "Fitted", "fit_current": true, "x_label": "x", "x_unit": "", "y_label": "y", "y_unit": "", "model": "Exponentially damped cosine", "statistics": {"N": 85.0, "RMSE": 0.04566637643729774, "RSS": 0.17726052463760353, "R_squared": 0.9878134034666092, "likelihood_supported": 1.0, "log_precision_sum": 257.0970088680922, "noise_scale_known": 1.0, "standardized_residuals": 1.0}}
-label = "Fit (N = 85, χ²ᵣ = 0.89)"
+curvemole = {"source": "oscillation-analysis (CurveMole analysis bundle)", "project": "CurveMole scientific example: oscillation", "curvemole_version": "1.6.0", "exported": "2026-12-18T13:00:38.350932+00:00", "curve_id": "curve_66c176ce75b7", "curve": "Exponentially damped cosine", "series": "Imported data", "role": "fit", "state": "Fitted", "fit_current": true, "x_label": "x", "x_unit": "", "y_label": "y", "y_unit": "", "model": "Exponentially damped cosine", "statistics": {"N": 85.0, "RMSE": 0.04566637643729774, "RSS": 0.17726052463760353, "R_squared": 0.9878134034666092, "likelihood_supported": 1.0, "log_precision_sum": 257.0970088680922, "noise_scale_known": 1.0, "standardized_residuals": 1.0}}
+label = "Fit (N = 85, $\\chi^2_\\mathrm{r}$ = 0.89)"
 visible = true
 in_legend = true
 kind = "line"
@@ -1040,9 +1040,9 @@ formulas = {}
 excluded = []
 source = "oscillation-analysis (CurveMole analysis bundle)"
 columns = "CurveMole: Exponentially damped cosine / Residual"
-loaded = "2026-12-18 13:41:31"
+loaded = "2026-12-18 14:00:38"
 format = null
-curvemole = {"source": "oscillation-analysis (CurveMole analysis bundle)", "project": "CurveMole scientific example: oscillation", "curvemole_version": "1.6.0", "exported": "2026-12-18T12:41:31.803766+00:00", "curve_id": "curve_81f688f6c930", "curve": "Exponentially damped cosine", "series": "Imported data", "role": "residual", "state": "Fitted", "fit_current": true, "x_label": "x", "x_unit": "", "y_label": "y", "y_unit": ""}
+curvemole = {"source": "oscillation-analysis (CurveMole analysis bundle)", "project": "CurveMole scientific example: oscillation", "curvemole_version": "1.6.0", "exported": "2026-12-18T13:00:38.350932+00:00", "curve_id": "curve_66c176ce75b7", "curve": "Exponentially damped cosine", "series": "Imported data", "role": "residual", "state": "Fitted", "fit_current": true, "x_label": "x", "x_unit": "", "y_label": "y", "y_unit": ""}
 label = "Residual (data - fit)"
 visible = true
 in_legend = false

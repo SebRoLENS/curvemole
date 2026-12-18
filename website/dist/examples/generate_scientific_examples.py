@@ -65,7 +65,7 @@ def samplot_figure(bundle_dir, chi, n_points, components):
                         meta={'source':'typed in','columns':''})
     for ds in nested:
         if ds.meta['curvemole']['role']=='fit':
-            ds.style['label']=f'Fit (N = {n_points}, χ²ᵣ = {chi:.2f})'
+            ds.style['label']=f'Fit (N = {n_points}, $\\chi^2_\\mathrm{{r}}$ = {chi:.2f})'
     for ds in (data,*nested):
         ds.meta['source']=ds.meta['curvemole']['source']=f'{bundle_dir.name} (CurveMole analysis bundle)'
     prj.add_dataset(data,assign_color=False,relink=False)
