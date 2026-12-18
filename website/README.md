@@ -61,8 +61,8 @@ The publishing job also repeats the three synthetic fits with the stable
 CurveMole Python engine and updates the version displayed beside their figures.
 [samplot](https://github.com/borlongioffei/samplot) draws those figures: each fit
 is exported as a CurveMole analysis bundle, which samplot opens as it would any
-CurveMole project, then exports the SVG and its `.sam` project with website
-colours. The job always installs the latest samplot from its GitHub `main`
+CurveMole project, then exports the SVG and its `.sam` project in samplot's own
+style, changing only what samplot's interface offers. The job always installs the latest samplot from its GitHub `main`
 branch (`SAMPLOT_SOURCE` in `website.yml`; the `samplot` on PyPI is a different
 program) and records its version and commit in `assets/showcase-manifest.json`.
 The hero animation uses the computed fits as its data. The experimental workspace screenshot opens
