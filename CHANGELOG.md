@@ -15,6 +15,7 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Export one table with the fit statistics of every spectrum. ([`26b7eaab`](https://github.com/SebRoLENS/curvemole/commit/26b7eaab732bac3e5cfdade14801e108d3a320bf))
 - Compare the fit statistics of all spectra in a Fit statistics view. ([`52cc0d65`](https://github.com/SebRoLENS/curvemole/commit/52cc0d651a6dafa23082afdb75b387ea1c0f9670))
 - Show the worked-example figures on the homepage without a click. ([`af2215db`](https://github.com/SebRoLENS/curvemole/commit/af2215dba682fe5d14fb4dd10954ac1b1111a0de))
+- Typeset chi-squared in the example legends with samplot math text. ([`974dd86f`](https://github.com/SebRoLENS/curvemole/commit/974dd86f6d4c8516823f0a2a39450230b8ec0cbc))
 
 ### Documentation
 
