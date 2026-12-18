@@ -14,10 +14,12 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Invite translators to CurveMole on Weblate. ([`73d8c4d5`](https://github.com/SebRoLENS/curvemole/commit/73d8c4d5de15cce58d61e42eae9a5807e0538ad0))
 - Export one table with the fit statistics of every spectrum. ([`26b7eaab`](https://github.com/SebRoLENS/curvemole/commit/26b7eaab732bac3e5cfdade14801e108d3a320bf))
 - Compare the fit statistics of all spectra in a Fit statistics view. ([`52cc0d65`](https://github.com/SebRoLENS/curvemole/commit/52cc0d651a6dafa23082afdb75b387ea1c0f9670))
+- Show the worked-example figures on the homepage without a click. ([`af2215db`](https://github.com/SebRoLENS/curvemole/commit/af2215dba682fe5d14fb4dd10954ac1b1111a0de))
 
 ### Documentation
 
 - Document the plugin trust model, permissions and evaluated isolation options. ([`0df2af6d`](https://github.com/SebRoLENS/curvemole/commit/0df2af6d353006918056d9fefce7513b1607e1ee))
+- Draw the website's worked-example figures with samplot. ([`c258124e`](https://github.com/SebRoLENS/curvemole/commit/c258124ec4ba521fe2ff5190ea7cc6f5ee20f595))
 <!-- END AUTOMATED CHANGES -->
 
 ## [1.6.0] - 2026-12-16
