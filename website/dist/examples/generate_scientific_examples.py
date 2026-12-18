@@ -1,22 +1,102 @@
-"""Generate website figures with the real CurveMole Python engine.
-Use the CurveMole version listed in the accompanying fit reports.
+"""Generate the website examples: fits by CurveMole, figures by samplot.
+
+Use the CurveMole version listed in the accompanying fit reports, and samplot
+(https://github.com/borlongioffei/samplot) 0.6 or later. The samplot on PyPI
+is a different program: install it from GitHub, for example
+
+    pip install "samplot @ git+https://github.com/borlongioffei/samplot"
+
 Synthetic data; independent Gaussian noise; supplied sigma_y; absolute_sigma=True.
+Each fit is written as a CurveMole analysis bundle (export schema 3), which
+samplot reads exactly as File > Import CurveMole project does, then exports
+the figure as SVG and saves the samplot project (.sam).
 """
 from pathlib import Path
-import argparse, json, numpy as np
+import argparse, json, tempfile, numpy as np
 import matplotlib
 matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 from curvemole import Curve, Component, Project, Fitter, FitSettings, default_registry, __version__
 from curvemole.core.functions import formula_definition
 from curvemole.core.serialization import save_project, load_project
 from curvemole.core.data import CurveState
-parser=argparse.ArgumentParser(description=__doc__)
+from curvemole.core.export import BundleExportSelection, export_bundle
+from samplot import curvemole as samplot_curvemole, projectio as samplot_projectio, render as samplot_render
+from samplot.defaults import VERSION as SAMPLOT_VERSION
+from samplot.model import Dataset as SamplotDataset, Project as SamplotProject
+parser=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument('--output', type=Path, default=Path.cwd()/'curvemole-examples')
 OUT=parser.parse_args().output; OUT.mkdir(parents=True,exist_ok=True)
-plt.rcParams.update({'font.family':'DejaVu Sans','font.size':11,'text.color':'#b8c8d6','axes.labelcolor':'#b8c8d6','xtick.color':'#94a9ba','ytick.color':'#94a9ba','axes.edgecolor':'#405161','axes.facecolor':'#111c27','figure.facecolor':'#111c27','svg.fonttype':'none'})
+
+# Website colours (dark theme); samplot settings sections -> keys
+INK,MUTED,FRAME,PAPER,ACCENT='#b8c8d6','#94a9ba','#405161','#111c27','#9bf3cd'
+DATA_COLOUR,COMPONENT_COLOURS,RESIDUAL_COLOUR='#d8e5ec',['#bca9f6','#eeb886'],'#8ca3b1'
+
+
+def samplot_figure(bundle_dir, title, xlabel, ylabel, chi, n_points, components):
+    """Build the samplot project of one example from CurveMole's analysis bundle."""
+    bundle=samplot_curvemole.read_bundle(str(bundle_dir))
+    assert bundle.schema==samplot_curvemole.SCHEMA and len(bundle.curves)==1,(bundle.schema,bundle.warnings)
+    curve=bundle.curves[0]
+    keys={key:role for key,role,*_ in samplot_curvemole.items(curve)}
+    selection={key:True for key,role in keys.items() if role in ('data','fit','residual')
+               or (role=='component' and components)}
+    [(data,nested)]=samplot_curvemole.import_curves(bundle,{curve.id:selection})
+    prj=SamplotProject()
+    S=prj.settings
+    S['figure'].update(width_cm=22.86,height_cm=13.97,facecolor=PAPER,axes_facecolor=PAPER,layout='tight',pad=0.6)
+    S['fonts'].update(family='DejaVu Sans')
+    S['title'].update(text=title,size=15.0,color='#edf3f4',loc='left',pad=12.0)
+    S['xlabel'].update(text=xlabel,size=11.0,color=INK)
+    S['ylabel'].update(text=ylabel,size=11.0,color=INK)
+    for axis in ('xaxis','yaxis'):
+        S[axis].update(labelsize=9.0,tickcolor=MUTED,labelcolor=MUTED,direction='out',mirror=False,
+                       major_length=3.5,major_width=0.8,minor='none')
+    S['xaxis'].update(margin=0.02)
+    S['frame'].update(color=FRAME,linewidth=0.8,top=False,right=False)
+    S['grid'].update(major=True,color='#ffffff',linestyle='-',linewidth=0.6,alpha=0.08)
+    S['legend'].update(show=True,loc='upper right',size=8.0,textcolor=INK,frame=False,
+                       title=f'N = {n_points}   ·   χ²ᵣ = {chi:.2f}',title_size=10.0)
+    S['export'].update(svg_text='path',meta_title=f'CurveMole example: {title}',
+                       meta_author=f'samplot {SAMPLOT_VERSION}',
+                       meta_subject=f'Fit: CurveMole {__version__}; figure: samplot {SAMPLOT_VERSION}; synthetic data')
+
+    y=data.y; top,bottom=float(np.nanmax(y)),float(np.nanmin(y))
+    data.style.update(label='Synthetic data ±1σ',kind='scatter',marker='o',markersize=3.1,
+                      color=DATA_COLOUR,show_errors=True,capsize=2.0,elinewidth=0.8,zorder=3.0)
+    # residuals (data − fit, same units as y) one band below the data, around a zero line
+    residual=next(ds for ds in nested if ds.meta['curvemole']['role']=='residual')
+    spread=float(np.nanmax(np.abs(residual.y)))
+    offset=bottom-1.6*spread-0.08*(top-bottom)
+    residual.style.update(kind='scatter',marker='o',markersize=2.6,color=INK,visible=True,
+                          y_offset=offset,tag='data − fit',tag_color=MUTED,tag_size=8.0,
+                          tag_x=float(np.nanmin(residual.x)),tag_dy=1.3*spread)
+    zero=SamplotDataset(columns=[[float(np.nanmin(data.x)),float(np.nanmax(data.x))],[0.0,0.0]],titles=['x','zero'],
+                        style={'label':'','in_legend':False,'kind':'line','color':RESIDUAL_COLOUR,
+                               'linewidth':0.8,'y_offset':offset,'zorder':1.0},
+                        meta={'source':'zero line of the residuals','columns':''})
+    comp_index=0
+    for ds in nested:
+        role=ds.meta['curvemole']['role']
+        if role=='fit':
+            ds.style.update(label='CurveMole fit',color=ACCENT,linewidth=2.0,zorder=4.0)
+        elif role=='component':
+            if ds.meta['curvemole']['is_background']:
+                ds.style.update(visible=False,in_legend=False)
+            else:
+                ds.style.update(label=ds.meta['curvemole']['component'],linewidth=1.2,
+                                color=COMPONENT_COLOURS[comp_index%len(COMPONENT_COLOURS)])
+                comp_index+=1
+    for ds in (data,*nested,zero):
+        ds.meta['source']=f'{bundle_dir.name} (CurveMole analysis bundle)'
+        if ds.meta.get('curvemole'):
+            ds.meta['curvemole']['source']=ds.meta['source']
+        prj.add_dataset(ds)
+    return prj
+
+
 rng=np.random.default_rng(20261022)
 all_data=[]; summaries=[]
+scratch=Path(tempfile.mkdtemp(prefix='curvemole-website-bundles-'))
 for key in ['spectrum','oscillation','kinetics']:
     project=Project('CurveMole scientific example: '+key)
     if key=='spectrum':
@@ -57,31 +137,25 @@ for key in ['spectrum','oscillation','kinetics']:
     for path,est in result.parameters.items():
         p=project.parameter_map()[path];p.standard_error=est.standard_error;p.ci_low=est.ci_low;p.ci_high=est.ci_high
     curve.state=CurveState.FITTED;project.results['last_fit']=result;project.results['fit:'+curve.id]=result
-    xx=np.linspace(x.min(),x.max(),650); yy,parts=model.evaluate(xx,components=True)
+    xx=np.linspace(x.min(),x.max(),650); yy=model.evaluate(xx)
     fitted=model.evaluate(x); residual=(y-fitted)/sigma
     dof=len(x)-len(result.free_parameter_paths); chi=float(np.sum(residual**2)/dof)
     assert np.allclose(fitted,result.curve_outputs[curve.id].fitted)
-    fig,(ax,ar)=plt.subplots(2,1,figsize=(9,5.5),sharex=True,gridspec_kw={'height_ratios':[3.3,1],'hspace':.13})
-    fig.subplots_adjust(left=.11,right=.97,bottom=.12,top=.89)
-    ax.errorbar(x,y,yerr=sigma,fmt='o',ms=3.1,color='#d8e5ec',ecolor='#8da6b8',elinewidth=.8,capsize=2,capthick=.8,label='Synthetic data ±1σ',zorder=3)
-    ax.plot(xx,yy,color='#9bf3cd',lw=2,label='CurveMole fit',zorder=4)
-    if key=='spectrum':
-        bg=parts[components[0].id]
-        for c,col in zip(components[1:],['#bca9f6','#eeb886']):ax.plot(xx,parts[c.id]+bg,'--',color=col,lw=1.2,label=c.name+' + background')
-    ax.set_ylabel(ylabel);ax.set_title(title,loc='left',color='#edf3f4',fontsize=15,pad=15)
-    ax.legend(loc='upper right',fontsize=8,facecolor='#111c27',edgecolor='none',labelcolor='#b8c8d6')
-    ax.text(.99,1.04,f'N = {len(x)}   ·   χ²ᵣ = {chi:.2f}',transform=ax.transAxes,ha='right',fontsize=10,color='#9bf3cd')
-    ar.axhspan(-2,2,color='#9bf3cd',alpha=.04);ar.axhline(0,color='#8ca3b1',lw=.8)
-    ar.plot(x,residual,'o',ms=3,color='#b8c8d6');ar.set_ylabel('(y − fit)/σ',fontsize=9);ar.set_xlabel(xlabel);ar.set_ylim(-3.8,3.8);ar.set_yticks([-3,0,3])
-    for a in [ax,ar]:
-        a.spines[['top','right']].set_visible(False);a.grid(alpha=.08);a.tick_params(labelsize=9)
-    fig.savefig(OUT/(key+'.svg'));plt.close(fig)
     np.savetxt(OUT/(key+'.csv'),np.column_stack([x,y,sigma,fitted,residual]),delimiter=',',header='x,y,sigma_y,fit,normalized_residual',comments='')
     save_project(project,OUT/(key+'.fitproj'))
     restored=load_project(OUT/(key+'.fitproj'));assert len(restored.curves)==1
     assert np.allclose(restored.model_for(restored.curves[0].id).evaluate(x),fitted)
+    # The figure: CurveMole's analysis bundle, read and drawn by samplot
+    bundle_dir=scratch/(key+'-analysis')
+    export_bundle(restored,bundle_dir,selection=BundleExportSelection.none(tidy_table=True,model_grid=True,fit_results=True))
+    figure=samplot_figure(bundle_dir,title,xlabel,ylabel,chi,len(x),key=='spectrum')
+    data_ds=figure.datasets[0]
+    assert np.allclose(np.sort(data_ds.x),x) and np.allclose(data_ds.y[np.argsort(data_ds.x)],y)
+    with matplotlib.rc_context({'text.color':ACCENT}):  # legend title (N, χ²ᵣ): samplot has no setting for its colour
+        samplot_render.export_figure(figure,str(OUT/(key+'.svg')),'svg')
+    samplot_projectio.save_project(figure,str(OUT/(key+'.sam')))
     pars=[{'component':c.name,'name':name,'value':p.value,'standard_error':p.standard_error,'ci_low':p.ci_low,'ci_high':p.ci_high} for c in components for name,p in c.parameters.items()]
-    summary={'key':key,'title':title,'engine':'CurveMole '+__version__,'formula':formula,'N':len(x),'dof':dof,'reduced_chi_square':chi,'parameters':pars,'settings':{'use_data_errors':True,'absolute_sigma':True,'loss':'linear'},'warnings':result.warnings}
+    summary={'key':key,'title':title,'engine':'CurveMole '+__version__,'figure':'samplot '+SAMPLOT_VERSION,'formula':formula,'N':len(x),'dof':dof,'reduced_chi_square':chi,'parameters':pars,'settings':{'use_data_errors':True,'absolute_sigma':True,'loss':'linear'},'warnings':result.warnings}
     (OUT/(key+'-fit.json')).write_text(json.dumps(summary,indent=2));summaries.append(summary)
     all_data.append({'key':key,'title':title,'xlabel':xlabel,'ylabel':ylabel,'x':x.tolist(),'y':y.tolist(),'sigma':sigma.tolist(),'xx':xx.tolist(),'fit':yy.tolist(),'chi':round(chi,2)})
     print(key,'success',chi,'warnings',result.warnings)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.metadata
 import json
 import os
 import re
@@ -29,6 +30,16 @@ ALIASES = {"fit.png": "demo/fit-dark.png", "overlay.png": "demo/overlay-dark.png
            "waterfall.png": "demo/waterfall-dark.png"}
 EXAMPLES = ("spectrum", "oscillation", "kinetics")
 GENERATOR = Path("website/dist/examples/generate_scientific_examples.py")
+
+
+def samplot_build() -> dict[str, str]:
+    """Version and source commit of the samplot that draws the example figures."""
+    distribution = importlib.metadata.distribution("samplot")
+    build = {"version": distribution.version}
+    origin = json.loads(distribution.read_text("direct_url.json") or "{}")
+    if origin.get("vcs_info", {}).get("commit_id"):
+        build.update(url=origin["url"], commit=origin["vcs_info"]["commit_id"])
+    return build
 
 
 def refresh(snapshot: Path, checkout: Path) -> None:
@@ -70,13 +81,17 @@ def refresh(snapshot: Path, checkout: Path) -> None:
         subprocess.run([sys.executable, str(generator), "--output", str(generated)],
                        cwd=checkout, env=environment, check=True)
         summaries = json.loads((generated / "results.json").read_text(encoding="utf-8"))
+        samplot = samplot_build()
         if ({item["key"] for item in summaries} != set(EXAMPLES)
                 or any(item["engine"] != f"CurveMole {version}" for item in summaries)):
             raise ValueError("Scientific examples do not match the verified stable version")
+        if any(item.get("figure") != f"samplot {samplot['version']}" for item in summaries):
+            raise ValueError("Scientific example figures were not drawn by the installed samplot")
         examples = snapshot / "examples"
         examples.mkdir(exist_ok=True)
         for name in ("data.js", "results.json", *(
-            key + suffix for key in EXAMPLES for suffix in (".svg", ".csv", ".fitproj", "-fit.json")
+            key + suffix
+            for key in EXAMPLES for suffix in (".svg", ".sam", ".csv", ".fitproj", "-fit.json")
         )):
             shutil.copyfile(generated / name, examples / name)
         if generator != examples / generator.name:
@@ -89,9 +104,15 @@ def refresh(snapshot: Path, checkout: Path) -> None:
     )
     if count != 1:
         raise ValueError("Expected one fitting engine version label on the homepage")
+    updated, count = re.subn(
+        r'(<p class="example-provenance">Fitting engine: CurveMole \d+\.\d+\.\d+ · Figures: samplot )[^ <]+',
+        rf"\g<1>{samplot['version']}", updated,
+    )
+    if count > 1:  # absent only from a homepage published before the figures moved to samplot
+        raise ValueError("Expected at most one samplot version label on the homepage")
     index.write_text(updated, encoding="utf-8")
     manifest = {"version": version, "source_sha": metadata["source_sha"],
-                "screenshots_sha256": sha256, "scientific_examples": list(EXAMPLES)}
+                "screenshots_sha256": sha256, "scientific_examples": list(EXAMPLES), "samplot": samplot}
     (target_assets / "showcase-manifest.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8",
     )

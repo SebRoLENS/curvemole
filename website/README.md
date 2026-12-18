@@ -59,14 +59,20 @@ records each screenshot's SHA-256. Animations support pause and reduced motion.
 
 The publishing job also repeats the three synthetic fits with the stable
 CurveMole Python engine and updates the version displayed beside their figures.
-Matplotlib renders those figures with website styling, and the hero animation
-uses the computed fits as its data. The experimental workspace screenshot opens
+[samplot](https://github.com/borlongioffei/samplot) draws those figures: each fit
+is exported as a CurveMole analysis bundle, which samplot opens as it would any
+CurveMole project, then exports the SVG and its `.sam` project with website
+colours. The job always installs the latest samplot from its GitHub `main`
+branch (`SAMPLOT_SOURCE` in `website.yml`; the `samplot` on PyPI is a different
+program) and records its version and commit in `assets/showcase-manifest.json`.
+The hero animation uses the computed fits as its data. The experimental workspace screenshot opens
 the saved project and preserves its recorded fits.
 
-With the version shown in the published fit reports and Matplotlib installed,
+With the version shown in the published fit reports and samplot installed,
 reproduce the synthetic examples:
 
 ```sh
+pip install "samplot @ git+https://github.com/borlongioffei/samplot"
 python website/dist/examples/generate_scientific_examples.py --output website/dist/examples
 ```
 
