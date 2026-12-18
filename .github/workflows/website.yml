@@ -35,6 +35,9 @@ concurrency:
 
 env:
   PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
+  # The website figures always use the latest samplot (its main branch; it
+  # publishes no releases, and the "samplot" on PyPI is another program).
+  SAMPLOT_SOURCE: samplot @ git+https://github.com/borlongioffei/samplot@main
 
 jobs:
   release-news:
@@ -88,6 +91,7 @@ jobs:
         run: |
           uv sync --project "$STABLE_TUTORIAL" --locked --no-default-groups --group screenshots
           uv run --project "$STABLE_TUTORIAL" --no-sync python .github/scripts/quick_start_publication.py refresh --snapshot "$RUNNER_TEMP/curvemole-website-news" --checkout "$STABLE_TUTORIAL" --renderer "$GITHUB_WORKSPACE/website/scripts/render_quick_start_screenshots.py"
+          uv pip install --python "$STABLE_TUTORIAL/.venv/bin/python" --reinstall-package samplot "$SAMPLOT_SOURCE"
           uv run --project "$STABLE_TUTORIAL" --no-sync python .github/scripts/refresh_website_showcase.py --snapshot "$RUNNER_TEMP/curvemole-website-news" --checkout "$STABLE_TUTORIAL"
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -169,6 +173,7 @@ jobs:
         run: |
           uv sync --locked --no-default-groups --group screenshots --group test
           uv run --no-sync pytest -q "$PUBLICATION_TESTS"
+          uv pip install --python .venv/bin/python --reinstall-package samplot "$SAMPLOT_SOURCE"
           uv run --no-sync python "$PUBLICATION_SOURCE/.github/scripts/refresh_website_showcase.py" --snapshot website/dist --checkout .
           flags=()
           if [[ "$PUBLICATION_SOURCE" == publication-checks ]]; then

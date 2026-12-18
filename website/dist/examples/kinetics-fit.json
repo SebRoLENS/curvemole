@@ -1,43 +1,44 @@
 {
   "key": "kinetics",
-  "title": "Formation and decay kinetics",
-  "engine": "CurveMole 0.46.0",
+  "title": "Difference of exponentials",
+  "engine": "CurveMole 1.6.0",
+  "figure": "samplot 0.6.0",
   "formula": "offset + A*(exp(-k_slow*x) - exp(-k_fast*x))",
   "N": 75,
   "dof": 71,
-  "reduced_chi_square": 0.8583041781377101,
+  "reduced_chi_square": 0.8583041781377103,
   "parameters": [
     {
-      "component": "Formation and decay kinetics",
+      "component": "Difference of exponentials",
       "name": "A",
-      "value": 2.3829196201497407,
-      "standard_error": 0.056555376678650744,
-      "ci_low": 2.2720731187274885,
-      "ci_high": 2.493766121571993
+      "value": 2.382919615886935,
+      "standard_error": 0.05655537197844348,
+      "ci_low": 2.27207312367692,
+      "ci_high": 2.49376610809695
     },
     {
-      "component": "Formation and decay kinetics",
+      "component": "Difference of exponentials",
       "name": "k_fast",
-      "value": 1.0430689643181383,
-      "standard_error": 0.04217996153782562,
-      "ci_low": 0.9603977588347155,
-      "ci_high": 1.1257401698015612
+      "value": 1.0430689676284608,
+      "standard_error": 0.04217995998029585,
+      "ci_low": 0.9603977651977401,
+      "ci_high": 1.1257401700591814
     },
     {
-      "component": "Formation and decay kinetics",
+      "component": "Difference of exponentials",
       "name": "k_slow",
-      "value": 0.15933632351150176,
-      "standard_error": 0.0065803615497650745,
-      "ci_low": 0.14643905186871004,
-      "ci_high": 0.17223359515429348
+      "value": 0.15933632300163528,
+      "standard_error": 0.006580360840396815,
+      "ci_low": 0.1464390527491798,
+      "ci_high": 0.17223359325409077
     },
     {
-      "component": "Formation and decay kinetics",
+      "component": "Difference of exponentials",
       "name": "offset",
-      "value": 0.10899105201320851,
-      "standard_error": 0.020409520435023788,
-      "ci_low": 0.06898912701882762,
-      "ci_high": 0.1489929770075894
+      "value": 0.10899105076483621,
+      "standard_error": 0.020409520606799056,
+      "ci_low": 0.068989125433782,
+      "ci_high": 0.14899297609589043
     }
   ],
   "settings": {

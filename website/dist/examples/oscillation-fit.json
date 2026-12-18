@@ -1,51 +1,52 @@
 {
   "key": "oscillation",
-  "title": "Damped oscillatory response",
-  "engine": "CurveMole 0.46.0",
+  "title": "Exponentially damped cosine",
+  "engine": "CurveMole 1.6.0",
+  "figure": "samplot 0.6.0",
   "formula": "offset + A*exp(-x/tau)*cos(omega*x + phi)",
   "N": 85,
   "dof": 80,
-  "reduced_chi_square": 0.8942533878722452,
+  "reduced_chi_square": 0.8942533878722422,
   "parameters": [
     {
-      "component": "Damped oscillatory response",
+      "component": "Exponentially damped cosine",
       "name": "A",
-      "value": 1.2693638198737967,
-      "standard_error": 0.020052392405358836,
-      "ci_low": 1.2300618529554288,
-      "ci_high": 1.3086657867921645
+      "value": 1.2693638198577495,
+      "standard_error": 0.020052392354993138,
+      "ci_low": 1.2300618530380967,
+      "ci_high": 1.3086657866774023
     },
     {
-      "component": "Damped oscillatory response",
+      "component": "Exponentially damped cosine",
       "name": "offset",
-      "value": 0.17306345929341116,
-      "standard_error": 0.005297723198828491,
-      "ci_low": 0.16268011262364498,
-      "ci_high": 0.18344680596317733
+      "value": 0.17306345928165087,
+      "standard_error": 0.00529772319449729,
+      "ci_low": 0.1626801126203737,
+      "ci_high": 0.18344680594292803
     },
     {
-      "component": "Damped oscillatory response",
+      "component": "Exponentially damped cosine",
       "name": "omega",
-      "value": 2.5066880217667693,
-      "standard_error": 0.005649680243923567,
-      "ci_low": 2.4956148519645116,
-      "ci_high": 2.517761191569027
+      "value": 2.50668802186464,
+      "standard_error": 0.0056496802237503635,
+      "ci_low": 2.495614852101921,
+      "ci_high": 2.517761191627359
     },
     {
-      "component": "Damped oscillatory response",
+      "component": "Exponentially damped cosine",
       "name": "phi",
-      "value": 0.267391306157486,
-      "standard_error": 0.01613843834256063,
-      "ci_low": 0.2357605482393469,
-      "ci_high": 0.29902206407562515
+      "value": 0.26739130600997013,
+      "standard_error": 0.01613843825374886,
+      "ci_low": 0.23576054826589887,
+      "ci_high": 0.2990220637540414
     },
     {
-      "component": "Damped oscillatory response",
+      "component": "Exponentially damped cosine",
       "name": "tau",
-      "value": 5.039561959872116,
-      "standard_error": 0.14131849378219416,
-      "ci_low": 4.762582801709568,
-      "ci_high": 5.316541118034664
+      "value": 5.0395619599941295,
+      "standard_error": 0.14131849122853718,
+      "ci_low": 4.762582806836657,
+      "ci_high": 5.316541113151602
     }
   ],
   "settings": {
