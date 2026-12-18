@@ -27,13 +27,17 @@ parser=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawD
 parser.add_argument('--output', type=Path, default=Path.cwd()/'curvemole-examples')
 OUT=parser.parse_args().output; OUT.mkdir(parents=True,exist_ok=True)
 
-# Website colours (dark theme); samplot settings sections -> keys
-INK,MUTED,FRAME,PAPER,ACCENT='#b8c8d6','#94a9ba','#405161','#111c27','#9bf3cd'
-DATA_COLOUR,COMPONENT_COLOURS,RESIDUAL_COLOUR='#d8e5ec',['#bca9f6','#eeb886'],'#8ca3b1'
+def samplot_figure(bundle_dir, chi, n_points, components):
+    """Build the samplot project of one example from CurveMole's analysis bundle.
 
-
-def samplot_figure(bundle_dir, title, xlabel, ylabel, chi, n_points, components):
-    """Build the samplot project of one example from CurveMole's analysis bundle."""
+    samplot's own style: its default graph settings and the styles its CurveMole
+    import gives (File > Import CurveMole project). Changed only as in samplot's
+    interface: data drawn as dots with error bars, the residual shown and moved
+    below the data with a tag, a two-point dataset for its zero line (as made
+    with New empty dataset) and legend texts. The datasets are added as samplot's
+    import adds them (fit, functions and residual nested under the data, axis labels
+    from CurveMole). Only 'source' is rewritten, so that the .sam project does not
+    record the temporary folder of the bundle."""
     bundle=samplot_curvemole.read_bundle(str(bundle_dir))
     assert bundle.schema==samplot_curvemole.SCHEMA and len(bundle.curves)==1,(bundle.schema,bundle.warnings)
     curve=bundle.curves[0]
@@ -43,54 +47,33 @@ def samplot_figure(bundle_dir, title, xlabel, ylabel, chi, n_points, components)
     [(data,nested)]=samplot_curvemole.import_curves(bundle,{curve.id:selection})
     prj=SamplotProject()
     S=prj.settings
-    S['figure'].update(width_cm=22.86,height_cm=13.97,facecolor=PAPER,axes_facecolor=PAPER,layout='tight',pad=0.6)
-    S['fonts'].update(family='DejaVu Sans')
-    S['title'].update(text=title,size=15.0,color='#edf3f4',loc='left',pad=12.0)
-    S['xlabel'].update(text=xlabel,size=11.0,color=INK)
-    S['ylabel'].update(text=ylabel,size=11.0,color=INK)
-    for axis in ('xaxis','yaxis'):
-        S[axis].update(labelsize=9.0,tickcolor=MUTED,labelcolor=MUTED,direction='out',mirror=False,
-                       major_length=3.5,major_width=0.8,minor='none')
-    S['xaxis'].update(margin=0.02)
-    S['frame'].update(color=FRAME,linewidth=0.8,top=False,right=False)
-    S['grid'].update(major=True,color='#ffffff',linestyle='-',linewidth=0.6,alpha=0.08)
-    S['legend'].update(show=True,loc='upper right',size=8.0,textcolor=INK,frame=False,
-                       title=f'N = {n_points}   ·   χ²ᵣ = {chi:.2f}',title_size=10.0)
-    S['export'].update(svg_text='path',meta_title=f'CurveMole example: {title}',
-                       meta_author=f'samplot {SAMPLOT_VERSION}',
+    S['xlabel']['text']=samplot_curvemole.axis_label(curve.x_label,curve.x_unit) or 'x'
+    S['ylabel']['text']=samplot_curvemole.axis_label(curve.y_label,curve.y_unit) or 'y'
+    S['export'].update(meta_title='CurveMole example',meta_author=f'samplot {SAMPLOT_VERSION}',
                        meta_subject=f'Fit: CurveMole {__version__}; figure: samplot {SAMPLOT_VERSION}; synthetic data')
 
     y=data.y; top,bottom=float(np.nanmax(y)),float(np.nanmin(y))
-    data.style.update(label='Synthetic data ±1σ',kind='scatter',marker='o',markersize=3.1,
-                      color=DATA_COLOUR,show_errors=True,capsize=2.0,elinewidth=0.8,zorder=3.0)
-    # residuals (data − fit, same units as y) one band below the data, around a zero line
+    data.style.update(label='Synthetic data ±1σ',kind='scatter',show_errors=True)
     residual=next(ds for ds in nested if ds.meta['curvemole']['role']=='residual')
     spread=float(np.nanmax(np.abs(residual.y)))
     offset=bottom-1.6*spread-0.08*(top-bottom)
-    residual.style.update(kind='scatter',marker='o',markersize=2.6,color=INK,visible=True,
-                          y_offset=offset,tag='data − fit',tag_color=MUTED,tag_size=8.0,
-                          tag_x=float(np.nanmin(residual.x)),tag_dy=1.3*spread)
+    residual.style.update(visible=True,y_offset=offset,tag='data − fit',
+                          tag_x=float(np.nanmin(residual.x)),tag_dy=1.4*spread)
     zero=SamplotDataset(columns=[[float(np.nanmin(data.x)),float(np.nanmax(data.x))],[0.0,0.0]],titles=['x','zero'],
-                        style={'label':'','in_legend':False,'kind':'line','color':RESIDUAL_COLOUR,
-                               'linewidth':0.8,'y_offset':offset,'zorder':1.0},
-                        meta={'source':'zero line of the residuals','columns':''})
-    comp_index=0
+                        style={'label':'zero','in_legend':False,'color':residual.style['color'],
+                               'linestyle':':','y_offset':offset},
+                        meta={'source':'typed in','columns':''})
     for ds in nested:
-        role=ds.meta['curvemole']['role']
-        if role=='fit':
-            ds.style.update(label='CurveMole fit',color=ACCENT,linewidth=2.0,zorder=4.0)
-        elif role=='component':
-            if ds.meta['curvemole']['is_background']:
-                ds.style.update(visible=False,in_legend=False)
-            else:
-                ds.style.update(label=ds.meta['curvemole']['component'],linewidth=1.2,
-                                color=COMPONENT_COLOURS[comp_index%len(COMPONENT_COLOURS)])
-                comp_index+=1
-    for ds in (data,*nested,zero):
-        ds.meta['source']=f'{bundle_dir.name} (CurveMole analysis bundle)'
-        if ds.meta.get('curvemole'):
-            ds.meta['curvemole']['source']=ds.meta['source']
-        prj.add_dataset(ds)
+        if ds.meta['curvemole']['role']=='fit':
+            ds.style['label']=f'Fit (N = {n_points}, χ²ᵣ = {chi:.2f})'
+    for ds in (data,*nested):
+        ds.meta['source']=ds.meta['curvemole']['source']=f'{bundle_dir.name} (CurveMole analysis bundle)'
+    prj.add_dataset(data,assign_color=False,relink=False)
+    for ds in nested:
+        ds.parent=data.id
+        prj.add_dataset(ds,assign_color=False,relink=False)
+    prj.relink()
+    prj.add_dataset(zero)
     return prj
 
 
@@ -148,11 +131,10 @@ for key in ['spectrum','oscillation','kinetics']:
     # The figure: CurveMole's analysis bundle, read and drawn by samplot
     bundle_dir=scratch/(key+'-analysis')
     export_bundle(restored,bundle_dir,selection=BundleExportSelection.none(tidy_table=True,model_grid=True,fit_results=True))
-    figure=samplot_figure(bundle_dir,title,xlabel,ylabel,chi,len(x),key=='spectrum')
+    figure=samplot_figure(bundle_dir,chi,len(x),key=='spectrum')
     data_ds=figure.datasets[0]
     assert np.allclose(np.sort(data_ds.x),x) and np.allclose(data_ds.y[np.argsort(data_ds.x)],y)
-    with matplotlib.rc_context({'text.color':ACCENT}):  # legend title (N, χ²ᵣ): samplot has no setting for its colour
-        samplot_render.export_figure(figure,str(OUT/(key+'.svg')),'svg')
+    samplot_render.export_figure(figure,str(OUT/(key+'.svg')),'svg')
     samplot_projectio.save_project(figure,str(OUT/(key+'.sam')))
     pars=[{'component':c.name,'name':name,'value':p.value,'standard_error':p.standard_error,'ci_low':p.ci_low,'ci_high':p.ci_high} for c in components for name,p in c.parameters.items()]
     summary={'key':key,'title':title,'engine':'CurveMole '+__version__,'figure':'samplot '+SAMPLOT_VERSION,'formula':formula,'N':len(x),'dof':dof,'reduced_chi_square':chi,'parameters':pars,'settings':{'use_data_errors':True,'absolute_sigma':True,'loss':'linear'},'warnings':result.warnings}

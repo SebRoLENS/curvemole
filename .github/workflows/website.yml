@@ -71,7 +71,7 @@ jobs:
           --checkout "$RUNNER_TEMP/curvemole-stable-tutorial"
       - name: Install stable tutorial GUI libraries
         if: inputs.website_only || steps.quickstart.outputs.required == 'true'
-        run: bash .github/scripts/install_ubuntu_packages.sh fonts-dejavu-core libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+        run: bash .github/scripts/install_ubuntu_packages.sh fonts-dejavu-core fonts-liberation libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         if: inputs.website_only || steps.quickstart.outputs.required == 'true'
         with:
@@ -150,7 +150,7 @@ jobs:
       - name: Install GUI libraries
         if: steps.readiness.outputs.ready == 'true'
         run: |
-          bash .github/scripts/install_ubuntu_packages.sh fonts-dejavu-core libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+          bash .github/scripts/install_ubuntu_packages.sh fonts-dejavu-core fonts-liberation libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         if: steps.readiness.outputs.ready == 'true'
         with:
