@@ -136,8 +136,7 @@ def main(argv: list[str] | None = None) -> int:
                 po.parent.mkdir(parents=True, exist_ok=True)
                 po.write_text(i18n.format_po([core._po_header(code)]), encoding="utf-8")
         for path, content in generated_files(folder).items():
-            current = path.read_text(encoding="utf-8") if path.is_file() else None
-            if current != content:
+            if not core.catalog_equivalent(path, content):
                 stale.append(path)
                 if not options.check:
                     path.parent.mkdir(parents=True, exist_ok=True)
