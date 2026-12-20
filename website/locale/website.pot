@@ -84,6 +84,10 @@ msgstr ""
 msgid "<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/citing.md\">Full citation guide ↗</a><a href=\"CITATION.cff\">Citation metadata ↗</a><a href=\"https://github.com/SebRoLENS/curvemole/releases\">Find another version ↗</a>"
 msgstr ""
 
+#. website:index.html:p
+msgid "<a href=\"https://github.com/borlongioffei/samplot\">Explore samplot on GitHub ↗</a>"
+msgstr ""
+
 #. website:download.html:li
 msgid "<b> Windows: </b> If SmartScreen shows “Windows protected your PC”, choose <b> More info → Run anyway </b> ."
 msgstr ""
@@ -242,6 +246,10 @@ msgstr ""
 
 #. website:contact.html:p
 msgid "<strong>Cite the CurveMole version actually used in your analysis.</strong> The version DOI below identifies the latest stable release. For an earlier release or a beta, use the matching DOI in its <a href=\"https://github.com/SebRoLENS/curvemole/releases\">GitHub release notes ↗</a>; check the version number and repository tag."
+msgstr ""
+
+#. website:index.html:div
+msgid "<strong>Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>.</strong> These examples use synthetic data and CurveMole’s Python API. Each fit is exported as a CurveMole analysis bundle, which samplot opens and turns into the figure, as it does with any CurveMole project. The figures keep samplot’s own style and the styles its CurveMole import gives; only what samplot’s interface offers was changed. Error bars represent supplied ±1σ uncertainties in y. Fits minimize Σ[(y − f(x))/σ]² using those uncertainties. Below the data, the residuals (data − fit, in the units of y) are drawn around their zero line; χ²ᵣ is reported with the data count, and the normalized residuals are in each data table. The application screenshots in the sections above show the actual CurveMole interface."
 msgstr ""
 
 #. website:quick-start.html:p
@@ -591,7 +599,12 @@ msgstr ""
 msgid "Create or share a plugin ↗"
 msgstr ""
 
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
 #. website:privacy.html:a
+#. website:quick-start.html:a
 msgid "CurveMole"
 msgstr ""
 
@@ -599,8 +612,16 @@ msgstr ""
 msgid "CurveMole / Display themes"
 msgstr ""
 
+#. website:index.html:p
+msgid "CurveMole and <a href=\"https://github.com/borlongioffei/samplot\">samplot</a> are companions, both developed at LENS: CurveMole fits the data, samplot turns them into the publication figure."
+msgstr ""
+
 #. website:privacy.html:p
 msgid "CurveMole does not set cookies for analytics. The previous Google Analytics integration has been removed and no analytics consent preference is stored by this site. Cookie-free, aggregated Web Analytics can operate without a cookie consent banner, subject to applicable privacy requirements. External sites you visit by following links from CurveMole have their own privacy practices."
+msgstr ""
+
+#. website:index.html:h2
+msgid "CurveMole fits.<br/> samplot publishes."
 msgstr ""
 
 #. website:download.html:p
@@ -691,6 +712,10 @@ msgstr ""
 
 #. website:quick-start.html:a
 msgid "Data and model reference ↗"
+msgstr ""
+
+#. website:index.html:figcaption
+msgid "Data, model components, fit and residuals — together."
 msgstr ""
 
 #. website:index.html:a
@@ -895,6 +920,10 @@ msgstr ""
 msgid "FROM DATA TO RESULTS"
 msgstr ""
 
+#. website:index.html:span
+msgid "FROM FIT TO FIGURE"
+msgstr ""
+
 #. website:quick-start.html:h1
 msgid "Fit a Raman spectrum,<br/> step by step."
 msgstr ""
@@ -917,10 +946,6 @@ msgstr ""
 
 #. website:index.html:p
 msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application screenshot."
-msgstr ""
-
-#. website:index.html:strong
-msgid "Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>."
 msgstr ""
 
 #. website:index.html:p
@@ -1010,6 +1035,10 @@ msgstr ""
 
 #. website:quick-start.html:a
 msgid "Ground-truth parameters ↗"
+msgstr ""
+
+#. website:quick-start.html:caption
+msgid "Guides for initial placement, not fixed fit parameters"
 msgstr ""
 
 #. website:contact.html:h3
@@ -1574,6 +1603,10 @@ msgstr ""
 msgid "Refer to CurveMole as a project"
 msgstr ""
 
+#. website:quick-start.html:caption
+msgid "Reference control points taken from the observed CSV"
+msgstr ""
+
 #. website:quick-start.html:a
 msgid "Reference curves · all rows ↓"
 msgstr ""
@@ -2115,4 +2148,8 @@ msgstr ""
 
 #. website:contact.html:a
 msgid "romi@lens.unifi.it ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "samplot opens a CurveMole project (<code>.fitproj</code>) or an analysis bundle directly, with every spectrum nested with its fit, model components, confidence band and residuals, and exports the figure at its real printed size in PDF, SVG, EPS or PNG. After a new fit, samplot can reload the CurveMole analysis and update the values while keeping the styles you chose."
 msgstr ""
