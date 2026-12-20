@@ -1,0 +1,239 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CurveMole plugin cosmic_ray_removal\n"
+"Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+
+msgid "Modified Z-score"
+msgstr ""
+
+msgid "Repeated-spectrum median"
+msgstr ""
+
+msgid "Manual"
+msgstr ""
+
+msgid "Safe"
+msgstr ""
+
+msgid "Possible"
+msgstr ""
+
+msgid "Uncertain"
+msgstr ""
+
+msgid "Single spectrum — modified Z-score"
+msgstr ""
+
+msgid "Selected repeated spectra — robust median reference"
+msgstr ""
+
+msgid "Cosmic-ray removal: review and clean"
+msgstr ""
+
+msgid "The spectrum needs at least 15 finite x/y points."
+msgstr ""
+
+msgid "The x axis must be strictly monotonic."
+msgstr ""
+
+msgid "Invalid candidate interval."
+msgstr ""
+
+msgid "A correction needs unaffected points on both sides."
+msgstr ""
+
+msgid "Not enough surrounding points to repair this interval."
+msgstr ""
+
+msgid "Select at least three repeated spectra, including the active spectrum."
+msgstr ""
+
+msgid "This plugin requires CurveMole 0.42.0 or later. Update CurveMole to use its main graph."
+msgstr ""
+
+msgid "Select a spectrum, then detect or mark cosmic rays."
+msgstr ""
+
+msgid "Choose whether to analyse one spectrum or compare the active spectrum with at least two selected repeat acquisitions. Repeated spectra give more reliable discrimination from real sample features."
+msgstr ""
+
+msgid "Minimum robust modified Z-score required for a candidate. Higher values reduce false positives but may miss weaker cosmic rays."
+msgstr ""
+
+msgid "Odd number of neighbouring points used by the median filter to estimate the local spectral signal. It should be wider than a cosmic-ray spike."
+msgstr ""
+
+msgid "Maximum prominence-based peak width, in data points, accepted as a cosmic ray. Broader features are treated as experimental bands and rejected."
+msgstr ""
+
+msgid "Number of neighbouring data points added on each side of a detected event when generating the repaired interval."
+msgstr ""
+
+msgid "Detection method"
+msgstr ""
+
+msgid "Sensitivity threshold"
+msgstr ""
+
+msgid "Median window (points)"
+msgstr ""
+
+msgid "Maximum spike width (points)"
+msgstr ""
+
+msgid "Grow candidate (points)"
+msgstr ""
+
+msgid "Detect automatically"
+msgstr ""
+
+msgid "Run detection with the current parameters. No spectrum data are changed."
+msgstr ""
+
+msgid "Detect manually"
+msgstr ""
+
+msgid "Enable this mode, then click a measured point in the main graph to add a candidate."
+msgstr ""
+
+msgid "Remove manually"
+msgstr ""
+
+msgid "Review candidates in CurveMole's main graph: coloured markers show confidence, and teal segments preview accepted corrections. Select a table row or a marker to highlight its interval. Detection changes nothing until Accept modifications."
+msgstr ""
+
+msgid "Select safe only"
+msgstr ""
+
+msgid "Select all, including uncertain"
+msgstr ""
+
+msgid "Select none"
+msgstr ""
+
+msgid "Remove candidate"
+msgstr ""
+
+msgid "Select only green, high-confidence candidates for the cleaned preview."
+msgstr ""
+
+msgid "Select green, yellow and red candidates. Review uncertain events carefully."
+msgstr ""
+
+msgid "Clear every candidate selection without changing the spectrum."
+msgstr ""
+
+msgid "Remove the highlighted candidate from this review list."
+msgstr ""
+
+msgid "Accept modifications"
+msgstr ""
+
+msgid "Replace the selected intervals in the spectrum and create one undoable action."
+msgstr ""
+
+msgid "No analysis yet. Nothing is changed until you accept."
+msgstr ""
+
+msgid "Manual removal is active in the main graph. Drag a point in Y or select it and press Delete. The editor also offers X/XY movement. Changes are applied immediately with Undo/Redo; use Done or Esc to finish."
+msgstr ""
+
+msgid "Manual candidate added; review and accept it if appropriate."
+msgstr ""
+
+#, python-brace-format
+msgid "{name}: x range does not cover the selected spectrum."
+msgstr ""
+
+msgid "Open CurveMole's data-point editor in the main graph. Drag points in Y or delete selected points; each change supports Undo/Redo and is applied immediately, without Accept modifications."
+msgstr ""
+
+msgid "Requires an updated CurveMole host with the native point-editing plugin service."
+msgstr ""
+
+msgid "Apply"
+msgstr ""
+
+msgid "Confidence"
+msgstr ""
+
+msgid "x range"
+msgstr ""
+
+msgid "Points"
+msgstr ""
+
+msgid "Peak width"
+msgstr ""
+
+msgid "Score"
+msgstr ""
+
+msgid "Source"
+msgstr ""
+
+msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
+msgstr ""
+
+msgid "Select a spectrum first."
+msgstr ""
+
+msgid "Update CurveMole to use native manual point removal."
+msgstr ""
+
+#, python-brace-format
+msgid "{count} candidate: {safe} safe, {possible} possible, {uncertain} uncertain. Only safe candidates are selected by default; review the overlay before accepting."
+msgid_plural "{count} candidates: {safe} safe, {possible} possible, {uncertain} uncertain. Only safe candidates are selected by default; review the overlay before accepting."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "The selected spectrum changed; run detection again."
+msgstr ""
+
+msgid "The spectrum data changed; run detection again."
+msgstr ""
+
+msgid "Select at least one correction."
+msgstr ""
+
+msgid "This plugin requires a newer CurveMole version."
+msgstr ""
+
+msgid "Accept cosmic-ray corrections"
+msgstr ""
+
+msgid "Cosmic-ray removal"
+msgstr ""
+
+msgid "Detect manually: click a measured point to mark a correction candidate. Right-drag pans; the wheel zooms. Done or Esc ends detection."
+msgstr ""
+
+#, python-brace-format
+msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
+msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "No spectrum selected"
+msgstr ""
+
+msgid "The spectrum changed; run detection again."
+msgstr ""
+
+msgid "manual"
+msgstr ""
+
+#, python-brace-format
+msgid "{confidence} cosmic-ray candidate; measured peak width: not available"
+msgstr ""
+
+#, python-brace-format
+msgid "{confidence} cosmic-ray candidate; measured peak width: {width} points"
+msgstr ""
