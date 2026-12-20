@@ -116,7 +116,7 @@ def test_every_visible_text_node_is_covered():
         parser.feed(source)
         uncovered = []
 
-        def walk(node):
+        def walk(node, source=source, segments=segments, uncovered=uncovered):
             if localize._skipped(node):
                 return
             if node.is_text:
