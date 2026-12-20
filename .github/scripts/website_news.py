@@ -47,6 +47,13 @@ def assemble(destination, *, refresh_quick_start=False):
             bundle.extractall(snapshot, filter='data')
         for name in OVERLAY:
             shutil.copyfile(ROOT / 'website/dist' / name, snapshot / 'website/dist' / name)
+        # Website translations are maintained on testing; localized pages are
+        # generated from the stable English snapshot with those catalogs.
+        if (ROOT / 'website/locale').exists():
+            shutil.copytree(ROOT / 'website/locale', snapshot / 'website/locale', dirs_exist_ok=True)
+            script = snapshot / 'website/scripts/localize_website.py'
+            script.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / 'website/scripts/localize_website.py', script)
         if refresh_quick_start:
             shutil.copyfile(ROOT / 'website/dist/quick-start.html', snapshot / 'website/dist/quick-start.html')
         original = website.ROOT

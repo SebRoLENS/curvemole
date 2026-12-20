@@ -28,6 +28,11 @@ def main():
         snapshot = Path(directory)
         dist = snapshot / 'website/dist'
         shutil.copytree(ROOT / 'website/dist', dist)
+        if (ROOT / 'website/locale').exists():
+            shutil.copytree(ROOT / 'website/locale', snapshot / 'website/locale')
+            script = snapshot / 'website/scripts/localize_website.py'
+            script.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / 'website/scripts/localize_website.py', script)
         for name in ('CITATION.cff', 'CHANGELOG.md'):
             content = (subprocess.check_output(['git', 'show', f'{args.metadata_ref}:{name}'], cwd=ROOT)
                        if args.metadata_ref else (ROOT / name).read_bytes())

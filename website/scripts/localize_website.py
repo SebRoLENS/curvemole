@@ -1,0 +1,478 @@
+"""Extract website strings to gettext catalogs and generate localized pages.
+
+The English HTML in ``website/dist`` remains the source.  One PO catalog per
+language contains the visible block text (including inline HTML) and the
+translatable attributes from every localizable page, so Weblate needs a
+single ``Website`` component.  Publication generates ``dist/<language>/``
+pages from the assembled English snapshot; untranslated strings fall back to
+English.  Release-news pages are intentionally excluded because their
+changelog body is generated from release notes.
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import html
+import re
+import shutil
+import sys
+from dataclasses import dataclass, field
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DIST = ROOT / "website" / "dist"
+LOCALE = ROOT / "website" / "locale"
+PAGES = (
+    "index.html",
+    "download.html",
+    "documentation.html",
+    "contact.html",
+    "privacy.html",
+    "quick-start.html",
+)
+LANGUAGES = {
+    "it": ("Italiano", "it", "nplurals=2; plural=(n != 1);"),
+    "fr": ("Français", "fr", "nplurals=2; plural=(n > 1);"),
+    "es": ("Español", "es", "nplurals=2; plural=(n != 1);"),
+    "zh_Hans": ("简体中文", "zh-Hans", "nplurals=1; plural=0;"),
+}
+BASE_URL = "https://sebrolens.github.io/curvemole/"
+BLOCK_TAGS = {
+    "blockquote", "button", "figcaption", "h1", "h2", "h3", "h4", "h5", "h6",
+    "dd", "dt", "label", "legend", "li", "option", "p", "summary", "td", "th", "title",
+}
+INLINE_TAGS = {"a", "abbr", "b", "cite", "code", "em", "i", "small", "span", "strong", "sub", "sup", "time"}
+CANDIDATE_TAGS = BLOCK_TAGS | INLINE_TAGS | {"div"}
+SKIP_TAGS = {"code", "noscript", "pre", "script", "style", "svg", "template"}
+VOID_TAGS = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
+    "param", "source", "track", "wbr",
+}
+TRANSLATABLE_ATTRS = ("alt", "aria-label", "placeholder", "title")
+URL_ATTRS = ("action", "href", "poster", "src")
+
+
+def normalize(value: str) -> str:
+    return " ".join(value.split())
+
+
+def visible_text(fragment: str) -> str:
+    return normalize(html.unescape(re.sub(r"<[^>]+>", " ", fragment)))
+
+
+@dataclass
+class Node:
+    tag: str
+    attrs: dict[str, str | None]
+    inner_start: int
+    inner_end: int = 0
+    children: list["Node"] = field(default_factory=list)
+    parent: "Node | None" = None
+
+
+@dataclass(frozen=True)
+class Segment:
+    msgid: str
+    context: str
+    page: str
+    start: int
+    end: int
+    kind: str  # "html" or an attribute name
+
+
+class PageParser(HTMLParser):
+    def __init__(self, source: str, page: str):
+        super().__init__(convert_charrefs=False)
+        self.source = source
+        self.page = page
+        self.line_starts = [0]
+        self.line_starts.extend(match.end() for match in re.finditer("\n", source))
+        self.root = Node("document", {}, 0, len(source))
+        self.stack = [self.root]
+        self.attr_segments: list[Segment] = []
+
+    def current_offset(self) -> int:
+        line, column = self.getpos()
+        return self.line_starts[line - 1] + column
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        start = self.current_offset()
+        raw = self.get_starttag_text() or ""
+        node = Node(tag, dict(attrs), start + len(raw), parent=self.stack[-1])
+        self.stack[-1].children.append(node)
+        self._attribute_segments(tag, node.attrs, raw, start)
+        if tag in VOID_TAGS:
+            node.inner_end = node.inner_start
+        else:
+            self.stack.append(node)
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        start = self.current_offset()
+        raw = self.get_starttag_text() or ""
+        node = Node(tag, dict(attrs), start + len(raw), start + len(raw), parent=self.stack[-1])
+        self.stack[-1].children.append(node)
+        self._attribute_segments(tag, node.attrs, raw, start)
+
+    def handle_endtag(self, tag: str) -> None:
+        end = self.current_offset()
+        for index in range(len(self.stack) - 1, 0, -1):
+            if self.stack[index].tag == tag:
+                for node in self.stack[index:]:
+                    node.inner_end = end
+                del self.stack[index:]
+                return
+
+    def _attribute_segments(self, tag: str, attrs: dict, raw: str, tag_start: int) -> None:
+        wanted = []
+        if tag == "meta" and (
+            attrs.get("name") in {"description", "twitter:description"}
+            or attrs.get("property") == "og:description"
+        ):
+            wanted.append("content")
+        wanted.extend(name for name in TRANSLATABLE_ATTRS if attrs.get(name))
+        for name in wanted:
+            match = re.search(
+                rf"\b{re.escape(name)}\s*=\s*([\"'])(.*?)\1", raw, flags=re.S | re.I
+            )
+            if not match:
+                continue
+            value = html.unescape(match.group(2))
+            if not visible_text(value):
+                continue
+            self.attr_segments.append(Segment(
+                normalize(value), f"website:{self.page}:{tag}@{name}", self.page,
+                tag_start + match.start(2), tag_start + match.end(2), name,
+            ))
+
+
+def _skipped(node: Node) -> bool:
+    current: Node | None = node
+    while current is not None:
+        if current.tag in SKIP_TAGS:
+            return True
+        if current.attrs.get("translate") == "no" or "data-no-translate" in current.attrs or current.attrs.get("aria-hidden") == "true":
+            return True
+        if current.attrs.get("id") in {"citationText", "citationMethods", "citationConceptText"}:
+            return True
+        current = current.parent
+    return False
+
+
+def _descendants(node: Node):
+    for child in node.children:
+        yield child
+        yield from _descendants(child)
+
+
+def extract_segments(source: str, page: str) -> list[Segment]:
+    parser = PageParser(source, page)
+    parser.feed(source)
+    parser.close()
+    for node in parser.stack[1:]:
+        node.inner_end = len(source)
+
+    selected: list[Node] = []
+
+    def visit(node: Node) -> None:
+        if _skipped(node):
+            return
+        if node.tag in CANDIDATE_TAGS:
+            fragment = normalize(source[node.inner_start:node.inner_end])
+            text = visible_text(fragment)
+            block_descendants = [
+                child for child in _descendants(node)
+                if child.tag in BLOCK_TAGS and not _skipped(child)
+                and visible_text(source[child.inner_start:child.inner_end])
+            ]
+            # A block may contain inline markup/links and is translated as one
+            # coherent string.  Containers with nested blocks are traversed.
+            forbidden = any(
+                child.tag in {"canvas", "iframe", "img", "input", "select", "svg", "textarea", "video"}
+                for child in _descendants(node)
+            )
+            inline_descendants = any(
+                child.tag in CANDIDATE_TAGS and not _skipped(child)
+                for child in _descendants(node)
+            )
+            container_only = node.tag == "div" and inline_descendants
+            if text and re.search(r"[A-Za-zÀ-ÿ]", text) and not block_descendants and not forbidden and not container_only:
+                # Pure numbers, symbols and one-letter UI marks need no catalog.
+                if len(text) > 1:
+                    selected.append(node)
+                    return
+        for child in node.children:
+            visit(child)
+
+    visit(parser.root)
+    segments = [
+        Segment(
+            normalize(source[node.inner_start:node.inner_end]),
+            f"website:{page}:{node.tag}", page, node.inner_start, node.inner_end, "html",
+        )
+        for node in selected
+    ]
+    segments.extend(parser.attr_segments)
+    return sorted(segments, key=lambda segment: (segment.start, segment.end))
+
+
+def collect(dist: Path = DIST) -> dict[str, set[str]]:
+    """Return msgid -> contexts for every localizable English page."""
+    catalog: dict[str, set[str]] = {}
+    for page in PAGES:
+        source = (dist / page).read_text(encoding="utf-8")
+        for segment in extract_segments(source, page):
+            catalog.setdefault(segment.msgid, set()).add(segment.context)
+    return catalog
+
+
+def _po_string(value: str) -> str:
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+    return f'"{escaped}"'
+
+
+def write_catalog(path: Path, catalog: dict[str, set[str]], translations: dict[str, str],
+                  language: str | None) -> None:
+    if language is None:
+        header = [
+            "Project-Id-Version: CurveMole website\n",
+            "Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n",
+            "POT-Creation-Date: 2026-12-20 00:00+0000\n",
+            "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n",
+            "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n",
+            "Language-Team: LANGUAGE <LL@li.org>\n",
+            "MIME-Version: 1.0\n",
+            "Content-Type: text/plain; charset=UTF-8\n",
+            "Content-Transfer-Encoding: 8bit\n",
+        ]
+    else:
+        header = [
+            "Project-Id-Version: CurveMole website\n",
+            "Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n",
+            "POT-Creation-Date: 2026-12-20 00:00+0000\n",
+            "PO-Revision-Date: 2026-12-20 00:00+0000\n",
+            "Last-Translator: Weblate\n",
+            f"Language-Team: {LANGUAGES[language][0]}\n",
+            f"Language: {language}\n",
+            "MIME-Version: 1.0\n",
+            "Content-Type: text/plain; charset=UTF-8\n",
+            "Content-Transfer-Encoding: 8bit\n",
+            f"Plural-Forms: {LANGUAGES[language][2]}\n",
+        ]
+    lines = [
+        "# CurveMole website translations.",
+        "# Translate the visible text; keep HTML tags, URLs and placeholders unchanged.",
+        'msgid ""',
+        'msgstr ""',
+    ]
+    lines.extend(_po_string(line) for line in header)
+    for msgid in sorted(catalog):
+        lines.append("")
+        for context in sorted(catalog[msgid]):
+            lines.append(f"#. {context}")
+        lines.append(f"msgid {_po_string(msgid)}")
+        lines.append(f"msgstr {_po_string(translations.get(msgid, ''))}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def read_catalog(path: Path) -> dict[str, str]:
+    if not path.exists():
+        return {}
+    entries: dict[str, str] = {}
+    msgid: str | None = None
+    msgstr: str | None = None
+    current: str | None = None
+
+    def finish() -> None:
+        if msgid:
+            entries[msgid] = msgstr or ""
+
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line.startswith("msgid "):
+            finish()
+            msgid, msgstr, current = ast.literal_eval(line[6:]), None, "msgid"
+        elif line.startswith("msgstr "):
+            msgstr, current = ast.literal_eval(line[7:]), "msgstr"
+        elif line.startswith('"') and current:
+            value = ast.literal_eval(line)
+            if current == "msgid":
+                msgid = (msgid or "") + value
+            else:
+                msgstr = (msgstr or "") + value
+        elif not line:
+            current = None
+    finish()
+    return entries
+
+
+def update_catalogs(dist: Path = DIST, locale: Path = LOCALE, check: bool = False) -> int:
+    catalog = collect(dist)
+    targets = [(locale / "website.pot", None)]
+    targets.extend(
+        (locale / language / "LC_MESSAGES" / "website.po", language)
+        for language in LANGUAGES
+    )
+    stale = []
+    for path, language in targets:
+        translations = read_catalog(path) if language else {}
+        # Render to a sibling temporary file so --check never rewrites sources.
+        temporary = path.with_suffix(path.suffix + ".tmp")
+        write_catalog(temporary, catalog, translations, language)
+        rendered = temporary.read_text(encoding="utf-8")
+        temporary.unlink()
+        if not path.exists() or path.read_text(encoding="utf-8") != rendered:
+            stale.append(str(path))
+            if not check:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(rendered, encoding="utf-8")
+    if check and stale:
+        print("Website translation catalogs are stale:", *stale, sep="\n", file=sys.stderr)
+        return 1
+    print(f"Website catalog: {len(catalog)} strings, {len(LANGUAGES)} languages")
+    return 0
+
+
+def _page_url(language: str | None, page: str) -> str:
+    prefix = "" if language is None else f"{language}/"
+    return BASE_URL + prefix + ("" if page == "index.html" else page)
+
+
+def _hreflang(page: str) -> str:
+    links = [f'<link rel="alternate" hreflang="en" href="{_page_url(None, page)}"/>']
+    links.extend(
+        f'<link rel="alternate" hreflang="{html_lang}" href="{_page_url(language, page)}"/>'
+        for language, (_label, html_lang, _plural) in LANGUAGES.items()
+    )
+    links.append(f'<link rel="alternate" hreflang="x-default" href="{_page_url(None, page)}"/>')
+    return "".join(links)
+
+
+def _selector(page: str, current: str | None) -> str:
+    options = [("en", "English", None)]
+    options.extend(
+        (html_lang, label, language)
+        for language, (label, html_lang, _plural) in LANGUAGES.items()
+    )
+    links = []
+    for html_lang, label, language in options:
+        if current is None:
+            href = page if language is None else f"{language}/{page}"
+        elif language is None:
+            href = f"../{page}"
+        elif language == current:
+            href = page
+        else:
+            href = f"../{language}/{page}"
+        current_attr = ' aria-current="true"' if language == current else ""
+        links.append(
+            f'<a href="{href}" hreflang="{html_lang}" lang="{html_lang}"{current_attr}>{label}</a>'
+        )
+    return (
+        '<nav class="language-switcher" aria-label="Language / Lingua / Langue / Idioma / 语言">'
+        + "".join(links) + "</nav>"
+    )
+
+
+def _rewrite_urls(source: str, page: str) -> str:
+    def replace(match: re.Match) -> str:
+        attr, quote, value = match.group(1), match.group(2), match.group(3)
+        if not value or value.startswith(("#", "/", "data:", "mailto:", "tel:")) or "://" in value:
+            return match.group(0)
+        path, separator, suffix = value.partition("#")
+        path, query_separator, query = path.partition("?")
+        if path in PAGES:
+            rewritten = path
+        elif path:
+            rewritten = "../" + path.removeprefix("./")
+        else:
+            rewritten = path
+        if query_separator:
+            rewritten += "?" + query
+        if separator:
+            rewritten += "#" + suffix
+        return f"{attr}={quote}{rewritten}{quote}"
+
+    pattern = r"\b(" + "|".join(URL_ATTRS) + r")\s*=\s*([\"'])(.*?)\2"
+    return re.sub(pattern, replace, source, flags=re.I)
+
+
+def localize_page(source: str, page: str, language: str,
+                  translations: dict[str, str]) -> str:
+    replacements = []
+    for segment in extract_segments(source, page):
+        translated = translations.get(segment.msgid, "").strip()
+        if not translated or translated == segment.msgid:
+            continue
+        if segment.kind != "html":
+            translated = html.escape(translated, quote=True)
+        replacements.append((segment.start, segment.end, translated))
+    for start, end, translated in sorted(replacements, reverse=True):
+        source = source[:start] + translated + source[end:]
+
+    html_lang = LANGUAGES[language][1]
+    source = re.sub(r'(<html\b[^>]*\blang=)("[^"]*"|\'[^\']*\')',
+                    rf'\1"{html_lang}"', source, count=1, flags=re.I)
+    source = re.sub(r'(<link\b(?=[^>]*\brel="canonical")[^>]*\bhref=")[^"]*(")',
+                    lambda match: match.group(1) + _page_url(language, page) + match.group(2),
+                    source, count=1, flags=re.I)
+    source = re.sub(r'<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhreflang=)[^>]*>', "", source, flags=re.I)
+    source = source.replace("</head>", _hreflang(page) + "</head>", 1)
+    source = _rewrite_urls(source, page)
+    if "</footer>" in source:
+        source = source.replace("</footer>", _selector(page, language) + "</footer>", 1)
+    else:
+        source = source.replace("</body>", _selector(page, language) + "</body>", 1)
+    return source
+
+
+def add_english_language_links(source: str, page: str) -> str:
+    source = re.sub(r'<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhreflang=)[^>]*>', "", source, flags=re.I)
+    source = source.replace("</head>", _hreflang(page) + "</head>", 1)
+    if "</footer>" in source:
+        source = source.replace("</footer>", _selector(page, None) + "</footer>", 1)
+    else:
+        source = source.replace("</body>", _selector(page, None) + "</body>", 1)
+    return source
+
+
+def generate(dist: Path, locale: Path = LOCALE) -> list[Path]:
+    """Generate localized pages in an assembled snapshot and link English pages."""
+    generated = []
+    english = {}
+    for page in PAGES:
+        source = (dist / page).read_text(encoding="utf-8")
+        english[page] = source
+        (dist / page).write_text(add_english_language_links(source, page), encoding="utf-8")
+    for language in LANGUAGES:
+        catalog = locale / language / "LC_MESSAGES" / "website.po"
+        translations = read_catalog(catalog)
+        target_dir = dist / language
+        if target_dir.exists():
+            shutil.rmtree(target_dir)
+        target_dir.mkdir(parents=True)
+        for page in PAGES:
+            target = target_dir / page
+            target.write_text(
+                localize_page(english[page], page, language, translations), encoding="utf-8"
+            )
+            generated.append(target)
+    return generated
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Fail if catalogs are stale")
+    parser.add_argument("--generate", type=Path, metavar="DIST",
+                        help="Generate localized pages in an assembled website snapshot")
+    args = parser.parse_args()
+    if args.generate:
+        generated = generate(args.generate)
+        print(f"Generated {len(generated)} localized website pages")
+        return 0
+    return update_catalogs(check=args.check)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

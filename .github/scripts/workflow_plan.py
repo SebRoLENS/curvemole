@@ -76,6 +76,10 @@ def is_translation_path(path: str) -> bool:
     parts = path.split("/")
     if path.startswith("src/curvemole/translations/") and path.endswith(".ts"):
         return len(parts) == 4
+    if path.startswith("website/locale/"):
+        return (len(parts) == 3 and path.endswith(".pot")) or (
+            len(parts) == 5 and parts[3] == "LC_MESSAGES" and path.endswith(".po")
+        )
     if path.startswith("src/curvemole/locale/"):
         return (len(parts) == 4 and path.endswith(".pot")) or (
             len(parts) == 6 and parts[4] == "LC_MESSAGES" and path.endswith(".po")

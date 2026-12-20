@@ -236,7 +236,7 @@ def write_sitemap(dist):
     ElementTree.register_namespace('', namespace)
     root = ElementTree.Element(f'{{{namespace}}}urlset')
     urls = []
-    for path in sorted(dist.glob('*.html')):
+    for path in sorted(dist.rglob('*.html')):
         parser = Canonical()
         parser.feed(path.read_text(encoding='utf-8'))
         if not parser.links:
@@ -244,7 +244,8 @@ def write_sitemap(dist):
             if re.fullmatch(r'google[0-9a-f]+\.html', path.name):
                 continue
             raise ValueError(f'Missing canonical URL: {path.name}')
-        expected = base + ('' if path.name == 'index.html' else path.name)
+        relative = path.relative_to(dist).as_posix()
+        expected = base + (relative.removesuffix('index.html') if path.name == 'index.html' else relative)
         if parser.links != [expected]:
             raise ValueError(f'Incorrect canonical URL: {path.name}')
         node = ElementTree.SubElement(root, f'{{{namespace}}}url')
@@ -308,6 +309,16 @@ def assemble(metadata):
         if path.name.startswith('news-archive'):
             page = news[path.name]
         path.write_text(page, encoding="utf-8")
+    localizer = ROOT / 'website/scripts/localize_website.py'
+    locale = ROOT / 'website/locale'
+    if localizer.exists() and locale.exists():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('localize_website', localizer)
+        module = importlib.util.module_from_spec(spec)
+        import sys
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        module.generate(dist, locale)
     write_sitemap(dist)
     (dist / 'publication.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding="utf-8")
 
