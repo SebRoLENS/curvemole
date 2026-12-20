@@ -70,6 +70,7 @@ class Node:
     inner_end: int = 0
     children: list[Node] = field(default_factory=list)
     parent: Node | None = None
+    is_text: bool = False
 
 
 @dataclass(frozen=True)
@@ -124,6 +125,20 @@ class PageParser(HTMLParser):
                 del self.stack[index:]
                 return
 
+    def _text_node(self, length: int) -> None:
+        start = self.current_offset()
+        node = Node("#text", {}, start, start + length, parent=self.stack[-1], is_text=True)
+        self.stack[-1].children.append(node)
+
+    def handle_data(self, data: str) -> None:
+        self._text_node(len(data))
+
+    def handle_entityref(self, name: str) -> None:
+        self._text_node(len(name) + 2)
+
+    def handle_charref(self, name: str) -> None:
+        self._text_node(len(name) + 3)
+
     def _attribute_segments(self, tag: str, attrs: dict, raw: str, tag_start: int) -> None:
         wanted = []
         if tag == "meta" and (
@@ -166,6 +181,15 @@ def _descendants(node: Node):
         yield from _descendants(child)
 
 
+def _element_start(source: str, node: Node) -> int:
+    return source.rfind("<", 0, node.inner_start)
+
+
+def _element_end(source: str, node: Node) -> int:
+    close = source.find(">", node.inner_end)
+    return close + 1 if close != -1 else node.inner_end
+
+
 def extract_segments(source: str, page: str) -> list[Segment]:
     parser = PageParser(source, page)
     parser.feed(source)
@@ -173,45 +197,75 @@ def extract_segments(source: str, page: str) -> list[Segment]:
     for node in parser.stack[1:]:
         node.inner_end = len(source)
 
-    selected: list[Node] = []
+    selected: list[tuple[int, int, str]] = []
+
+    def eligible(fragment: str) -> bool:
+        text = visible_text(fragment)
+        return len(text) > 1 and bool(re.search(r"[A-Za-zÀ-ÿ]", text))
 
     def visit(node: Node) -> None:
         if _skipped(node):
             return
         if node.tag in CANDIDATE_TAGS:
             fragment = normalize(source[node.inner_start:node.inner_end])
-            text = visible_text(fragment)
             block_descendants = [
                 child for child in _descendants(node)
                 if child.tag in BLOCK_TAGS and not _skipped(child)
                 and visible_text(source[child.inner_start:child.inner_end])
             ]
-            # A block may contain inline markup/links and is translated as one
-            # coherent string.  Containers with nested blocks are traversed.
             forbidden = any(
                 child.tag in {"canvas", "iframe", "img", "input", "select", "svg", "textarea", "video"}
                 for child in _descendants(node)
             )
+            # A block/div may contain inline markup/links and is translated as
+            # one coherent string when it has no nested blocks.
             inline_descendants = any(
                 child.tag in CANDIDATE_TAGS and not _skipped(child)
                 for child in _descendants(node)
             )
             container_only = node.tag == "div" and inline_descendants
-            # Pure numbers, symbols and one-letter UI marks need no catalog.
-            if (len(text) > 1 and re.search(r"[A-Za-zÀ-ÿ]", text)
-                    and not block_descendants and not forbidden and not container_only):
-                selected.append(node)
+            if eligible(fragment) and not block_descendants and not forbidden and not container_only:
+                selected.append((node.inner_start, node.inner_end, node.tag))
                 return
+        # Mixed content: extract direct text/inline runs between nested
+        # blocks (e.g. figcaption text + details, div strong + free text),
+        # then recurse into block/container children.
+        run_start: int | None = None
+        run_end = 0
+        run_has_direct_text = False
+        run_children: list[Node] = []
+
+        def flush() -> None:
+            nonlocal run_start, run_has_direct_text, run_children
+            if run_start is not None and run_has_direct_text and eligible(normalize(source[run_start:run_end])):
+                selected.append((run_start, run_end, node.tag))
+            else:
+                for child in run_children:
+                    if not child.is_text:
+                        visit(child)
+            run_start = None
+            run_has_direct_text = False
+            run_children = []
+
         for child in node.children:
-            visit(child)
+            if child.is_text or (child.tag in INLINE_TAGS and not _skipped(child)):
+                start = child.inner_start if child.is_text else _element_start(source, child)
+                end = child.inner_end if child.is_text else _element_end(source, child)
+                if run_start is None:
+                    run_start = start
+                run_end = end
+                run_children.append(child)
+                if child.is_text and eligible(source[child.inner_start:child.inner_end]):
+                    run_has_direct_text = True
+            else:
+                flush()
+                visit(child)
+        flush()
 
     visit(parser.root)
     segments = [
-        Segment(
-            normalize(source[node.inner_start:node.inner_end]),
-            f"website:{page}:{node.tag}", page, node.inner_start, node.inner_end, "html",
-        )
-        for node in selected
+        Segment(normalize(source[start:end]), f"website:{page}:{tag}", page, start, end, "html")
+        for start, end, tag in selected
     ]
     segments.extend(parser.attr_segments)
     return sorted(segments, key=lambda segment: (segment.start, segment.end))

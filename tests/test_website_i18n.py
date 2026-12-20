@@ -92,3 +92,41 @@ console.log(JSON.stringify(cases));
         "/curvemole/zh_Hans/download.html", "/curvemole/download.html",
         "/curvemole/es/index.html",
     ]
+
+
+def test_mixed_content_is_extracted():
+    source = """<html><body>
+    <figcaption>Caption text here.<details><summary>More</summary>
+    <p>Nested paragraph.</p></details></figcaption>
+    <div><strong>Heading.</strong> Free text after strong.</div>
+    </body></html>"""
+    msgids = {segment.msgid for segment in localize.extract_segments(source, "index.html")}
+    assert "Caption text here." in msgids
+    assert "Nested paragraph." in msgids
+    assert "<strong>Heading.</strong> Free text after strong." in msgids
+
+
+def test_every_visible_text_node_is_covered():
+    import re
+
+    for page in localize.PAGES:
+        source = (ROOT / "website/dist" / page).read_text(encoding="utf-8")
+        segments = [s for s in localize.extract_segments(source, page) if s.kind == "html"]
+        parser = localize.PageParser(source, page)
+        parser.feed(source)
+        uncovered = []
+
+        def walk(node, source=source, segments=segments, uncovered=uncovered):
+            if localize._skipped(node):
+                return
+            if node.is_text:
+                text = localize.visible_text(source[node.inner_start:node.inner_end])
+                if len(text) > 1 and re.search(r"[A-Za-zÀ-ÿ]", text) and not any(
+                    s.start <= node.inner_start and node.inner_end <= s.end for s in segments
+                ):
+                    uncovered.append(text)
+            for child in node.children:
+                walk(child)
+
+        walk(parser.root)
+        assert uncovered == [], (page, uncovered[:5])
