@@ -215,3 +215,9 @@ guessing, which static GitHub Pages cannot do reliably. French, Spanish and
 Chinese variants map to `fr`, `es` and `zh_Hans`; unsupported languages stay
 in English. A manual selector choice is stored in `localStorage` and overrides
 automatic detection; explicit localized URLs are not redirected away.
+
+Adding a future website language requires its Weblate catalog plus one entry
+in the central `LANGUAGES` registry in `website/scripts/localize_website.py`;
+the selector, hreflang links, generated pages and browser-language matching
+are derived from that registry. Matching is generic BCP-47: exact tag, then
+script, then base language, with English fallback.

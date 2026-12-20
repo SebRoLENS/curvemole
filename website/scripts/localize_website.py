@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import ast
 import html
+import json
 import re
 import shutil
 import sys
@@ -349,6 +350,15 @@ def _hreflang(page: str) -> str:
     return "".join(links)
 
 
+def _language_config_script() -> str:
+    config = [{"code": "en", "htmlLang": "en"}]
+    config.extend(
+        {"code": language, "htmlLang": html_lang}
+        for language, (_label, html_lang, _plural) in LANGUAGES.items()
+    )
+    return f"<script>window.CURVEMOLE_LANGUAGES={json.dumps(config)};</script>"
+
+
 def _selector(page: str, current: str | None) -> str:
     options = [("en", "English", None)]
     options.extend(
@@ -426,7 +436,9 @@ def localize_page(source: str, page: str, language: str,
         source = source.replace("</footer>", _selector(page, language) + "</footer>", 1)
     else:
         source = source.replace("</body>", _selector(page, language) + "</body>", 1)
-    return source.replace("</body>", '<script src="../language.js"></script></body>', 1)
+    return source.replace(
+        "</body>", _language_config_script() + '<script src="../language.js"></script></body>', 1
+    )
 
 
 def add_english_language_links(source: str, page: str) -> str:
@@ -436,7 +448,9 @@ def add_english_language_links(source: str, page: str) -> str:
         source = source.replace("</footer>", _selector(page, None) + "</footer>", 1)
     else:
         source = source.replace("</body>", _selector(page, None) + "</body>", 1)
-    return source.replace("</body>", '<script src="language.js"></script></body>', 1)
+    return source.replace(
+        "</body>", _language_config_script() + '<script src="language.js"></script></body>', 1
+    )
 
 
 def generate(dist: Path, locale: Path = LOCALE) -> list[Path]:

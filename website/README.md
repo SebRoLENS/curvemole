@@ -258,3 +258,7 @@ root, so a project-level robots file alone is not a substitute for submission.
 Language selection is automatic from `navigator.languages` on English pages,
 with English fallback; the manual selector choice is persisted in
 `localStorage` and overrides detection.
+
+Future languages need only a catalog and one central registry entry in
+`website/scripts/localize_website.py`; selector and detection are generated
+from that registry with generic BCP-47 matching.

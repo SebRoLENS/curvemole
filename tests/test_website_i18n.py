@@ -66,16 +66,22 @@ def test_language_detection_and_manual_override():
     script = ROOT / "website/dist/language.js"
     program = f"""
 const language = require({json.dumps(str(script))});
+const config = [
+  {{code: 'en', htmlLang: 'en'}}, {{code: 'it', htmlLang: 'it'}},
+  {{code: 'fr', htmlLang: 'fr'}}, {{code: 'es', htmlLang: 'es'}},
+  {{code: 'zh_Hans', htmlLang: 'zh-Hans'}}, {{code: 'pt_BR', htmlLang: 'pt-BR'}},
+];
 const cases = [
-  language.detectLanguage(['fr-CA', 'en']),
-  language.detectLanguage(['es-MX']),
-  language.detectLanguage(['zh-TW']),
-  language.detectLanguage(['de-DE']),
-  language.chooseLanguage({{stored: 'en', languages: ['fr'], current: 'fr'}}),
-  language.chooseLanguage({{stored: null, languages: ['fr'], current: 'es'}}),
-  language.targetPath('/curvemole/download.html', 'zh_Hans'),
-  language.targetPath('/curvemole/fr/download.html', 'en'),
-  language.targetPath('/curvemole/', 'es'),
+  language.detectLanguage(['fr-CA', 'en'], config),
+  language.detectLanguage(['es-MX'], config),
+  language.detectLanguage(['zh-TW'], config),
+  language.detectLanguage(['de-DE'], config),
+  language.detectLanguage(['pt-PT'], config),
+  language.chooseLanguage({{stored: 'en', languages: ['fr'], current: 'fr', config}}),
+  language.chooseLanguage({{stored: null, languages: ['fr'], current: 'es', config}}),
+  language.targetPath('/curvemole/download.html', 'zh_Hans', config),
+  language.targetPath('/curvemole/fr/download.html', 'en', config),
+  language.targetPath('/curvemole/', 'es', config),
 ];
 console.log(JSON.stringify(cases));
 """
@@ -83,7 +89,7 @@ console.log(JSON.stringify(cases));
         ["node", "-e", program], check=True, capture_output=True, text=True
     )
     assert json.loads(result.stdout) == [
-        "fr", "es", "zh_Hans", "en", "en", "es",
+        "fr", "es", "zh_Hans", "en", "pt_BR", "en", "es",
         "/curvemole/zh_Hans/download.html", "/curvemole/download.html",
         "/curvemole/es/index.html",
     ]
