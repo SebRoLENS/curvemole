@@ -1,0 +1,2120 @@
+# CurveMole website translations.
+# Translate the visible text; keep HTML tags, URLs and placeholders unchanged.
+msgid ""
+msgstr ""
+"Project-Id-Version: CurveMole website\n"
+"Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
+"POT-Creation-Date: 2026-12-20 00:00+0000\n"
+"PO-Revision-Date: 2026-12-20 00:00+0000\n"
+"Last-Translator: Weblate\n"
+"Language-Team: Español\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#. website:download.html:span
+msgid "01 / LINUX"
+msgstr ""
+
+#. website:index.html:span
+msgid "01 / MODEL"
+msgstr ""
+
+#. website:contact.html:span
+msgid "01 / RESEARCH USING CURVEMOLE"
+msgstr ""
+
+#. website:index.html:span
+msgid "01 / SUM OF GAUSSIANS"
+msgstr ""
+
+#. website:index.html:button
+msgid "01 Overlay"
+msgstr ""
+
+#. website:index.html:span
+msgid "02 / CONSTRAIN"
+msgstr ""
+
+#. website:index.html:span
+msgid "02 / DAMPED COSINE"
+msgstr ""
+
+#. website:contact.html:span
+msgid "02 / IDENTIFICATION IN THE METHODS"
+msgstr ""
+
+#. website:download.html:span
+msgid "02 / WINDOWS"
+msgstr ""
+
+#. website:index.html:button
+msgid "02 Waterfall"
+msgstr ""
+
+#. website:index.html:span
+msgid "03 / DIFFERENCE OF EXPONENTIALS"
+msgstr ""
+
+#. website:download.html:span
+msgid "03 / MACOS"
+msgstr ""
+
+#. website:index.html:span
+msgid "03 / PREPARE"
+msgstr ""
+
+#. website:contact.html:span
+msgid "03 / THE PROJECT IN GENERAL"
+msgstr ""
+
+#. website:index.html:button
+msgid "03 Fit &amp; residuals"
+msgstr ""
+
+#. website:index.html:span
+msgid "04 / KEEP"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "<a href=\"assets/quick-start/manifest.json\">Capture record ↗</a> · <a href=\"download.html\">Get CurveMole ↗</a> · <a href=\"documentation.html\">User manual ↗</a>"
+msgstr ""
+
+#. website:contact.html:p
+msgid "<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/citing.md\">Full citation guide ↗</a><a href=\"CITATION.cff\">Citation metadata ↗</a><a href=\"https://github.com/SebRoLENS/curvemole/releases\">Find another version ↗</a>"
+msgstr ""
+
+#. website:download.html:li
+msgid "<b> Windows: </b> If SmartScreen shows “Windows protected your PC”, choose <b> More info → Run anyway </b> ."
+msgstr ""
+
+#. website:download.html:li
+msgid "<b> macOS: </b> Drag CurveMole from the DMG to Applications and try opening it once. If blocked, open <b> System Settings → Privacy &amp; Security → Open Anyway </b> , then confirm <b> Open </b> and authenticate if asked."
+msgstr ""
+
+#. website:index.html:h1
+msgid "<span class=\"home-product-name\">CurveMole</span>Interactive<br/> curve fitting."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "<span class=\"qs-status-dot\" aria-hidden=\"true\"></span><span data-capture-version>Stable-release screenshots</span> · Actual CurveMole interface"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>01</span> Load the spectrum"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>02</span> Mask the artefact"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>03</span> Draw the background"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>04</span> Subtract it"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>05</span> Add the three bands"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>06</span> Run the first fit"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>07</span> Inspect local intervals"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>08</span> Monte Carlo &amp; correlation"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>09</span> Export numerical curves"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>10</span> Export all parameters"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>11</span> Save the full analysis"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "<span>12</span> Try a cosmic-ray plugin"
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>ACCEPT THE CORRECTION</span> Only the reviewed candidate is replaced, as an undoable operation."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>CHECK THE FUNCTION</span> The background is a model component with three fixed coefficients."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>CHECK THE INPUT</span> The broad bands sit on a curved background; the very narrow feature near 900 cm<sup>−1</sup> is the injected artefact."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>DETECT AND REVIEW</span> The table and preview identify the points proposed for replacement."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>DISCOVER THE PLUGIN</span> The manifest identifies the extension and its capabilities."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>EXPORT NUMERICAL CURVES</span> The mask controls fitting; you choose whether the excluded rows remain in the exported table."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>EXPORT PARAMETERS</span> Values, fit errors and selected-analysis minus/plus errors remain distinguishable."
+msgstr ""
+
+#. website:index.html:summary
+msgid "<span>Fitting methods and scientific conventions</span><span aria-hidden=\"true\">+</span>"
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>IMPORT MAPPING</span> X, Y and the absolute σ<sub>y</sub> column are assigned before loading."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>INSPECT THE RESULT</span> Retain the replicate counts and any warnings with the intervals."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>LOCAL INTERVALS</span> An OK assessment means that these displayed checks flagged no issue; it does not establish model validity or rule out parameter coupling."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>MASKED, NOT DELETED</span> The spike remains in the stored spectrum but is excluded from optimisation."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>PLACE THE POINTS</span> Three peak-free coordinates determine the quadratic estimate."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>QUICK EXERCISE</span> The fixed-count notice is part of the real interface."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>READ THE CORRELATION REASON</span> This assessment belongs to the selected Monte Carlo analysis and identifies which parameters compensate each other."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>REVIEW BEFORE LOADING</span> Python plugins execute code with your account’s permissions."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>SUBTRACT THE SELECTED BACKGROUND</span> Confirm the function in the processing dialog."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>THE COMPLETE RECORD</span> A project plus an analysis bundle keeps the processing and numerical outputs together."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>THE FIRST FIT</span> A good description of the total curve can still leave individual bands correlated."
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>THE INITIAL MODEL</span> The three band components are enabled; the previously subtracted background stays disabled."
+msgstr ""
+
+#. website:index.html:summary
+msgid "<span>The same workspace in light and dark</span><span aria-hidden=\"true\">+</span>"
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "<span>VERIFY THE RESULT</span> The bands remain; the subtracted polynomial is disabled."
+msgstr ""
+
+#. website:index.html:p
+msgid "<strong>AI-assisted automation.</strong> Give an AI assistant the <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-python-audit.md\">Python API audit</a> or <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-yaml-audit.md\">YAML workflow audit</a> to help write scripts and workflows. These self-contained interface references avoid loading the entire codebase into the AI’s context, saving tokens. Use the audit matching your installed version, and review the scientific assumptions. To develop a plugin with AI, attach the <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-plugin-audit.md\">plugin API audit</a>: it covers the manifest, registration API, callback contracts, panel services and tests needed for a complete, testable plugin."
+msgstr ""
+
+#. website:contact.html:p
+msgid "<strong>Cite the CurveMole version actually used in your analysis.</strong> The version DOI below identifies the latest stable release. For an earlier release or a beta, use the matching DOI in its <a href=\"https://github.com/SebRoLENS/curvemole/releases\">GitHub release notes ↗</a>; check the version number and repository tag."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "<strong>Masking and correction are different choices.</strong> The main tutorial keeps measured values and excludes an interval from fitting. The plugin exercise replaces selected values by an estimate. If you analyse the corrected copy, repeat background estimation, fitting and uncertainty analysis on that copy."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "<strong>Masking changes which observations enter the fit.</strong> It leaves their measured values intact. In this simulated example the artefact is known; a narrow feature in real data needs a scientific reason for exclusion."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "<strong>Right-drag</strong> over approximately 894–906 cm<sup>−1</sup>, covering the spike. The reference analysis excludes seven sampled points in this interval."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "<strong>Three points means degree 2.</strong> Polynomial degree follows the number of distinct control points minus one. A fourth point creates a cubic polynomial; it does not add another observation to a quadratic fit. These points initialise the background function rather than fitting it to every measured point."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "<strong>Use the original measurements for this Monte Carlo exercise.</strong> The imported errors are independent. Subtracting a background estimated from these measurements induces correlations between rows. Fitting the background and peaks together lets the background vary in each replica. Use 200 fixed replicas to practise, and check interval stability for results you intend to report."
+msgstr ""
+
+#. website:index.html:p
+msgid "A custom formula combines two exponential terms. The amplitude, offset and two exponential coefficients are refined with explicit parameter bounds."
+msgstr ""
+
+#. website:index.html:p
+msgid "A general x–y analysis example: the model is entered as a custom formula using the same engine as the desktop interface."
+msgstr ""
+
+#. website:quick-start.html:meta@content
+msgid "A reproducible CurveMole Raman quick start: import data, mask an artefact, subtract a polynomial background, fit overlapping bands, assess uncertainty, export results and load a cosmic-ray removal plugin."
+msgstr ""
+
+#. website:documentation.html:p
+msgid "A step-by-step Raman analysis with real application screenshots, downloadable data, background subtraction, fitting, uncertainty, exports and a plugin exercise."
+msgstr ""
+
+#. website:index.html:p
+msgid "A user-defined function combines amplitude, frequency, phase, exponential damping and an offset. All five parameters are estimated in one weighted fit."
+msgstr ""
+
+#. website:documentation.html:a
+msgid "AI plugin API audit ↗"
+msgstr ""
+
+#. website:documentation.html:span
+msgid "AUTOMATION"
+msgstr ""
+
+#. website:quick-start.html:summary
+msgid "About the simulation, uncertainty and screenshot versions"
+msgstr ""
+
+#. website:index.html:summary
+msgid "About this experimental example"
+msgstr ""
+
+#. website:index.html:img@alt
+msgid "Actual CurveMole fit to synthetic overlapping Gaussian bands with one-sigma error bars, individual components and normalized residuals"
+msgstr ""
+
+#. website:index.html:img@alt
+msgid "Actual CurveMole workspace showing measured fluorescence data, five model components, a total fit, residuals and fitted parameters"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Actual Fit covariance results showing fitted values and local confidence intervals in the CurveMole uncertainty panel"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Actual completed Monte Carlo confidence intervals, replicate counts and parameter assessments"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Actual cosmic-ray removal panel showing a Safe detected candidate near 900 inverse centimetres, its checked Apply state and the correction preview"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Actual numeric spectrum export dialog selecting observations, individual functions, total fit and residuals while leaving repeat background subtraction off"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Add tools to<br/> your workspace."
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "All practice files ↓"
+msgstr ""
+
+#. website:index.html:p
+msgid "Analyse individual datasets with their own models and parameters."
+msgstr ""
+
+#. website:download.html:p
+msgid "AppImage for x86_64. Make it executable, then open it. Optional desktop integration is available from Tools."
+msgstr ""
+
+#. website:index.html:p
+msgid "Apply reversible masks and transformations while retaining your imported data."
+msgstr ""
+
+#. website:index.html:p
+msgid "Automate import, preprocessing, fitting and export, or integrate CurveMole with other software."
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "BACKGROUND ESTIMATION"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "BEFORE YOU BEGIN"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Background-subtracted Raman data with the polynomial disabled in the model list and the artefact mask retained"
+msgstr ""
+
+#. website:download.html:h3
+msgid "Beta releases"
+msgstr ""
+
+#. website:download.html:p
+msgid "Beta versions provide upcoming fixes and features earlier and may introduce new bugs. In CurveMole, select Help → Update channel… → Beta."
+msgstr ""
+
+#. website:index.html:a
+msgid "Browse community plugins ↗"
+msgstr ""
+
+#. website:download.html:a
+msgid "Browse releases &amp; betas ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "Build models visually, analyse individual curves or full series, and inspect residuals and parameter uncertainty in one modular desktop toolbox."
+msgstr ""
+
+#. website:index.html:h3
+msgid "Build visually."
+msgstr ""
+
+#. website:contact.html:span
+msgid "CITE CURVEMOLE"
+msgstr ""
+
+#. website:index.html:span
+msgid "COMMUNITY PLUGINS"
+msgstr ""
+
+#. website:contact.html:span
+msgid "CONTACT · SOFTWARE CITATION"
+msgstr ""
+
+#. website:index.html:span
+msgid "CUSTOM TOOLS · REPEATABLE PROCEDURES"
+msgstr ""
+
+#. website:index.html:p
+msgid "Carry a prepared model through the series, with inspection and pause/resume."
+msgstr ""
+
+#. website:quick-start.html:th
+msgid "Centre / cm<sup>−1</sup>"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Check <strong>Polynomial</strong> in <strong>Model and parameters</strong>: it has <strong>c0, c1 and c2</strong>, is marked as background and its point-initialised parameters are fixed."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Check that the selected event is the injected spike, then click <strong>Accept modifications</strong>. The selected three points are replaced by PCHIP interpolation; the original observations remain available and <strong>Undo</strong> reverses the correction."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Check the preview, confirm the import and activate the curve in <strong>Series and curves</strong>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Check the shaded interval and faded points. Click <strong>Mask</strong> again to return to normal graph navigation. Left-drag in mask mode removes a mask; Undo also reverses it."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>Data → Subtract background…</strong>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>File → Export analysis bundle…</strong> (Ctrl+E). Select the numeric spectra, function parameters, uncertainty intervals/matrices, figures and a portable project copy."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>File → New project</strong> and import <code>raman-with-cosmic.csv</code>, using the same X/Y/σ<sub>y</sub> mapping as step 1. Leave this copy unmasked and without background subtraction."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>File → Quick export: function parameters…</strong> and save the CSV in your results folder."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>File → Quick export: spectra and fit curves…</strong> (Ctrl+T), select this spectrum and choose an output folder."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>File → Save project</strong> and save a <strong>.fitproj</strong> file. It retains original data, the mask, the subtraction, models and recorded analyses."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>Fit → Uncertainty Analysis</strong>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>Gaussian</strong>, clear <strong>Background</strong> and keep <strong>Initialize with points</strong> enabled."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Choose <strong>Polynomial</strong> in the function selector. Enable <strong>Initialize with points</strong> and <strong>Background</strong>, then press <strong>Add</strong>."
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:quick-start.html:a
+msgid "Cite CurveMole ↗"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Cite the version you use ↗"
+msgstr ""
+
+#. website:index.html:a
+msgid "Cite the version you used ↗"
+msgstr ""
+
+#. website:contact.html:h3
+msgid "Cite your software version"
+msgstr ""
+
+#. website:contact.html:h2
+msgid "Citing the version used"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Clean reference ↓"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Click <strong>Quick Fit</strong>. On first use it runs an independent local least-squares fit with the default linear loss and the imported σ<sub>y</sub> values enabled as data errors."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Click any screenshot to inspect the full-size image. The screenshot set and its version record are regenerated from the selected stable CurveMole build when the website is published."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Click the graphical <strong>Mask</strong> button."
+msgstr ""
+
+#. website:documentation.html:a
+msgid "Command-line reference ↗"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Community plugin catalog ↗"
+msgstr ""
+
+#. website:index.html:input@aria-label
+msgid "Compare light and dark mode"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Completed joint-fit Monte Carlo project ↓"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Completed project ↓"
+msgstr ""
+
+#. website:contact.html:a
+msgid "Concept DOI: 10.5281/zenodo.22113854 ↗"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Confirm. CurveMole writes one multi-column file named from the source spectrum, with descriptive headers for the observations and selected traces."
+msgstr ""
+
+#. website:contact.html:a
+#. website:contact.html:h1
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "Contact &amp; citation"
+msgstr ""
+
+#. website:contact.html:title
+msgid "Contact &amp; citation — CurveMole"
+msgstr ""
+
+#. website:contact.html:meta@content
+msgid "Contact CurveMole developer Sebastiano Romi, report issues, help translate and find the software citation and version DOI."
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "Contact ↗"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Continue from the reference result."
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Continue with the manual ↗"
+msgstr ""
+
+#. website:privacy.html:h2
+msgid "Cookies and consent"
+msgstr ""
+
+#. website:contact.html:button
+msgid "Copy methods sentence"
+msgstr ""
+
+#. website:contact.html:button
+msgid "Copy project citation"
+msgstr ""
+
+#. website:contact.html:button
+msgid "Copy version citation"
+msgstr ""
+
+#. website:index.html:dt
+msgid "Covariance and correlations"
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Create a quadratic background from three points."
+msgstr ""
+
+#. website:index.html:a
+msgid "Create or share a plugin ↗"
+msgstr ""
+
+#. website:privacy.html:a
+msgid "CurveMole"
+msgstr ""
+
+#. website:index.html:span
+msgid "CurveMole / Display themes"
+msgstr ""
+
+#. website:privacy.html:p
+msgid "CurveMole does not set cookies for analytics. The previous Google Analytics integration has been removed and no analytics consent preference is stored by this site. Cookie-free, aggregated Web Analytics can operate without a cookie consent banner, subject to applicable privacy requirements. External sites you visit by following links from CurveMole have their own privacy practices."
+msgstr ""
+
+#. website:download.html:p
+msgid "CurveMole is a nonprofit project. Signing and certification require fees paid by the developer, so these packages are distributed unsigned. You may need to authorize the first launch."
+msgstr ""
+
+#. website:privacy.html:p
+msgid "CurveMole is an open-source project maintained by Sebastiano Romi. For privacy questions or data-protection requests, contact <a href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</a>."
+msgstr ""
+
+#. website:contact.html:p
+msgid "CurveMole is distributed under the GPL-3.0-or-later license. Development makes extensive use of AI tools under human direction, with hands-on human testing and automated checks. The author is responsible for the scientific design and development decisions."
+msgstr ""
+
+#. website:contact.html:a@aria-label
+#. website:documentation.html:a@aria-label
+#. website:download.html:a@aria-label
+#. website:index.html:a@aria-label
+#. website:privacy.html:a@aria-label
+#. website:quick-start.html:a@aria-label
+msgid "CurveMole on GitHub"
+msgstr ""
+
+#. website:contact.html:img@alt
+#. website:index.html:img@alt
+msgid "CurveMole translation status by language on Weblate"
+msgstr ""
+
+#. website:index.html:img@alt
+msgid "CurveMole weighted fit of a damped oscillation, showing one-sigma measurement uncertainties and normalized residuals"
+msgstr ""
+
+#. website:index.html:img@alt
+msgid "CurveMole weighted fit of a difference of exponentials with one-sigma error bars and normalized residuals"
+msgstr ""
+
+#. website:index.html:title
+msgid "CurveMole — Interactive curve fitting and scientific data analysis"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Custom formulas<br/> and function libraries."
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "DATA IMPORT"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "DATA SELECTION"
+msgstr ""
+
+#. website:download.html:span
+msgid "DESKTOP APPLICATION · OPEN SOURCE"
+msgstr ""
+
+#. website:contact.html:span
+msgid "DEVELOPER"
+msgstr ""
+
+#. website:download.html:span
+msgid "DEVELOPMENT RELEASES"
+msgstr ""
+
+#. website:index.html:span
+msgid "DIAGNOSTICS AND UNCERTAINTY"
+msgstr ""
+
+#. website:index.html:span
+msgid "DISPLAY OPTIONS"
+msgstr ""
+
+#. website:download.html:p
+msgid "DMG packages for Apple Silicon and Intel. Choose the package that matches your Mac, then drag CurveMole to Applications."
+msgstr ""
+
+#. website:documentation.html:span
+msgid "DOCUMENTATION · PDF"
+msgstr ""
+
+#. website:index.html:span
+msgid "Dark"
+msgstr ""
+
+#. website:index.html:a
+msgid "Data &amp; residuals ↓"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Data and model reference ↗"
+msgstr ""
+
+#. website:index.html:a
+msgid "Define a custom function ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "Define analytical expressions and reuse your model functions across analyses."
+msgstr ""
+
+#. website:index.html:h3
+msgid "Define the parameters."
+msgstr ""
+
+#. website:documentation.html:p
+msgid "Describe reproducible analysis steps in YAML and run them from the command line."
+msgstr ""
+
+#. website:download.html:p
+msgid "Desktop packages for Linux, Windows and macOS, with installation notes and package verification instructions."
+msgstr ""
+
+#. website:contact.html:p
+#. website:documentation.html:p
+#. website:download.html:p
+#. website:quick-start.html:p
+msgid "Developed by Sebastiano Romi <br/> LENS · University of Florence"
+msgstr ""
+
+#. website:index.html:p
+msgid "Developed by Sebastiano Romi<br/> LENS · University of Florence"
+msgstr ""
+
+#. website:contact.html:p
+msgid "Developer contact, issue reporting, translations and instructions for citing the software version used in an analysis."
+msgstr ""
+
+#. website:index.html:dt
+msgid "Diagnostics and uncertainty"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Difference of exponentials"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Do this on a fresh copy of the raw spectrum after saving your fitted project. The optional exercise demonstrates an alternative treatment of the same injected artefact."
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:documentation.html:h1
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "Documentation"
+msgstr ""
+
+#. website:documentation.html:title
+msgid "Documentation — CurveMole"
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "Download"
+msgstr ""
+
+#. website:contact.html:a
+msgid "Download BibTeX ↓"
+msgstr ""
+
+#. website:download.html:h1
+msgid "Download CurveMole"
+msgstr ""
+
+#. website:index.html:a
+msgid "Download CurveMole <span>↓</span>"
+msgstr ""
+
+#. website:download.html:meta@content
+msgid "Download CurveMole for Linux, Windows and macOS. Find stable packages, beta releases, installation guidance and Python distributions."
+msgstr ""
+
+#. website:index.html:a
+msgid "Download CurveMole ↓"
+msgstr ""
+
+#. website:index.html:p
+msgid "Download CurveMole, import a curve and build your first model.<br/> The quick start walks you through fitting, inspection and export."
+msgstr ""
+
+#. website:documentation.html:span
+msgid "Download manual PDF ↓"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Download the <a href=\"quick-start-data/cosmic_ray_removal.zip\" download><strong>cosmic-ray removal plugin</strong></a> and extract it. Keep the manifest and Python module together in the <code>cosmic_ray_removal</code> folder."
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Download the practice pack ↓"
+msgstr ""
+
+#. website:download.html:title
+msgid "Download — CurveMole"
+msgstr ""
+
+#. website:download.html:p
+msgid "Downloads open the official GitHub release page. Packages include SHA256SUMS.txt for verification."
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "EXPLICIT ERROR ANALYSIS AND CORRELATION"
+msgstr ""
+
+#. website:documentation.html:span
+msgid "EXTENSIONS"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Estimate shared parameters."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Estimating and subtracting a background from the same observations induces correlations between the corrected rows. The joint fit uses the original measurements and estimates the background and peak parameters together."
+msgstr ""
+
+#. website:contact.html:p
+msgid "European Laboratory for Non-Linear Spectroscopy (LENS), University of Florence."
+msgstr ""
+
+#. website:index.html:dd
+msgid "Examine confidence regions beyond the local covariance approximation."
+msgstr ""
+
+#. website:index.html:p
+msgid "Examine residual structure, parameter correlations and confidence intervals. Choose additional uncertainty analyses to suit your model and noise assumptions."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Exclude the artefact from the fit."
+msgstr ""
+
+#. website:documentation.html:a
+msgid "Explore the examples ↗"
+msgstr ""
+
+#. website:index.html:h2
+msgid "Explore the examples."
+msgstr ""
+
+#. website:index.html:a
+msgid "Explore the workflow ↓"
+msgstr ""
+
+#. website:index.html:dd
+msgid "Explore uncertainty with simulations, residual bootstrap or block bootstrap."
+msgstr ""
+
+#. website:index.html:h3
+msgid "Exponentially damped cosine"
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Export every function parameter."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Export into a named results folder. Start with its <strong>README.txt</strong> to find the data tables, figures, reports and saved project."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Export the observations and fitted traces."
+msgstr ""
+
+#. website:index.html:h2
+msgid "Extend and automate<br/> your analysis."
+msgstr ""
+
+#. website:index.html:p
+msgid "Extensible scientific analysis."
+msgstr ""
+
+#. website:contact.html:span
+msgid "FEEDBACK &amp; CONTRIBUTIONS"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "FOLLOW THE ANALYSIS"
+msgstr ""
+
+#. website:index.html:p
+msgid "FREE, OPEN-SOURCE SCIENTIFIC SOFTWARE"
+msgstr ""
+
+#. website:index.html:span
+msgid "FROM DATA TO RESULTS"
+msgstr ""
+
+#. website:quick-start.html:h1
+msgid "Fit a Raman spectrum,<br/> step by step."
+msgstr ""
+
+#. website:index.html:a
+msgid "Fit diagnostics ↗"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Fit each curve separately."
+msgstr ""
+
+#. website:index.html:a
+msgid "Fit report ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "Fit several curves in one optimisation, linking shared or related quantities."
+msgstr ""
+
+#. website:index.html:p
+msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application screenshot."
+msgstr ""
+
+#. website:index.html:strong
+msgid "Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>."
+msgstr ""
+
+#. website:index.html:p
+msgid "Fitting engine: CurveMole 1.6.0 · Figures: samplot 0.6.0 (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Follow changes across a series."
+msgstr ""
+
+#. website:index.html:p
+msgid "Follow changes with temperature, pressure or time.<br/> Compare the data, then choose how to fit the series."
+msgstr ""
+
+#. website:privacy.html:p
+msgid "For questions about data processing, or to exercise applicable privacy rights, contact <a href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</a>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "For the complete 801-row record, leave <strong>Export only non-masked points</strong> unchecked. For a separate table containing only the 794 fitted observations, export again with that option checked."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "For the uncertainty exercise, start with a separate raw copy of the Raman spectrum. Reapply the 894–906 cm<sup>−1</sup> mask, reuse the three Gaussian bands and enable the quadratic background. Clear <strong>Fixed</strong> for <strong>c0, c1 and c2</strong>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "For this short exercise choose <strong>Fixed count</strong>, <strong>200</strong> replicates and <strong>95%</strong> confidence. Set <strong>CPU processes</strong> to <strong>1</strong> to match this reference run, and leave the per-replica timeout at its default."
+msgstr ""
+
+#. website:index.html:p
+msgid "For weighted least squares with supplied standard deviations in y, the objective is"
+msgstr ""
+
+#. website:index.html:h2
+msgid "From one curve<br/> to a full series."
+msgstr ""
+
+#. website:quick-start.html:th
+msgid "Function"
+msgstr ""
+
+#. website:documentation.html:h3
+msgid "Functions &amp; plugins"
+msgstr ""
+
+#. website:index.html:span
+msgid "GLOBAL SIMULTANEOUS"
+msgstr ""
+
+#. website:contact.html:small
+#. website:documentation.html:small
+#. website:download.html:small
+#. website:index.html:small
+#. website:quick-start.html:small
+msgid "GPL-3.0-or-later · Developed with AI assistance under human direction."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Gaussian parameters are <strong>area, center and sigma</strong>; area is integrated intensity, not peak height. Keep the band parameters free and the polynomial disabled. Widths must remain positive."
+msgstr ""
+
+#. website:quick-start.html:th
+msgid "Gaussian σ / cm<sup>−1</sup>"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Generation parameters ↗"
+msgstr ""
+
+#. website:contact.html:span
+#. website:documentation.html:span
+#. website:download.html:span
+#. website:index.html:span
+#. website:privacy.html:span
+#. website:quick-start.html:span
+msgid "GitHub"
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:quick-start.html:a
+msgid "GitHub ↗"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Ground-truth parameters ↗"
+msgstr ""
+
+#. website:contact.html:h3
+msgid "Help translate CurveMole"
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:quick-start.html:a
+msgid "Help translate ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "Here θ denotes the free model parameters. X uncertainties and correlations between data points are not included in this objective."
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "Home"
+msgstr ""
+
+#. website:privacy.html:a
+msgid "Home ↗"
+msgstr ""
+
+#. website:privacy.html:h2
+msgid "Hosting and technical data"
+msgstr ""
+
+#. website:index.html:span
+msgid "INDEPENDENT"
+msgstr ""
+
+#. website:documentation.html:span
+msgid "INTRODUCTORY GUIDE"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "If you include <strong>Combined fitted background</strong>, its column is zero in this model because the subtracted polynomial is disabled. It does not recover the original baseline; the reference exports leave this option unchecked. Keep the raw CSV and the supplied <a href=\"quick-start-data/background-reference.csv\" download>chosen-background table</a> when reconstructing the whole processing sequence."
+msgstr ""
+
+#. website:index.html:p
+msgid "Illustrative Raman-like data · Matched viewport and model · Actual application screenshots"
+msgstr ""
+
+#. website:index.html:small
+msgid "Illustrative Raman-like data. Actual application screenshots."
+msgstr ""
+
+#. website:index.html:img@alt
+msgid "Illustrative Raman-like spectra and their fitted models in CurveMole Waterfall view"
+msgstr ""
+
+#. website:index.html:p
+msgid "Import → Build a model → Fit → Inspect → Save and export"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "In the import mapping, choose <strong>raman_shift_cm-1</strong> for X and <strong>intensity</strong> for Y."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Include <strong>Individual fit functions/components</strong>, <strong>Total fit</strong> and <strong>Residuals (data - total fit)</strong>."
+msgstr ""
+
+#. website:quick-start.html:th
+msgid "Initial FWHM / cm<sup>−1</sup>"
+msgstr ""
+
+#. website:index.html:p
+msgid "Inspect fitted models and residuals, download the projects, or compare the interface themes."
+msgstr ""
+
+#. website:index.html:dd
+msgid "Inspect local parameter uncertainty and relationships between estimates."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Inspect the candidate table and preview. In this example one candidate at approximately <strong>898–902 cm<sup>−1</sup></strong> is marked <strong>Safe</strong> and selected for application. Detection and preview have not changed the stored data."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Inspect the completed/failed counts, interval bounds and assessment reasons. Select the displayed uncertainty method in the model panel if you want the Monte Carlo minus/plus errors shown beside each fitted value."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Inspect the corrected spectrum. CurveMole records the subtraction and disables the polynomial component so it will not be counted again in the next fit."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Inspect the covariance intervals."
+msgstr ""
+
+#. website:index.html:h2
+msgid "Inspect the fit.<br/> Assess uncertainty."
+msgstr ""
+
+#. website:index.html:p
+msgid "Install community extensions for additional analyses, fitting algorithms and exporters. Browse the catalog from <strong>File → Plugin Manager</strong>."
+msgstr ""
+
+#. website:download.html:a
+msgid "Installer &amp; portable ZIP ↗"
+msgstr ""
+
+#. website:index.html:meta@content
+msgid "Interactive curve fitting, experimental series, parameter uncertainty and extensible analysis. A free, open-source desktop toolbox for spectroscopy, diffraction, kinetics and x–y data."
+msgstr ""
+
+#. website:quick-start.html:td
+msgid "Isolated band"
+msgstr ""
+
+#. website:contact.html:a
+msgid "Issues &amp; feature requests ↗"
+msgstr ""
+
+#. website:contact.html:h3
+msgid "Issues and contributions"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Keep <strong>Single spectrum — modified Z-score</strong> with the default threshold <strong>10</strong>, median window <strong>11 points</strong>, maximum spike width <strong>5 points</strong> and candidate growth <strong>1 point</strong>. Click <strong>Detect automatically</strong>."
+msgstr ""
+
+#. website:index.html:p
+msgid "Keep models, results and laboratory notes in a portable project. Export data, parameters, figures and reports together."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Keep the polynomial selected in the background list and confirm with <strong>OK</strong>."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Keep the project and the full analysis bundle."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Keep the software version, model, weighting and uncertainty method with the results. The practice pack includes the <a href=\"quick-start-data/completed-analysis.fitproj\" download>completed reference project</a> so you can inspect the recorded state or compare it with your own."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Keep the tutorial spectrum active, with no other curves selected."
+msgstr ""
+
+#. website:contact.html:span
+msgid "LICENSE AND DEVELOPMENT"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "LOCAL PARAMETER UNCERTAINTY"
+msgstr ""
+
+#. website:privacy.html:p
+msgid "Last updated: 30 October 2026."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Leave <strong>Export spectrum with fitted background subtracted</strong> unchecked: the processing step already subtracted our polynomial."
+msgstr ""
+
+#. website:contact.html:h2
+msgid "License and development practices"
+msgstr ""
+
+#. website:contact.html:a
+msgid "License ↗"
+msgstr ""
+
+#. website:index.html:span
+msgid "Light"
+msgstr ""
+
+#. website:index.html:h2
+msgid "Light and dark themes"
+msgstr ""
+
+#. website:download.html:h3
+msgid "Linux"
+msgstr ""
+
+#. website:download.html:a
+msgid "Linux release downloads ↗"
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Load and use the cosmic-ray removal plugin."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Load data, mask an artefact, subtract a curved background, fit three bands, assess uncertainty and export the analysis."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Load the spectrum and its Y errors."
+msgstr ""
+
+#. website:documentation.html:span
+msgid "MANUALS · REFERENCES · LEARNING"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "MODEL BUILDING"
+msgstr ""
+
+#. website:contact.html:nav@aria-label
+#. website:documentation.html:nav@aria-label
+#. website:download.html:nav@aria-label
+#. website:index.html:nav@aria-label
+#. website:privacy.html:nav@aria-label
+#. website:quick-start.html:nav@aria-label
+msgid "Main navigation"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Map the third column, <strong>sigma_y</strong>, as a symmetric standard deviation: choose <strong>sigma_y</strong> under <strong>Uncertainty/weight</strong> and select the <strong>sigma_y</strong> column. It is a one-standard-deviation error, not a 95% interval."
+msgstr ""
+
+#. website:index.html:p
+msgid "Measured fluorescence data: five pseudo-Voigt profiles multiplied by filter transmittance. The saved project contains 14 series and 98 curves, with block-bootstrap intervals, residual structure and attention flags retained. Sample and measurement labels have been renamed. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">Project provenance ↗</a>"
+msgstr ""
+
+#. website:index.html:dt
+msgid "Models and constraints"
+msgstr ""
+
+#. website:index.html:dt
+msgid "Monte Carlo and bootstrap"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "NUMERICAL RESULTS FOR REPLOTTING"
+msgstr ""
+
+#. website:contact.html:h3
+msgid "Name the software you used"
+msgstr ""
+
+#. website:index.html:p
+msgid "Nonuniform uncertainties enter the fitting objective explicitly. Bounds separate the two exponential coefficients."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Now repeat the analysis with your own data."
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "OPTIONAL · A COMMUNITY EXTENSION"
+msgstr ""
+
+#. website:quick-start.html:th
+msgid "Observed intensity / a.u."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "One isolated band. Two overlapping bands."
+msgstr ""
+
+#. website:index.html:p
+msgid "One scientific engine, shared by the desktop interface, Python API, command line and YAML workflows."
+msgstr ""
+
+#. website:index.html:h2
+msgid "One workspace for the whole analysis."
+msgstr ""
+
+#. website:download.html:p
+msgid "Only approve an official download you trust. Check <b> SHA256SUMS.txt </b> on the release page."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Open <strong>File → Plugin Manager</strong>, choose <strong>Choose plugin folder…</strong>, select the extracted folder and press <strong>Scan</strong>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Open CurveMole and choose <strong>File → Import data…</strong> (Ctrl+I). Select <code>raman-spectrum.csv</code>."
+msgstr ""
+
+#. website:index.html:a@aria-label
+msgid "Open Gaussian-sum figure at full size"
+msgstr ""
+
+#. website:index.html:a@aria-label
+msgid "Open difference-of-exponentials figure at full size"
+msgstr ""
+
+#. website:index.html:a
+msgid "Open in CurveMole ↓"
+msgstr ""
+
+#. website:index.html:a
+msgid "Open in samplot ↓"
+msgstr ""
+
+#. website:index.html:a@aria-label
+msgid "Open oscillation figure at full size"
+msgstr ""
+
+#. website:quick-start.html:a@aria-label
+msgid "Open the completed three-band fit at full size"
+msgstr ""
+
+#. website:documentation.html:a
+msgid "Open the illustrated guide ↗"
+msgstr ""
+
+#. website:index.html:a@aria-label
+msgid "Open the measured fluorescence fit at full size"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Open the separate Monte Carlo project to export uncertainty matrices. Select its Monte Carlo results and check <strong>Also export covariance matrices</strong> for the labelled local and empirical covariance matrices."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Open the table in a spreadsheet or analysis program. The first two header rows identify the functions and their parameters; each spectrum occupies one data row."
+msgstr ""
+
+#. website:contact.html:p
+#. website:documentation.html:p
+#. website:download.html:p
+#. website:index.html:p
+#. website:privacy.html:p
+#. website:quick-start.html:p
+msgid "Open-source scientific data analysis."
+msgstr ""
+
+#. website:index.html:dt
+msgid "Optimization"
+msgstr ""
+
+#. website:quick-start.html:td
+msgid "Overlap A"
+msgstr ""
+
+#. website:quick-start.html:td
+msgid "Overlap B"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "PARAMETER VALUES, ERRORS AND MATRICES"
+msgstr ""
+
+#. website:documentation.html:span
+msgid "PRACTICE"
+msgstr ""
+
+#. website:privacy.html:span
+msgid "PRIVACY &amp; ANALYTICS"
+msgstr ""
+
+#. website:download.html:span
+msgid "PYTHON &amp; SOURCE"
+msgstr ""
+
+#. website:index.html:button
+msgid "Pause background Ⅱ"
+msgstr ""
+
+#. website:index.html:a
+msgid "Peak definitions ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "Place and adjust peaks on the plot. Add backgrounds and custom functions, and inspect each component."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Place three Gaussian bands."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Place three points in the peak-free regions listed below. Use the observed intensity near each coordinate; the green preview shows the polynomial being constructed."
+msgstr ""
+
+#. website:documentation.html:a
+msgid "Plugin author guide ↗"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Plugin exercise spectrum ↓"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Plugin guide ↗"
+msgstr ""
+
+#. website:documentation.html:p
+msgid "Plugin interfaces, extension capabilities, registration and runnable examples."
+msgstr ""
+
+#. website:index.html:h3
+msgid "Preserve the originals."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Press <strong>Add</strong>. Click a band centre and drag horizontally to a half-height edge to set its initial width. Place one isolated band and the two overlapping contributions, then press <strong>Finish</strong>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Press <strong>Run explicit uncertainty analysis</strong>. CurveMole generates data from the fitted model and the imported noise scale, then refits each replica."
+msgstr ""
+
+#. website:download.html:a
+msgid "Previous releases ↗"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Primary spectrum ↓"
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "Privacy &amp; analytics ↗"
+msgstr ""
+
+#. website:privacy.html:title
+msgid "Privacy and analytics — CurveMole"
+msgstr ""
+
+#. website:index.html:dt
+msgid "Profile likelihood"
+msgstr ""
+
+#. website:documentation.html:a
+msgid "Project format ↗"
+msgstr ""
+
+#. website:documentation.html:h3
+msgid "Projects &amp; research records"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Propagate a model."
+msgstr ""
+
+#. website:download.html:a
+msgid "Python &amp; source packages ↗"
+msgstr ""
+
+#. website:documentation.html:h3
+msgid "Python API"
+msgstr ""
+
+#. website:index.html:a
+msgid "Python API ↗"
+msgstr ""
+
+#. website:download.html:h3
+msgid "Python distributions and source code"
+msgstr ""
+
+#. website:documentation.html:p
+msgid "Python interfaces for model definition, fitting configuration and numerical analysis outputs."
+msgstr ""
+
+#. website:documentation.html:a
+msgid "Python reference ↗"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Python, CLI<br/> and YAML."
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "QUICK START · A REPEATABLE RAMAN EXAMPLE"
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:documentation.html:h3
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "Quick start"
+msgstr ""
+
+#. website:index.html:a
+msgid "Quick start <span>↗</span>"
+msgstr ""
+
+#. website:quick-start.html:title
+msgid "Quick start — Fit a Raman spectrum with CurveMole"
+msgstr ""
+
+#. website:index.html:a
+msgid "Quick start ↗"
+msgstr ""
+
+#. website:quick-start.html:nav@aria-label
+msgid "Quick-start steps"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "REPEAT, COMPARE, EXTEND"
+msgstr ""
+
+#. website:index.html:span
+msgid "REPEATABLE WORKFLOWS"
+msgstr ""
+
+#. website:documentation.html:span
+msgid "REPRODUCIBILITY"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "REVERSIBLE PROCESSING"
+msgstr ""
+
+#. website:contact.html:a
+msgid "RRID:SCR_029214 ↗"
+msgstr ""
+
+#. website:quick-start.html:article@aria-label
+msgid "Raman fitting tutorial"
+msgstr ""
+
+#. website:quick-start.html:th
+msgid "Raman shift / cm<sup>−1</sup>"
+msgstr ""
+
+#. website:documentation.html:meta@content
+msgid "Read the CurveMole user manual, download the PDF, find the quick start and explore Python, YAML and plugin references."
+msgstr ""
+
+#. website:download.html:a
+msgid "Read the documentation ↗"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Read the fitted value and lower/upper confidence limits for each free parameter. Keep the original <strong>±1σ</strong> fit errors distinct from later explicit-analysis intervals."
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Real CurveMole import dialog mapping Raman shift to X, intensity to Y and the known sigma_y column to Y uncertainty"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Real CurveMole manual-point placement with three background control points and a live polynomial preview"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Real Monte Carlo settings with 200 fixed replicates and the software's interval-stability notice visible"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Real function-parameter export dialog with Also export covariance matrices enabled"
+msgstr ""
+
+#. website:contact.html:h3
+msgid "Refer to CurveMole as a project"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Reference curves · all rows ↓"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Reference curves · fitted rows ↓"
+msgstr ""
+
+#. website:documentation.html:h2
+msgid "Reference guides"
+msgstr ""
+
+#. website:documentation.html:p
+msgid "Reference manual covering installation, data import, models, fitting methods, parameter constraints, uncertainty analysis and exports."
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Reference parameter table ↓"
+msgstr ""
+
+#. website:download.html:p
+msgid "Release assets include Python wheels and source distributions. The Python API, command line and YAML workflows use the same fitting engine as the desktop application."
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Replot script ↓"
+msgstr ""
+
+#. website:download.html:a
+msgid "Report an issue ↗"
+msgstr ""
+
+#. website:contact.html:p
+msgid "Report reproducible problems, suggest improvements or contribute to the open-source project through GitHub."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Resample and inspect the overlapping bands."
+msgstr ""
+
+#. website:index.html:dd
+msgid "Residuals, parameter correlations and local Jacobian covariance; profile likelihood, Monte Carlo, residual bootstrap and block bootstrap. Interpretation depends on the model, constraints and noise assumptions."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Return to the background-subtracted fit for the reference spectra and parameter tables below."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Run <strong>Quick Fit</strong> on the raw copy with the supplied σ<sub>y</sub> values. This fit uses 794 observations and 12 free parameters."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Run and inspect the first fit."
+msgstr ""
+
+#. website:index.html:span
+msgid "SAME DATA · TWO THEMES"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "SAVE AND ARCHIVE"
+msgstr ""
+
+#. website:documentation.html:span
+msgid "SCRIPTING"
+msgstr ""
+
+#. website:index.html:span
+msgid "SEQUENTIAL"
+msgstr ""
+
+#. website:index.html:span
+msgid "SINGLE CURVES · EXPERIMENTAL SERIES"
+msgstr ""
+
+#. website:download.html:span
+msgid "STABLE"
+msgstr ""
+
+#. website:index.html:span
+msgid "START WITH YOUR DATA"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Save the analysis."
+msgstr ""
+
+#. website:index.html:dd
+msgid "SciPy nonlinear least squares, with Levenberg–Marquardt or trust-region reflective selection. Alternative solvers and differential evolution with local refinement are available."
+msgstr ""
+
+#. website:contact.html:h3
+msgid "Sebastiano Romi"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Select <strong>Fit covariance</strong> and <strong>Active spectrum</strong>, then press <strong>Run explicit uncertainty analysis</strong>. This displays the local covariance estimate already available from the fit."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Select each Gaussian in turn. In its parameter table set the <strong>Lower</strong> bound for <strong>area</strong> to <strong>0</strong>, appropriate for these simulated positive bands. Leave the band parameters free; keep their <strong>Fixed</strong> boxes clear."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Select the plugin and click <strong>Review and trust selected plugin…</strong>. Inspect its source and metadata; approve the <strong>Trust Python plugin</strong> dialog only after deciding to trust this code. Close the manager."
+msgstr ""
+
+#. website:index.html:p
+msgid "Set bounds, fix values and define relationships within a curve or across several datasets."
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:quick-start.html:a
+msgid "Skip to content"
+msgstr ""
+
+#. website:contact.html:a
+#. website:index.html:a
+msgid "Source code ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "Spectroscopy · Diffraction · Kinetics · Experimental x–y data"
+msgstr ""
+
+#. website:quick-start.html:a
+msgid "Spectrum CSV ↓"
+msgstr ""
+
+#. website:download.html:h2
+msgid "Stable desktop packages"
+msgstr ""
+
+#. website:index.html:p
+msgid "Start with the graphical interface, without writing code.<br/> Add custom models and procedures when you need them."
+msgstr ""
+
+#. website:quick-start.html:h2
+msgid "Subtract the polynomial from the data."
+msgstr ""
+
+#. website:contact.html:p
+msgid "Support CurveMole by helping translate it into your language on Weblate, directly in the browser. No programming or Git knowledge is needed, and new languages are welcome."
+msgstr ""
+
+#. website:index.html:span
+msgid "Support CurveMole by helping translate it into your language."
+msgstr ""
+
+#. website:documentation.html:p
+msgid "Synthetic datasets with fitted models, normalized residuals, fit reports and downloadable CurveMole projects."
+msgstr ""
+
+#. website:index.html:span
+msgid "TAKE A CLOSER LOOK"
+msgstr ""
+
+#. website:documentation.html:span
+msgid "TECHNICAL DOCUMENTATION"
+msgstr ""
+
+#. website:index.html:span
+msgid "THE ACTUAL WORKSPACE"
+msgstr ""
+
+#. website:contact.html:span
+msgid "TRANSLATIONS"
+msgstr ""
+
+#. website:contact.html:p
+msgid "The Concept DOI follows the latest Zenodo archive, which may be a beta. For research results, use the exact version DOI above."
+msgstr ""
+
+#. website:contact.html:p
+msgid "The RRID identifies CurveMole across versions. Include the actual version and keep its DOI in your bibliography."
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The actual CurveMole analysis-bundle dialog grouping numerical data, parameters, uncertainty, figures and project export options"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The actual CurveMole graph with the 894 to 906 inverse centimetre interval masked around the simulated cosmic spike"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The actual CurveMole workspace after fitting three Gaussian bands to the background-subtracted simulated Raman spectrum"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The actual Plugin Manager after discovering the official community cosmic-ray removal plugin from its extracted local folder"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The actual Subtract background dialog with the polynomial background selected"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The capture manifest records the version used for this screenshot set."
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The committed polynomial background and fixed c0, c1 and c2 coefficients in CurveMole's model panel"
+msgstr ""
+
+#. website:quick-start.html:figcaption
+msgid "The destination: data, individual bands, total fit and residuals in one workspace."
+msgstr ""
+
+#. website:index.html:p
+msgid "The fit reports strong parameter correlation (|r| ≥ 0.95), illustrating why residuals and parameter covariance should be examined together."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The generator uses NumPy seed 1729, area-normalised Gaussian bands and independent Gaussian noise with σ<sub>y</sub> = 2. The three noisy, peak-free control points initialise the quadratic. The uncertainty exercises use the original measurements and fit the quadratic jointly with the Gaussian bands. The masked artefact is an added one-sample spike."
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The imported simulated Raman spectrum in the actual CurveMole interface, including three bands, a curved background and a narrow spike at 900 inverse centimetres"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The input contains 801 samples from 200 to 1800 cm<sup>−1</sup>, three Gaussian bands, a quadratic background and independent Gaussian noise with known standard deviation <strong>σ<sub>y</sub> = 2</strong>. A narrow positive artefact at 900 cm<sup>−1</sup> lets you practise masking."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The joint fit's Monte Carlo samples show a strong negative area correlation, <strong data-mc-overlap-correlation>r ≈ −0.95</strong>. One overlapping area can increase while the other decreases, with relatively little change in their sum. The local covariance of the joint fit gives a separate estimate, <strong data-overlap-correlation>r ≈ −0.95</strong>."
+msgstr ""
+
+#. website:index.html:img@alt
+msgid "The original CurveMole Raman fitting example in light mode"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "The plugin panel opens after loading. To reopen it, use <strong>View → Plugins: Panels → Cosmic-ray removal: review and clean</strong> (the entry also carries its plugin symbol)."
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The real CurveMole workspace after accepting the plugin's correction of the simulated cosmic spike"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The real Monte Carlo Assessment details dialog identifying strong negative empirical correlation between the areas of Overlap A and Overlap B"
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray removal extension"
+msgstr ""
+
+#. website:contact.html:p
+msgid "The reference below is for <strong>CurveMole 1.6.0</strong>. If you used another version, cite that release's own DOI."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The reference downloads use the shorter names <code>fit-curves.csv</code> and <code>fit-curves-unmasked.csv</code>. To reproduce the plot outside CurveMole, keep <code>replot.py</code>, <code>fit-curves.csv</code> and <code>background-reference.csv</code> in one folder. With pandas and Matplotlib installed, run <code>python replot.py</code> there. It writes <code>replotted-fit.png</code> with the data, components, total fit and residuals; excluded points remain identified."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The reference fit uses 794 unmasked observations and nine free Gaussian parameters. Supplied σ<sub>y</sub> values are treated as absolute noise scales. Check convergence and residual structure before interpreting the parameter errors."
+msgstr ""
+
+#. website:contact.html:p
+msgid "The references below identify the latest stable release."
+msgstr ""
+
+#. website:index.html:p
+msgid "The same illustrative Raman dataset in both display modes.<br/> Drag the divider to compare the interface."
+msgstr ""
+
+#. website:index.html:img@alt
+msgid "The same original CurveMole Raman fitting example in dark mode"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The screenshots capture the actual CurveMole GUI while executing this workflow. The <a href=\"assets/quick-start/manifest.json\">capture record</a> identifies the stable software source and numerical results."
+msgstr ""
+
+#. website:privacy.html:p
+msgid "The site is hosted on GitHub Pages. GitHub may process technical information necessary to deliver the website, independently of our web analytics. Read <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub's privacy statement</a>."
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "The successful three-Gaussian Quick Fit in CurveMole, with model components, fitted parameters and residuals"
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "The table contains Gaussian <strong>area, center and sigma</strong> values and their errors, plus the polynomial coefficients retained in the project. Fixed background coefficients have no fitted uncertainty. The original fit-error columns and the selected explicit-analysis error columns describe different estimates."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "These confidence intervals use a local covariance approximation around the fitted solution. The next step uses Monte Carlo samples to examine uncertainty and the coupling between overlapping-band areas."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "This is a correlation between <strong>parameter estimates</strong> in the chosen model. It does not by itself establish a physical relationship between the Raman bands."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "This operation changes the data supplied to subsequent fits while preserving the imported originals. The display-only command <strong>Remove fitted background in this view</strong> is a different operation and is not used here."
+msgstr ""
+
+#. website:quick-start.html:img@alt
+msgid "Three graphically initialised Gaussian bands named Isolated band, Overlap A and Overlap B in the real CurveMole workspace"
+msgstr ""
+
+#. website:index.html:p
+msgid "Three reproducible examples of weighted nonlinear least squares.<br/> Data, fitted models and residuals are shown together."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "To match the reference labels, right-click each function and choose <strong>Rename function…</strong>: use <strong>Isolated band</strong>, <strong>Overlap A</strong> and <strong>Overlap B</strong>."
+msgstr ""
+
+#. website:contact.html:a
+msgid "Translate on Weblate ↗"
+msgstr ""
+
+#. website:contact.html:a
+msgid "Translation guide ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "Two Gaussian components and a linear term fitted simultaneously to data with nonuniform uncertainties. Individual components are displayed with the linear term added."
+msgstr ""
+
+#. website:index.html:h3
+msgid "Two Gaussians and a linear term"
+msgstr ""
+
+#. website:index.html:a
+msgid "Uncertainty methods and assumptions ↗"
+msgstr ""
+
+#. website:index.html:a
+msgid "Uncertainty methods ↗"
+msgstr ""
+
+#. website:documentation.html:p
+msgid "Understand the project format and record the data, models, constraints, methods and software version used in your work."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Unzip the practice pack into a working folder. Keep the original CSV files and use a separate folder for your exports. All data are simulated; Gaussian profiles are chosen for this exercise."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Use <strong>Move points</strong>, <strong>Delete points</strong> or <strong>Undo point</strong> if needed. Press <strong>Finish</strong> after the third point."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Use the approximate positions and widths below as starting estimates. The overlap makes individual heights difficult to read; the fit will refine the parameters."
+msgstr ""
+
+#. website:contact.html:p
+msgid "Use this reference when discussing the project across versions."
+msgstr ""
+
+#. website:index.html:p
+msgid "Use vertical offsets to compare peak positions, widths and amplitudes across related curves."
+msgstr ""
+
+#. website:documentation.html:h2
+msgid "User manual (PDF)"
+msgstr ""
+
+#. website:download.html:a
+#. website:index.html:a
+msgid "User manual ↗"
+msgstr ""
+
+#. website:documentation.html:p
+msgid "User manual, numerical-method references, file formats and interfaces for Python scripts and YAML workflows."
+msgstr ""
+
+#. website:index.html:dd
+msgid "User-defined formulas, polynomial and cubic-spline functions, and Gaussian, Lorentzian, Voigt and pseudo-Voigt profiles with signed integrated area. Fixed values, bounds and expression links within and across curves."
+msgstr ""
+
+#. website:index.html:span
+msgid "Using CurveMole in your research?"
+msgstr ""
+
+#. website:contact.html:a
+msgid "Version DOI: 10.5281/zenodo.25307841 ↗"
+msgstr ""
+
+#. website:index.html:a
+msgid "View documentation ↗"
+msgstr ""
+
+#. website:index.html:a
+msgid "View full size ↗"
+msgstr ""
+
+#. website:index.html:span
+msgid "WATERFALL VIEW"
+msgstr ""
+
+#. website:quick-start.html:span
+msgid "WEIGHTED LEAST SQUARES"
+msgstr ""
+
+#. website:index.html:span
+msgid "WORKED EXAMPLES · SYNTHETIC DATA"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "Wait for the spectrum to be marked <strong>Fitted</strong>, then inspect the total fit, each band and the residual panel."
+msgstr ""
+
+#. website:privacy.html:p
+msgid "We use <a href=\"https://www.cloudflare.com/web-analytics/\">Cloudflare Web Analytics</a> to understand aggregate page views, visitor trends and website performance. This analytics service does not use analytics cookies or fingerprint individual visitors. Cloudflare states that Web Analytics does not collect or use visitors' personal data or track individuals across websites. We do not use these statistics for targeted advertising."
+msgstr ""
+
+#. website:privacy.html:h2
+msgid "Website analytics"
+msgstr ""
+
+#. website:privacy.html:h1
+msgid "Website privacy and analytics"
+msgstr ""
+
+#. website:index.html:h3
+msgid "Weighted least squares"
+msgstr ""
+
+#. website:index.html:h2
+msgid "Weighted nonlinear<br/> least-squares examples"
+msgstr ""
+
+#. website:index.html:a
+msgid "Weighting conventions ↗"
+msgstr ""
+
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
+#. website:privacy.html:a
+#. website:quick-start.html:a
+msgid "What’s new"
+msgstr ""
+
+#. website:download.html:a
+msgid "What’s new in the stable release ↗"
+msgstr ""
+
+#. website:privacy.html:h2
+msgid "Who manages this website?"
+msgstr ""
+
+#. website:download.html:h3
+msgid "Windows"
+msgstr ""
+
+#. website:download.html:strong
+msgid "Windows and macOS downloads are unsigned"
+msgstr ""
+
+#. website:download.html:p
+msgid "Windows x86_64. Choose the installer for a regular installation, or the portable ZIP for a standalone copy."
+msgstr ""
+
+#. website:index.html:p
+msgid "Windows, Linux &amp; macOS <span>·</span> GPL-3.0-or-later"
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "With <strong>Parametric Monte Carlo</strong> still selected, find the <strong>area</strong> row for <strong>Overlap A</strong>. Click its <strong>Attention</strong> assessment to read the correlation with <strong>Overlap B area</strong>."
+msgstr ""
+
+#. website:quick-start.html:li
+msgid "With the joint fit on the raw copy active, open <strong>Uncertainty Analysis</strong> and select <strong>Parametric Monte Carlo</strong> and <strong>Active spectrum</strong>."
+msgstr ""
+
+#. website:documentation.html:h3
+msgid "Worked examples"
+msgstr ""
+
+#. website:documentation.html:a
+msgid "Workflow reference ↗"
+msgstr ""
+
+#. website:index.html:div@aria-label
+msgid "Workspace examples"
+msgstr ""
+
+#. website:documentation.html:h3
+msgid "YAML workflows &amp; CLI"
+msgstr ""
+
+#. website:index.html:a
+msgid "YAML workflows ↗"
+msgstr ""
+
+#. website:index.html:span
+msgid "YOUR MODELS"
+msgstr ""
+
+#. website:download.html:p
+msgid "You can return to Stable at any time. An installed beta waits for an equal or newer stable release; changing channel never downgrades automatically."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "You have imported uncertainties, excluded an artefact, constructed and subtracted a background, fitted overlapping bands, examined parameter correlation and saved both numerical results and a complete project."
+msgstr ""
+
+#. website:privacy.html:p
+msgid "Your browser loads the analytics script from <code>static.cloudflareinsights.com</code> and sends measurement requests to <code>cloudflareinsights.com</code>. Like other network requests, these connections necessarily expose technical request information to the recipient. See <a href=\"https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/\">Cloudflare's data collection documentation</a> and <a href=\"https://www.cloudflare.com/privacypolicy/\">privacy policy</a> for more information."
+msgstr ""
+
+#. website:quick-start.html:p
+msgid "Your clicked points may differ slightly from the reference coordinates. Small differences in the fitted parameters are therefore expected. The exact chosen polynomial is included in <a href=\"quick-start-data/background-reference.csv\" download>background-reference.csv</a>."
+msgstr ""
+
+#. website:index.html:h2
+msgid "Your next analysis starts here."
+msgstr ""
+
+#. website:privacy.html:h2
+msgid "Your rights and contact"
+msgstr ""
+
+#. website:index.html:math@aria-label
+msgid "chi squared of theta equals the sum over i of the squared quantity y i minus f of x i and theta, divided by sigma y i"
+msgstr ""
+
+#. website:download.html:h3
+msgid "macOS"
+msgstr ""
+
+#. website:download.html:a
+msgid "macOS release downloads ↗"
+msgstr ""
+
+#. website:contact.html:a
+msgid "romi@lens.unifi.it ↗"
+msgstr ""

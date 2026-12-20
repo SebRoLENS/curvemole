@@ -1,6 +1,7 @@
 # Translating CurveMole
 
 CurveMole's interface is written in English and translated through two catalogs.
+The public website has a third, separate catalog.
 Both are plain text files in the repository, edited on
 [Weblate](https://weblate.org/) or with any translation editor.
 
@@ -16,6 +17,7 @@ prefer Weblate.
 | --- | --- | --- | --- |
 | Qt (TS) | Desktop interface: menus, dialogs, buttons, tooltips, messages | `src/curvemole/translations/curvemole_<lang>.ts` | `src/curvemole/translations/curvemole_en.ts` |
 | gettext (PO) | Core messages: errors and warnings, in-app method explanations (MethodDoc), labels defined by the engine | `src/curvemole/locale/<lang>/LC_MESSAGES/curvemole.po` | `src/curvemole/locale/curvemole.pot` |
+| Website gettext (PO) | Public website pages except generated release-news/changelog pages | `website/locale/<lang>/LC_MESSAGES/website.po` | `website/locale/website.pot` |
 
 The files contain no source locations, so moving code never changes them.
 Compiled catalogs (`.qm`, `.mo`) are never committed: they are built when
@@ -23,7 +25,8 @@ packages are made, and a source checkout reads the `.ts`/`.po` files directly.
 
 Users choose the language with **View > Language** (see the manual, section 5.9).
 Exported files, projects, YAML workflows, the command-line interface and the
-manual stay in English. Numbers keep '.' as decimal separator in every language.
+manual stay in English. Website strings may contain inline HTML: keep tags,
+attributes and URLs unchanged and translate only the visible text. Numbers keep '.' as decimal separator in every language.
 
 ## For translators
 
@@ -122,7 +125,7 @@ CONTRIBUTING.md and the website (contact page, home page, footers) link to
 `https://hosted.weblate.org/engage/curvemole/`; update them if the project slug
 changes.
 
-Create one project, *CurveMole* (slug `curvemole`), with two components on the repository
+Create one project, *CurveMole* (slug `curvemole`), with components on the repository
 `https://github.com/SebRoLENS/curvemole`:
 
 1. **Interface (Qt)** — file format *Qt Linguist translation file*;
@@ -134,8 +137,15 @@ Create one project, *CurveMole* (slug `curvemole`), with two components on the r
    template for new translations: `src/curvemole/locale/curvemole.pot`;
    enable the *python-brace-format* check (the PO entries carry
    `#, python-brace-format`).
+3. **Website** (slug `website`) — file format *gettext PO file*;
+   file mask `website/locale/*/LC_MESSAGES/website.po`;
+   template for new translations: `website/locale/website.pot`;
+   source language English; adding a translation creates a new language file.
+   Link it to the Interface component repository so it inherits the GitHub
+   App, `testing`, automatic pull requests, automerge by rebase after CI,
+   push-on-commit, shared glossary and `[skip release]` templates.
 
-Both components must use the **`testing` branch** (repository branch and push
+All components must use the **`testing` branch** (repository branch and push
 branch). Never configure `main`: it is the stable publication branch and is only
 updated by an explicit promotion (see [releasing.md](releasing.md)).
 
@@ -176,3 +186,25 @@ The folders are `cosmic_ray_removal`, `fityk_importer`, `ruby_fluo_pressure_moni
 `python scripts/update_plugin_translations.py`, like the application's own.
 A translation merged into a plugin changes its files, so increase the plugin's
 `version` before publishing it.
+
+
+## Website translations
+
+The English source pages are `index.html`, `download.html`,
+`documentation.html`, `contact.html`, `privacy.html` and `quick-start.html` in
+`website/dist/`. Generated release-news and changelog archive pages stay in
+English. After editing English website text, regenerate the single website
+catalog and every language file with:
+
+```bash
+python website/scripts/localize_website.py
+python website/scripts/localize_website.py --check
+```
+
+Italian (`it`), French (`fr`), Spanish (`es`) and Simplified Chinese
+(`zh_Hans`) catalogs are present; untranslated strings fall back to English.
+During website publication, `website/scripts/localize_website.py` generates
+`website/dist/<language>/*.html` in the Pages snapshot, rewrites relative
+asset/page links, sets `<html lang>`, canonical and `hreflang` URLs, and adds
+the language selector to English and localized pages. Localized pages are
+generated artifacts and are not committed.
