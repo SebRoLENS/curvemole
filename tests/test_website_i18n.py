@@ -204,7 +204,10 @@ console.log(JSON.stringify([
   fr('Untranslated.'), fr('Other text'),
 ]));
 """
-    result = subprocess.run(["node", "-e", program], check=True, capture_output=True, text=True)
+    # Node writes UTF-8; Windows would otherwise decode it with the ANSI code page.
+    result = subprocess.run(
+        ["node", "-e", program], check=True, capture_output=True, encoding="utf-8"
+    )
     assert json.loads(result.stdout) == [
         "Relancer l’arrière-plan ▷", "Comparez<br>les données.", "37 % sombre",
         "r = −0,950", "r = −0.950", "Produit avec CurveMole 1.7.0-beta.3.", None, None,
