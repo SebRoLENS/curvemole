@@ -2,6 +2,22 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.7.0-beta.217](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.217) — published 2026-12-20
+
+Changes since `v1.7.0-beta.212` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.0-beta.212...v1.7.0-beta.217)).
+
+### Changed
+
+- Show the worked-example figures on the homepage without a click. ([`af2215db`](https://github.com/SebRoLENS/curvemole/commit/af2215dba682fe5d14fb4dd10954ac1b1111a0de))
+- Typeset chi-squared in the example legends with samplot math text. ([`974dd86f`](https://github.com/SebRoLENS/curvemole/commit/974dd86f6d4c8516823f0a2a39450230b8ec0cbc))
+- Make remaining interface strings translatable and add plugin catalogs tooling. ([`f60f7877`](https://github.com/SebRoLENS/curvemole/commit/f60f7877578f8d7f533b2a4795612e38e16fa2b9))
+- Make the main developer's plugins translatable on Weblate. ([`f036d8c3`](https://github.com/SebRoLENS/curvemole/commit/f036d8c396db8b6db6e10a7dc707e05c66b9646d))
+
+### Documentation
+
+- Draw the website's worked-example figures with samplot. ([`c258124e`](https://github.com/SebRoLENS/curvemole/commit/c258124ec4ba521fe2ff5190ea7cc6f5ee20f595))
+- Draw the website examples in samplot's own style. ([`1503a124`](https://github.com/SebRoLENS/curvemole/commit/1503a124e2d87f8431baaedb5323d450b4e5a0a0))
+
 ## [1.7.0-beta.212](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.212) — published 2026-12-17
 
 Changes since `v1.7.0-beta.211` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.0-beta.211...v1.7.0-beta.212)).
