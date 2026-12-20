@@ -102,13 +102,16 @@ def load_catalog(locale_dir: Path, domain: str, language: str) -> _gettext.GNUTr
 # --- language codes ---------------------------------------------------------------
 
 def normalise_language(code: str) -> str:
-    """``it-Latn-IT`` → ``it_IT``; ``pt-br`` → ``pt_BR``; ``C``/empty → ``en``."""
+    """``it-Latn-IT`` → ``it_IT``; ``zh-Hans-CN`` → ``zh_Hans``; ``C``/empty → ``en``."""
     text = str(code or "").strip().replace("-", "_").split(".")[0].split("@")[0]
     if not text or text in {"C", "POSIX"}:
         return SOURCE_LANGUAGE
     parts = [part for part in text.split("_") if part]
     language = parts[0].lower()
-    regions = [part for part in parts[1:] if len(part) != 4]  # drop scripts (Latn, Hans)
+    scripts = [part.title() for part in parts[1:] if part.title() in {"Hans", "Hant"}]
+    if scripts:
+        return f"{language}_{scripts[0]}"
+    regions = [part for part in parts[1:] if len(part) != 4]  # drop other scripts (Latn)
     return f"{language}_{regions[0].upper()}" if regions else language
 
 

@@ -389,6 +389,92 @@ def po_languages() -> list[str]:
 
 # --- generation, checking, compiling ----------------------------------------------
 
+def _header_fields(text: str) -> dict[str, str]:
+    fields = {}
+    for line in text.splitlines():
+        key, separator, value = line.partition(":")
+        if separator:
+            fields[key.strip()] = value.strip()
+    return fields
+
+
+def _normalised_plural_forms(value: str) -> str:
+    value = re.sub(r"\s+", "", value)
+    return re.sub(r"plural=\(([^()]*)\)", r"plural=\1", value)
+
+
+def _po_equivalent(current: str, expected: str) -> bool:
+    """Whether two PO catalogs carry the same messages, ignoring Weblate formatting."""
+    try:
+        current_entries = i18n.parse_po(current)
+        expected_entries = i18n.parse_po(expected)
+    except (SyntaxError, ValueError):
+        return False
+    if any(comment.startswith("#:") for entry in current_entries for comment in entry.comments):
+        return False
+
+    def by_key(entries: list[i18n.POEntry]) -> dict[tuple[str | None, str], i18n.POEntry] | None:
+        result = {entry.key: entry for entry in entries}
+        return result if len(result) == len(entries) else None
+
+    current_by_key, expected_by_key = by_key(current_entries), by_key(expected_entries)
+    if current_by_key is None or expected_by_key is None or current_by_key.keys() != expected_by_key.keys():
+        return False
+    for key, expected_entry in expected_by_key.items():
+        current_entry = current_by_key[key]
+        if key == (None, ""):
+            current_header = _header_fields(current_entry.msgstr)
+            expected_header = _header_fields(expected_entry.msgstr)
+            if current_header.get("Language", "") != expected_header.get("Language", ""):
+                return False
+            if _normalised_plural_forms(current_header.get("Plural-Forms", "")) != \
+                    _normalised_plural_forms(expected_header.get("Plural-Forms", "")):
+                return False
+            continue
+        if (current_entry.msgid_plural != expected_entry.msgid_plural
+                or current_entry.msgstr != expected_entry.msgstr
+                or current_entry.msgstr_plural != expected_entry.msgstr_plural
+                or set(current_entry.flags) != set(expected_entry.flags)):
+            return False
+    return True
+
+
+def _ts_equivalent(current: str, expected: str) -> bool:
+    try:
+        current_language, current_messages = i18n.parse_ts(current)
+        expected_language, expected_messages = i18n.parse_ts(expected)
+    except Exception:
+        return False
+    if i18n.normalise_language(current_language) != i18n.normalise_language(expected_language):
+        return False
+
+    def normalised(messages: list[i18n.TSMessage]) -> list[tuple]:
+        result = []
+        for message in messages:
+            forms = list(message.numerus_forms)
+            while forms and not forms[-1]:
+                forms.pop()
+            result.append((message.source, message.comment, message.numerus,
+                           message.translation, tuple(forms), message.unfinished))
+        return result
+
+    return normalised(current_messages) == normalised(expected_messages)
+
+
+def catalog_equivalent(path: Path, expected: str) -> bool:
+    """Whether ``path`` is current, allowing Weblate's PO/TS formatting choices."""
+    if not path.is_file():
+        return False
+    current = path.read_text(encoding="utf-8")
+    if current == expected:
+        return True
+    if path.suffix in {".po", ".pot"}:
+        return _po_equivalent(current, expected)
+    if path.suffix == ".ts":
+        return _ts_equivalent(current, expected)
+    return False
+
+
 def generated_files(root: Path = SRC) -> dict[Path, str]:
     """Every translation source file with the content the code requires."""
     qt, core = extract(root)
@@ -476,8 +562,7 @@ def main(argv: list[str] | None = None) -> int:
             po.write_text(i18n.format_po([_po_header(code)]), encoding="utf-8")
     stale = []
     for path, content in generated_files().items():
-        current = path.read_text(encoding="utf-8") if path.is_file() else None
-        if current != content:
+        if not catalog_equivalent(path, content):
             stale.append(path)
             if not options.check:
                 path.parent.mkdir(parents=True, exist_ok=True)

@@ -35,7 +35,8 @@ check_ui_strings = _load_script("check_ui_strings")
 # --- language resolution ------------------------------------------------------------
 
 @pytest.mark.parametrize(("code", "expected"), [
-    ("it-Latn-IT", "it_IT"), ("it_IT.UTF-8", "it_IT"), ("pt-br", "pt_BR"), ("zh-Hans-CN", "zh_CN"),
+    ("it-Latn-IT", "it_IT"), ("it_IT.UTF-8", "it_IT"), ("pt-br", "pt_BR"), ("zh-Hans-CN", "zh_Hans"),
+    ("zh-Hant-TW", "zh_Hant"),
     ("de", "de"), ("C", "en"), ("", "en"), ("sr@latin", "sr"),
 ])
 def test_language_codes_are_normalised(code, expected):
@@ -111,6 +112,23 @@ def test_po_files_round_trip_and_compile_with_plurals():
     assert catalog.ngettext("{n} file", "{n} files", 3) == "{n} file!"
     assert catalog.gettext("Untranslated") == "Untranslated"
     assert catalog.gettext("Fuzzy") == "Fuzzy"
+
+
+def test_catalog_equivalence_allows_weblate_po_formatting(tmp_path):
+    expected = i18n.format_po([
+        i18n.POEntry("", "Language: it\nPlural-Forms: nplurals=2; plural=(n != 1);\n"),
+        i18n.POEntry("A long message that Weblate wraps", "Un messaggio lungo che Weblate manda a capo"),
+    ])
+    path = tmp_path / "curvemole.po"
+    path.write_text(
+        'msgid ""\nmsgstr ""\n"Language: it\\n"\n"Plural-Forms: nplurals=2; plural=n != 1;\\n"\n'
+        '"X-Generator: Weblate\\n"\n\n'
+        'msgid "A long message that Weblate wraps"\n'
+        'msgstr ""\n"Un messaggio lungo che Weblate manda "\n"a capo"\n',
+        encoding="utf-8")
+    assert update_translations.catalog_equivalent(path, expected)
+    path.write_text(path.read_text(encoding="utf-8").replace("a capo", "a capo!"), encoding="utf-8")
+    assert not update_translations.catalog_equivalent(path, expected)
 
 
 def test_core_messages_switch_language():
@@ -395,7 +413,7 @@ def test_plugin_catalogs_are_up_to_date():
         sys.path.remove(str(ROOT / "scripts"))
     stale = [str(path) for folder in module.plugin_folders()
              for path, content in module.generated_files(folder).items()
-             if not path.is_file() or path.read_text(encoding="utf-8") != content]
+             if not update_translations.catalog_equivalent(path, content)]
     problems = [problem for folder in module.plugin_folders() for path in module.source_files(folder)
                 for problem in module.shadowing_problems(ast.parse(path.read_text(encoding="utf-8")), path)]
     assert not stale, "run python scripts/update_plugin_translations.py"
