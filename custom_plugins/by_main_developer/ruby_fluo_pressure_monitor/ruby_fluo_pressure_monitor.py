@@ -17,7 +17,45 @@ from queue import Empty, SimpleQueue
 import numpy as np
 
 OWNER = "org.curvemole.community.ruby_fluo_pressure_monitor"
-INSTRUMENT_CALIBRATION_NOTE = "Pressure uncertainty excludes the instrument's wavelength calibration uncertainty."
+
+# --- translations -------------------------------------------------------------
+# User-visible texts are marked with _(), N_() and ngettext() and translated
+# through the gettext catalog in locale/ (edited on Weblate; regenerate the
+# template with scripts/update_plugin_translations.py). Without CurveMole's
+# plugin API 1.2 or a catalog for the interface language, English is shown.
+def _load_catalog():
+    try:
+        from curvemole.plugin_api import current_language, load_catalog
+    except ImportError:  # CurveMole before plugin API 1.2: English only
+        return None
+    try:
+        return load_catalog(Path(__file__).resolve().parent / "locale", "ruby_fluo_pressure_monitor",
+                            current_language())
+    except Exception:  # noqa: BLE001 - a damaged catalog must not stop the plugin
+        return None
+
+
+_CATALOG = _load_catalog()
+
+
+def _(message):
+    """Translate a message into CurveMole's interface language."""
+    return _CATALOG.gettext(message) if _CATALOG is not None and message else message
+
+
+def N_(message):  # noqa: N802 - gettext marker: translated later with _()
+    """Mark a constant for translation without translating it yet."""
+    return message
+
+
+def ngettext(singular, plural, count):
+    """Translate a message whose form depends on ``count``."""
+    if _CATALOG is not None:
+        return _CATALOG.ngettext(singular, plural, count)
+    return singular if count == 1 else plural
+
+
+INSTRUMENT_CALIBRATION_NOTE = N_("Pressure uncertainty excludes the instrument's wavelength calibration uncertainty.")
 BACKGROUND_REPLICATES = 500
 BACKGROUND_SEED = 1729
 PRESSURE_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ruby-pressure")
@@ -54,11 +92,11 @@ DEFAULTS = {
 }
 PRESSURE_SCALES = {
     "mao_1986": (
-        "Mao–Xu–Bell (1986) — up to 80 GPa",
+        N_("Mao–Xu–Bell (1986) — up to 80 GPa"),
         "https://doi.org/10.1029/JB091iB05p04673",
     ),
     "ruby2020": (
-        "IPPS Ruby2020 — room temperature, up to 150 GPa",
+        N_("IPPS Ruby2020 — room temperature, up to 150 GPa"),
         "https://doi.org/10.1080/08957959.2020.1791107",
     ),
 }
@@ -68,19 +106,19 @@ SCALE_ACCURACY = {
 }
 THERMAL_MODELS = {
     "ragan": (
-        "Ragan et al. (1992) — cubic, 15–600 K",
+        N_("Ragan et al. (1992) — cubic, 15–600 K"),
         15.0,
         600.0,
         "https://doi.org/10.1063/1.351951",
     ),
     "datchi": (
-        "Datchi et al. (2007) — piecewise, 15–600 K",
+        N_("Datchi et al. (2007) — piecewise, 15–600 K"),
         15.0,
         600.0,
         "https://doi.org/10.1080/08957950701659593",
     ),
     "datchi_hot": (
-        "Datchi et al. (2007) — high-temperature cubic, 296–600 K",
+        N_("Datchi et al. (2007) — high-temperature cubic, 296–600 K"),
         296.0,
         600.0,
         "https://doi.org/10.1080/08957950701659593",
@@ -97,7 +135,7 @@ def uncertainty_settings(data=None):
         "refit_max_evaluations": 0,
     }
     if data is not None and not isinstance(data, dict):
-        raise ValueError("Uncertainty settings must be a mapping.")
+        raise ValueError(_("Uncertainty settings must be a mapping."))
     values = {**defaults, **(data or {})}
     limits = {"replicates": (2, 100_000), "block_length": (0, 100_000),
               "seed": (0, 2**31 - 1), "min_success_percent": (1, 100),
@@ -106,7 +144,7 @@ def uncertainty_settings(data=None):
         type(values[key]) is not int or not low <= values[key] <= high
         for key, (low, high) in limits.items()
     ):
-        raise ValueError("Invalid Ruby uncertainty settings.")
+        raise ValueError(_("Invalid Ruby uncertainty settings."))
     return values
 
 
@@ -128,20 +166,20 @@ def validate(s):
         if isinstance(value, (int, float)) and not isinstance(value, bool)
     ]
     if not all(np.isfinite(float(s[key])) for key in numeric):
-        raise ValueError("Parameters must be finite numbers.")
+        raise ValueError(_("Parameters must be finite numbers."))
     if s["thermal_model"] not in THERMAL_MODELS:
-        raise ValueError("Unknown temperature correction.")
+        raise ValueError(_("Unknown temperature correction."))
     if s["pressure_scale"] not in PRESSURE_SCALES:
-        raise ValueError("Unknown pressure scale.")
+        raise ValueError(_("Unknown pressure scale."))
     if not isinstance(s.get("full_pressure_uncertainty", False), bool):
-        raise ValueError("Full pressure uncertainty must be on or off.")
+        raise ValueError(_("Full pressure uncertainty must be on or off."))
     if not 0 <= s["eta"] <= 1 or not 0 < s["width_min_nm"] < s["width_max_nm"]:
-        raise ValueError("Require 0 ≤ eta ≤ 1 and positive, ordered width limits.")
+        raise ValueError(_("Require 0 ≤ eta ≤ 1 and positive, ordered width limits."))
     if (
         not s["search_min_nm"] < s["search_max_nm"]
         or not 0 < s["separation_min_nm"] < s["separation_max_nm"]
     ):
-        raise ValueError("Invalid search or peak-separation range.")
+        raise ValueError(_("Invalid search or peak-separation range."))
     if any(
         s[key] <= 0
         for key in (
@@ -153,36 +191,37 @@ def validate(s):
             "ruby2020_reference_nm",
         )
     ):
-        raise ValueError("Pressure-scale coefficients and reference wavelengths must be positive.")
+        raise ValueError(_("Pressure-scale coefficients and reference wavelengths must be positive."))
     if (
         s["region_margin_nm"] <= 0
         or s["background_exclusion_widths"] <= 0
         or not 0 < s["prominence_fraction"] < 1
     ):
-        raise ValueError("Invalid peak-detection/background parameters.")
+        raise ValueError(_("Invalid peak-detection/background parameters."))
     for key in (
         "ragan_coefficients_cm1",
         "datchi_cold_coefficients_nm",
         "datchi_hot_coefficients_nm",
     ):
         if len(s[key]) != 4 or not np.all(np.isfinite(s[key])):
-            raise ValueError(f"{key}: require four finite coefficients, from constant to cubic.")
+            raise ValueError(_("{key}: require four finite coefficients, from constant to cubic.").format(key=key))
     if not 15 <= s["temperature_K"] <= 600 or not 15 <= s["reference_temperature_K"] <= 600:
-        raise ValueError("Sample and reference temperatures must be between 15 and 600 K.")
+        raise ValueError(_("Sample and reference temperatures must be between 15 and 600 K."))
 
 
 def thermal_position(T, s):
     """Ambient-pressure thermal curve in nm; differences remove its offset."""
     name = s["thermal_model"]
-    _, lower, upper, _ = THERMAL_MODELS[name]
+    label, lower, upper, _reference = THERMAL_MODELS[name]
     if not lower <= T <= upper:
         raise ValueError(
-            f"{THERMAL_MODELS[name][0]}: {T:g} K is outside the supported range; extrapolation is disabled."
+            _("{model}: {temperature} K is outside the supported range; extrapolation is disabled.").format(
+                model=_(label), temperature=f"{T:g}")
         )
     if name == "ragan":
         wavenumber = np.polynomial.polynomial.polyval(T, s["ragan_coefficients_cm1"])
         if wavenumber <= 0:
-            raise ValueError("Nonpositive thermal wavenumber.")
+            raise ValueError(_("Nonpositive thermal wavenumber."))
         return float(1e7 / wavenumber)
     dt = T - 296.0
     if name == "datchi_hot":
@@ -206,7 +245,7 @@ def pressure(center_nm, s):
     )
     corrected = center_nm - shift
     if not np.isfinite(corrected) or corrected <= 0:
-        raise ValueError("Invalid temperature-corrected peak center.")
+        raise ValueError(_("Invalid temperature-corrected peak center."))
     if s["pressure_scale"] == "ruby2020":
         relative_shift = corrected / s["ruby2020_reference_nm"] - 1.0
         value = s["ruby2020_A_GPa"] * relative_shift * (
@@ -222,13 +261,17 @@ def pressure(center_nm, s):
 def pressure_uncertainty(center_nm, parameter, s):
     """First-order 1-sigma propagation of the fitted R1 center only."""
     error = parameter.standard_error
-    note = ("1σ fit uncertainty only; excludes temperature, wavelength calibration and "
-            "pressure-scale uncertainty. A fixed background is treated as exact.")
+    # Notes are stored in the spectrum metadata in English; the panel shows them with _().
+    note = N_("1σ fit uncertainty only; excludes temperature, wavelength calibration and "
+              "pressure-scale uncertainty. A fixed background is treated as exact.")
     output = {"R1_std_nm": None, "pressure_std_GPa": None, "uncertainty_note": note}
     if (parameter.fixed and not parameter.link) or error is None or not np.isfinite(error) or error < 0:
-        output["uncertainty_note"] = "Fit uncertainty unavailable (fixed R1 or unavailable covariance). " + note
+        output["uncertainty_note"] = N_(
+            "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit uncertainty only; "
+            "excludes temperature, wavelength calibration and pressure-scale uncertainty. "
+            "A fixed background is treated as exact.")
         return output
-    _, shift = pressure(center_nm, s)
+    _value, shift = pressure(center_nm, s)
     corrected = center_nm - shift
     if s["pressure_scale"] == "ruby2020":
         x = corrected / s["ruby2020_reference_nm"] - 1.0
@@ -259,8 +302,8 @@ def pressure_scale_metadata(value, s):
             scale_uncertainty_percent=2.5,
             scale_uncertainty_GPa=abs(float(value)) * 0.025,
             scale_uncertainty_note=(
-                "Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% "
-                "from 0 to 150 GPa; this is not a 1σ fit uncertainty."
+                N_("Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% "
+                   "from 0 to 150 GPa; this is not a 1σ fit uncertainty.")
             ),
         )
     return output
@@ -270,34 +313,38 @@ def pressure_text(meta):
     value = meta["pressure_GPa"]
     error = meta.get("pressure_std_GPa")
     total = meta.get("pressure_combined_std_GPa")
+    value_text = f"{value:.6g}"
     if meta.get("uncertainty_pending"):
-        text = f"Pressure: {value:.6g} ± ? GPa (calculating uncertainty…)"
+        lines = [_("Pressure: {value} ± ? GPa (calculating uncertainty…)").format(value=value_text)]
     elif total is not None:
-        text = f"Pressure: {value:.6g} ± {total:.2g} GPa (combined 1σ)"
+        lines = [_("Pressure: {value} ± {uncertainty} GPa (combined 1σ)").format(
+            value=value_text, uncertainty=f"{total:.2g}")]
         if error is not None:
-            text += f"\nFit only: {error:.2g} GPa (1σ)"
+            lines.append(_("Fit only: {uncertainty} GPa (1σ)").format(uncertainty=f"{error:.2g}"))
     elif error is None:
-        text = f"Pressure: {value:.6g} GPa (fit uncertainty unavailable)"
+        lines = [_("Pressure: {value} GPa (fit uncertainty unavailable)").format(value=value_text)]
     else:
-        text = f"Pressure: {value:.6g} ± {error:.2g} GPa (1σ, fit only)"
+        lines = [_("Pressure: {value} ± {uncertainty} GPa (1σ, fit only)").format(
+            value=value_text, uncertainty=f"{error:.2g}")]
     if total is None and not meta.get("uncertainty_pending") and meta.get("settings", {}).get("full_pressure_uncertainty"):
-        text += "\nCombined uncertainty unavailable"
+        lines.append(_("Combined uncertainty unavailable"))
     if meta.get("scale_uncertainty_percent") is not None:
-        text += f"\nScale: ±{meta['scale_uncertainty_percent']:g}% maximum"
-    return text
+        lines.append(_("Scale: ±{percent} maximum").format(percent=f"{meta['scale_uncertainty_percent']:g}%"))
+    return "\n".join(lines)
 
 
 def pressure_warnings(value, s):
     warnings = []
     if value < 0:
-        warnings.append("Negative pressure: check the reference and temperature.")
+        warnings.append(N_("Negative pressure: check the reference and temperature."))
     limit = 150.0 if s["pressure_scale"] == "ruby2020" else 80.0
     if value > limit:
         label = "IPPS Ruby2020" if s["pressure_scale"] == "ruby2020" else "Mao–Xu–Bell 1986"
-        warnings.append(f"Above {limit:g} GPa: extrapolating the {label} pressure scale.")
+        warnings.append(_("Above {limit} GPa: extrapolating the {scale} pressure scale.").format(
+            limit=f"{limit:g}", scale=label))
     if value > 20 and abs(s["temperature_K"] - s["reference_temperature_K"]) > 1:
         warnings.append(
-            "Above 20 GPa: pressure/temperature shift separability is not guaranteed; cross terms may matter."
+            N_("Above 20 GPa: pressure/temperature shift separability is not guaranteed; cross terms may matter.")
         )
     return warnings
 
@@ -313,20 +360,20 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
     backgrounds = [component for component in model.components if component.enabled and component.is_background]
     if (len(backgrounds) != 1 or backgrounds[0].function_id != "linear"
             or any(component.enabled and component.operator != "add" for component in model.components)):
-        raise ValueError("Background bootstrap requires the additive ruby model with a single linear background.")
+        raise ValueError(_("Background bootstrap requires the additive ruby model with a single linear background."))
     background = backgrounds[0]
     if any(reference.split(".", 1)[0] != curve.id
            for parameter in model.parameter_map(curve.id).values() if parameter.link
            for reference in SafeExpression.compile(parameter.link).references):
-        raise ValueError("Background bootstrap requires a fit without links to other spectra.")
+        raise ValueError(_("Background bootstrap requires a fit without links to other spectra."))
     fixed = [name for name in ("intercept", "slope")
              if background.parameters[name].fixed and not background.parameters[name].link]
     if not fixed:
         return {"pressure_background_std_GPa": 0.0, "background_bootstrap_note":
-                "The line is fitted with the peaks, so its uncertainty is already included in fit covariance."}
+                N_("The line is fitted with the peaks, so its uncertainty is already included in fit covariance.")}
     if curve.has_correlated_y_errors or (fit_settings.use_data_errors and curve.current_error_y_minus is not None):
-        raise ValueError("Background bootstrap requires working data without unknown preprocessing correlations "
-                         "and symmetric Y errors if weighted.")
+        raise ValueError(_("Background bootstrap requires working data without unknown preprocessing correlations "
+                         "and symmetric Y errors if weighted."))
 
     search = meta.get("background_search_nm")
     if search is None:
@@ -336,7 +383,7 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
     intervals = meta.get("background_excluded_intervals_nm")
     region = meta.get("fit_region_nm")
     if not intervals or not region:
-        raise ValueError("This acquisition has no recorded background region.")
+        raise ValueError(_("This acquisition has no recorded background region."))
     x = curve.x
     band = np.zeros(len(x), dtype=bool)
     for low, high in intervals:
@@ -353,19 +400,19 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
     eligible[peak_rows] = False
     rows = side_rows[eligible[side_rows]]
     if len(rows) < 8:
-        raise ValueError("Fewer than eight usable background points outside the current peak fit.")
+        raise ValueError(_("Fewer than eight usable background points outside the current peak fit."))
     xx, yy = x[rows], curve.y[rows]
     segments = contiguous_residual_segments(curve.row_indices[rows], xx)
     if max(segment.stop - segment.start for segment in segments) < 4:
-        raise ValueError("There are too few contiguous background points for block resampling.")
+        raise ValueError(_("There are too few contiguous background points for block resampling."))
     origin = float(np.mean(xx))
     precision = curve.residual_scale(yy, rows, use_data_errors=fit_settings.use_data_errors)
     if precision is None:
         precision = np.ones(len(rows))
     design = np.column_stack((np.ones(len(rows)), xx - origin)) * precision[:, None]
-    coefficients, _, rank, _ = np.linalg.lstsq(design, yy * precision, rcond=None)
+    coefficients, _residuals, rank, _singular = np.linalg.lstsq(design, yy * precision, rcond=None)
     if rank < 2:
-        raise ValueError("The background line cannot be identified from its available points.")
+        raise ValueError(_("The background line cannot be identified from its available points."))
     residual = yy * precision - design @ coefficients
     residual -= np.mean(residual)
     estimate_delta = np.linalg.pinv(design)
@@ -383,7 +430,7 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
         trial_settings.max_nfev = config["refit_max_evaluations"]
     trial_curve = copy.deepcopy(curve)
     pressures = []
-    for _ in range(requested):
+    for _replicate in range(requested):
         if cancellation is not None:
             cancellation.raise_if_cancelled()
         sample = np.concatenate([_sample_residual_blocks(rng, residual[segment], length, circular=False)
@@ -408,8 +455,11 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
             continue
     required = max(2, (requested * config["min_success_percent"] + 99) // 100)
     if len(pressures) < required:
-        raise ValueError(f"Only {len(pressures)} of {requested} background bootstrap fits succeeded "
-                         f"({required} required).")
+        raise ValueError(ngettext("Only {completed} of {requested} background bootstrap fit succeeded "
+                                  "({required} required).",
+                                  "Only {completed} of {requested} background bootstrap fits succeeded "
+                                  "({required} required).", requested).format(
+            completed=len(pressures), requested=requested, required=required))
     return {
         "pressure_background_std_GPa": float(np.std(pressures, ddof=1)),
         "background_bootstrap_completed": len(pressures),
@@ -417,8 +467,8 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
         "background_bootstrap_block_length": max(segment_lengths),
         "background_bootstrap_seed": config["seed"],
         "background_bootstrap_note": (
-            "Contiguous blocks of background residuals were resampled. Peak intensities were held fixed "
-            "during each replica to avoid counting peak-fit noise twice."
+            N_("Contiguous blocks of background residuals were resampled. Peak intensities were held fixed "
+               "during each replica to avoid counting peak-fit noise twice.")
         ),
     }
 
@@ -433,36 +483,37 @@ def complete_pressure_uncertainty(context, curve, model, r1, meta, s, cancellati
     meta["pressure_scale_uncertainty_source"] = source
     if 0 <= value <= limit and all(s[key] == DEFAULTS[key] for key in coefficients):
         meta["pressure_scale_std_GPa"] = value * percent / (100 * np.sqrt(3))
-        meta["pressure_scale_component_note"] = (f"Published ±{percent:g}% accuracy treated as a rectangular "
-                                                 "Type B bound to estimate a standard uncertainty.")
+        meta["pressure_scale_component_note"] = _("Published ±{percent} accuracy treated as a rectangular "
+                                                  "Type B bound to estimate a standard uncertainty.").format(
+            percent=f"{percent:g}%")
     else:
         meta["pressure_scale_component_note"] = (
-            "Published accuracy applies within the pressure range and with the published scale coefficients."
+            N_("Published accuracy applies within the pressure range and with the published scale coefficients.")
         )
     if curve.state != CurveState.FITTED or meta.get("pressure_std_GPa") is None:
-        meta["full_uncertainty_note"] = ("A current fit with an available R1 covariance is required. "
-                                         "Check that R1 is free, refit the spectrum and press Recalculate.")
+        meta["full_uncertainty_note"] = N_("A current fit with an available R1 covariance is required. "
+                                           "Check that R1 is free, refit the spectrum and press Recalculate.")
         return
     record = context.project.results.get("fit_by_curve", {}).get(curve.id, {}).get("plan", {})
     fit_settings = FitSettings(**record.get("settings", {"max_nfev": 2000}))
     if fit_settings.loss != "linear":
-        meta["full_uncertainty_note"] = "Full uncertainty requires the linear least-squares loss for the background refit."
+        meta["full_uncertainty_note"] = N_("Full uncertainty requires the linear least-squares loss for the background refit.")
         return
     try:
         meta.update(background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancellation))
     except FitCancelled:
         raise
     except (CurveMoleError, ValueError, np.linalg.LinAlgError) as exc:
-        meta["full_uncertainty_note"] = f"Background bootstrap unavailable. {exc}"
+        meta["full_uncertainty_note"] = _("Background bootstrap unavailable. {reason}").format(reason=exc)
         return
     parts = [meta.get(key) for key in ("pressure_std_GPa", "pressure_background_std_GPa", "pressure_scale_std_GPa")]
     if all(part is not None and np.isfinite(part) for part in parts):
         meta["pressure_combined_std_GPa"] = float(np.hypot.reduce(parts))
-        meta["full_uncertainty_note"] = ("Fit, background and pressure-scale standard uncertainties combined in "
-                                         "quadrature assuming independent contributions. Temperature and reference "
-                                         "wavelength uncertainties are excluded.")
+        meta["full_uncertainty_note"] = N_("Fit, background and pressure-scale standard uncertainties combined in "
+                                           "quadrature assuming independent contributions. Temperature and reference "
+                                           "wavelength uncertainties are excluded.")
     else:
-        meta["full_uncertainty_note"] = "Combined uncertainty unavailable because a pressure-scale contribution is missing."
+        meta["full_uncertainty_note"] = N_("Combined uncertainty unavailable because a pressure-scale contribution is missing.")
 
 
 def analyse_curve(curve, s, cancellation=None):
@@ -475,10 +526,10 @@ def analyse_curve(curve, s, cancellation=None):
     validate(s)
     x, y = np.asarray(curve.x), np.asarray(curve.y)
     if np.any(np.diff(x) <= 0):
-        raise ValueError("The wavelength axis must be increasing and expressed in nm.")
+        raise ValueError(_("The wavelength axis must be increasing and expressed in nm."))
     valid = ~curve.effective_mask & (x >= s["search_min_nm"]) & (x <= s["search_max_nm"])
     if valid.sum() < 30:
-        raise ValueError("Fewer than 30 valid points in the wavelength search range.")
+        raise ValueError(_("Fewer than 30 valid points in the wavelength search range."))
     xx, yy = x[valid], y[valid]
     step = float(np.median(np.diff(xx)))
     # Robust baseline seed; no changes to original intensities.
@@ -501,9 +552,9 @@ def analyse_curve(curve, s, cancellation=None):
                 candidates.append((float(info["prominences"][i] * info["prominences"][j]), i, j))
     if not candidates:
         raise ValueError(
-            "Doublet unresolved or not detected: check the search range, separation limits and spectrum."
+            _("Doublet unresolved or not detected: check the search range, separation limits and spectrum.")
         )
-    _, a, b = max(candidates)
+    _score, a, b = max(candidates)
     centers = [float(xx[peaks[a]]), float(xx[peaks[b]])]
     guessed_widths = [
         float(np.clip(widths[i] * step, s["width_min_nm"] * 1.1, s["width_max_nm"] * 0.9))
@@ -517,7 +568,7 @@ def analyse_curve(curve, s, cancellation=None):
     bg_points = valid & ~band_points
     if bg_points.sum() < 8:
         raise ValueError(
-            "Insufficient background points: increase the region margin or reduce peak exclusion."
+            _("Insufficient background points: increase the region margin or reduce peak exclusion.")
         )
     # Stage 1: bands temporarily masked; fit only a straight background.
     original_excluded = curve.effective_mask.copy()
@@ -535,7 +586,7 @@ def analyse_curve(curve, s, cancellation=None):
     try:
         baseline_fit = Fitter().fit_single(curve, model, fit_settings, cancellation=cancellation)
         if not baseline_fit.success:
-            raise ValueError("Background fit did not converge.")
+            raise ValueError(_("Background fit did not converge."))
     finally:
         curve.masks.pop(temporary.name, None)
     baseline_parameters = {k: p.value for k, p in bg.parameters.items()}
@@ -575,20 +626,21 @@ def analyse_curve(curve, s, cancellation=None):
         parameter.fixed = bool(s["background_fixed"])
     result = Fitter().fit_single(curve, model, fit_settings, cancellation=cancellation)
     if not result.success:
-        raise ValueError("Doublet fit did not converge: " + result.message)
+        raise ValueError(_("Doublet fit did not converge: {message}").format(message=result.message))
     centers_fit = [c.parameters["center"].value for c in components]
     widths_fit = [c.parameters["fwhm"].value for c in components]
     if centers_fit[1] <= centers_fit[0]:
-        raise ValueError("Invalid R2/R1 peak order.")
+        raise ValueError(_("Invalid R2/R1 peak order."))
     warnings = list(result.warnings)
     for component in components:
         for name in ("center", "fwhm"):
             p = component.parameters[name]
             tolerance = (p.maximum - p.minimum) * 1e-4
             if min(p.value - p.minimum, p.maximum - p.value) < tolerance:
-                warnings.append(f"{component.name}: {name} is at its bound; review the fit.")
+                warnings.append(_("{peak}: {parameter} is at its bound; review the fit.").format(
+                    peak=component.name, parameter=name))
     if centers_fit[1] - centers_fit[0] < max(widths_fit):
-        warnings.append("Peaks strongly overlap: verify their identification and the R1 center.")
+        warnings.append(N_("Peaks strongly overlap: verify their identification and the R1 center."))
     P, shift, pressure_error = None, None, None
     try:
         P, shift = pressure(centers_fit[1], s)
@@ -646,7 +698,8 @@ def process(context):
             not in Path(curve.source or curve.name).name.casefold()
         ):
             raise ValueError(
-                f"File ignored: filename does not contain {s['filename_contains']!r}. Set the same filename filter in the File menu."
+                _("File ignored: filename does not contain {text}. Set the same filename filter in the File menu.").format(
+                    text=repr(s["filename_contains"]))
             )
         try:
             working = copy.deepcopy(curve)
@@ -670,11 +723,12 @@ def process(context):
             value = (
                 pressure_text(meta)
                 if meta["pressure_GPa"] is not None
-                else meta["pressure_error"]
+                else _(meta["pressure_error"])
             )
-            summaries.append(f"{curve.name}: R1 = {meta['R1_nm']:.5f} nm | {value}")
+            summaries.append(_("{spectrum}: R1 = {r1} nm | {result}").format(
+                spectrum=curve.name, r1=f"{meta['R1_nm']:.5f}", result=value))
             if meta["warnings"]:
-                summaries.extend(meta["warnings"])
+                summaries.extend(_(warning) for warning in meta["warnings"])
         except Exception as exc:
             # Keep the raw acquisition visible on analytical failure, without a pressure.
             from curvemole.core.errors import FitCancelled
@@ -686,7 +740,7 @@ def process(context):
                 "error": str(exc),
                 "settings": copy.deepcopy(s),
             }
-            summaries.append(f"{curve.name}: analysis failed — {exc}")
+            summaries.append(_("{spectrum}: analysis failed — {reason}").format(spectrum=curve.name, reason=exc))
     return "\n".join(summaries)
 
 
@@ -711,7 +765,7 @@ def configure_dialog(context):
     context.settings_only = True
     s = settings(context.data)
     dialog = QDialog()
-    dialog.setWindowTitle("Ruby fluorescence pressure monitor — settings")
+    dialog.setWindowTitle(_("Ruby fluorescence pressure monitor — settings"))
     dialog.resize(760, 670)
     layout = QVBoxLayout(dialog)
     tabs = QTabWidget()
@@ -721,38 +775,38 @@ def configure_dialog(context):
     scroll = QScrollArea()
     scroll.setWidgetResizable(True)
     scroll.setWidget(page)
-    tabs.addTab(scroll, "Measurement and fit")
+    tabs.addTab(scroll, _("Measurement and fit"))
     name = QLineEdit(s["filename_contains"])
-    form.addRow("Filename contains", name)
+    form.addRow(_("Filename contains"), name)
     combos = QComboBox()
     for key, (label, *_rest) in THERMAL_MODELS.items():
-        combos.addItem(label, key)
+        combos.addItem(_(label), key)
     combos.setCurrentIndex(combos.findData(s["thermal_model"]))
-    form.addRow("Temperature correction", combos)
+    form.addRow(_("Temperature correction"), combos)
     pressure_scale = QComboBox()
     for key, (label, _reference) in PRESSURE_SCALES.items():
-        pressure_scale.addItem(label, key)
+        pressure_scale.addItem(_(label), key)
     pressure_scale.setCurrentIndex(pressure_scale.findData(s["pressure_scale"]))
-    form.addRow("Pressure scale", pressure_scale)
+    form.addRow(_("Pressure scale"), pressure_scale)
     fields = {}
     labels = {
-        "temperature_K": ("Sample temperature [K]", 15.0, 600.0, 3),
-        "reference_temperature_K": ("Reference temperature [K]", 15.0, 600.0, 3),
-        "reference_nm": ("R1 at ambient pressure [nm]", 600.0, 800.0, 6),
-        "A_GPa": ("Mao–Xu–Bell: A [GPa]", 1.0, 10000.0, 4),
-        "B": ("Mao–Xu–Bell: B", 0.01, 100.0, 6),
-        "ruby2020_reference_nm": ("Ruby2020: R1 at ambient pressure [nm]", 600.0, 800.0, 6),
-        "ruby2020_A_GPa": ("Ruby2020: A [GPa]", 1.0, 10000.0, 4),
-        "ruby2020_B": ("Ruby2020: B", 0.01, 100.0, 6),
-        "eta": ("FIXED shape η (0 = Gaussian; 1 = Lorentzian)", 0.0, 1.0, 3),
-        "width_min_nm": ("Minimum FWHM [nm] — FREE width", 0.0001, 20.0, 4),
-        "width_max_nm": ("Maximum FWHM [nm]", 0.001, 30.0, 4),
-        "search_min_nm": ("Search from [nm]", 100.0, 2000.0, 3),
-        "search_max_nm": ("Search to [nm]", 100.0, 2000.0, 3),
-        "separation_min_nm": ("Minimum R1−R2 separation [nm]", 0.001, 20.0, 3),
-        "separation_max_nm": ("Maximum R1−R2 separation [nm]", 0.002, 30.0, 3),
-        "background_exclusion_widths": ("Background exclusion: ± N × FWHM", 0.1, 20.0, 2),
-        "region_margin_nm": ("Outer doublet margin [nm]", 0.1, 30.0, 2),
+        "temperature_K": (_("Sample temperature [K]"), 15.0, 600.0, 3),
+        "reference_temperature_K": (_("Reference temperature [K]"), 15.0, 600.0, 3),
+        "reference_nm": (_("R1 at ambient pressure [nm]"), 600.0, 800.0, 6),
+        "A_GPa": (_("Mao–Xu–Bell: A [GPa]"), 1.0, 10000.0, 4),
+        "B": (_("Mao–Xu–Bell: B"), 0.01, 100.0, 6),
+        "ruby2020_reference_nm": (_("Ruby2020: R1 at ambient pressure [nm]"), 600.0, 800.0, 6),
+        "ruby2020_A_GPa": (_("Ruby2020: A [GPa]"), 1.0, 10000.0, 4),
+        "ruby2020_B": (_("Ruby2020: B"), 0.01, 100.0, 6),
+        "eta": (_("FIXED shape η (0 = Gaussian; 1 = Lorentzian)"), 0.0, 1.0, 3),
+        "width_min_nm": (_("Minimum FWHM [nm] — FREE width"), 0.0001, 20.0, 4),
+        "width_max_nm": (_("Maximum FWHM [nm]"), 0.001, 30.0, 4),
+        "search_min_nm": (_("Search from [nm]"), 100.0, 2000.0, 3),
+        "search_max_nm": (_("Search to [nm]"), 100.0, 2000.0, 3),
+        "separation_min_nm": (_("Minimum R1−R2 separation [nm]"), 0.001, 20.0, 3),
+        "separation_max_nm": (_("Maximum R1−R2 separation [nm]"), 0.002, 30.0, 3),
+        "background_exclusion_widths": (_("Background exclusion: ± N × FWHM"), 0.1, 20.0, 2),
+        "region_margin_nm": (_("Outer doublet margin [nm]"), 0.1, 30.0, 2),
     }
     for key, (label, low, high, decimals) in labels.items():
         box = QDoubleSpinBox()
@@ -761,24 +815,25 @@ def configure_dialog(context):
         box.setValue(s[key])
         fields[key] = box
         form.addRow(label, box)
-    fixed = QCheckBox("Fix the background after its initial fit (otherwise refine with the peaks)")
+    fixed = QCheckBox(_("Fix the background after its initial fit (otherwise refine with the peaks)"))
     fixed.setChecked(s["background_fixed"])
     form.addRow(fixed)
-    full = QCheckBox("Calculate full pressure uncertainty")
+    full = QCheckBox(_("Calculate full pressure uncertainty"))
     full.setChecked(s["full_pressure_uncertainty"])
-    full.setToolTip("Combine fit, background and pressure-scale uncertainties. " + INSTRUMENT_CALIBRATION_NOTE)
+    full.setToolTip(_("Combine fit, background and pressure-scale uncertainties. {note}").format(
+        note=_(INSTRUMENT_CALIBRATION_NOTE)))
     form.addRow(full)
     info = QLabel(
-        "η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
+        _("η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
         "Ragan: 15–600 K. Piecewise Datchi: 15–50 K plateau, 50–296 K cubic, 296–600 K linear.\n"
         "High-temperature Datchi cubic: 296–600 K (source extends to 900 K). No thermal extrapolation.\n"
         "Both temperatures must be within the selected model range. λ₀ = 694.281 nm at 296 K\n"
-        "is the Datchi (2007) reference; it is not derived from any imported spectrum."
+        "is the Datchi (2007) reference; it is not derived from any imported spectrum.")
     )
     info.setWordWrap(True)
     layout.addWidget(info)
     advanced = QPlainTextEdit(json.dumps(s, indent=2, ensure_ascii=False))
-    tabs.addTab(advanced, "All coefficients (JSON)")
+    tabs.addTab(advanced, _("All coefficients (JSON)"))
 
     # On tab changes, keep common controls and the complete editable configuration consistent.
     def from_controls():
@@ -810,7 +865,7 @@ def configure_dialog(context):
                 full.setChecked(current["full_pressure_uncertainty"])
             previous_tab[0] = index
         except Exception as exc:
-            QMessageBox.warning(dialog, "Configuration", str(exc))
+            QMessageBox.warning(dialog, _("Configuration"), str(exc))
 
     tabs.currentChanged.connect(sync_tabs)
     buttons = QDialogButtonBox(
@@ -831,7 +886,7 @@ def configure_dialog(context):
             output.update(current)
             dialog.accept()
         except Exception as exc:
-            QMessageBox.warning(dialog, "Invalid configuration", str(exc))
+            QMessageBox.warning(dialog, _("Invalid configuration"), str(exc))
 
     buttons.accepted.connect(save)
     if dialog.exec() == QDialog.DialogCode.Accepted:
@@ -886,12 +941,12 @@ def calculate_result(context, curve, cancellation=None, *, defer_uncertainty=Fal
         meta["background_search_nm"] = [acquisition["search_min_nm"], acquisition["search_max_nm"]]
     meta.update(pressure_GPa=None, thermal_shift_nm=None, pressure_std_GPa=None, R1_std_nm=None)
     if curve.state == CurveState.RUNNING:
-        meta["pressure_error"] = "Wait for the fit to finish."
+        meta["pressure_error"] = N_("Wait for the fit to finish.")
         return meta
     model = context.project.models.get(curve.id)
     peaks = [c for c in model.components if c.enabled and c.function_id == "pseudo_voigt"] if model else []
     if len(peaks) != 2:
-        meta["pressure_error"] = "The current model must contain exactly two enabled pseudo-Voigt peaks."
+        meta["pressure_error"] = N_("The current model must contain exactly two enabled pseudo-Voigt peaks.")
         return meta
     try:
         values = context.project.resolved_parameter_values()
@@ -903,25 +958,26 @@ def calculate_result(context, curve, cancellation=None, *, defer_uncertainty=Fal
         meta["settings"] = s
         meta["temperature_K"] = s["temperature_K"]
         if meta["R1_nm"] <= meta["R2_nm"]:
-            raise ValueError("Invalid R2/R1 peak order.")
+            raise ValueError(_("Invalid R2/R1 peak order."))
         P, shift = pressure(meta["R1_nm"], s)
         meta.update(pressure_GPa=P, thermal_shift_nm=shift, pressure_error=None)
         meta.update(pressure_uncertainty(meta["R1_nm"], peaks[1].parameters["center"], s))
         meta.update(pressure_scale_metadata(P, s))
         if curve.state != CurveState.FITTED:
             meta.update(pressure_std_GPa=None, R1_std_nm=None,
-                        uncertainty_note="Current model has not been refitted; fit uncertainty unavailable.")
+                        uncertainty_note=N_("Current model has not been refitted; fit uncertainty unavailable."))
         meta.pop("error", None)
         warnings = pressure_warnings(P, s)
         if meta["R1_nm"] - meta["R2_nm"] < max(meta["FWHM_R1_nm"], meta["FWHM_R2_nm"]):
-            warnings.append("Peaks strongly overlap: review their identification.")
+            warnings.append(N_("Peaks strongly overlap: review their identification."))
         for peak in peaks:
             for key in ("center", "fwhm"):
                 param = peak.parameters[key]
                 value = values[model.parameter_path(curve.id, peak.id, key)]
                 span = param.maximum - param.minimum
                 if np.isfinite(span) and min(value - param.minimum, param.maximum - value) < span * 1e-4:
-                    warnings.append(f"{peak.name}: {key} is at its bound; review the fit.")
+                    warnings.append(_("{peak}: {parameter} is at its bound; review the fit.").format(
+                        peak=peak.name, parameter=key))
         meta["warnings"] = warnings
         if s["full_pressure_uncertainty"]:
             if defer_uncertainty:
@@ -956,7 +1012,7 @@ def calculation_fingerprint(context, curve):
 def recalculate_curve(context, curve, cancellation=None, *, defer_uncertainty=False):
     result = calculate_result(context, curve, cancellation, defer_uncertainty=defer_uncertainty)
     if not result or result.get("pressure_GPa") is None:
-        raise ValueError((result or {}).get("pressure_error", "No ruby pressure is available."))
+        raise ValueError(_((result or {}).get("pressure_error") or N_("No ruby pressure is available.")))
     meta = curve.metadata["ruby_monitor"]
     meta.setdefault("background_search_nm", result["background_search_nm"])
     meta["calculated_result"] = result
@@ -986,15 +1042,15 @@ def uncertainty_dialog(parent, configuration):
     from PySide6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel, QSpinBox
 
     dialog = QDialog(parent)
-    dialog.setWindowTitle("Ruby pressure uncertainty")
+    dialog.setWindowTitle(_("Ruby pressure uncertainty"))
     form = QFormLayout(dialog)
     controls = {}
     for key, label, minimum, maximum, special in (
-        ("replicates", "Bootstrap replicas", 2, 100_000, None),
-        ("block_length", "Block length (samples)", 0, 100_000, "Automatic"),
-        ("seed", "Random seed", 0, 2**31 - 1, None),
-        ("min_success_percent", "Minimum successful replicas (%)", 1, 100, None),
-        ("refit_max_evaluations", "Maximum evaluations per refit", 0, 1_000_000, "Use original fit limit"),
+        ("replicates", _("Bootstrap replicas"), 2, 100_000, None),
+        ("block_length", _("Block length (samples)"), 0, 100_000, _("Automatic")),
+        ("seed", _("Random seed"), 0, 2**31 - 1, None),
+        ("min_success_percent", _("Minimum successful replicas (%)"), 1, 100, None),
+        ("refit_max_evaluations", _("Maximum evaluations per refit"), 0, 1_000_000, _("Use original fit limit")),
     ):
         control = QSpinBox()
         control.setObjectName(key)
@@ -1004,9 +1060,9 @@ def uncertainty_dialog(parent, configuration):
         control.setValue(configuration[key])
         controls[key] = control
         form.addRow(label, control)
-    note = QLabel("Block length is capped within each uninterrupted background region. "
-                  "The combined 1σ uses the fit, background and published pressure-scale uncertainties. "
-                  + INSTRUMENT_CALIBRATION_NOTE)
+    note = QLabel(_("Block length is capped within each uninterrupted background region. "
+                    "The combined 1σ uses the fit, background and published pressure-scale uncertainties. "
+                    "{note}").format(note=_(INSTRUMENT_CALIBRATION_NOTE)))
     note.setWordWrap(True)
     form.addRow(note)
     buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
@@ -1037,7 +1093,7 @@ def monitor_panel(context):
     )
 
     if getattr(context, "services", None) is None:
-        raise ValueError("Update CurveMole to a version with plugin panel services.")
+        raise ValueError(_("Update CurveMole to a version with plugin panel services."))
     services = context.services
     project_id = context.project_id if hasattr(context, "project_id") else context.project.id
     initial_settings = copy.deepcopy(context.data)
@@ -1073,25 +1129,25 @@ def monitor_panel(context):
             self.temperature.setSuffix(" K")
             self.temperature.setKeyboardTracking(False)
             form = QFormLayout()
-            form.addRow("Sample temperature", self.temperature)
+            form.addRow(_("Sample temperature"), self.temperature)
             layout.addLayout(form)
-            self.full_uncertainty = QCheckBox("Calculate full pressure uncertainty")
+            self.full_uncertainty = QCheckBox(_("Calculate full pressure uncertainty"))
             self.full_uncertainty.setObjectName("full_pressure_uncertainty")
-            self.full_uncertainty.setToolTip("Apply to the selected ruby and to new acquisitions. "
-                                             + INSTRUMENT_CALIBRATION_NOTE)
+            self.full_uncertainty.setToolTip(_("Apply to the selected ruby and to new acquisitions. {note}").format(
+                note=_(INSTRUMENT_CALIBRATION_NOTE)))
             self.full_uncertainty.toggled.connect(lambda checked: self.guard(lambda: self.toggle_uncertainty(checked)))
             uncertainty_row = QHBoxLayout()
             uncertainty_row.addWidget(self.full_uncertainty)
-            self.configure_uncertainty_button = QPushButton("Configure uncertainty")
+            self.configure_uncertainty_button = QPushButton(_("Configure uncertainty"))
             self.configure_uncertainty_button.setObjectName("configure_uncertainty")
             self.configure_uncertainty_button.clicked.connect(lambda: self.guard(self.configure_uncertainty))
             uncertainty_row.addWidget(self.configure_uncertainty_button)
             layout.addLayout(uncertainty_row)
-            self.recalculate = QPushButton("Recalculate")
+            self.recalculate = QPushButton(_("Recalculate"))
             self.recalculate.setObjectName("recalculate_pressure")
             self.recalculate.clicked.connect(lambda: self.guard(self.recalculate_pressure))
             layout.addWidget(self.recalculate)
-            advanced = QPushButton("Calibration and fit settings…")
+            advanced = QPushButton(_("Calibration and fit settings…"))
             advanced.clicked.connect(lambda: self.guard(self.configure))
             layout.addWidget(advanced)
             self.details = QLabel()
@@ -1102,9 +1158,9 @@ def monitor_panel(context):
             layout.addWidget(self.status)
             self.folder = QLineEdit(initial_settings.get("monitor_folder", ""))
             self.contains = QLineEdit(settings(initial_settings)["filename_contains"])
-            browse = QPushButton("Choose folder…")
+            browse = QPushButton(_("Choose folder…"))
             def choose():
-                path = QFileDialog.getExistingDirectory(self, "Choose acquisition folder", self.folder.text())
+                path = QFileDialog.getExistingDirectory(self, _("Choose acquisition folder"), self.folder.text())
                 if path:
                     self.folder.setText(path)
             browse.clicked.connect(choose)
@@ -1112,28 +1168,28 @@ def monitor_panel(context):
             row.addWidget(self.folder)
             row.addWidget(browse)
             acquisition = QFormLayout()
-            acquisition.addRow("Acquisition folder", row)
-            acquisition.addRow("Filename contains", self.contains)
+            acquisition.addRow(_("Acquisition folder"), row)
+            acquisition.addRow(_("Filename contains"), self.contains)
             layout.addLayout(acquisition)
-            self.existing = QCheckBox("Also import existing matching files")
-            self.follow = QCheckBox("Show new spectra automatically")
+            self.existing = QCheckBox(_("Also import existing matching files"))
+            self.follow = QCheckBox(_("Show new spectra automatically"))
             self.follow.setChecked(False)
             self.follow.toggled.connect(lambda checked: self.guard(lambda: services.set_follow(checked)))
             layout.addWidget(self.existing)
             layout.addWidget(self.follow)
             row = QHBoxLayout()
-            self.start = QPushButton("Start")
-            self.stop = QPushButton("Stop")
+            self.start = QPushButton(_("Start"))
+            self.stop = QPushButton(_("Stop"))
             self.start.clicked.connect(lambda: self.guard(self.start_monitor))
             self.stop.clicked.connect(lambda: self.guard(services.stop_monitor))
             row.addWidget(self.start)
             row.addWidget(self.stop)
             layout.addLayout(row)
-            help_text = QLabel("Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues. "
-                               + INSTRUMENT_CALIBRATION_NOTE)
+            help_text = QLabel(_("Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues. "
+                                 "{note}").format(note=_(INSTRUMENT_CALIBRATION_NOTE)))
             help_text.setWordWrap(True)
             layout.addWidget(help_text)
-            self.temperature.valueChanged.connect(lambda *_: self.guard(self.save))
+            self.temperature.valueChanged.connect(lambda *_args: self.guard(self.save))
             self.temperature.editingFinished.connect(lambda: self.guard(self.save))
             self.temperature.lineEdit().textEdited.connect(self.temperature_edited)
             self.timer = QTimer(self)
@@ -1152,7 +1208,7 @@ def monitor_panel(context):
                 callback()
                 self.refresh()
             except Exception as exc:
-                QMessageBox.warning(self, "Ruby fluorescence monitor", str(exc))
+                QMessageBox.warning(self, _("Ruby fluorescence monitor"), str(exc))
 
         def displayed_curve(self, snapshot):
             return next((c for c in snapshot.project.curves if c.id == self.curve_id), None)
@@ -1225,7 +1281,7 @@ def monitor_panel(context):
             snapshot = self.snapshot()
             curve = self.displayed_curve(snapshot)
             if curve is None:
-                raise ValueError("Select a ruby spectrum first.")
+                raise ValueError(_("Select a ruby spectrum first."))
             if curve_settings(snapshot, curve)["full_pressure_uncertainty"]:
                 snapshot = services.snapshot()  # Preserve the saved fit's weighting and fit limits.
                 self.start_uncertainty(snapshot, snapshot.project.dataset.curve(curve.id))
@@ -1364,9 +1420,9 @@ def monitor_panel(context):
                     self.full_uncertainty.setChecked(s["full_pressure_uncertainty"])
                     self.full_uncertainty.blockSignals(False)
                 running = status["running"]
-                self.status.setText("Running — new spectra are fitted automatically" if running else
-                                    "Another automatic import is running" if status["other_running"] else
-                                    "Stopping — waiting for the worker" if status["busy"] else "Stopped")
+                self.status.setText(_("Running — new spectra are fitted automatically") if running else
+                                    _("Another automatic import is running") if status["other_running"] else
+                                    _("Stopping — waiting for the worker") if status["busy"] else _("Stopped"))
                 self.start.setEnabled(not running and not status["busy"] and not status["other_running"])
                 self.stop.setEnabled(running)
                 for widget in (self.folder, self.contains, self.existing):
@@ -1378,7 +1434,7 @@ def monitor_panel(context):
                     self.follow.setChecked(status["follow"])
                     self.follow.blockSignals(False)
                 self.recalculate.setEnabled(curve is not None and self.pending_calculation is None)
-                self.recalculate.setText("Calculating uncertainty…" if self.pending_calculation else "Recalculate")
+                self.recalculate.setText(_("Calculating uncertainty…") if self.pending_calculation else _("Recalculate"))
                 self.full_uncertainty.setEnabled(self.pending_calculation is None)
                 meta = current_result(snapshot, curve) if curve else None
                 active_calculation = (
@@ -1390,42 +1446,50 @@ def monitor_panel(context):
                 elif (meta and meta.get("uncertainty_pending") and not meta["needs_recalculation"]
                       and not snapshot.project.read_only):
                     self.waiting_acquisitions[self.curve_id] = None
-                self.spectrum.setText(curve.name if curve else "No ruby spectrum selected")
+                self.spectrum.setText(curve.name if curve else _("No ruby spectrum selected"))
                 stale = bool(meta and (meta["needs_recalculation"] or self.temperature_pending))
                 colour = "background:#fff0bf;color:#654000;" if stale else "background:#155e4b;color:#ffffff;"
                 if not meta or meta.get("pressure_GPa") is None:
                     colour = "background:#e2e8f0;color:#334155;"
                 self.result.setStyleSheet(colour + "font-size:20px;font-weight:bold;padding:10px;border-radius:5px;")
-                self.warning.setText("⚠ Settings, fit or masks changed. Saved pressure needs recalculation." if stale else "")
+                self.warning.setText(_("⚠ Settings, fit or masks changed. Saved pressure needs recalculation.") if stale else "")
                 if meta and meta.get("pressure_GPa") is not None:
                     self.result.setText(pressure_text(meta))
                     scale_label = PRESSURE_SCALES.get(
                         meta.get("pressure_scale"), (meta.get("pressure_scale", ""), "")
                     )[0]
-                    notes = list(meta.get("warnings", []))
+                    # Notes and warnings are stored in English (or were translated when
+                    # they were calculated); _() shows the stored English ones translated.
+                    notes = [_(warning) for warning in meta.get("warnings", [])]
                     if meta.get("pressure_std_GPa") is None and meta.get("uncertainty_note"):
-                        notes.append(meta["uncertainty_note"])
+                        notes.append(_(meta["uncertainty_note"]))
                     if meta.get("scale_uncertainty_note"):
-                        notes.append(meta["scale_uncertainty_note"])
+                        notes.append(_(meta["scale_uncertainty_note"]))
                     if meta.get("settings", {}).get("full_pressure_uncertainty"):
                         if meta.get("background_bootstrap_completed") is not None:
-                            notes.append(f"Background block bootstrap: {meta['background_bootstrap_completed']}/"
-                                         f"{meta['background_bootstrap_requested']} replicas completed")
+                            requested = meta["background_bootstrap_requested"]
+                            notes.append(ngettext("Background block bootstrap: {completed}/{requested} "
+                                                  "replica completed",
+                                                  "Background block bootstrap: {completed}/{requested} "
+                                                  "replicas completed", requested).format(
+                                completed=meta["background_bootstrap_completed"], requested=requested))
                         if meta.get("pressure_background_std_GPa") is not None:
-                            notes.append(f"Background 1σ = {meta['pressure_background_std_GPa']:.3g} GPa")
+                            notes.append(_("Background 1σ = {uncertainty} GPa").format(
+                                uncertainty=f"{meta['pressure_background_std_GPa']:.3g}"))
                         if meta.get("pressure_scale_std_GPa") is not None:
-                            notes.append(f"Pressure scale 1σ = {meta['pressure_scale_std_GPa']:.3g} GPa")
+                            notes.append(_("Pressure scale 1σ = {uncertainty} GPa").format(
+                                uncertainty=f"{meta['pressure_scale_std_GPa']:.3g}"))
                         for key in ("background_bootstrap_note", "pressure_scale_component_note", "full_uncertainty_note"):
                             if meta.get(key):
-                                notes.append(meta[key])
-                    notes.append(meta["instrument_calibration_note"])
-                    self.details.setText(
-                        f"Last calculation: T = {meta['temperature_K']:.3f} K; "
-                        f"R1 = {meta['R1_nm']:.6f} nm.\n{scale_label}\n" + "\n".join(notes)
-                    )
+                                notes.append(_(meta[key]))
+                    notes.append(_(meta["instrument_calibration_note"]))
+                    summary = _("Last calculation: T = {temperature} K; R1 = {r1} nm.").format(
+                        temperature=f"{meta['temperature_K']:.3f}", r1=f"{meta['R1_nm']:.6f}")
+                    self.details.setText("\n".join([summary, _(scale_label), *notes]))
                 else:
-                    self.result.setText("Pressure unavailable")
-                    self.details.setText((meta or {}).get("pressure_error") or (meta or {}).get("error") or "Select an imported ruby spectrum.")
+                    self.result.setText(_("Pressure unavailable"))
+                    self.details.setText(_((meta or {}).get("pressure_error") or (meta or {}).get("error")
+                                           or N_("Select an imported ruby spectrum.")))
             except Exception as exc:
                 self.status.setText(str(exc))
                 self.start.setEnabled(False)
@@ -1443,7 +1507,7 @@ def report(context):
     return (
         json.dumps(results, indent=2, ensure_ascii=False, allow_nan=False)
         if results
-        else "No ruby analysis is available."
+        else _("No ruby analysis is available.")
     )
 
 
@@ -1505,16 +1569,16 @@ def register(api):
 
     if "import_processors" not in KINDS:
         raise RuntimeError(
-            "Requires CurveMole with File > Automatic folder import. See the plugin README."
+            _("Requires CurveMole with File > Automatic folder import. See the plugin README.")
         )
-    api.add("panels", "monitor", "Ruby fluorescence: monitor — temperature / Start / Stop", monitor_panel, auto_show=True)
-    api.add("actions", "configure", "Ruby fluorescence: temperature and settings", configure)
-    api.add("analysis", "report", "Ruby fluorescence: results and references", report)
-    api.add("exporters", "csv", "Ruby fluorescence: export pressures as CSV", export)
+    api.add("panels", "monitor", _("Ruby fluorescence: monitor — temperature / Start / Stop"), monitor_panel, auto_show=True)
+    api.add("actions", "configure", _("Ruby fluorescence: temperature and settings"), configure)
+    api.add("analysis", "report", _("Ruby fluorescence: results and references"), report)
+    api.add("exporters", "csv", _("Ruby fluorescence: export pressures as CSV"), export)
     api.add(
         "import_processors",
         "automatic",
-        "Ruby fluorescence: doublet → pressure",
+        _("Ruby fluorescence: doublet → pressure"),
         process,
-        description="Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale.",
+        description=_("Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."),
     )

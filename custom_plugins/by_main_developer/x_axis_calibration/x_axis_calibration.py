@@ -15,20 +15,56 @@ OWNER = "org.curvemole.community.x-axis-calibration"
 KEY = "profiles"
 TAG = "curvemole_x_calibration"
 
+# --- translations -------------------------------------------------------------
+# User-visible texts are marked with _(), N_() and ngettext() and translated
+# through the gettext catalog in locale/ (edited on Weblate; regenerate the
+# template with scripts/update_plugin_translations.py). Without CurveMole's
+# plugin API 1.2 or a catalog for the interface language, English is shown.
+def _load_catalog():
+    try:
+        from curvemole.plugin_api import current_language, load_catalog
+    except ImportError:  # CurveMole before plugin API 1.2: English only
+        return None
+    try:
+        return load_catalog(Path(__file__).resolve().parent / "locale", "x_axis_calibration",
+                            current_language())
+    except Exception:  # noqa: BLE001 - a damaged catalog must not stop the plugin
+        return None
+
+
+_CATALOG = _load_catalog()
+
+
+def _(message):
+    """Translate a message into CurveMole's interface language."""
+    return _CATALOG.gettext(message) if _CATALOG is not None and message else message
+
+
+def N_(message):  # noqa: N802 - gettext marker: translated later with _()
+    """Mark a constant for translation without translating it yet."""
+    return message
+
+
+def ngettext(singular, plural, count):
+    """Translate a message whose form depends on ``count``."""
+    if _CATALOG is not None:
+        return _CATALOG.ngettext(singular, plural, count)
+    return singular if count == 1 else plural
+
 
 def make_profile(name, measured, reference, *, degree=1, unit="nm", source=""):
     x, y = np.asarray(measured, float), np.asarray(reference, float)
     if (x.ndim != 1 or x.shape != y.shape or not len(x)
             or not np.all(np.isfinite([x, y]))):
-        raise ValueError("Provide matching finite measured and reference positions.")
+        raise ValueError(_("Provide matching finite measured and reference positions."))
     if degree not in (0, 1, 2, 3) or len(x) < degree + 1:
-        raise ValueError("Not enough references for the selected degree.")
+        raise ValueError(_("Not enough references for the selected degree."))
     if len(np.unique(x)) != len(x) or not str(name).strip():
-        raise ValueError("Use a name and distinct measured positions.")
+        raise ValueError(_("Use a name and distinct measured positions."))
     order = np.argsort(x)
     x, y = x[order], y[order]
     if len(y) > 1 and np.any(np.diff(y) <= 0):
-        raise ValueError("Reference positions must increase with measured positions.")
+        raise ValueError(_("Reference positions must increase with measured positions."))
     # Normalise before fitting to avoid cancellation at large axis offsets.
     origin, scale = float(np.mean(x)), float(np.ptp(x)) or 1.0
     z = (x - origin) / scale
@@ -47,11 +83,11 @@ def make_profile(name, measured, reference, *, degree=1, unit="nm", source=""):
 def evaluate(profile, values):
     values = np.asarray(values, float)
     if not np.all(np.isfinite(values)) or not values.size:
-        raise ValueError("The X axis must contain finite values.")
+        raise ValueError(_("The X axis must contain finite values."))
     polynomial = Polynomial(profile["coefficients"])
     scale = float(profile["scale"])
     if not np.isfinite(scale) or scale <= 0:
-        raise ValueError("Invalid calibration scale.")
+        raise ValueError(_("Invalid calibration scale."))
     z = (values - profile["origin"]) / scale
     lo, hi = float(z.min()), float(z.max())
     derivative = polynomial.deriv()
@@ -60,17 +96,17 @@ def evaluate(profile, values):
         if abs(root.imag) < 1e-10 and lo < root.real < hi:
             candidates.append(float(root.real))
     if np.any(derivative(candidates) <= 0):
-        raise ValueError("Calibration is not strictly increasing over this spectrum.")
+        raise ValueError(_("Calibration is not strictly increasing over this spectrum."))
     result = polynomial(z)
     if not np.all(np.isfinite(result)):
-        raise ValueError("Calibration produced non-finite positions.")
+        raise ValueError(_("Calibration produced non-finite positions."))
     return result
 
 
 def validate_profile(value):
     """Rebuild from reference pairs; never execute file-supplied expressions."""
     if not isinstance(value, dict):
-        raise ValueError("Invalid calibration record.")
+        raise ValueError(_("Invalid calibration record."))
     profile = make_profile(value["name"], value["measured"], value["reference"],
                            degree=value["degree"], unit=value.get("unit", ""),
                            source=value.get("source", ""))
@@ -88,10 +124,10 @@ def export_profile(profile, path):
 
 def import_profile(path):
     if Path(path).stat().st_size > 1_000_000:
-        raise ValueError("Calibration file exceeds 1 MB.")
+        raise ValueError(_("Calibration file exceeds 1 MB."))
     content = json.loads(Path(path).read_text(encoding="utf-8"))
     if content.get("format") != "curvemole-x-calibration" or content.get("version") != 1:
-        raise ValueError("Unsupported calibration file format/version.")
+        raise ValueError(_("Unsupported calibration file format/version."))
     return validate_profile(content["calibration"])
 
 
@@ -109,7 +145,8 @@ def _uncalibrated(curve):
     if matches:
         index = matches[0]
         if len(matches) != 1 or index != len(candidate.transformations) - 1:
-            raise ValueError(f"{curve.name}: undo transformations made after calibration first.")
+            raise ValueError(_("{name}: undo transformations made after calibration first.").format(
+                name=curve.name))
         candidate.transformations.pop()
         candidate._recompute()
     return candidate
@@ -128,7 +165,7 @@ def calibrated_curve(curve, profile):
     old_x = curve.x
     order = np.argsort(old_x)
     if np.any(np.diff(old_x[order]) <= 0):
-        raise ValueError(f"{curve.name}: X positions must be distinct.")
+        raise ValueError(_("{name}: X positions must be distinct.").format(name=curve.name))
     # Fit intervals and mask annotations stay attached to the same data points.
     def map_ranges(ranges):
         return [tuple(float(v) for v in np.interp(pair, old_x[order], new_x[order]))
@@ -177,9 +214,12 @@ def confirm_extrapolation(parent, curves, profile):
     if not count:
         return True
     return QMessageBox.question(
-        parent, "Calibration extrapolation",
-        f"{count} spectrum/spectra extend beyond the reference range.\n"
-        "Calibration outside that range is extrapolated and may be inaccurate. Continue?",
+        parent, _("Calibration extrapolation"),
+        ngettext("{count} spectrum extends beyond the reference range.\n"
+                 "Calibration outside that range is extrapolated and may be inaccurate. Continue?",
+                 "{count} spectra extend beyond the reference range.\n"
+                 "Calibration outside that range is extrapolated and may be inaccurate. Continue?",
+                 count).format(count=count),
         QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         QMessageBox.StandardButton.No) == QMessageBox.StandardButton.Yes
 
@@ -193,16 +233,16 @@ def _enabled(window):
 def commit_calibration(window, curve_ids, profile):
     from PySide6.QtWidgets import QMessageBox
     if window._thread is not None or window.project.read_only or not _enabled(window):
-        raise ValueError("Wait for the fit to finish and use an editable project with the plugin enabled.")
+        raise ValueError(_("Wait for the fit to finish and use an editable project with the plugin enabled."))
     if not curve_ids:
-        raise ValueError("Select at least one spectrum.")
+        raise ValueError(_("Select at least one spectrum."))
     curves = [window.project.dataset.curve(cid) for cid in curve_ids]
     if profile is not None and not confirm_extrapolation(window, curves, profile):
         return False
     if (any(window.project.model_for(cid).components for cid in curve_ids)
             and QMessageBox.question(
-            window, "Existing fits", "Changing X invalidates existing fits. Models retain their old initial "
-            "parameters: review peak positions, bounds and backgrounds before refitting. Continue?",
+            window, _("Existing fits"), _("Changing X invalidates existing fits. Models retain their old initial "
+            "parameters: review peak positions, bounds and backgrounds before refitting. Continue?"),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes):
         return False
@@ -222,7 +262,7 @@ def commit_calibration(window, curve_ids, profile):
 
         def restore(project):
             window.project = copy.deepcopy(project)
-    window._push_change("Apply X calibration" if profile else "Restore uncalibrated X",
+    window._push_change(_("Apply X calibration") if profile else _("Restore uncalibrated X"),
                         lambda: restore(after), lambda: restore(before), modified_curve_ids=set())
     return True
 
@@ -256,47 +296,47 @@ def create_panel(context):
             self.project_id = None
             self.signature = None
             layout = QVBoxLayout(self)
-            explanation = QLabel("Load a calibrant, fit its peaks in CurveMole, then read their centres here. "
-                                 "Enter the known positions and save a calibration.")
+            explanation = QLabel(_("Load a calibrant, fit its peaks in CurveMole, then read their centres here. "
+                                 "Enter the known positions and save a calibration."))
             explanation.setWordWrap(True)
             layout.addWidget(explanation)
             form = QFormLayout()
             self.spectrum = QComboBox()
-            form.addRow("Calibrant spectrum", self.spectrum)
-            self.name = QLineEdit("Calibration 1")
+            form.addRow(_("Calibrant spectrum"), self.spectrum)
+            self.name = QLineEdit(_("Calibration 1"))
             self.unit = QLineEdit("nm")
             self.method = QComboBox()
-            for label, degree in [("Offset only", 0), ("Linear", 1), ("Quadratic", 2), ("Cubic", 3)]:
+            for label, degree in [(_("Offset only"), 0), (_("Linear"), 1), (_("Quadratic"), 2), (_("Cubic"), 3)]:
                 self.method.addItem(label, degree)
             self.method.setCurrentIndex(1)
-            form.addRow("Profile name", self.name)
-            form.addRow("Output X unit", self.unit)
-            form.addRow("Correction", self.method)
+            form.addRow(_("Profile name"), self.name)
+            form.addRow(_("Output X unit"), self.unit)
+            form.addRow(_("Correction"), self.method)
             layout.addLayout(form)
-            self.button(layout, "Load calibrant spectrum…", self.load_calibrant)
-            self.button(layout, "Read fitted peak centres", self.read_peaks)
+            self.button(layout, _("Load calibrant spectrum…"), self.load_calibrant)
+            self.button(layout, _("Read fitted peak centres"), self.read_peaks)
             self.table = QTableWidget(0, 3)
-            self.table.setHorizontalHeaderLabels(["Measured centre", "Known position", "Residual"])
+            self.table.setHorizontalHeaderLabels([_("Measured centre"), _("Known position"), _("Residual")])
             self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             layout.addWidget(self.table)
             row = QHBoxLayout()
-            self.button(row, "Add reference", lambda: self.table.insertRow(self.table.rowCount()))
-            self.button(row, "Remove selected references", self.remove_rows)
+            self.button(row, _("Add reference"), lambda: self.table.insertRow(self.table.rowCount()))
+            self.button(row, _("Remove selected references"), self.remove_rows)
             layout.addLayout(row)
-            self.button(layout, "Calculate and save calibration", self.save_profile)
-            self.quality = QLabel("Use references spanning the spectrum. Residuals use output X units.")
+            self.button(layout, _("Calculate and save calibration"), self.save_profile)
+            self.quality = QLabel(_("Use references spanning the spectrum. Residuals use output X units."))
             self.quality.setWordWrap(True)
             layout.addWidget(self.quality)
             self.saved = QComboBox()
             layout.addWidget(self.saved)
             self.saved.currentIndexChanged.connect(self.show_profile)
-            self.button(layout, "Apply to ALL project spectra", lambda: self.apply("all"))
-            self.button(layout, "Apply to selected spectra", lambda: self.apply("selected"))
-            self.button(layout, "Apply to active spectrum's series", lambda: self.apply("series"))
-            self.button(layout, "Restore original X of selected spectra", self.restore_selected)
+            self.button(layout, _("Apply to ALL project spectra"), lambda: self.apply("all"))
+            self.button(layout, _("Apply to selected spectra"), lambda: self.apply("selected"))
+            self.button(layout, _("Apply to active spectrum's series"), lambda: self.apply("series"))
+            self.button(layout, _("Restore original X of selected spectra"), self.restore_selected)
             row = QHBoxLayout()
-            self.button(row, "Export calibration…", self.export)
-            self.button(row, "Import calibration…", self.load_profile)
+            self.button(row, _("Export calibration…"), self.export)
+            self.button(row, _("Import calibration…"), self.load_profile)
             layout.addLayout(row)
             self.assignments = QLabel()
             self.assignments.setWordWrap(True)
@@ -340,7 +380,7 @@ def create_panel(context):
             self.signature = signature
             if self.project_id != project.id:
                 self.table.setRowCount(0)
-                self.quality.setText("Use references spanning the spectrum.")
+                self.quality.setText(_("Use references spanning the spectrum."))
                 self.project_id = project.id
             previous = self.spectrum.currentData()
             self.spectrum.clear()
@@ -357,9 +397,10 @@ def create_panel(context):
             self.saved.blockSignals(False)
             counts = {}
             for c in project.curves:
-                name = c.metadata.get(TAG, {}).get("profile", {}).get("name", "Original X")
+                name = c.metadata.get(TAG, {}).get("profile", {}).get("name") or _("Original X")
                 counts[name] = counts.get(name, 0) + 1
-            self.assignments.setText("Project spectra: " + "; ".join(f"{k}: {v}" for k, v in counts.items()))
+            self.assignments.setText(_("Project spectra: {counts}").format(
+                counts="; ".join(f"{k}: {v}" for k, v in counts.items())))
 
         def load_calibrant(self):
             self.window.import_data()
@@ -369,17 +410,17 @@ def create_panel(context):
         def read_peaks(self):
             curve_id = self.spectrum.currentData()
             if curve_id is None:
-                raise ValueError("Load a calibrant first.")
+                raise ValueError(_("Load a calibrant first."))
             curve = self.window.project.dataset.curve(curve_id)
             if TAG in curve.metadata:
-                raise ValueError("Use an uncalibrated reference spectrum (restore its X first).")
+                raise ValueError(_("Use an uncalibrated reference spectrum (restore its X first)."))
             model = self.window.project.model_for(curve_id)
             values = self.window.project.resolved_parameter_values()
             peaks = [c for c in model.components if not c.is_background and "center" in c.parameters]
             if not peaks:
-                raise ValueError("Fit the calibrant peaks in CurveMole, then read their centres.")
+                raise ValueError(_("Fit the calibrant peaks in CurveMole, then read their centres."))
             if curve.state != CurveState.FITTED:
-                raise ValueError("The calibrant needs an up-to-date successful fit before reading centres.")
+                raise ValueError(_("The calibrant needs an up-to-date successful fit before reading centres."))
             centres = sorted(values[f"{curve_id}.{c.id}.center"] for c in peaks)
             self.table.setRowCount(len(centres))
             for row, centre in enumerate(centres):
@@ -398,7 +439,8 @@ def create_panel(context):
                     measured.append(float(self.table.item(row, 0).text()))
                     reference.append(float(self.table.item(row, 1).text()))
                 except (AttributeError, ValueError) as exc:
-                    raise ValueError(f"Reference row {row+1}: enter both numeric positions.") from exc
+                    raise ValueError(_("Reference row {row}: enter both numeric positions.").format(
+                        row=row + 1)) from exc
             p = make_profile(self.name.text(), measured, reference, degree=self.method.currentData(),
                              unit=self.unit.text().strip(), source=self.spectrum.currentText())
             data = (self.services.settings() if hasattr(self.services, "settings")
@@ -418,18 +460,22 @@ def create_panel(context):
         def profile(self):
             p = profiles(self.window.project).get(self.saved.currentData())
             if p is None:
-                raise ValueError("Create or import a calibration first.")
+                raise ValueError(_("Create or import a calibration first."))
             return p
 
-        def show_profile(self, *_):
+        def show_profile(self, *_args):
             if self.saved.currentData() is None:
                 return
             p = self.profile()
             count = len(p["measured"])
             free = 1 if p["degree"] == 0 else p["degree"] + 1
-            note = " No redundant references: zero residual does not validate accuracy." if count == free else ""
-            self.quality.setText(f"{p['name']}: RMS residual {p['rms']:.6g} {p['unit']}; "
-                                 f"{count} references; range {min(p['measured']):.6g} – {max(p['measured']):.6g}." + note)
+            text = ngettext("{name}: RMS residual {rms} {unit}; {count} reference; range {low} – {high}.",
+                            "{name}: RMS residual {rms} {unit}; {count} references; range {low} – {high}.",
+                            count).format(name=p["name"], rms=f"{p['rms']:.6g}", unit=p["unit"], count=count,
+                                          low=f"{min(p['measured']):.6g}", high=f"{max(p['measured']):.6g}")
+            if count == free:
+                text += " " + _("No redundant references: zero residual does not validate accuracy.")
+            self.quality.setText(text)
 
         def apply(self, scope):
             project = self.window.project
@@ -437,7 +483,7 @@ def create_panel(context):
                 ids = [c.id for c in project.curves]
             elif scope == "series":
                 if self.window.active_curve_id is None:
-                    raise ValueError("Select a spectrum first.")
+                    raise ValueError(_("Select a spectrum first."))
                 ids = [c.id for c in project.dataset.series_for(self.window.active_curve_id).curves]
             else:
                 ids = list(self.window.curve_tree.selected_curve_ids())
@@ -452,12 +498,12 @@ def create_panel(context):
 
         def export(self):
             p = self.profile()
-            path, _ = QFileDialog.getSaveFileName(self, "Export calibration", "calibration.cmcal.json", "Calibration (*.json)")
+            path, _filter = QFileDialog.getSaveFileName(self, _("Export calibration"), "calibration.cmcal.json", _("Calibration (*.json)"))
             if path:
                 export_profile(p, path)
 
         def load_profile(self):
-            path, _ = QFileDialog.getOpenFileName(self, "Import calibration", "", "Calibration (*.json)")
+            path, _filter = QFileDialog.getOpenFileName(self, _("Import calibration"), "", _("Calibration (*.json)"))
             if path:
                 p = import_profile(path)
                 data = (self.services.settings() if hasattr(self.services, "settings")
@@ -471,6 +517,6 @@ def create_panel(context):
 
 
 def register(api):
-    api.add("panels", "calibration", "X-axis calibration", create_panel,
-            description="Calibrant peak references, multiple project profiles and explicit application to selected spectra.",
+    api.add("panels", "calibration", _("X-axis calibration"), create_panel,
+            description=_("Calibrant peak references, multiple project profiles and explicit application to selected spectra."),
             auto_show=True)

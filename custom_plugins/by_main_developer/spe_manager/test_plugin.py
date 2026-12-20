@@ -420,7 +420,7 @@ def test_loading_converts_each_file_with_its_own_laser(panel_for, folder, monkey
     assert kwargs["metadata"](without) == {"x_unit": "nm", "laser_nm": None}
     log = widget.log.toPlainText()
     assert "Skipped notes.txt" in log
-    assert "1 file(s) have no laser wavelength" in widget.hint.text()
+    assert "1 file has no laser wavelength" in widget.hint.text()
 
 
 def test_export_unit_and_layout_controls(panel_for, folder, tmp_path, monkeypatch):

@@ -24,6 +24,42 @@ _VAR = re.compile(r"^\$([\w]+)\s*=\s*(.+)$")
 _MODEL = re.compile(r"^(?:@(\d+)\s*:\s*)?F\s*(\+?=)\s*(.*)$")
 _TITLE = re.compile(r"^(?:@(\d+)\s*:\s*)?title\s*=\s*['\"](.*?)['\"]$")
 
+# --- translations -------------------------------------------------------------
+# User-visible texts are marked with _(), N_() and ngettext() and translated
+# through the gettext catalog in locale/ (edited on Weblate; regenerate the
+# template with scripts/update_plugin_translations.py). Without CurveMole's
+# plugin API 1.2 or a catalog for the interface language, English is shown.
+def _load_catalog():
+    try:
+        from curvemole.plugin_api import current_language, load_catalog
+    except ImportError:  # CurveMole before plugin API 1.2: English only
+        return None
+    try:
+        return load_catalog(Path(__file__).resolve().parent / "locale", "fityk_importer",
+                            current_language())
+    except Exception:  # noqa: BLE001 - a damaged catalog must not stop the plugin
+        return None
+
+
+_CATALOG = _load_catalog()
+
+
+def _(message):
+    """Translate a message into CurveMole's interface language."""
+    return _CATALOG.gettext(message) if _CATALOG is not None and message else message
+
+
+def N_(message):  # noqa: N802 - gettext marker: translated later with _()
+    """Mark a constant for translation without translating it yet."""
+    return message
+
+
+def ngettext(singular, plural, count):
+    """Translate a message whose form depends on ``count``."""
+    if _CATALOG is not None:
+        return _CATALOG.ngettext(singular, plural, count)
+    return singular if count == 1 else plural
+
 
 def _split_arguments(value):
     parts, start, depth = [], 0, 0
@@ -62,18 +98,18 @@ def _numeric(expr, variables, seen=frozenset()):
             if node.id == "ln2":
                 return math.log(2)
             if node.id in seen or node.id not in variables:
-                raise ValueError("Unresolved Fityk variable: " + node.id)
+                raise ValueError(_("Unresolved Fityk variable: {name}").format(name=node.id))
             return _numeric(variables[node.id], variables, seen | {node.id})
         if isinstance(node, ast.UnaryOp) and type(node.op) in (ast.UAdd, ast.USub):
             v = visit(node.operand)
             return v if isinstance(node.op, ast.UAdd) else -v
         if isinstance(node, ast.BinOp) and type(node.op) in operators:
             return operators[type(node.op)](visit(node.left), visit(node.right))
-        raise ValueError("Unsupported Fityk expression")
+        raise ValueError(_("Unsupported Fityk expression"))
 
     result = float(visit(ast.parse(expr, mode="eval")))
     if not math.isfinite(result):
-        raise ValueError("Nonfinite Fityk parameter")
+        raise ValueError(_("Nonfinite Fityk parameter"))
     return result
 
 
@@ -97,10 +133,10 @@ def _model_component(name, definition, variables):
     if kind == "Spline":
         count = len(_split_arguments(arguments))
         if count < 4 or count % 2:
-            raise ValueError("Spline requires at least two X/Y nodes")
+            raise ValueError(_("Spline requires at least two X/Y nodes"))
         names = tuple(f"{'x' if i % 2 == 0 else 'y'}{i // 2}" for i in range(count))
     if names is None:
-        raise ValueError("Unsupported function " + kind)
+        raise ValueError(_("Unsupported function {name}").format(name=kind))
     args = _split_arguments(arguments)
     supplied = {}
     aliases = {"a": "height"}
@@ -119,7 +155,7 @@ def _model_component(name, definition, variables):
     width = values.get("hwhm", values.get("gwidth", 0.0))
     if kind in ("Gaussian", "GaussianA", "Lorentzian", "LorentzianA",
                 "PseudoVoigt", "PseudoVoigtA", "Voigt", "VoigtA") and width <= 0:
-        raise ValueError("Peak width must be positive")
+        raise ValueError(_("Peak width must be positive"))
     if kind == "Gaussian":
         fid = "gaussian"
         initial = {"area": h * width * math.sqrt(math.pi / math.log(2)),
@@ -137,7 +173,7 @@ def _model_component(name, definition, variables):
     elif kind == "PseudoVoigt":
         shape = values["shape"]
         if not 0 <= shape <= 1:
-            raise ValueError("PseudoVoigt shape must be within [0, 1]")
+            raise ValueError(_("PseudoVoigt shape must be within [0, 1]"))
         ga = (1 - shape) * math.sqrt(math.pi / math.log(2))
         lo = shape * math.pi
         fid = "pseudo_voigt"
@@ -146,7 +182,7 @@ def _model_component(name, definition, variables):
     elif kind == "PseudoVoigtA":
         shape = values["shape"]
         if not 0 <= shape <= 1:
-            raise ValueError("PseudoVoigtA shape must be within [0, 1]")
+            raise ValueError(_("PseudoVoigtA shape must be within [0, 1]"))
         fid = "pseudo_voigt"
         initial = {"area": values["area"], "center": values["center"],
                    "fwhm": 2 * width, "eta": shape}
@@ -248,7 +284,7 @@ def _load_external(spec, directory):
     """Simple text X/Y(/sigma) references; complex xylib formats need Fityk."""
     words = shlex.split(spec)
     if not words:
-        raise ValueError("Missing data path")
+        raise ValueError(_("Missing data path"))
     fields = words[0].split(":")
     file_name = fields[0].replace("_SCRIPT_DIR_", str(directory))
     source = Path(file_name)
@@ -258,11 +294,11 @@ def _load_external(spec, directory):
     ycol = int(fields[2]) if len(fields) > 2 and fields[2] else 2
     scol = int(fields[3]) if len(fields) > 3 and fields[3] else None
     if any(v < 0 for v in (xcol, ycol, scol or 0)):
-        raise ValueError("Negative data column")
+        raise ValueError(_("Negative data column"))
     data = np.loadtxt(source, delimiter="," if source.suffix.lower() == ".csv" else None,
                       comments="#", ndmin=2)
     if data.shape[0] < 2:
-        raise ValueError("At least two points are required")
+        raise ValueError(_("At least two points are required"))
     def col(n):
         return np.arange(len(data), dtype=float) if n == 0 else data[:, n - 1]
     return col(xcol), col(ycol), None if scol is None else col(scol)
@@ -271,7 +307,7 @@ def _load_external(spec, directory):
 def parse_project(path):
     path = Path(path)
     if path.suffix.lower() not in (".fit", ".gz"):
-        raise ValueError("Choose a Fityk .fit project")
+        raise ValueError(_("Choose a Fityk .fit project"))
     if path.suffix.lower() == ".gz":
         import gzip
         with gzip.open(path, "rt", encoding="utf-8-sig") as stream:
@@ -279,7 +315,7 @@ def parse_project(path):
     else:
         source = path.read_text(encoding="utf-8-sig")
     if not re.match(r"\s*#\s*Fityk\b", source, re.I):
-        raise ValueError("This is not a Fityk project (.fit saved state or script)")
+        raise ValueError(_("This is not a Fityk project (.fit saved state or script)"))
     datasets = {}
     definitions, variables, models, warnings = {}, {}, {}, []
     current = 0
@@ -327,19 +363,20 @@ def parse_project(path):
             idx = int(model[1]) if model[1] else current
             names = re.findall(r"%([A-Za-z_]\w*)", model[3])
             if not names and model[3].strip() not in ("0", ""):
-                warnings.append(f"@{idx}: inline model functions were not imported")
+                warnings.append(_("@{index}: inline model functions were not imported").format(index=idx))
             models[idx] = models.get(idx, []) + names if model[2] == "+=" else names
             continue
         if re.fullmatch(r"X\s*=\s*" + _NUMBER, line):
             continue  # saved-state sorting hint, not an axis transformation
         if re.match(r"^(?:@\d+\s*:\s*)?(?:[XYASZ]\s*=|Z\s*\+?=)", line):
-            warnings.append(f"Transformation or zero-shift was not applied: {line[:70]}")
+            warnings.append(_("Transformation or zero-shift was not applied: {command}")
+                            .format(command=line[:70]))
     prepared = []
     for idx, data in sorted(datasets.items()):
         points = data["points"]
         if points:
             if list(sorted(points)) != list(range(len(points))):
-                raise ValueError(f"Dataset @{idx} has missing point indices")
+                raise ValueError(_("Dataset @{index} has missing point indices").format(index=idx))
             array = np.asarray([points[i][:3] for i in sorted(points)], dtype=float)
             x, y, sigma = array.T
             active = np.asarray([points[i][3] for i in sorted(points)], dtype=bool)
@@ -348,13 +385,14 @@ def parse_project(path):
             try:
                 x, y, sigma = _load_external(data["external"], path.parent)
             except (OSError, ValueError, IndexError) as exc:
-                warnings.append(f"@{idx}: data file unavailable or unsupported ({exc})")
+                warnings.append(_("@{index}: data file unavailable or unsupported ({error})")
+                                .format(index=idx, error=exc))
                 continue
             active = np.ones(len(x), dtype=bool)
         else:
             continue
         if len(x) < 2:
-            warnings.append(f"@{idx}: fewer than two points")
+            warnings.append(_("@{index}: fewer than two points").format(index=idx))
             continue
         curve = Curve(data["title"], x, y, sigma_y=sigma, source=str(path),
                       metadata={"fityk_dataset": idx})
@@ -374,7 +412,8 @@ def parse_project(path):
                 warnings.append(f"@{idx} %{name}: {exc}")
         prepared.append((curve, components))
     if not prepared:
-        raise ValueError("No readable Fityk spectra found. " + "; ".join(warnings[:3]))
+        raise ValueError(_("No readable Fityk spectra found. {details}")
+                         .format(details="; ".join(warnings[:3])))
     # A Fityk $variable used for the same CurveMole parameter in several
     # functions remains a shared, editable parameter. Derived conversions
     # (height -> area, gwidth*shape -> gamma) deliberately stay unlinked.
@@ -406,7 +445,7 @@ def import_fityk(context):
     # The saved S column is needed for fitting. Drawing a bar for every S
     # can obscure the peaks and interrupts dense plot rendering on CurveMole 1.4.2.
     hide_errors = any(curve.sigma_y is not None and (new_project or len(curve) > 4000)
-                      for curve, _ in prepared)
+                      for curve, _components in prepared)
     hide_errors = hide_errors and context.project.ui_state.get("show_error_bars", True)
     if hide_errors:
         context.project.ui_state["show_error_bars"] = False
@@ -418,14 +457,23 @@ def import_fityk(context):
             context.project.add_component(curve.id, component)
     context.data["last_import"] = {
         "path": str(context.path), "spectra": len(prepared),
-        "components": sum(len(parts) for _, parts in prepared), "warnings": warnings,
+        "components": sum(len(parts) for _curve, parts in prepared), "warnings": warnings,
     }
-    return (f"Imported {len(prepared)} Fityk spectra; "
-            f"{sum(len(parts) for _, parts in prepared)} components. "
-            + ("Error bars hidden; uncertainties retained. " if hide_errors else "")
-            + ("Skipped: " + "; ".join(warnings[:12]) if warnings else ""))
+    spectra = len(prepared)
+    components = sum(len(parts) for _curve, parts in prepared)
+    message = [
+        ngettext("Imported {count} Fityk spectrum.", "Imported {count} Fityk spectra.",
+                 spectra).format(count=spectra),
+        ngettext("{count} component imported.", "{count} components imported.",
+                 components).format(count=components),
+    ]
+    if hide_errors:
+        message.append(_("Error bars hidden; uncertainties retained."))
+    if warnings:
+        message.append(_("Skipped: {warnings}").format(warnings="; ".join(warnings[:12])))
+    return " ".join(message)
 
 
 def register(api):
-    api.add("importers", "fityk", "Fityk project (.fit)", import_fityk,
-            description="Spectra, active masks and supported peak/background models")
+    api.add("importers", "fityk", _("Fityk project (.fit)"), import_fityk,
+            description=_("Spectra, active masks and supported peak/background models"))

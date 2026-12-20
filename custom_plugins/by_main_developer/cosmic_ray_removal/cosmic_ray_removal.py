@@ -3,18 +3,63 @@
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 import numpy as np
 
 OWNER = "org.curvemole.community.cosmic_ray_removal"
 METADATA_KEY = "cosmic_ray_removal"
 
+# --- translations -------------------------------------------------------------
+# User-visible texts are marked with _(), N_() and ngettext() and translated
+# through the gettext catalog in locale/ (edited on Weblate; regenerate the
+# template with scripts/update_plugin_translations.py). Without CurveMole's
+# plugin API 1.2 or a catalog for the interface language, English is shown.
+def _load_catalog():
+    try:
+        from curvemole.plugin_api import current_language, load_catalog
+    except ImportError:  # CurveMole before plugin API 1.2: English only
+        return None
+    try:
+        return load_catalog(Path(__file__).resolve().parent / "locale", "cosmic_ray_removal",
+                            current_language())
+    except Exception:  # noqa: BLE001 - a damaged catalog must not stop the plugin
+        return None
 
+
+_CATALOG = _load_catalog()
+
+
+def _(message):
+    """Translate a message into CurveMole's interface language."""
+    return _CATALOG.gettext(message) if _CATALOG is not None and message else message
+
+
+def N_(message):  # noqa: N802 - gettext marker: translated later with _()
+    """Mark a constant for translation without translating it yet."""
+    return message
+
+
+def ngettext(singular, plural, count):
+    """Translate a message whose form depends on ``count``."""
+    if _CATALOG is not None:
+        return _CATALOG.ngettext(singular, plural, count)
+    return singular if count == 1 else plural
+
+# Confidence levels, sources and methods are stored in the spectrum metadata in
+# English; the panel shows them with _().
 CONFIDENCE_COLOURS = {
-    "Safe": "#22c55e",
-    "Possible": "#eab308",
-    "Uncertain": "#ef4444",
+    N_("Safe"): "#22c55e",
+    N_("Possible"): "#eab308",
+    N_("Uncertain"): "#ef4444",
 }
+SOURCE_MODIFIED_Z = N_("Modified Z-score")
+SOURCE_REPEATED_MEDIAN = N_("Repeated-spectrum median")
+SOURCE_MANUAL = N_("Manual")
+DETECTION_METHODS = (
+    N_("Single spectrum — modified Z-score"),
+    N_("Selected repeated spectra — robust median reference"),
+)
 
 
 class Candidate:
@@ -56,10 +101,10 @@ def robust_z(values):
 def _validate_xy(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
     if len(x) != len(y) or len(x) < 15 or not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
-        raise ValueError("The spectrum needs at least 15 finite x/y points.")
+        raise ValueError(_("The spectrum needs at least 15 finite x/y points."))
     difference = np.diff(x)
     if not (np.all(difference > 0) or np.all(difference < 0)):
-        raise ValueError("The x axis must be strictly monotonic.")
+        raise ValueError(_("The x axis must be strictly monotonic."))
     return x, y
 
 
@@ -68,14 +113,14 @@ def interpolate_interval(x, y, start, end, support=4):
     x, y = _validate_xy(x, y)
     start, end = int(start), int(end)
     if not 0 <= start <= end < len(y):
-        raise ValueError("Invalid candidate interval.")
+        raise ValueError(_("Invalid candidate interval."))
     left = np.arange(max(0, start - support), start)
     right = np.arange(end + 1, min(len(y), end + 1 + support))
     if not len(left) or not len(right):
-        raise ValueError("A correction needs unaffected points on both sides.")
+        raise ValueError(_("A correction needs unaffected points on both sides."))
     indexes = np.r_[left, right]
     if len(indexes) < 2:
-        raise ValueError("Not enough surrounding points to repair this interval.")
+        raise ValueError(_("Not enough surrounding points to repair this interval."))
     order = np.argsort(x[indexes])
     if len(indexes) >= 3:
         from scipy.interpolate import PchipInterpolator
@@ -116,7 +161,7 @@ def _peak_morphology(y, start, end, max_width, peaks=None):
 
     y = np.asarray(y, dtype=float)
     if peaks is None:
-        peaks, _ = find_peaks(y)
+        peaks, _properties = find_peaks(y)
     peaks = peaks[(peaks >= start) & (peaks <= end)]
     if not len(peaks):
         return None
@@ -166,19 +211,19 @@ def detect_single(x, y, threshold=10.0, window=11, max_width=5, grow=1):
     margin = min(window // 2, len(y) // 4)
     flags[:margin] = flags[-margin:] = False
     candidates = []
-    peaks, _ = find_peaks(y)
+    peaks, _properties = find_peaks(y)
     for start, end in _groups(flags, int(grow), int(max_width)):
         morphology = _peak_morphology(y, start, end, max_width, peaks)
         if morphology is None:
             continue
-        _, width = morphology
+        _peak, width = morphology
         score = float(np.max(residual_z[start : end + 1]))
         candidates.append(
             Candidate(
                 start,
                 end,
                 score,
-                "Modified Z-score",
+                SOURCE_MODIFIED_Z,
                 interpolate_interval(x, y, start, end),
                 confidence=_confidence(score, threshold, width, max_width),
                 peak_width=width,
@@ -193,7 +238,8 @@ def _onto_grid(curve, target_x):
     x, y = _validate_xy(curve.x, curve.y)
     order = np.argsort(x)
     if target_x.min() < x.min() or target_x.max() > x.max():
-        raise ValueError(f"{curve.name}: x range does not cover the selected spectrum.")
+        raise ValueError(_("{name}: x range does not cover the selected spectrum.").format(
+            name=curve.name))
     return np.asarray(PchipInterpolator(x[order], y[order])(target_x))
 
 
@@ -201,14 +247,14 @@ def ensemble_reference(target, selected):
     """Robust median of repeated spectra after iterative affine intensity alignment."""
     x, y = _validate_xy(target.x, target.y)
     if len(selected) < 3:
-        raise ValueError("Select at least three repeated spectra, including the active spectrum.")
+        raise ValueError(_("Select at least three repeated spectra, including the active spectrum."))
     aligned = [y]
     for curve in selected:
         if curve.id == target.id:
             continue
         other = _onto_grid(curve, x)
         mask = np.ones(len(y), dtype=bool)
-        for _ in range(4):
+        for _iteration in range(4):
             if mask.sum() < 10:
                 break
             slope, offset = np.polyfit(other[mask], y[mask], 1)
@@ -234,19 +280,19 @@ def detect_ensemble(target, selected, threshold=10.0, window=11, max_width=5, gr
     margin = min((int(window) | 1) // 2, len(y) // 4)
     flags[:margin] = flags[-margin:] = False
     candidates = []
-    peaks, _ = find_peaks(y)
+    peaks, _properties = find_peaks(y)
     for start, end in _groups(flags, int(grow), int(max_width)):
         morphology = _peak_morphology(y, start, end, max_width, peaks)
         if morphology is None:
             continue
-        _, width = morphology
+        _peak, width = morphology
         score = float(np.max(residual_z[start : end + 1]))
         candidates.append(
             Candidate(
                 start,
                 end,
                 score,
-                "Repeated-spectrum median",
+                SOURCE_REPEATED_MEDIAN,
                 reference[start : end + 1].copy(),
                 confidence=_confidence(score, threshold, width, max_width, repeated=True),
                 peak_width=width,
@@ -287,7 +333,7 @@ def cosmic_ray_panel(context):
     if not callable(getattr(services, "plot_session", None)):
         panel = QWidget()
         layout = QVBoxLayout(panel)
-        label = QLabel("This plugin requires CurveMole 0.42.0 or later. Update CurveMole to use its main graph.")
+        label = QLabel(_("This plugin requires CurveMole 0.42.0 or later. Update CurveMole to use its main graph."))
         label.setWordWrap(True)
         layout.addWidget(label)
         return panel
@@ -303,94 +349,89 @@ def cosmic_ray_panel(context):
             self._updating = False
             self._plot_session = None
             layout = QVBoxLayout(self)
-            self.title = QLabel("Select a spectrum, then detect or mark cosmic rays.")
+            self.title = QLabel(_("Select a spectrum, then detect or mark cosmic rays."))
             self.title.setWordWrap(True)
             layout.addWidget(self.title)
             self.method = QComboBox()
-            self.method.addItems(
-                [
-                    "Single spectrum — modified Z-score",
-                    "Selected repeated spectra — robust median reference",
-                ]
-            )
+            self.method.addItems([_(method) for method in DETECTION_METHODS])
             self.method.setToolTip(
-                "Choose whether to analyse one spectrum or compare the active spectrum "
+                _("Choose whether to analyse one spectrum or compare the active spectrum "
                 "with at least two selected repeat acquisitions. Repeated spectra give "
-                "more reliable discrimination from real sample features."
+                "more reliable discrimination from real sample features.")
             )
             self.threshold = QDoubleSpinBox()
             self.threshold.setRange(3, 30)
             self.threshold.setValue(10)
             self.threshold.setDecimals(1)
             self.threshold.setToolTip(
-                "Minimum robust modified Z-score required for a candidate. Higher values "
-                "reduce false positives but may miss weaker cosmic rays."
+                _("Minimum robust modified Z-score required for a candidate. Higher values "
+                "reduce false positives but may miss weaker cosmic rays.")
             )
             self.window = QSpinBox()
             self.window.setRange(3, 101)
             self.window.setSingleStep(2)
             self.window.setValue(11)
             self.window.setToolTip(
-                "Odd number of neighbouring points used by the median filter to estimate "
-                "the local spectral signal. It should be wider than a cosmic-ray spike."
+                _("Odd number of neighbouring points used by the median filter to estimate "
+                "the local spectral signal. It should be wider than a cosmic-ray spike.")
             )
             self.max_width = QSpinBox()
             self.max_width.setRange(1, 100)
             self.max_width.setValue(5)
             self.max_width.setToolTip(
-                "Maximum prominence-based peak width, in data points, accepted as a cosmic "
-                "ray. Broader features are treated as experimental bands and rejected."
+                _("Maximum prominence-based peak width, in data points, accepted as a cosmic "
+                "ray. Broader features are treated as experimental bands and rejected.")
             )
             self.grow = QSpinBox()
             self.grow.setRange(0, 10)
             self.grow.setValue(1)
             self.grow.setToolTip(
-                "Number of neighbouring data points added on each side of a detected event "
-                "when generating the repaired interval."
+                _("Number of neighbouring data points added on each side of a detected event "
+                "when generating the repaired interval.")
             )
             form = QFormLayout()
-            form.addRow("Detection method", self.method)
-            form.addRow("Sensitivity threshold", self.threshold)
-            form.addRow("Median window (points)", self.window)
-            form.addRow("Maximum spike width (points)", self.max_width)
-            form.addRow("Grow candidate (points)", self.grow)
+            form.addRow(_("Detection method"), self.method)
+            form.addRow(_("Sensitivity threshold"), self.threshold)
+            form.addRow(_("Median window (points)"), self.window)
+            form.addRow(_("Maximum spike width (points)"), self.max_width)
+            form.addRow(_("Grow candidate (points)"), self.grow)
             layout.addLayout(form)
             row = QHBoxLayout()
-            detect = QPushButton("Detect automatically")
+            detect = QPushButton(_("Detect automatically"))
             detect.setToolTip(
-                "Run detection with the current parameters. No spectrum data are changed."
+                _("Run detection with the current parameters. No spectrum data are changed.")
             )
             detect.clicked.connect(lambda: self.guard(self.detect))
-            self.manual = QPushButton("Detect manually")
+            self.manual = QPushButton(_("Detect manually"))
             self.manual.setCheckable(True)
             self.manual.setToolTip(
-                "Enable this mode, then click a measured point in the main graph to add a candidate."
+                _("Enable this mode, then click a measured point in the main graph to add a candidate.")
             )
             self.manual.toggled.connect(lambda enabled: self.guard(lambda: self.set_manual_detection(enabled)))
             row.addWidget(detect)
             row.addWidget(self.manual)
-            self.remove_manual = QPushButton("Remove manually")
+            self.remove_manual = QPushButton(_("Remove manually"))
             self.remove_manual.setObjectName("remove_manually")
             self.remove_manual.setToolTip(
-                "Open CurveMole's data-point editor in the main graph. Drag points in Y "
+                _("Open CurveMole's data-point editor in the main graph. Drag points in Y "
                 "or delete selected points; each change supports Undo/Redo and is applied "
-                "immediately, without Accept modifications."
+                "immediately, without Accept modifications.")
                 if callable(getattr(services, "edit_data_points", None)) else
-                "Requires an updated CurveMole host with the native point-editing plugin service."
+                _("Requires an updated CurveMole host with the native point-editing plugin service.")
             )
             self.remove_manual.clicked.connect(lambda: self.guard(self.remove_manually))
             row.addWidget(self.remove_manual)
             layout.addLayout(row)
             instructions = QLabel(
-                "Review candidates in CurveMole's main graph: coloured markers show confidence, "
+                _("Review candidates in CurveMole's main graph: coloured markers show confidence, "
                 "and teal segments preview accepted corrections. Select a table row or a marker "
-                "to highlight its interval. Detection changes nothing until Accept modifications."
+                "to highlight its interval. Detection changes nothing until Accept modifications.")
             )
             instructions.setWordWrap(True)
             layout.addWidget(instructions)
             self.table = QTableWidget(0, 7)
             self.table.setHorizontalHeaderLabels(
-                ["Apply", "Confidence", "x range", "Points", "Peak width", "Score", "Source"]
+                [_("Apply"), _("Confidence"), _("x range"), _("Points"), _("Peak width"), _("Score"), _("Source")]
             )
             self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -398,18 +439,18 @@ def cosmic_ray_panel(context):
             self.table.itemSelectionChanged.connect(self.update_plot)
             layout.addWidget(self.table)
             row = QHBoxLayout()
-            safe_button = QPushButton("Select safe only")
-            all_button = QPushButton("Select all, including uncertain")
-            none_button = QPushButton("Select none")
-            remove = QPushButton("Remove candidate")
+            safe_button = QPushButton(_("Select safe only"))
+            all_button = QPushButton(_("Select all, including uncertain"))
+            none_button = QPushButton(_("Select none"))
+            remove = QPushButton(_("Remove candidate"))
             safe_button.setToolTip(
-                "Select only green, high-confidence candidates for the cleaned preview."
+                _("Select only green, high-confidence candidates for the cleaned preview.")
             )
             all_button.setToolTip(
-                "Select green, yellow and red candidates. Review uncertain events carefully."
+                _("Select green, yellow and red candidates. Review uncertain events carefully.")
             )
-            none_button.setToolTip("Clear every candidate selection without changing the spectrum.")
-            remove.setToolTip("Remove the highlighted candidate from this review list.")
+            none_button.setToolTip(_("Clear every candidate selection without changing the spectrum."))
+            remove.setToolTip(_("Remove the highlighted candidate from this review list."))
             safe_button.clicked.connect(lambda: self.select_confidence(False))
             all_button.clicked.connect(lambda: self.select_confidence(True))
             none_button.clicked.connect(lambda: self.set_all(False))
@@ -419,14 +460,14 @@ def cosmic_ray_panel(context):
             row.addWidget(none_button)
             row.addWidget(remove)
             layout.addLayout(row)
-            self.accept = QPushButton("Accept modifications")
+            self.accept = QPushButton(_("Accept modifications"))
             self.accept.setObjectName("accept_modifications")
             self.accept.setToolTip(
-                "Replace the selected intervals in the spectrum and create one undoable action."
+                _("Replace the selected intervals in the spectrum and create one undoable action.")
             )
             self.accept.clicked.connect(lambda: self.guard(self.apply))
             layout.addWidget(self.accept)
-            self.status = QLabel("No analysis yet. Nothing is changed until you accept.")
+            self.status = QLabel(_("No analysis yet. Nothing is changed until you accept."))
             self.status.setWordWrap(True)
             layout.addWidget(self.status)
             self.timer = QTimer(self)
@@ -439,7 +480,7 @@ def cosmic_ray_panel(context):
             try:
                 callback()
             except Exception as exc:
-                QMessageBox.warning(self, "Cosmic-ray removal", str(exc))
+                QMessageBox.warning(self, _("Cosmic-ray removal"), str(exc))
 
         def current(self, snapshot):
             return next(
@@ -503,10 +544,10 @@ def cosmic_ray_panel(context):
             try:
                 self.refresh()
                 self.session().set_picking(True, instruction=(
-                    "Detect manually: click a measured point to mark a correction candidate. "
-                    "Right-drag pans; the wheel zooms. Done or Esc ends detection."
+                    _("Detect manually: click a measured point to mark a correction candidate. "
+                    "Right-drag pans; the wheel zooms. Done or Esc ends detection.")
                 ))
-                self.status.setText("Click cosmic-ray samples in the main graph, then review and accept candidates.")
+                self.status.setText(_("Click cosmic-ray samples in the main graph, then review and accept candidates."))
             except Exception:
                 self.picking_changed(False)
                 raise
@@ -519,7 +560,7 @@ def cosmic_ray_panel(context):
                     if (project_id, new_id, content_hash) == (
                         self.project_id, self.curve_id, self.curve_hash
                     ):
-                        self.title.setText(name or "No spectrum selected")
+                        self.title.setText(name or _("No spectrum selected"))
                         self.accept.setEnabled(
                             bool(self.candidates and any(c.accepted for c in self.candidates))
                         )
@@ -537,7 +578,7 @@ def cosmic_ray_panel(context):
                     self.candidates = []
                     if curve is None:
                         self.base_x = self.base_y = None
-                        self.title.setText("No spectrum selected")
+                        self.title.setText(_("No spectrum selected"))
                     else:
                         self.base_x, self.base_y = curve.x.copy(), curve.y.copy()
                         self.title.setText(curve.name)
@@ -550,7 +591,7 @@ def cosmic_ray_panel(context):
                     self.base_x, self.base_y = curve.x.copy(), curve.y.copy()
                     self.update_table()
                     self.update_plot()
-                    self.status.setText("The spectrum changed; run detection again.")
+                    self.status.setText(_("The spectrum changed; run detection again."))
                 self.accept.setEnabled(
                     bool(self.candidates and any(c.accepted for c in self.candidates))
                 )
@@ -564,22 +605,22 @@ def cosmic_ray_panel(context):
         def remove_manually(self):
             self.refresh()
             if self.curve_id is None:
-                raise ValueError("Select a spectrum first.")
+                raise ValueError(_("Select a spectrum first."))
             if not callable(getattr(services, "edit_data_points", None)):
-                raise ValueError("Update CurveMole to use native manual point removal.")
+                raise ValueError(_("Update CurveMole to use native manual point removal."))
             services.edit_data_points(self.curve_id, axes="y")
             self.manual.setChecked(False)
             self.status.setText(
-                "Manual removal is active in the main graph. Drag a point in Y or select it "
+                _("Manual removal is active in the main graph. Drag a point in Y or select it "
                 "and press Delete. The editor also offers X/XY movement. Changes are applied "
-                "immediately with Undo/Redo; use Done or Esc to finish."
+                "immediately with Undo/Redo; use Done or Esc to finish.")
             )
 
         def detect(self):
             snapshot = self.snapshot(include_selected=self.method.currentIndex() == 1)
             curve = self.current(snapshot)
             if curve is None:
-                raise ValueError("Select a spectrum first.")
+                raise ValueError(_("Select a spectrum first."))
             self.base_x, self.base_y, self.curve_id = curve.x.copy(), curve.y.copy(), curve.id
             self.curve_hash = curve.content_hash
             args = (
@@ -607,14 +648,14 @@ def cosmic_ray_panel(context):
             try:
                 replacement = interpolate_interval(self.base_x, self.base_y, start, end)
             except Exception as error:
-                QMessageBox.warning(self, "Cosmic-ray removal", str(error))
+                QMessageBox.warning(self, _("Cosmic-ray removal"), str(error))
                 return
             self.candidates.append(
                 Candidate(
                     start,
                     end,
                     float("nan"),
-                    "Manual",
+                    SOURCE_MANUAL,
                     replacement,
                     accepted=True,
                     confidence="Uncertain",
@@ -623,7 +664,7 @@ def cosmic_ray_panel(context):
             self.candidates.sort(key=lambda c: c.start)
             self.update_table()
             self.update_plot()
-            self.status.setText("Manual candidate added; review and accept it if appropriate.")
+            self.status.setText(_("Manual candidate added; review and accept it if appropriate."))
 
         def update_table(self):
             self._updating = True
@@ -641,24 +682,23 @@ def cosmic_ray_panel(context):
                 )
                 values = [
                     check,
-                    QTableWidgetItem(c.confidence),
+                    QTableWidgetItem(_(c.confidence)),
                     QTableWidgetItem(f"{lo:.6g} – {hi:.6g}"),
                     QTableWidgetItem(str(c.end - c.start + 1)),
                     QTableWidgetItem("—" if c.peak_width is None else f"{c.peak_width:.2f}"),
-                    QTableWidgetItem("manual" if not np.isfinite(c.score) else f"{c.score:.1f}"),
-                    QTableWidgetItem(c.source),
+                    QTableWidgetItem(_("manual") if not np.isfinite(c.score) else f"{c.score:.1f}"),
+                    QTableWidgetItem(_(c.source)),
                 ]
                 colour = QColor(CONFIDENCE_COLOURS[c.confidence])
                 colour.setAlpha(65)
                 for column, item in enumerate(values):
                     item.setBackground(colour)
                     item.setToolTip(
-                        f"{c.confidence} cosmic-ray candidate; measured peak width: "
-                        + (
-                            "not available"
-                            if c.peak_width is None
-                            else f"{c.peak_width:.2f} points"
-                        )
+                        _("{confidence} cosmic-ray candidate; measured peak width: not available").format(
+                            confidence=_(c.confidence))
+                        if c.peak_width is None else
+                        _("{confidence} cosmic-ray candidate; measured peak width: {width} points").format(
+                            confidence=_(c.confidence), width=f"{c.peak_width:.2f}")
                     )
                     self.table.setItem(row, column, item)
             self.table.resizeColumnsToContents()
@@ -687,11 +727,14 @@ def cosmic_ray_panel(context):
                 label: sum(c.confidence == label for c in self.candidates)
                 for label in CONFIDENCE_COLOURS
             }
-            return (
-                f"{len(self.candidates)} candidate(s): {counts['Safe']} safe, "
-                f"{counts['Possible']} possible, {counts['Uncertain']} uncertain. "
-                "Only safe candidates are selected by default; review the overlay before accepting."
-            )
+            return ngettext(
+                "{count} candidate: {safe} safe, {possible} possible, {uncertain} uncertain. "
+                "Only safe candidates are selected by default; review the overlay before accepting.",
+                "{count} candidates: {safe} safe, {possible} possible, {uncertain} uncertain. "
+                "Only safe candidates are selected by default; review the overlay before accepting.",
+                len(self.candidates),
+            ).format(count=len(self.candidates), safe=counts["Safe"], possible=counts["Possible"],
+                     uncertain=counts["Uncertain"])
 
         def remove_selected(self):
             row = self.table.currentRow()
@@ -731,18 +774,18 @@ def cosmic_ray_panel(context):
             snapshot = self.snapshot()
             curve = self.current(snapshot)
             if curve is None or curve.id != self.curve_id:
-                raise ValueError("The selected spectrum changed; run detection again.")
+                raise ValueError(_("The selected spectrum changed; run detection again."))
             if curve.content_hash != self.curve_hash:
-                raise ValueError("The spectrum data changed; run detection again.")
+                raise ValueError(_("The spectrum data changed; run detection again."))
             chosen = [c for c in self.candidates if c.accepted]
             if not chosen:
-                raise ValueError("Select at least one correction.")
+                raise ValueError(_("Select at least one correction."))
             result = cleaned_values(self.base_y, chosen)
             metadata = copy.deepcopy(curve.metadata.get(METADATA_KEY, {}))
             history = list(metadata.get("history", []))
             history.append(
                 {
-                    "method": self.method.currentText(),
+                    "method": DETECTION_METHODS[self.method.currentIndex()],
                     "threshold": self.threshold.value(),
                     "intervals": [
                         {
@@ -760,11 +803,11 @@ def cosmic_ray_panel(context):
             )
             metadata["history"] = history
             if not hasattr(services, "apply_y_replacement"):
-                raise ValueError("This plugin requires a newer CurveMole version.")
+                raise ValueError(_("This plugin requires a newer CurveMole version."))
             services.apply_y_replacement(
                 curve.id,
                 result,
-                description="Accept cosmic-ray corrections",
+                description=_("Accept cosmic-ray corrections"),
                 metadata_key=METADATA_KEY,
                 metadata=metadata,
             )
@@ -775,14 +818,16 @@ def cosmic_ray_panel(context):
             self.curve_hash = updated_curve.content_hash if updated_curve else None
             self.update_table()
             self.update_plot()
-            self.status.setText(
-                f"Accepted {len(chosen)} correction(s). Use Undo to restore the original spectrum."
-            )
+            self.status.setText(ngettext(
+                "Accepted {count} correction. Use Undo to restore the original spectrum.",
+                "Accepted {count} corrections. Use Undo to restore the original spectrum.",
+                len(chosen),
+            ).format(count=len(chosen)))
 
     return CosmicRayPanel()
 
 
 def register(api):
     api.add(
-        "panels", "review", "Cosmic-ray removal: review and clean", cosmic_ray_panel, auto_show=True
+        "panels", "review", _("Cosmic-ray removal: review and clean"), cosmic_ray_panel, auto_show=True
     )

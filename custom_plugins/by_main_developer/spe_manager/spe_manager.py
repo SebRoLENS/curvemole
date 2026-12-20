@@ -35,16 +35,55 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+
+# --- translations -------------------------------------------------------------
+# User-visible texts are marked with _(), N_() and ngettext() and translated
+# through the gettext catalog in locale/ (edited on Weblate; regenerate the
+# template with scripts/update_plugin_translations.py). Without CurveMole's
+# plugin API 1.2 or a catalog for the interface language, English is shown.
+def _load_catalog():
+    try:
+        from curvemole.plugin_api import current_language, load_catalog
+    except ImportError:  # CurveMole before plugin API 1.2: English only
+        return None
+    try:
+        return load_catalog(Path(__file__).resolve().parent / "locale", "spe_manager",
+                            current_language())
+    except Exception:  # noqa: BLE001 - a damaged catalog must not stop the plugin
+        return None
+
+
+_CATALOG = _load_catalog()
+
+
+def _(message):
+    """Translate a message into CurveMole's interface language."""
+    return _CATALOG.gettext(message) if _CATALOG is not None and message else message
+
+
+def N_(message):  # noqa: N802 - gettext marker: translated later with _()
+    """Mark a constant for translation without translating it yet."""
+    return message
+
+
+def ngettext(singular, plural, count):
+    """Translate a message whose form depends on ``count``."""
+    if _CATALOG is not None:
+        return _CATALOG.ngettext(singular, plural, count)
+    return singular if count == 1 else plural
+
+
+# Unit, layout and choice texts are shown with _(); the keys are what gets stored.
 UNITS = ("nm", "cm-1", "raman")
-UNIT_TEXT = {"nm": "nm", "cm-1": "cm⁻¹", "raman": "Raman shift"}
+UNIT_TEXT = {"nm": "nm", "cm-1": "cm⁻¹", "raman": N_("Raman shift")}
 #: Name used in file names and sub-folders.
 SUFFIX = {"nm": "nm", "cm-1": "cm-1", "raman": "raman_shift"}
 EXPORT_UNITS = ("display", *UNITS, "all")
-EXPORT_UNIT_TEXT = {"display": "Displayed unit", "nm": "nm", "cm-1": "cm⁻¹",
-                    "raman": "Raman shift", "all": "All units"}
+EXPORT_UNIT_TEXT = {"display": N_("Displayed unit"), "nm": "nm", "cm-1": "cm⁻¹",
+                    "raman": N_("Raman shift"), "all": N_("All units")}
 LAYOUTS = ("columns", "suffix", "folders")
-LAYOUT_TEXT = {"columns": "One file, all columns", "suffix": "Files named by unit",
-               "folders": "Unit sub-folders"}
+LAYOUT_TEXT = {"columns": N_("One file, all columns"), "suffix": N_("Files named by unit"),
+               "folders": N_("Unit sub-folders")}
 DEFAULT_SETTINGS = {
     "x_unit": "cm-1",
     "export_unit": "display",
@@ -73,8 +112,8 @@ HEADER_SIZE = 4100
 LASER_OFFSET = 3311  # SPE 2.x: XCALIB laser_position, a little-endian double in nm
 MAX_XML_BYTES = 32 * 1024 * 1024
 TAG_KEY = "org.curvemole.community.spe_manager"
-NEEDS_NEWER = "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
-LASER_NEEDED = "Enter the laser wavelength (nm) to convert to Raman shift."
+NEEDS_NEWER = N_("Needs a CurveMole newer than 1.4.3 (plugin API 1.3).")
+LASER_NEEDED = N_("Enter the laser wavelength (nm) to convert to Raman shift.")
 
 
 # -- settings -----------------------------------------------------------------------
@@ -189,7 +228,7 @@ def tag_for(unit, laser):
 def _need_laser(laser):
     laser = plausible_laser(laser)
     if laser is None:
-        raise ValueError(LASER_NEEDED)
+        raise ValueError(_(LASER_NEEDED))
     return laser
 
 
@@ -262,7 +301,7 @@ def find_spe_files(folder, *, recursive=False, contains=""):
     """List SPE files in a folder, in natural order, ignoring hidden files and symlinks."""
     root = Path(folder)
     if not root.is_dir():
-        raise ValueError(f"Not a folder: {root}")
+        raise ValueError(_("Not a folder: {folder}").format(folder=root))
     walker = root.rglob("*") if recursive else root.iterdir()
     found = [
         path for path in walker
@@ -287,7 +326,7 @@ def load_curves(path):
         inspection = inspect_file(path, rows=1) if path.is_file() else None
         recognised = getattr(inspection, "format_key", None) in SUPPORTED_FORMAT_KEYS
         if inspection is None or not (recognised or is_spe(path)):
-            raise ValueError("not an SPE file supported by CurveMole")
+            raise ValueError(_("not an SPE file supported by CurveMole"))
         try:  # newer CurveMole builds choose the mapping of instrument formats themselves
             from curvemole.core.importers import default_mapping
         except ImportError:
@@ -345,9 +384,9 @@ def write_table(path, columns, file_format, *, header=True):
         pd.DataFrame({label: values for label, values in columns}).to_excel(path, index=False)
         return path
     delimiter = TEXT_FORMATS[file_format]
-    lines = [delimiter.join(label for label, _ in columns)] if header else []
+    lines = [delimiter.join(label for label, _values in columns)] if header else []
     lines += [delimiter.join(f"{value:.10g}" for value in row)
-              for row in zip(*(values for _, values in columns), strict=True)]
+              for row in zip(*(values for _label, values in columns), strict=True)]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return path
 
@@ -377,13 +416,14 @@ def export_spectra(spectra, directory, units, file_format, layout="columns", *, 
         raise ValueError(f"Unknown layout '{layout}'.")
     units = tuple(units)
     if not units or any(unit not in UNITS for unit in units):
-        raise ValueError("Choose the unit(s) to export.")
+        raise ValueError(_("Choose at least one unit to export."))
     root = Path(directory)
     created, notes = [], []
     for name, x_nm, y, laser in spectra:
         usable = [u for u in units if u != "raman" or plausible_laser(laser)]
         if len(usable) < len(units):
-            notes.append(f"{name}: no laser wavelength, Raman shift not written")
+            notes.append(_("{name}: no laser wavelength, Raman shift not written").format(
+                name=name))
         if not usable:
             continue
         stem = safe_name(name)
@@ -419,10 +459,11 @@ def convert_files(paths, directory, units, file_format, layout="columns", *, hea
         if len(spectra) == 1:
             named = [(path.stem, spectra[0][1], spectra[0][2], laser)]
         else:
-            named = [(f"{path.stem}_{i:03d}", x, y, laser) for i, (_, x, y) in enumerate(spectra, 1)]
+            named = [(f"{path.stem}_{i:03d}", x, y, laser) for i, (_name, x, y) in enumerate(spectra, 1)]
         done, notes = export_spectra(named, directory, units, file_format, layout, header=header)
         created += done
-        skipped += [(path.name, note.split(": ", 1)[-1]) for note in notes[:1]]
+        if notes:
+            skipped.append((path.name, _("no laser wavelength, Raman shift not written")))
     return created, skipped
 
 
@@ -442,7 +483,7 @@ def process_import(context):
     spectra = [curve for group in series_list for curve in group.curves]
     if not spectra or not all(is_spe_curve(curve) for curve in spectra):
         context.project.dataset.series.clear()
-        return "SPE Manager: skipped a file that is not a supported SPE."
+        return _("SPE Manager: skipped a file that is not a supported SPE.")
     laser = read_laser(context.path) if context.path else None
     unit = loading_unit(config["x_unit"], laser)
     formula = x_formula(unit, laser)
@@ -457,8 +498,14 @@ def process_import(context):
             context.set_series_destination(group.id, name=config["series_name"], key="spe")
         else:
             context.set_series_destination(group.id, name=group.name, key=f"spe:{group.name}")
-    note = "" if unit == config["x_unit"] else " (no laser wavelength in the file: shown in nm)"
-    return f"SPE Manager: {len(spectra)} spectrum/spectra in {UNIT_TEXT[unit]}{note}."
+    count = len(spectra)
+    if unit != config["x_unit"]:
+        return ngettext("SPE Manager: {count} spectrum shown in nm (no laser wavelength in the file).",
+                        "SPE Manager: {count} spectra shown in nm (no laser wavelength in the file).",
+                        count).format(count=count)
+    return ngettext("SPE Manager: {count} spectrum in {unit}.",
+                    "SPE Manager: {count} spectra in {unit}.", count).format(
+        count=count, unit=_(UNIT_TEXT[unit]))
 
 
 # -- panel ------------------------------------------------------------------------------------
@@ -466,7 +513,7 @@ def process_import(context):
 def _combo(parent, values, texts, current):
     combo = QComboBox(parent)
     for value in values:
-        combo.addItem(texts.get(value, value), value)
+        combo.addItem(_(texts[value]) if value in texts else value, value)
     combo.setCurrentIndex(max(0, combo.findData(current)))
     # Never let the longest entry widen the panel.
     combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -495,15 +542,15 @@ class ExportOptions(QWidget):
         self.layout_box = _combo(self, LAYOUTS, LAYOUT_TEXT, config[f"{prefix}_layout"])
         self.format = _combo(self, EXPORT_FORMATS, {}, config[f"{prefix}_format"])
         self.folder = QLineEdit(config[f"{prefix}_folder"], self)
-        self.folder.setPlaceholderText("Destination folder")
-        browse = QPushButton("Browse…", self)
+        self.folder.setPlaceholderText(_("Destination folder"))
+        browse = QPushButton(_("Browse…"), self)
         browse.clicked.connect(self.browse)
         row = QHBoxLayout()
         row.addWidget(self.folder, 1)
         row.addWidget(browse)
-        form.addRow("Unit", self.unit)
-        form.addRow("Layout", self.layout_box)
-        form.addRow("Format", self.format)
+        form.addRow(_("Unit"), self.unit)
+        form.addRow(_("Layout"), self.layout_box)
+        form.addRow(_("Format"), self.format)
         layout.addLayout(form)
         layout.addLayout(row)
         self.unit.currentIndexChanged.connect(self._layout_state)
@@ -513,7 +560,7 @@ class ExportOptions(QWidget):
         self.layout_box.setEnabled(self.unit.currentData() == "all")
 
     def browse(self):
-        folder = QFileDialog.getExistingDirectory(self, "Destination folder", self.folder.text())
+        folder = QFileDialog.getExistingDirectory(self, _("Destination folder"), self.folder.text())
         if folder:
             self.folder.setText(folder)
 
@@ -555,8 +602,8 @@ class SpePanel(QWidget):
         self.log.setMinimumHeight(90)
         layout.addWidget(self.log)
         if not hasattr(self.services, "apply_x_formula"):
-            self.say("Spectra already loaded are not converted when you change the unit: "
-                     + NEEDS_NEWER)
+            self.say(_("Spectra already loaded are not converted when you change the unit: "
+                       "{reason}").format(reason=_(NEEDS_NEWER)))
         for button in self.unit_buttons.values():
             button.toggled.connect(lambda checked: checked and self.guard(self.apply_display))
         self.laser.editingFinished.connect(lambda: self.guard(self.set_laser))
@@ -577,7 +624,7 @@ class SpePanel(QWidget):
         try:
             action()
         except Exception as exc:
-            self.say(f"Error: {exc}")
+            self.say(_("Error: {error}").format(error=exc))
 
     def say(self, message):
         self.log.appendPlainText(str(message))
@@ -590,103 +637,103 @@ class SpePanel(QWidget):
 
     # groups
     def _display_group(self):
-        box = QGroupBox("Display", self)
+        box = QGroupBox(_("Display"), self)
         layout = QVBoxLayout(box)
         row = QHBoxLayout()
         self.unit_buttons = {}
         for key in UNITS:
-            button = QRadioButton(UNIT_TEXT[key], box)
+            button = QRadioButton(_(UNIT_TEXT[key]), box)
             button.setChecked(key == self.config["x_unit"])
             self.unit_buttons[key] = button
             row.addWidget(button)
         layout.addLayout(row)
         form = _form(box)
         self.laser = QLineEdit(box)
-        self.laser.setPlaceholderText("not available")
+        self.laser.setPlaceholderText(_("not available"))
         self.laser.setValidator(QDoubleValidator(0.0, 20000.0, 6, self.laser))
         self.laser.setEnabled(False)
-        self.laser.setToolTip("Laser wavelength of the selected spectrum, in nm.")
-        form.addRow("Laser λ (nm)", self.laser)
+        self.laser.setToolTip(_("Laser wavelength of the selected spectrum, in nm."))
+        form.addRow(_("Laser λ (nm)"), self.laser)
         layout.addLayout(form)
         return box
 
     def _project_group(self):
-        box = QGroupBox("Load into CurveMole", self)
+        box = QGroupBox(_("Load into CurveMole"), self)
         row = QHBoxLayout(box)
-        buttons = [self._button("Files…", self.load_files, box),
-                   self._button("Folder…", self.load_folder, box)]
+        buttons = [self._button(_("Files…"), self.load_files, box),
+                   self._button(_("Folder…"), self.load_folder, box)]
         if not hasattr(self.services, "import_files"):
             for button in buttons:
                 button.setEnabled(False)
-                button.setToolTip(NEEDS_NEWER)
+                button.setToolTip(_(NEEDS_NEWER))
         for button in buttons:
             row.addWidget(button)
         return box
 
     def _export_group(self):
-        box = QGroupBox("Export loaded spectra", self)
+        box = QGroupBox(_("Export loaded spectra"), self)
         layout = QVBoxLayout(box)
         form = _form(box)
         self.scope = QComboBox(box)
-        self.scope.addItems(["Selected spectrum", "Selected series", "All in project"])
+        self.scope.addItems([_("Selected spectrum"), _("Selected series"), _("All in project")])
         self.scope.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.scope.setMinimumContentsLength(8)
-        form.addRow("Spectra", self.scope)
+        form.addRow(_("Spectra"), self.scope)
         layout.addLayout(form)
         self.export = ExportOptions(box, self.config, "export")
         layout.addWidget(self.export)
-        layout.addWidget(self._button("Export", self.export_project, box))
+        layout.addWidget(self._button(_("Export"), self.export_project, box))
         return box
 
     def _convert_group(self):
-        box = QGroupBox("Convert files without loading", self)
+        box = QGroupBox(_("Convert files without loading"), self)
         layout = QVBoxLayout(box)
         self.convert = ExportOptions(box, self.config, "convert")
         layout.addWidget(self.convert)
-        self.recursive = QCheckBox("Include subfolders", box)
+        self.recursive = QCheckBox(_("Include subfolders"), box)
         layout.addWidget(self.recursive)
         row = QHBoxLayout()
-        row.addWidget(self._button("Convert folder…", self.convert_folder, box))
-        row.addWidget(self._button("Convert files…", self.convert_selection, box))
+        row.addWidget(self._button(_("Convert folder…"), self.convert_folder, box))
+        row.addWidget(self._button(_("Convert files…"), self.convert_selection, box))
         layout.addLayout(row)
         return box
 
     def _auto_group(self):
-        box = QGroupBox("Automatic importer", self)
+        box = QGroupBox(_("Automatic importer"), self)
         layout = QVBoxLayout(box)
         form = _form(box)
         self.folder = QLineEdit(box)
-        self.folder.setPlaceholderText("Folder to watch")
+        self.folder.setPlaceholderText(_("Folder to watch"))
         self.contains = QLineEdit(self.config["contains"], box)
-        self.contains.setPlaceholderText("empty: all files")
-        form.addRow("Name contains", self.contains)
+        self.contains.setPlaceholderText(_("empty: all files"))
+        form.addRow(_("Name contains"), self.contains)
         row = QHBoxLayout()
         row.addWidget(self.folder, 1)
-        row.addWidget(self._button("Browse…", self.browse_watch_folder, box))
+        row.addWidget(self._button(_("Browse…"), self.browse_watch_folder, box))
         layout.addLayout(row)
         layout.addLayout(form)
-        self.existing = QCheckBox("Also import existing files", box)
+        self.existing = QCheckBox(_("Also import existing files"), box)
         layout.addWidget(self.existing)
         row = QHBoxLayout()
-        self.start_button = self._button("Start", self.start_monitor, box)
-        self.stop_button = self._button("Stop", self.stop_monitor, box)
+        self.start_button = self._button(_("Start"), self.start_monitor, box)
+        self.stop_button = self._button(_("Stop"), self.stop_monitor, box)
         row.addWidget(self.start_button)
         row.addWidget(self.stop_button)
         layout.addLayout(row)
-        self.status = QLabel("Stopped", box)
+        self.status = QLabel(_("Stopped"), box)
         self.status.setWordWrap(True)
         layout.addWidget(self.status)
         return box
 
     def _auto_export_group(self):
-        box = QGroupBox("Automatic exporter", self)
+        box = QGroupBox(_("Automatic exporter"), self)
         layout = QVBoxLayout(box)
         self.auto_export = ExportOptions(box, self.config, "auto")
         layout.addWidget(self.auto_export)
-        self.auto_existing = QCheckBox("Also export spectra already loaded", box)
+        self.auto_existing = QCheckBox(_("Also export spectra already loaded"), box)
         layout.addWidget(self.auto_existing)
-        self.auto_switch = QCheckBox("Export new spectra automatically", box)
+        self.auto_switch = QCheckBox(_("Export new spectra automatically"), box)
         self.auto_switch.toggled.connect(lambda checked: self.guard(lambda: self.toggle_auto(checked)))
         layout.addWidget(self.auto_switch)
         return box
@@ -704,7 +751,7 @@ class SpePanel(QWidget):
     # loading
     def _report_skipped(self, skipped):
         for path, reason in skipped:
-            self.say(f"Skipped {Path(path).name}: {reason}")
+            self.say(_("Skipped {name}: {reason}").format(name=Path(path).name, reason=reason))
 
     def _supported(self, paths):
         valid, skipped = [], []
@@ -720,11 +767,11 @@ class SpePanel(QWidget):
 
     def _load(self, paths):
         if not hasattr(self.services, "import_files"):
-            raise ValueError("Update CurveMole: this version cannot import files for plugins.")
+            raise ValueError(_("Update CurveMole: this version cannot import files for plugins."))
         display = self.display_unit()
         valid = self._supported([Path(p) for p in paths])
         if not valid:
-            self.say("No supported SPE files to load.")
+            self.say(_("No supported SPE files to load."))
             return
         lasers = {path: read_laser(path) for path in valid}
         units = {path: loading_unit(display, lasers[path]) for path in valid}
@@ -734,22 +781,26 @@ class SpePanel(QWidget):
             x_label=lambda path: axis_label(units[Path(path)])[0],
             x_unit=lambda path: axis_label(units[Path(path)])[1],
             metadata=lambda path: tag_for(units[Path(path)], lasers[Path(path)]))
-        self.say(f"Loaded {len(result['curves'])} spectrum/spectra in "
-                 f"{len(result['series'])} series ({UNIT_TEXT[display]}).")
+        count = len(result["curves"])
+        self.say(ngettext("Loaded {count} spectrum in {series} series ({unit}).",
+                          "Loaded {count} spectra in {series} series ({unit}).", count).format(
+            count=count, series=len(result["series"]), unit=_(UNIT_TEXT[display])))
         without = [p.name for p in valid if units[p] != display]
-        self.hint.setText(
-            f"{len(without)} file(s) have no laser wavelength and are shown in nm. {LASER_NEEDED}"
-            if without else "")
+        self.hint.setText(" ".join((
+            ngettext("{count} file has no laser wavelength and is shown in nm.",
+                     "{count} files have no laser wavelength and are shown in nm.",
+                     len(without)).format(count=len(without)),
+            _(LASER_NEEDED))) if without else "")
         self._shown = None
         self.refresh()
 
     def load_files(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, "Load SPE files", "", "SPE files (*.spe *.SPE)")
+        paths, _filter = QFileDialog.getOpenFileNames(self, _("Load SPE files"), "", _("SPE files (*.spe *.SPE)"))
         if paths:
             self._load(paths)
 
     def load_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, "Load all SPE files in folder")
+        folder = QFileDialog.getExistingDirectory(self, _("Load all SPE files in folder"))
         if folder:
             self._load(find_spe_files(folder, contains=self.contains.text().strip()))
 
@@ -763,7 +814,7 @@ class SpePanel(QWidget):
         Returns ``(converted, missing)``: spectra changed and spectra that need a laser.
         """
         if not hasattr(self.services, "apply_x_formula"):
-            self.say("Update CurveMole: this version cannot convert loaded spectra.")
+            self.say(_("Update CurveMole: this version cannot convert loaded spectra."))
             return 0, 0
         lasers = lasers or {}
         display = self.display_unit()
@@ -783,7 +834,7 @@ class SpePanel(QWidget):
             label, symbol = axis_label(unit)
             self.services.apply_x_formula(
                 list(items), lambda i, items=items: items[i][0],
-                description=f"SPE Manager: X axis to {UNIT_TEXT[unit]}",
+                description=_("SPE Manager: X axis to {unit}").format(unit=_(UNIT_TEXT[unit])),
                 x_label=label, x_unit=symbol, metadata_key=TAG_KEY,
                 metadata=lambda i, items=items: items[i][1])
             converted += len(items)
@@ -799,16 +850,25 @@ class SpePanel(QWidget):
         converted, missing = self._bring_to_display(curves)
         self.hint.setText("")
         if missing:
-            self.hint.setText(f"{missing} spectrum/spectra have no laser wavelength and stay in "
-                              f"nm. {LASER_NEEDED}")
+            self.hint.setText(self._missing_text(missing))
             if not converted and missing == len(curves):
                 self._set_unit_button(self._last_unit)  # nothing could change: undo the switch
                 return
         if converted:
-            self.say(f"Showing {converted} spectrum/spectra in {UNIT_TEXT[display]}.")
+            self.say(ngettext("Showing {count} spectrum in {unit}.",
+                              "Showing {count} spectra in {unit}.", converted).format(
+                count=converted, unit=_(UNIT_TEXT[display])))
         self._last_unit = display
         self._shown = None
         self.refresh()
+
+    @staticmethod
+    def _missing_text(missing):
+        return " ".join((
+            ngettext("{count} spectrum has no laser wavelength and stays in nm.",
+                     "{count} spectra have no laser wavelength and stay in nm.",
+                     missing).format(count=missing),
+            _(LASER_NEEDED)))
 
     def _set_unit_button(self, unit):
         for key, button in self.unit_buttons.items():
@@ -821,7 +881,7 @@ class SpePanel(QWidget):
         text = self.laser.text().strip().replace(",", ".")
         value = plausible_laser(text) if text else None
         if text and value is None:
-            self.say("The laser wavelength must be between 100 and 20000 nm.")
+            self.say(_("The laser wavelength must be between 100 and 20000 nm."))
             self._shown = None
             self.refresh()
             return
@@ -832,12 +892,17 @@ class SpePanel(QWidget):
         if not chosen:
             return
         lasers = {c.id: value or curve_file_laser(c) for c in chosen}
-        _, missing = self._bring_to_display(chosen, lasers)
-        self.hint.setText(
-            f"{missing} spectrum/spectra have no laser wavelength and stay in nm. {LASER_NEEDED}"
-            if missing else "")
-        what = f"set to {value:g} nm" if value else "cleared"
-        self.say(f"Laser wavelength {what} for {len(chosen)} spectrum/spectra.")
+        _converted, missing = self._bring_to_display(chosen, lasers)
+        self.hint.setText(self._missing_text(missing) if missing else "")
+        count = len(chosen)
+        if value:
+            self.say(ngettext("Laser wavelength set to {value} nm for {count} spectrum.",
+                              "Laser wavelength set to {value} nm for {count} spectra.",
+                              count).format(value=f"{value:g}", count=count))
+        else:
+            self.say(ngettext("Laser wavelength cleared for {count} spectrum.",
+                              "Laser wavelength cleared for {count} spectra.",
+                              count).format(count=count))
         self._shown = None
         self.refresh()
 
@@ -851,7 +916,7 @@ class SpePanel(QWidget):
         laser = curve_laser(curve) if spectrum else None
         self.laser.setEnabled(bool(spectrum))
         self.laser.setText(f"{laser:g}" if laser else "")
-        self.laser.setPlaceholderText("not available" if spectrum else "select an SPE spectrum")
+        self.laser.setPlaceholderText(_("not available") if spectrum else _("select an SPE spectrum"))
 
     # export and conversion
     def _project_spectra(self):
@@ -871,7 +936,7 @@ class SpePanel(QWidget):
         for curve in curves:
             spectrum = curve_spectrum(curve)
             if spectrum is None:
-                skipped.append((curve.name, "not an SPE spectrum"))
+                skipped.append((curve.name, _("not an SPE spectrum")))
             else:
                 spectra.append(spectrum)
         self._report_skipped(skipped)
@@ -881,7 +946,7 @@ class SpePanel(QWidget):
         """The destination folder of ``options``; asks for one when the box is empty."""
         folder = options.folder.text().strip()
         if not folder:
-            folder = QFileDialog.getExistingDirectory(self, "Destination folder")
+            folder = QFileDialog.getExistingDirectory(self, _("Destination folder"))
             if folder:
                 options.folder.setText(folder)
         return folder
@@ -889,7 +954,7 @@ class SpePanel(QWidget):
     def export_project(self):
         spectra = self._project_spectra()
         if not spectra:
-            self.say("Nothing to export: select SPE spectra first.")
+            self.say(_("Nothing to export: select SPE spectra first."))
             return
         folder = self._destination(self.export)
         if not folder:
@@ -902,15 +967,17 @@ class SpePanel(QWidget):
         created, notes = export_spectra(spectra, folder, units, file_format, layout)
         for note in notes:
             self.say(note)
-        names = ", ".join(UNIT_TEXT[u] for u in units)
-        self.say(f"Exported {len(created)} file(s) ({names}) to {folder}.")
+        names = ", ".join(_(UNIT_TEXT[u]) for u in units)
+        self.say(ngettext("Exported {count} file ({units}) to {folder}.",
+                          "Exported {count} files ({units}) to {folder}.", len(created)).format(
+            count=len(created), units=names, folder=folder))
         if notes:
-            self.hint.setText(LASER_NEEDED)
+            self.hint.setText(_(LASER_NEEDED))
 
     # automatic exporter
     def toggle_auto(self, checked):
         if not checked:
-            self.say("Automatic export stopped.")
+            self.say(_("Automatic export stopped."))
             return
         folder = self._destination(self.auto_export)
         if not folder:
@@ -922,7 +989,7 @@ class SpePanel(QWidget):
         # Spectra already in the project are left alone unless asked for.
         self._seen = set() if self.auto_existing.isChecked() \
             else set(self._spe_curves(self.services.snapshot()))
-        self.say(f"Automatic export started: new spectra go to {folder}.")
+        self.say(_("Automatic export started: new spectra go to {folder}.").format(folder=folder))
         self.export_new()
 
     def export_new(self):
@@ -934,14 +1001,14 @@ class SpePanel(QWidget):
         folder = self.auto_export.folder.text().strip()
         if not folder:
             self.auto_switch.setChecked(False)
-            self.say("Automatic export stopped: choose a destination folder.")
+            self.say(_("Automatic export stopped: choose a destination folder."))
             return
         self._seen.update(c.id for c in fresh)  # never retry: a failure is reported once
         self._write([curve_spectrum(c) for c in fresh], self.auto_export, folder)
 
     def _convert(self, paths):
         if not paths:
-            self.say("No SPE files found.")
+            self.say(_("No SPE files found."))
             return
         folder = self._destination(self.convert)
         if not folder:
@@ -950,22 +1017,24 @@ class SpePanel(QWidget):
         units, file_format, layout = self.convert.values(self.display_unit())
         created, skipped = convert_files(paths, folder, units, file_format, layout)
         self._report_skipped(skipped)
-        self.say(f"Converted {len(created)} file(s) to {folder}.")
+        self.say(ngettext("Converted {count} file to {folder}.",
+                          "Converted {count} files to {folder}.", len(created)).format(
+            count=len(created), folder=folder))
 
     def convert_folder(self):
-        source = QFileDialog.getExistingDirectory(self, "Folder with SPE files")
+        source = QFileDialog.getExistingDirectory(self, _("Folder with SPE files"))
         if source:
             self._convert(find_spe_files(source, recursive=self.recursive.isChecked()))
 
     def convert_selection(self):
-        paths, _ = QFileDialog.getOpenFileNames(self, "SPE files to convert", "",
-                                                "SPE files (*.spe *.SPE)")
+        paths, _filter = QFileDialog.getOpenFileNames(self, _("SPE files to convert"), "",
+                                                _("SPE files (*.spe *.SPE)"))
         if paths:
             self._convert([Path(p) for p in paths])
 
     # automatic importer
     def browse_watch_folder(self):
-        folder = QFileDialog.getExistingDirectory(self, "Folder to watch", self.folder.text())
+        folder = QFileDialog.getExistingDirectory(self, _("Folder to watch"), self.folder.text())
         if folder:
             self.folder.setText(folder)
 
@@ -974,7 +1043,7 @@ class SpePanel(QWidget):
         self.services.start_monitor(
             self.folder.text().strip(), self.contains.text().strip(),
             include_existing=self.existing.isChecked())
-        self.say("Automatic import started.")
+        self.say(_("Automatic import started."))
         self.refresh()
 
     def stop_monitor(self):
@@ -991,7 +1060,7 @@ class SpePanel(QWidget):
         running = status["running"]
         self.start_button.setEnabled(not running)
         self.stop_button.setEnabled(running)
-        self.status.setText(f"Watching {status['folder']}" if running else "Stopped")
+        self.status.setText(_("Watching {folder}").format(folder=status["folder"]) if running else _("Stopped"))
         if self.auto_switch.isChecked():
             self.guard(self.export_new)
         if state != self._shown:
@@ -1004,7 +1073,7 @@ def create_panel(context):
 
 
 def register(api):
-    api.add("panels", "panel", "SPE Manager", create_panel,
-            description="Load, convert and export SPE spectra in nm, cm-1 or Raman shift.")
-    api.add("import_processors", "auto", "SPE Manager: automatic SPE import", process_import,
-            description="Convert X to the SPE Manager unit and group spectra into series.")
+    api.add("panels", "panel", _("SPE Manager"), create_panel,
+            description=_("Load, convert and export SPE spectra in nm, cm-1 or Raman shift."))
+    api.add("import_processors", "auto", _("SPE Manager: automatic SPE import"), process_import,
+            description=_("Convert X to the SPE Manager unit and group spectra into series."))
