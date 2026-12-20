@@ -91,8 +91,11 @@ jobs:
     needs: apply
     runs-on: ubuntu-22.04
     timeout-minutes: 5
+    # testing requires the "CI result" check; only the testing-writer deploy key
+    # (environment limited to the testing and main branches) may bypass it.
+    environment: testing-writer
     permissions:
-      contents: write
+      contents: read
     concurrency:
       group: curvemole-testing-write
       cancel-in-progress: false
@@ -102,6 +105,7 @@ jobs:
         with:
           ref: ${{ needs.apply.outputs.source_sha }}
           fetch-depth: 0
+          ssh-key: ${{ secrets.TESTING_WRITE_KEY }}
       - name: Keep testing aligned with metadata discovered after stable publication
         env:
           GH_TOKEN: ${{ github.token }}

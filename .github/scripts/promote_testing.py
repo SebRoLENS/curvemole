@@ -93,7 +93,7 @@ def advance_testing_target(released: str) -> bool:
     if not targets["advance_target"](match.group(1)):
         return False
     subprocess.run(["git", "add", str(targets["TARGET_FILE"])], check=True)
-    subprocess.run(["git", "commit", "-m", "Start next beta cycle [beta artifacts only]"], check=True)
+    subprocess.run(["git", "commit", "-m", "Start next beta cycle [beta artifacts only] [skip ci]"], check=True)
     return True
 
 
@@ -123,7 +123,7 @@ def sync_testing(released: str) -> None:
     ):
         target = git("rev-parse", "origin/main")
     result = subprocess.run(["git", "merge", "--no-edit", target, "-m",
-                             "Sync released stable metadata into testing [beta artifacts only]"])
+                             "Sync released stable metadata into testing [beta artifacts only] [skip ci]"])
     if result.returncode:
         subprocess.run(["git", "merge", "--abort"], check=True)
         raise ValueError("Stable was published, but testing has merge conflicts; resolve them on testing")
