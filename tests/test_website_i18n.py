@@ -14,7 +14,7 @@ sys.modules[spec.name] = localize
 spec.loader.exec_module(localize)
 
 
-def test_website_catalogs_are_current_and_empty_for_new_languages():
+def test_website_catalogs_are_current():
     assert localize.update_catalogs(check=True) == 0
     catalog = localize.collect()
     assert len(catalog) > 400
@@ -22,7 +22,6 @@ def test_website_catalogs_are_current_and_empty_for_new_languages():
         path = ROOT / "website/locale" / language / "LC_MESSAGES/website.po"
         translations = localize.read_catalog(path)
         assert set(translations) == set(catalog)
-        assert not any(translations.values())
 
 
 def test_localized_page_falls_back_and_rewrites_paths():
