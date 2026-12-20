@@ -7,233 +7,253 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
+"projects/curvemole/plugin-cosmic-ray-removal/zh_Hans/>\n"
+"PO-Revision-Date: 2026-12-20 14:39+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Modified Z-score"
-msgstr ""
+msgstr "修正 Z 分数"
 
 msgid "Repeated-spectrum median"
-msgstr ""
+msgstr "重复光谱中位数"
 
 msgid "Manual"
-msgstr ""
+msgstr "手动"
 
 msgid "Safe"
-msgstr ""
+msgstr "安全"
 
 msgid "Possible"
-msgstr ""
+msgstr "可能"
 
 msgid "Uncertain"
-msgstr ""
+msgstr "不确定"
 
 msgid "Single spectrum — modified Z-score"
-msgstr ""
+msgstr "单条光谱 — 修正 Z 分数"
 
 msgid "Selected repeated spectra — robust median reference"
-msgstr ""
+msgstr "所选重复光谱 — 稳健中位数参考"
 
 msgid "Cosmic-ray removal: review and clean"
-msgstr ""
+msgstr "宇宙射线去除：检查并清理"
 
 msgid "The spectrum needs at least 15 finite x/y points."
-msgstr ""
+msgstr "光谱至少需要 15 个有限的 x/y 数据点。"
 
 msgid "The x axis must be strictly monotonic."
-msgstr ""
+msgstr "x 轴必须严格单调。"
 
 msgid "Invalid candidate interval."
-msgstr ""
+msgstr "候选区间无效。"
 
 msgid "A correction needs unaffected points on both sides."
-msgstr ""
+msgstr "校正区间两侧都需要未受影响的数据点。"
 
 msgid "Not enough surrounding points to repair this interval."
-msgstr ""
+msgstr "周围数据点不足，无法修复此区间。"
 
 msgid "Select at least three repeated spectra, including the active spectrum."
-msgstr ""
+msgstr "请至少选择三条重复光谱，其中包括当前光谱。"
 
 msgid "This plugin requires CurveMole 0.42.0 or later. Update CurveMole to use its main graph."
-msgstr ""
+msgstr "此插件需要 CurveMole 0.42.0 或更高版本。请更新 CurveMole 以使用其主图。"
 
 msgid "Select a spectrum, then detect or mark cosmic rays."
-msgstr ""
+msgstr "选择一条光谱，然后检测或标记宇宙射线。"
 
 msgid "Choose whether to analyse one spectrum or compare the active spectrum with at least two selected repeat acquisitions. Repeated spectra give more reliable discrimination from real sample features."
 msgstr ""
+"选择分析单条光谱，或将当前光谱与至少两条所选的重复采集光谱进行比较。重复光谱"
+"能更可靠地将其与真实的样品特征区分开来。"
 
 msgid "Minimum robust modified Z-score required for a candidate. Higher values reduce false positives but may miss weaker cosmic rays."
 msgstr ""
+"候选事件所需的最小稳健修正 Z 分数。数值越高，误报越少，但可能漏检较弱的宇宙射"
+"线。"
 
 msgid "Odd number of neighbouring points used by the median filter to estimate the local spectral signal. It should be wider than a cosmic-ray spike."
 msgstr ""
+"中位数滤波器用于估计局部光谱信号的相邻点数（奇数）。该窗口应宽于宇宙射线尖峰"
+"。"
 
 msgid "Maximum prominence-based peak width, in data points, accepted as a cosmic ray. Broader features are treated as experimental bands and rejected."
 msgstr ""
+"可接受为宇宙射线的最大峰宽（基于峰突出度，以数据点计）。更宽的特征将被视为实"
+"验谱带并予以拒绝。"
 
 msgid "Number of neighbouring data points added on each side of a detected event when generating the repaired interval."
-msgstr ""
+msgstr "生成修复区间时，在检测到的事件两侧各添加的相邻数据点数。"
 
 msgid "Detection method"
-msgstr ""
+msgstr "检测方法"
 
 msgid "Sensitivity threshold"
-msgstr ""
+msgstr "灵敏度阈值"
 
 msgid "Median window (points)"
-msgstr ""
+msgstr "中位数窗口（点数）"
 
 msgid "Maximum spike width (points)"
-msgstr ""
+msgstr "最大尖峰宽度（点数）"
 
 msgid "Grow candidate (points)"
-msgstr ""
+msgstr "扩展候选区间（点数）"
 
 msgid "Detect automatically"
-msgstr ""
+msgstr "自动检测"
 
 msgid "Run detection with the current parameters. No spectrum data are changed."
-msgstr ""
+msgstr "使用当前参数运行检测。不会更改任何光谱数据。"
 
 msgid "Detect manually"
-msgstr ""
+msgstr "手动检测"
 
 msgid "Enable this mode, then click a measured point in the main graph to add a candidate."
-msgstr ""
+msgstr "启用此模式后，在主图中单击一个测量点以添加候选事件。"
 
 msgid "Remove manually"
-msgstr ""
+msgstr "手动去除"
 
 msgid "Review candidates in CurveMole's main graph: coloured markers show confidence, and teal segments preview accepted corrections. Select a table row or a marker to highlight its interval. Detection changes nothing until Accept modifications."
 msgstr ""
+"在 CurveMole 主图中检查候选事件：彩色标记表示置信度，蓝绿色线段预览已接受的校"
+"正。选择表格行或标记可高亮其区间。在接受修改之前，检测不会改变任何内容。"
 
 msgid "Select safe only"
-msgstr ""
+msgstr "仅选择安全项"
 
 msgid "Select all, including uncertain"
-msgstr ""
+msgstr "全选，包括不确定项"
 
 msgid "Select none"
-msgstr ""
+msgstr "全部不选"
 
 msgid "Remove candidate"
-msgstr ""
+msgstr "移除候选事件"
 
 msgid "Select only green, high-confidence candidates for the cleaned preview."
-msgstr ""
+msgstr "仅选择绿色、高置信度的候选事件用于清理预览。"
 
 msgid "Select green, yellow and red candidates. Review uncertain events carefully."
-msgstr ""
+msgstr "选择绿色、黄色和红色候选事件。请仔细检查不确定事件。"
 
 msgid "Clear every candidate selection without changing the spectrum."
-msgstr ""
+msgstr "清除所有候选事件的选择，不改变光谱。"
 
 msgid "Remove the highlighted candidate from this review list."
-msgstr ""
+msgstr "从此检查列表中移除高亮的候选事件。"
 
 msgid "Accept modifications"
-msgstr ""
+msgstr "接受修改"
 
 msgid "Replace the selected intervals in the spectrum and create one undoable action."
-msgstr ""
+msgstr "替换光谱中所选的区间，并创建一个可撤销的操作。"
 
 msgid "No analysis yet. Nothing is changed until you accept."
-msgstr ""
+msgstr "尚未分析。在您接受之前，不会改变任何内容。"
 
 msgid "Manual removal is active in the main graph. Drag a point in Y or select it and press Delete. The editor also offers X/XY movement. Changes are applied immediately with Undo/Redo; use Done or Esc to finish."
 msgstr ""
+"主图中已启用手动去除。沿 Y 方向拖动数据点，或选中后按 Delete。编辑器还提供 X/"
+"XY 移动。更改会立即应用，并支持撤销/重做；使用“完成”或 Esc 结束。"
 
 msgid "Manual candidate added; review and accept it if appropriate."
-msgstr ""
+msgstr "已添加手动候选事件；请检查，如合适请接受。"
 
 #, python-brace-format
 msgid "{name}: x range does not cover the selected spectrum."
-msgstr ""
+msgstr "{name}：x 范围未覆盖所选光谱。"
 
 msgid "Open CurveMole's data-point editor in the main graph. Drag points in Y or delete selected points; each change supports Undo/Redo and is applied immediately, without Accept modifications."
 msgstr ""
+"在主图中打开 CurveMole 的数据点编辑器。沿 Y 方向拖动数据点或删除所选数据点；"
+"每项更改都支持撤销/重做并立即应用，无需接受修改。"
 
 msgid "Requires an updated CurveMole host with the native point-editing plugin service."
-msgstr ""
+msgstr "需要更新后的 CurveMole 宿主程序，并支持原生数据点编辑插件服务。"
 
 msgid "Apply"
-msgstr ""
+msgstr "应用"
 
 msgid "Confidence"
-msgstr ""
+msgstr "置信度"
 
 msgid "x range"
-msgstr ""
+msgstr "x 范围"
 
 msgid "Points"
-msgstr ""
+msgstr "点数"
 
 msgid "Peak width"
-msgstr ""
+msgstr "峰宽"
 
 msgid "Score"
-msgstr ""
+msgstr "分数"
 
 msgid "Source"
-msgstr ""
+msgstr "来源"
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
-msgstr ""
+msgstr "在主图中单击宇宙射线样本，然后检查并接受候选事件。"
 
 msgid "Select a spectrum first."
-msgstr ""
+msgstr "请先选择一条光谱。"
 
 msgid "Update CurveMole to use native manual point removal."
-msgstr ""
+msgstr "请更新 CurveMole 以使用原生手动去除数据点功能。"
 
 #, python-brace-format
 msgid "{count} candidate: {safe} safe, {possible} possible, {uncertain} uncertain. Only safe candidates are selected by default; review the overlay before accepting."
 msgid_plural "{count} candidates: {safe} safe, {possible} possible, {uncertain} uncertain. Only safe candidates are selected by default; review the overlay before accepting."
 msgstr[0] ""
-msgstr[1] ""
+"{count} 个候选事件：{safe} 个安全，{possible} 个可能，{uncertain} 个不确定。"
+"默认仅选择安全候选事件；接受前请检查叠加显示。"
 
 msgid "The selected spectrum changed; run detection again."
-msgstr ""
+msgstr "所选光谱已更改；请重新运行检测。"
 
 msgid "The spectrum data changed; run detection again."
-msgstr ""
+msgstr "光谱数据已更改；请重新运行检测。"
 
 msgid "Select at least one correction."
-msgstr ""
+msgstr "请至少选择一项校正。"
 
 msgid "This plugin requires a newer CurveMole version."
-msgstr ""
+msgstr "此插件需要更高版本的 CurveMole。"
 
 msgid "Accept cosmic-ray corrections"
-msgstr ""
+msgstr "接受宇宙射线校正"
 
 msgid "Cosmic-ray removal"
-msgstr ""
+msgstr "宇宙射线去除"
 
 msgid "Detect manually: click a measured point to mark a correction candidate. Right-drag pans; the wheel zooms. Done or Esc ends detection."
 msgstr ""
+"手动检测：单击一个测量点以标记校正候选事件。右键拖动可平移；滚轮可缩放。“完成"
+"”或 Esc 结束检测。"
 
 #, python-brace-format
 msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
 msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已接受 {count} 项校正。使用撤销可恢复原始光谱。"
 
 msgid "No spectrum selected"
-msgstr ""
+msgstr "未选择光谱"
 
 msgid "The spectrum changed; run detection again."
-msgstr ""
+msgstr "光谱已更改；请重新运行检测。"
 
 msgid "manual"
-msgstr ""
+msgstr "手动"
 
 #, python-brace-format
 msgid "{confidence} cosmic-ray candidate; measured peak width: not available"
-msgstr ""
+msgstr "{confidence} 宇宙射线候选事件；测得的峰宽：不可用"
 
 #, python-brace-format
 msgid "{confidence} cosmic-ray candidate; measured peak width: {width} points"
-msgstr ""
+msgstr "{confidence} 宇宙射线候选事件；测得的峰宽：{width} 个点"
