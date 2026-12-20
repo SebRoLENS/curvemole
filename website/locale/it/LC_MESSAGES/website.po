@@ -33,7 +33,7 @@ msgstr "01 / SOMMA DI GAUSSIANE"
 
 #. website:index.html:button
 msgid "01 Overlay"
-msgstr "01 Sovrapposte"
+msgstr "01 Sovrapposizione"
 
 #. website:index.html:span
 msgid "02 / CONSTRAIN"
@@ -53,7 +53,7 @@ msgstr "02 / WINDOWS"
 
 #. website:index.html:button
 msgid "02 Waterfall"
-msgstr "02 A cascata"
+msgstr "02 Cascata"
 
 #. website:index.html:span
 msgid "03 / DIFFERENCE OF EXPONENTIALS"
@@ -73,7 +73,7 @@ msgstr "03 / IL PROGETTO IN GENERALE"
 
 #. website:index.html:button
 msgid "03 Fit &amp; residuals"
-msgstr "03 Fit &amp; residui"
+msgstr "03 Fit e residui"
 
 #. website:index.html:span
 msgid "04 / KEEP"
@@ -121,7 +121,7 @@ msgstr "<span>03</span> Traccia il fondo"
 
 #. website:quick-start.html:a
 msgid "<span>04</span> Subtract it"
-msgstr "<span>04</span> Sottraila"
+msgstr "<span>04</span> Sottrai il fondo"
 
 #. website:quick-start.html:a
 msgid "<span>05</span> Add the three bands"
@@ -137,7 +137,7 @@ msgstr "<span>07</span> Esamina gli intervalli locali"
 
 #. website:quick-start.html:a
 msgid "<span>08</span> Monte Carlo &amp; correlation"
-msgstr "<span>08</span> Monte Carlo &amp; correlazione"
+msgstr "<span>08</span> Monte Carlo e correlazione"
 
 #. website:quick-start.html:a
 msgid "<span>09</span> Export numerical curves"
@@ -385,7 +385,7 @@ msgstr "Esplora i plugin della comunità ↗"
 
 #. website:download.html:a
 msgid "Browse releases &amp; betas ↗"
-msgstr "Esplora versioni &amp; beta ↗"
+msgstr "Esplora versioni e beta ↗"
 
 #. website:index.html:p
 msgid "Build models visually, analyse individual curves or full series, and inspect residuals and parameter uncertainty in one modular desktop toolbox."
@@ -547,11 +547,11 @@ msgstr "Conferma: CurveMole scrive un unico file a più colonne, con nome deriva
 #. website:privacy.html:a
 #. website:quick-start.html:a
 msgid "Contact &amp; citation"
-msgstr "Contatti &amp; citazione"
+msgstr "Contatti e citazione"
 
 #. website:contact.html:title
 msgid "Contact &amp; citation — CurveMole"
-msgstr "Contatti &amp; citazione — CurveMole"
+msgstr "Contatti e citazione — CurveMole"
 
 #. website:contact.html:meta@content
 msgid "Contact CurveMole developer Sebastiano Romi, report issues, help translate and find the software citation and version DOI."
@@ -625,7 +625,7 @@ msgstr "CurveMole non usa cookie per le statistiche di utilizzo. La precedente i
 
 #. website:index.html:h2
 msgid "CurveMole fits.<br/> samplot publishes."
-msgstr "CurveMole fa il fit.<br/> samplot pubblica."
+msgstr "CurveMole fa il fit.<br/> samplot crea la figura."
 
 #. website:download.html:p
 msgid "CurveMole is a nonprofit project. Signing and certification require fees paid by the developer, so these packages are distributed unsigned. You may need to authorize the first launch."
@@ -711,7 +711,7 @@ msgstr "Tema scuro"
 
 #. website:index.html:a
 msgid "Data &amp; residuals ↓"
-msgstr "Dati &amp; residui ↓"
+msgstr "Dati e residui ↓"
 
 #. website:quick-start.html:a
 msgid "Data and model reference ↗"
@@ -909,7 +909,7 @@ msgstr "Analisi scientifica, estensibile con plugin."
 
 #. website:contact.html:span
 msgid "FEEDBACK &amp; CONTRIBUTIONS"
-msgstr "FEEDBACK &amp; CONTRIBUTI"
+msgstr "FEEDBACK E CONTRIBUTI"
 
 #. website:quick-start.html:span
 msgid "FOLLOW THE ANALYSIS"
@@ -993,7 +993,7 @@ msgstr "Funzione"
 
 #. website:documentation.html:h3
 msgid "Functions &amp; plugins"
-msgstr "Funzioni &amp; plugin"
+msgstr "Funzioni e plugin"
 
 #. website:index.html:span
 msgid "GLOBAL SIMULTANEOUS"
@@ -1151,7 +1151,7 @@ msgstr "Installa le estensioni della comunità per nuove analisi, algoritmi di f
 
 #. website:download.html:a
 msgid "Installer &amp; portable ZIP ↗"
-msgstr "Programma di installazione &amp; ZIP portatile ↗"
+msgstr "Programma di installazione e ZIP portatile ↗"
 
 #. website:index.html:meta@content
 msgid "Interactive curve fitting, experimental series, parameter uncertainty and extensible analysis. A free, open-source desktop toolbox for spectroscopy, diffraction, kinetics and x–y data."
@@ -1163,7 +1163,7 @@ msgstr "Isolated band"
 
 #. website:contact.html:a
 msgid "Issues &amp; feature requests ↗"
-msgstr "Segnalazioni &amp; richieste di nuove funzioni ↗"
+msgstr "Segnalazioni e richieste di nuove funzioni ↗"
 
 #. website:contact.html:h3
 msgid "Issues and contributions"
@@ -1280,7 +1280,7 @@ msgstr "Monte Carlo e bootstrap"
 
 #. website:quick-start.html:span
 msgid "NUMERICAL RESULTS FOR REPLOTTING"
-msgstr "RISULTATI NUMERICI DA RIPLOTTARE"
+msgstr "RISULTATI NUMERICI PER RIFARE I GRAFICI"
 
 #. website:contact.html:h3
 msgid "Name the software you used"
@@ -1397,11 +1397,11 @@ msgstr "ESERCITAZIONE"
 
 #. website:privacy.html:span
 msgid "PRIVACY &amp; ANALYTICS"
-msgstr "PRIVACY &amp; STATISTICHE"
+msgstr "PRIVACY E STATISTICHE"
 
 #. website:download.html:span
 msgid "PYTHON &amp; SOURCE"
-msgstr "PYTHON &amp; SORGENTE"
+msgstr "PYTHON E SORGENTE"
 
 #. website:index.html:button
 msgid "Pause background Ⅱ"
@@ -1466,7 +1466,7 @@ msgstr "Spettro primario ↓"
 #. website:privacy.html:a
 #. website:quick-start.html:a
 msgid "Privacy &amp; analytics ↗"
-msgstr "Privacy &amp; statistiche ↗"
+msgstr "Privacy e statistiche ↗"
 
 #. website:privacy.html:title
 msgid "Privacy and analytics — CurveMole"
@@ -1482,7 +1482,7 @@ msgstr "Formato del progetto ↗"
 
 #. website:documentation.html:h3
 msgid "Projects &amp; research records"
-msgstr "Progetti &amp; archivi di ricerca"
+msgstr "Progetti e archivi di ricerca"
 
 #. website:index.html:h3
 msgid "Propagate a model."
@@ -1490,7 +1490,7 @@ msgstr "Propaga il modello lungo la serie."
 
 #. website:download.html:a
 msgid "Python &amp; source packages ↗"
-msgstr "Pacchetti Python &amp; sorgente ↗"
+msgstr "Pacchetti Python e sorgente ↗"
 
 #. website:documentation.html:h3
 msgid "Python API"
@@ -1716,7 +1716,7 @@ msgstr "Seleziona una gaussiana alla volta e, nella tabella dei suoi parametri, 
 
 #. website:quick-start.html:li
 msgid "Select the plugin and click <strong>Review and trust selected plugin…</strong>. Inspect its source and metadata; approve the <strong>Trust Python plugin</strong> dialog only after deciding to trust this code. Close the manager."
-msgstr "Seleziona il plugin e fai clic su <strong>Esamina e considera attendibile il plugin selezionato…</strong> Controlla codice sorgente e metadati e conferma nella finestra <strong>Considera attendibile il plugin Python</strong> solo se hai deciso di fidarti di questo codice. Poi chiudi il gestore dei plugin."
+msgstr "Seleziona il plugin e fai clic su <strong>Esamina e considera attendibile il plugin selezionato…</strong> Controlla codice sorgente e metadati e conferma nella finestra <strong>Considera attendibile il plugin Python</strong> solo se hai deciso di fidarti di questo codice. Poi chiudi la finestra Gestione plugin."
 
 #. website:index.html:p
 msgid "Set bounds, fix values and define relationships within a curve or across several datasets."
@@ -2079,7 +2079,7 @@ msgstr "Windows x86_64: scegli il programma di installazione per un’installazi
 
 #. website:index.html:p
 msgid "Windows, Linux &amp; macOS <span>·</span> GPL-3.0-or-later"
-msgstr "Windows, Linux &amp; macOS <span>·</span> GPL-3.0-or-later"
+msgstr "Windows, Linux e macOS <span>·</span> GPL-3.0-or-later"
 
 #. website:quick-start.html:li
 msgid "With <strong>Parametric Monte Carlo</strong> still selected, find the <strong>area</strong> row for <strong>Overlap A</strong>. Click its <strong>Attention</strong> assessment to read the correlation with <strong>Overlap B area</strong>."
@@ -2103,7 +2103,7 @@ msgstr "Esempi di ambiente di lavoro"
 
 #. website:documentation.html:h3
 msgid "YAML workflows &amp; CLI"
-msgstr "Workflow YAML &amp; CLI"
+msgstr "Workflow YAML e CLI"
 
 #. website:index.html:a
 msgid "YAML workflows ↗"
@@ -2139,7 +2139,7 @@ msgstr "I tuoi diritti e come contattarci"
 
 #. website:index.html:math@aria-label
 msgid "chi squared of theta equals the sum over i of the squared quantity y i minus f of x i and theta, divided by sigma y i"
-msgstr "chi quadro di theta uguale alla somma su i del quadrato di y i meno f di x i e theta, diviso per sigma y i"
+msgstr "chi quadro di theta è uguale alla somma su i del quadrato di y i meno f di x i e theta, diviso per sigma y i"
 
 #. website:download.html:h3
 msgid "macOS"
