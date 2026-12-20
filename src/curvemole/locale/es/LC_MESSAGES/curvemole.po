@@ -11,7 +11,7 @@ msgstr ""
 "\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/curvemole/"
 "messages-gettext/es/>\n"
-"PO-Revision-Date: 2026-12-20 13:44+0000\n"
+"PO-Revision-Date: 2026-12-20 17:26+0000\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Fit covariance"
@@ -27,7 +27,7 @@ msgid "Block bootstrap"
 msgstr "Bootstrap por bloques"
 
 msgid "Profile likelihood"
-msgstr "Verosimilitud de perfil"
+msgstr "Verosimilitud perfilada"
 
 msgid "Bayesian MCMC"
 msgstr "MCMC bayesiano"
