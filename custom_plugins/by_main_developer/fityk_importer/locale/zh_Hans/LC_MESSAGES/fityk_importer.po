@@ -7,95 +7,97 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
+"projects/curvemole/plugin-fityk-importer/zh_Hans/>\n"
+"PO-Revision-Date: 2026-12-20 14:39+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Fityk project (.fit)"
-msgstr ""
+msgstr "Fityk 项目 (.fit)"
 
 msgid "Unsupported Fityk expression"
-msgstr ""
+msgstr "不支持的 Fityk 表达式"
 
 msgid "Nonfinite Fityk parameter"
-msgstr ""
+msgstr "非有限的 Fityk 参数"
 
 msgid "Peak width must be positive"
-msgstr ""
+msgstr "峰宽必须为正数"
 
 msgid "Missing data path"
-msgstr ""
+msgstr "缺少数据路径"
 
 msgid "Negative data column"
-msgstr ""
+msgstr "数据列为负数"
 
 msgid "At least two points are required"
-msgstr ""
+msgstr "至少需要两个数据点"
 
 msgid "Choose a Fityk .fit project"
-msgstr ""
+msgstr "选择 Fityk .fit 项目"
 
 msgid "This is not a Fityk project (.fit saved state or script)"
-msgstr ""
+msgstr "这不是 Fityk 项目（.fit 保存状态或脚本）"
 
 msgid "Error bars hidden; uncertainties retained."
-msgstr ""
+msgstr "误差棒已隐藏；不确定度已保留。"
 
 msgid "Spectra, active masks and supported peak/background models"
-msgstr ""
+msgstr "光谱、当前掩膜以及受支持的峰/背景模型"
 
 msgid "Spline requires at least two X/Y nodes"
-msgstr ""
+msgstr "样条至少需要两个 X/Y 节点"
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."
 msgid_plural "Imported {count} Fityk spectra."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已导入 {count} 条 Fityk 光谱。"
 
 #, python-brace-format
 msgid "{count} component imported."
 msgid_plural "{count} components imported."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已导入 {count} 个分量。"
 
 #, python-brace-format
 msgid "Unsupported function {name}"
-msgstr ""
+msgstr "不支持的函数 {name}"
 
 #, python-brace-format
 msgid "No readable Fityk spectra found. {details}"
-msgstr ""
+msgstr "未找到可读的 Fityk 光谱。{details}"
 
 #, python-brace-format
 msgid "Skipped: {warnings}"
-msgstr ""
+msgstr "已跳过：{warnings}"
 
 #, python-brace-format
 msgid "Transformation or zero-shift was not applied: {command}"
-msgstr ""
+msgstr "未应用变换或零点偏移：{command}"
 
 #, python-brace-format
 msgid "@{index}: fewer than two points"
-msgstr ""
+msgstr "@{index}：数据点少于两个"
 
 #, python-brace-format
 msgid "Unresolved Fityk variable: {name}"
-msgstr ""
+msgstr "未解析的 Fityk 变量：{name}"
 
 #, python-brace-format
 msgid "@{index}: inline model functions were not imported"
-msgstr ""
+msgstr "@{index}：未导入内联模型函数"
 
 #, python-brace-format
 msgid "Dataset @{index} has missing point indices"
-msgstr ""
+msgstr "数据集 @{index} 缺少数据点索引"
 
 msgid "PseudoVoigt shape must be within [0, 1]"
-msgstr ""
+msgstr "PseudoVoigt 形状参数必须在 [0, 1] 范围内"
 
 msgid "PseudoVoigtA shape must be within [0, 1]"
-msgstr ""
+msgstr "PseudoVoigtA 形状参数必须在 [0, 1] 范围内"
 
 #, python-brace-format
 msgid "@{index}: data file unavailable or unsupported ({error})"
-msgstr ""
+msgstr "@{index}：数据文件不可用或不受支持（{error}）"
