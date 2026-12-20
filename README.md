@@ -58,6 +58,10 @@ Find and install community plugins from **File > Plugin Manager > Browse validat
 
 [**Community plugins**](custom_plugins/README.md#find-and-install-validated-plugins) · [Plugin guide](docs/plugins.md) · [Python API](docs/python-api.md) · [YAML workflows](docs/workflows.md)
 
+## From fit to figure
+
+CurveMole and [samplot](https://github.com/borlongioffei/samplot) are companions, both developed at LENS: CurveMole fits the data, samplot turns them into the publication figure. samplot opens a CurveMole project (`.fitproj`) or an analysis bundle directly, with every spectrum nested with its fit, model components, confidence band and residuals, and exports the figure at its real printed size in PDF, SVG, EPS or PNG. After a new fit, samplot can reload the CurveMole analysis and update the values while keeping the styles you chose.
+
 ## Start with your data
 
 1. [**Download the package for your system.**](https://github.com/SebRoLENS/curvemole/releases/latest)
