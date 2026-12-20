@@ -4,6 +4,7 @@
 
   <a href="https://github.com/SebRoLENS/curvemole/releases/latest"><img src="https://img.shields.io/github/v/release/SebRoLENS/curvemole" alt="Version"></a>
   <a href="https://doi.org/10.5281/zenodo.25307841"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.25307841.svg" alt="DOI"></a>
+  <a href="https://hosted.weblate.org/engage/curvemole/"><img src="https://hosted.weblate.org/widget/curvemole/svg-badge.svg" alt="Translation status"></a>
 
 CurveMole brings model building, fitting, diagnostics, and visualisation into one modular desktop application. Start with a single curve, analyse a full experimental series, and automate recurring tasks as your workflow grows.
 
@@ -74,6 +75,10 @@ The [quick start](docs/quick-start.md) walks through a first analysis. For an il
 ## Contribute
 
 CurveMole grew out of experimental research. [Report an issue or suggest a feature](https://github.com/SebRoLENS/curvemole/issues), or [share a plugin](custom_plugins/README.md#submit-a-plugin).
+
+**Support CurveMole by helping translate it into your language.** The interface is translated by volunteers on [Weblate](https://hosted.weblate.org/engage/curvemole/): no programming or Git knowledge is needed, just a free account. Pick your language, or start a new one; see the [translation guide](docs/translations.md) for conventions.
+
+[![CurveMole translation status by language on Weblate](https://hosted.weblate.org/widget/curvemole/multi-auto.svg)](https://hosted.weblate.org/engage/curvemole/)
 
 Developed by **Sebastiano Romi**, LENS — University of Florence, with extensive use of AI tools under human direction. Development includes manual and automated testing.
 
