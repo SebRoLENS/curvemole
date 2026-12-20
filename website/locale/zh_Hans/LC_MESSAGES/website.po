@@ -73,7 +73,7 @@ msgstr "03 / 项目概述"
 
 #. website:index.html:button
 msgid "03 Fit &amp; residuals"
-msgstr "03 拟合 &amp; 残差"
+msgstr "03 拟合与残差"
 
 #. website:index.html:span
 msgid "04 / KEEP"
@@ -137,7 +137,7 @@ msgstr "<span>07</span> 查看局部区间"
 
 #. website:quick-start.html:a
 msgid "<span>08</span> Monte Carlo &amp; correlation"
-msgstr "<span>08</span> 蒙特卡洛分析 &amp; 相关性"
+msgstr "<span>08</span> 蒙特卡洛分析与相关性"
 
 #. website:quick-start.html:a
 msgid "<span>09</span> Export numerical curves"
@@ -197,7 +197,7 @@ msgstr "<span>查看结果</span>请将重复样本数和所有警告与区间�
 
 #. website:quick-start.html:figcaption
 msgid "<span>LOCAL INTERVALS</span> An OK assessment means that these displayed checks flagged no issue; it does not establish model validity or rule out parameter coupling."
-msgstr "<span>局部区间</span>评估为“正常” 只表示此处显示的检查未发现问题；这并不证明模型成立，也不能排除参数之间的耦合。"
+msgstr "<span>局部区间</span>评估为“正常”只表示此处显示的检查未发现问题；这并不证明模型成立，也不能排除参数之间的耦合。"
 
 #. website:quick-start.html:figcaption
 msgid "<span>MASKED, NOT DELETED</span> The spike remains in the stored spectrum but is excluded from optimisation."
@@ -253,7 +253,7 @@ msgstr "<strong>请引用分析中实际使用的 CurveMole 版本。</strong>�
 
 #. website:index.html:div
 msgid "<strong>Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>.</strong> These examples use synthetic data and CurveMole’s Python API. Each fit is exported as a CurveMole analysis bundle, which samplot opens and turns into the figure, as it does with any CurveMole project. The figures keep samplot’s own style and the styles its CurveMole import gives; only what samplot’s interface offers was changed. Error bars represent supplied ±1σ uncertainties in y. Fits minimize Σ[(y − f(x))/σ]² using those uncertainties. Below the data, the residuals (data − fit, in the units of y) are drawn around their zero line; χ²ᵣ is reported with the data count, and the normalized residuals are in each data table. The application screenshots in the sections above show the actual CurveMole interface."
-msgstr "<strong>拟合由 CurveMole 计算，图件由 <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>绘制。</strong> 这些示例使用合成数据和 CurveMole 的 Python API。每次拟合都会导出为 CurveMole 分析包，samplot 可将其打开并转换为图件，正如处理任何 CurveMole 项目一样。图件保留 samplot 自身的样式以及其 CurveMole 导入功能所赋予的样式；仅修改了 samplot 界面所提供的选项。误差棒表示所提供的 y 的 ±1σ 不确定度。拟合利用这些不确定度最小化 Σ[(y − f(x))/σ]²。在数据下方，残差（数据 − 拟合，以 y 的单位计）围绕其零线绘制；χ²ᵣ 与数据点数一同报告，归一化残差则列在每个数据表中。上述各节中的应用截图展示的是 CurveMole 的实际界面。"
+msgstr "<strong>拟合由 CurveMole 计算，图件由 <a href=\"https://github.com/borlongioffei/samplot\">samplot</a> 绘制。</strong>这些示例使用合成数据和 CurveMole 的 Python API。每次拟合都导出为 CurveMole 分析包，再由 samplot 打开并生成图件，与打开任何 CurveMole 项目的方式相同。图件保留 samplot 自身的样式及其 CurveMole 导入功能所设定的样式，改动仅限于 samplot 界面中可调整的选项。误差棒表示所给的 y 的 ±1σ 不确定度，拟合以这些不确定度最小化 Σ[(y − f(x))/σ]²。数据下方绘制残差（数据 − 拟合，单位与 y 相同），以零线为基准；χ²ᵣ 连同数据点数一并给出，归一化残差列在各数据表中。上文各节的应用截图均为 CurveMole 的真实界面。"
 
 #. website:quick-start.html:p
 msgid "<strong>Masking and correction are different choices.</strong> The main tutorial keeps measured values and excludes an interval from fitting. The plugin exercise replaces selected values by an estimate. If you analyse the corrected copy, repeat background estimation, fitting and uncertainty analysis on that copy."
@@ -273,7 +273,7 @@ msgstr "<strong>三个点对应二次多项式。</strong>多项式次数等于�
 
 #. website:quick-start.html:p
 msgid "<strong>Use the original measurements for this Monte Carlo exercise.</strong> The imported errors are independent. Subtracting a background estimated from these measurements induces correlations between rows. Fitting the background and peaks together lets the background vary in each replica. Use 200 fixed replicas to practise, and check interval stability for results you intend to report."
-msgstr "<strong>本蒙特卡洛练习请使用原始测量值。</strong>导入的误差彼此独立；若先扣除由这些测量值估计的本底，各数据行之间便会产生相关性。把本底与峰放在一起拟合，本底便可在每个重复样本中随之变化。练习时用 200 个固定数量的重复样本；若结果要写入报告，请另行检查区间的稳定性。"
+msgstr "<strong>本蒙特卡洛练习请使用原始测量值。</strong>导入的误差彼此独立；若先扣除由这些测量值估计的本底，各数据行之间便会产生相关性。把本底与峰放在一起拟合，本底便可在每个重复样本中随之变化。练习时使用固定数量的 200 个重复样本；若结果要写入报告，请另行检查区间的稳定性。"
 
 #. website:index.html:p
 msgid "A custom formula combines two exponential terms. The amplitude, offset and two exponential coefficients are refined with explicit parameter bounds."
@@ -385,7 +385,7 @@ msgstr "浏览社区插件 ↗"
 
 #. website:download.html:a
 msgid "Browse releases &amp; betas ↗"
-msgstr "浏览正式版 &amp; 测试版 ↗"
+msgstr "浏览正式版与测试版 ↗"
 
 #. website:index.html:p
 msgid "Build models visually, analyse individual curves or full series, and inspect residuals and parameter uncertainty in one modular desktop toolbox."
@@ -429,7 +429,7 @@ msgstr "确认所选事件正是人为加入的尖峰，然后点击<strong>接�
 
 #. website:quick-start.html:li
 msgid "Check the preview, confirm the import and activate the curve in <strong>Series and curves</strong>."
-msgstr "查看预览，确认导入，并将该曲线在<strong>系列和曲线</strong>中设为当前曲线。"
+msgstr "查看预览，确认导入，然后在<strong>系列和曲线</strong>中将该曲线设为当前曲线。"
 
 #. website:quick-start.html:li
 msgid "Check the shaded interval and faded points. Click <strong>Mask</strong> again to return to normal graph navigation. Left-drag in mask mode removes a mask; Undo also reverses it."
@@ -547,11 +547,11 @@ msgstr "确认后，CurveMole 会写出一个多列文件，文件名取自源�
 #. website:privacy.html:a
 #. website:quick-start.html:a
 msgid "Contact &amp; citation"
-msgstr "联系 &amp; 引用"
+msgstr "联系与引用"
 
 #. website:contact.html:title
 msgid "Contact &amp; citation — CurveMole"
-msgstr "联系 &amp; 引用 — CurveMole"
+msgstr "联系与引用 — CurveMole"
 
 #. website:contact.html:meta@content
 msgid "Contact CurveMole developer Sebastiano Romi, report issues, help translate and find the software citation and version DOI."
@@ -621,7 +621,7 @@ msgstr "CurveMole 与 <a href=\"https://github.com/borlongioffei/samplot\">sampl
 
 #. website:privacy.html:p
 msgid "CurveMole does not set cookies for analytics. The previous Google Analytics integration has been removed and no analytics consent preference is stored by this site. Cookie-free, aggregated Web Analytics can operate without a cookie consent banner, subject to applicable privacy requirements. External sites you visit by following links from CurveMole have their own privacy practices."
-msgstr "CurveMole 不会为统计分析设置 Cookie。此前接入的 Google Analytics 已移除，本站也不保存任何分析同意设置。无 Cookie 的聚合统计（Web Analytics）可在不弹出 Cookie 同意横幅的情况下运行，但仍须满足适用的隐私要求。经本站链接前往的外部网站，适用其自身的隐私做法。"
+msgstr "CurveMole 不会为统计分析设置 Cookie。此前接入的 Google Analytics 已移除，本站也不保存任何统计分析的同意设置。无 Cookie 的聚合统计（Web Analytics）可在不弹出 Cookie 同意横幅的情况下运行，但仍须满足适用的隐私要求。通过本站链接访问的外部网站遵循各自的隐私政策。"
 
 #. website:index.html:h2
 msgid "CurveMole fits.<br/> samplot publishes."
@@ -711,7 +711,7 @@ msgstr "深色"
 
 #. website:index.html:a
 msgid "Data &amp; residuals ↓"
-msgstr "数据 &amp; 残差 ↓"
+msgstr "数据与残差 ↓"
 
 #. website:quick-start.html:a
 msgid "Data and model reference ↗"
@@ -813,7 +813,7 @@ msgstr "下载 CurveMole ↓"
 
 #. website:index.html:p
 msgid "Download CurveMole, import a curve and build your first model.<br/> The quick start walks you through fitting, inspection and export."
-msgstr "下载 CurveMole，导入一条曲线，建立您的第一个模型。<br/>快速入门将带您走完拟合、检查与导出。"
+msgstr "下载 CurveMole，导入一条曲线，建立您的第一个模型。<br/>快速入门将带您逐步完成拟合、检查与导出。"
 
 #. website:documentation.html:span
 msgid "Download manual PDF ↓"
@@ -853,7 +853,7 @@ msgstr "用同一组观测值估计并扣除本底，会使校正后的各数据
 
 #. website:contact.html:p
 msgid "European Laboratory for Non-Linear Spectroscopy (LENS), University of Florence."
-msgstr "欧洲非线性光谱实验室（LENS），佛罗伦萨大学。"
+msgstr "佛罗伦萨大学欧洲非线性光谱实验室（LENS）。"
 
 #. website:index.html:dd
 msgid "Examine confidence regions beyond the local covariance approximation."
@@ -893,7 +893,7 @@ msgstr "导出全部函数参数。"
 
 #. website:quick-start.html:li
 msgid "Export into a named results folder. Start with its <strong>README.txt</strong> to find the data tables, figures, reports and saved project."
-msgstr "导出到一个命名的结果文件夹。先打开其中的 <strong>README.txt</strong>，即可找到数据表、图件、报告与已保存的项目。"
+msgstr "导出到一个自行命名的结果文件夹。先打开其中的 <strong>README.txt</strong>，即可找到数据表、图件、报告与已保存的项目。"
 
 #. website:quick-start.html:h2
 msgid "Export the observations and fitted traces."
@@ -909,7 +909,7 @@ msgstr "可扩展的科学分析。"
 
 #. website:contact.html:span
 msgid "FEEDBACK &amp; CONTRIBUTIONS"
-msgstr "反馈 &amp; 贡献"
+msgstr "反馈与贡献"
 
 #. website:quick-start.html:span
 msgid "FOLLOW THE ANALYSIS"
@@ -949,7 +949,7 @@ msgstr "在一次优化中同时拟合多条曲线，并把共享或相关的量
 
 #. website:index.html:p
 msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application screenshot."
-msgstr "拟合：CurveMole · 绘图：samplot<br/>采用 samplot 风格；并非应用截图。"
+msgstr "拟合：CurveMole · 绘图：samplot<br/>采用 samplot 风格，并非应用截图。"
 
 #. website:index.html:p
 msgid "Fitting engine: CurveMole 1.6.0 · Figures: samplot 0.6.0 (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
@@ -977,7 +977,7 @@ msgstr "不确定度练习请另取一份拉曼光谱的原始副本重新开始
 
 #. website:quick-start.html:li
 msgid "For this short exercise choose <strong>Fixed count</strong>, <strong>200</strong> replicates and <strong>95%</strong> confidence. Set <strong>CPU processes</strong> to <strong>1</strong> to match this reference run, and leave the per-replica timeout at its default."
-msgstr "这个简短练习请选择<strong>固定数量</strong>、<strong>200</strong> 个重复样本与 <strong>95%</strong> 置信水平。将 <strong>CPU 进程</strong>设为 <strong>1</strong> 以与参考运行一致；每个样本的超时保持默认。"
+msgstr "这个简短练习请选择<strong>固定数量</strong>、<strong>200</strong> 个重复样本与 <strong>95%</strong> 置信水平。将 <strong>CPU 进程</strong>设为 <strong>1</strong> 以与参考运行一致；每个重复样本的超时时间保持默认值。"
 
 #. website:index.html:p
 msgid "For weighted least squares with supplied standard deviations in y, the objective is"
@@ -993,7 +993,7 @@ msgstr "函数"
 
 #. website:documentation.html:h3
 msgid "Functions &amp; plugins"
-msgstr "函数 &amp; 插件"
+msgstr "函数与插件"
 
 #. website:index.html:span
 msgid "GLOBAL SIMULTANEOUS"
@@ -1042,7 +1042,7 @@ msgstr "真值参数 ↗"
 
 #. website:quick-start.html:caption
 msgid "Guides for initial placement, not fixed fit parameters"
-msgstr "用于初始放置的引导，而非固定的拟合参数"
+msgstr "仅作初始放置的参考，并非固定的拟合参数"
 
 #. website:contact.html:h3
 msgid "Help translate CurveMole"
@@ -1151,7 +1151,7 @@ msgstr "安装社区扩展，获得更多分析方法、拟合算法与导出模
 
 #. website:download.html:a
 msgid "Installer &amp; portable ZIP ↗"
-msgstr "安装程序 &amp; 便携版 ZIP ↗"
+msgstr "安装程序与便携版 ZIP ↗"
 
 #. website:index.html:meta@content
 msgid "Interactive curve fitting, experimental series, parameter uncertainty and extensible analysis. A free, open-source desktop toolbox for spectroscopy, diffraction, kinetics and x–y data."
@@ -1163,7 +1163,7 @@ msgstr "孤立谱带"
 
 #. website:contact.html:a
 msgid "Issues &amp; feature requests ↗"
-msgstr "问题 &amp; 功能建议 ↗"
+msgstr "问题反馈与功能建议 ↗"
 
 #. website:contact.html:h3
 msgid "Issues and contributions"
@@ -1268,7 +1268,7 @@ msgstr "把第三列 <strong>sigma_y</strong> 映射为对称的标准差：在<
 
 #. website:index.html:p
 msgid "Measured fluorescence data: five pseudo-Voigt profiles multiplied by filter transmittance. The saved project contains 14 series and 98 curves, with block-bootstrap intervals, residual structure and attention flags retained. Sample and measurement labels have been renamed. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">Project provenance ↗</a>"
-msgstr "实测荧光数据：5 个伪 Voigt 线型乘以滤光片透射率。已保存的项目包含 14 个系列、98 条曲线，并保留分块自助法区间、残差结构与需注意标记；样品与测量标签已更名。<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">项目来源 ↗</a>"
+msgstr "实测荧光数据：5 个伪 Voigt 线型乘以滤光片透射率。已保存的项目包含 14 个系列、98 条曲线，并保留了分块自助法区间、残差结构与“注意”标记；样品与测量标签已更名。<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">项目来源 ↗</a>"
 
 #. website:index.html:dt
 msgid "Models and constraints"
@@ -1316,7 +1316,7 @@ msgstr "一个工作区，完成整个分析。"
 
 #. website:download.html:p
 msgid "Only approve an official download you trust. Check <b> SHA256SUMS.txt </b> on the release page."
-msgstr "只确认运行您信任的官方下载，并核对发布页上的 <b>SHA256SUMS.txt</b>。"
+msgstr "只允许运行您信任的官方下载文件，并核对发布页上的 <b>SHA256SUMS.txt</b>。"
 
 #. website:quick-start.html:li
 msgid "Open <strong>File → Plugin Manager</strong>, choose <strong>Choose plugin folder…</strong>, select the extracted folder and press <strong>Scan</strong>."
@@ -1397,11 +1397,11 @@ msgstr "练习"
 
 #. website:privacy.html:span
 msgid "PRIVACY &amp; ANALYTICS"
-msgstr "隐私 &amp; 统计分析"
+msgstr "隐私与统计分析"
 
 #. website:download.html:span
 msgid "PYTHON &amp; SOURCE"
-msgstr "PYTHON &amp; 源代码"
+msgstr "PYTHON 与源代码"
 
 #. website:index.html:button
 msgid "Pause background Ⅱ"
@@ -1466,7 +1466,7 @@ msgstr "主光谱 ↓"
 #. website:privacy.html:a
 #. website:quick-start.html:a
 msgid "Privacy &amp; analytics ↗"
-msgstr "隐私 &amp; 统计分析 ↗"
+msgstr "隐私与统计分析 ↗"
 
 #. website:privacy.html:title
 msgid "Privacy and analytics — CurveMole"
@@ -1482,7 +1482,7 @@ msgstr "项目格式 ↗"
 
 #. website:documentation.html:h3
 msgid "Projects &amp; research records"
-msgstr "项目 &amp; 研究记录"
+msgstr "项目与研究记录"
 
 #. website:index.html:h3
 msgid "Propagate a model."
@@ -1490,7 +1490,7 @@ msgstr "把模型推广到整个系列。"
 
 #. website:download.html:a
 msgid "Python &amp; source packages ↗"
-msgstr "Python &amp; 源代码包 ↗"
+msgstr "Python 与源代码包 ↗"
 
 #. website:documentation.html:h3
 msgid "Python API"
@@ -1596,7 +1596,7 @@ msgstr "CurveMole 真实界面：手动放置三个本底控制点，并实时�
 
 #. website:quick-start.html:img@alt
 msgid "Real Monte Carlo settings with 200 fixed replicates and the software's interval-stability notice visible"
-msgstr "蒙特卡洛设置（真实界面）：200 个固定数量的重复样本，以及软件给出的区间稳定性提示"
+msgstr "蒙特卡洛设置（真实界面）：固定数量的 200 个重复样本，以及软件给出的区间稳定性提示"
 
 #. website:quick-start.html:img@alt
 msgid "Real function-parameter export dialog with Also export covariance matrices enabled"
@@ -1632,7 +1632,7 @@ msgstr "参考参数表 ↓"
 
 #. website:download.html:p
 msgid "Release assets include Python wheels and source distributions. The Python API, command line and YAML workflows use the same fitting engine as the desktop application."
-msgstr "发布包中包含 Python wheel 与源代码发行包。Python API、命令行与 YAML 工作流与桌面应用共用同一套拟合引擎。"
+msgstr "发布包中包含 Python wheel 与源代码发行包。Python API、命令行和 YAML 工作流与桌面应用共用同一套拟合引擎。"
 
 #. website:quick-start.html:a
 msgid "Replot script ↓"
@@ -1757,7 +1757,7 @@ msgstr "从数据中扣除多项式。"
 
 #. website:contact.html:p
 msgid "Support CurveMole by helping translate it into your language on Weblate, directly in the browser. No programming or Git knowledge is needed, and new languages are welcome."
-msgstr "在 Weblate 上直接通过浏览器参与翻译，把 CurveMole 译成您的语言，以此支持本项目。无需编程或 Git 基础，也欢迎新增语言。"
+msgstr "在 Weblate 上直接通过浏览器参与翻译，把 CurveMole 译成您的语言，以此支持本项目。无需编程或 Git 基础，也欢迎添加新语言。"
 
 #. website:index.html:span
 msgid "Support CurveMole by helping translate it into your language."
@@ -1789,7 +1789,7 @@ msgstr "概念 DOI 指向 Zenodo 上最新的归档版本，该版本可能是�
 
 #. website:contact.html:p
 msgid "The RRID identifies CurveMole across versions. Include the actual version and keep its DOI in your bibliography."
-msgstr "RRID 跨版本标识 CurveMole。请注明实际使用的版本，并把其 DOI 写入参考文献。"
+msgstr "RRID 是 CurveMole 不随版本变化的标识符。请注明实际使用的版本，并在参考文献中列出该版本的 DOI。"
 
 #. website:quick-start.html:img@alt
 msgid "The actual CurveMole analysis-bundle dialog grouping numerical data, parameters, uncertainty, figures and project export options"
@@ -1797,15 +1797,15 @@ msgstr "CurveMole 分析包对话框（真实界面）：数值数据、参数�
 
 #. website:quick-start.html:img@alt
 msgid "The actual CurveMole graph with the 894 to 906 inverse centimetre interval masked around the simulated cosmic spike"
-msgstr "CurveMole 真实图形：模拟宇宙尖峰周围 894–906 cm−1 区间已掩膜"
+msgstr "CurveMole 真实图形：模拟宇宙射线尖峰周围的 894–906 cm−1 区间已被掩膜"
 
 #. website:quick-start.html:img@alt
 msgid "The actual CurveMole workspace after fitting three Gaussian bands to the background-subtracted simulated Raman spectrum"
-msgstr "把三个高斯谱带拟合到扣除本底后的模拟拉曼光谱之后，CurveMole 的真实工作区"
+msgstr "CurveMole 真实工作区：已用三个高斯谱带拟合扣除本底后的模拟拉曼光谱"
 
 #. website:quick-start.html:img@alt
 msgid "The actual Plugin Manager after discovering the official community cosmic-ray removal plugin from its extracted local folder"
-msgstr "从解压后的本地文件夹识别出官方社区宇宙射线去除插件后的真实插件管理器"
+msgstr "插件管理器（真实界面）：已从解压后的本地文件夹中识别出官方社区宇宙射线去除插件"
 
 #. website:quick-start.html:img@alt
 msgid "The actual Subtract background dialog with the polynomial background selected"
@@ -1845,7 +1845,7 @@ msgstr "联合拟合的蒙特卡洛样本显示，两个面积之间存在强负
 
 #. website:index.html:img@alt
 msgid "The original CurveMole Raman fitting example in light mode"
-msgstr "浅色模式下的 CurveMole 拉曼拟合原例"
+msgstr "浅色模式下的 CurveMole 拉曼拟合示例原图"
 
 #. website:quick-start.html:li
 msgid "The plugin panel opens after loading. To reopen it, use <strong>View → Plugins: Panels → Cosmic-ray removal: review and clean</strong> (the entry also carries its plugin symbol)."
@@ -1853,7 +1853,7 @@ msgstr "插件面板会在加载后打开。如需重新打开，请选择<stron
 
 #. website:quick-start.html:img@alt
 msgid "The real CurveMole workspace after accepting the plugin's correction of the simulated cosmic spike"
-msgstr "接受插件对模拟宇宙尖峰的校正之后，CurveMole 的真实工作区"
+msgstr "CurveMole 真实工作区：已接受插件对模拟宇宙射线尖峰的校正"
 
 #. website:quick-start.html:img@alt
 msgid "The real Monte Carlo Assessment details dialog identifying strong negative empirical correlation between the areas of Overlap A and Overlap B"
@@ -1861,7 +1861,7 @@ msgstr "蒙特卡洛评估详情对话框（真实界面），指出“重叠峰
 
 #. website:quick-start.html:img@alt
 msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray removal extension"
-msgstr "针对宇宙射线去除扩展的真实“信任 Python 插件”确认对话框"
+msgstr "宇宙射线去除扩展的“信任 Python 插件”确认对话框（真实界面）"
 
 #. website:contact.html:p
 msgid "The reference below is for <strong>CurveMole 1.6.0</strong>. If you used another version, cite that release's own DOI."
@@ -1885,11 +1885,11 @@ msgstr "同一组示意性拉曼数据在两种显示模式下的样子。<br/>�
 
 #. website:index.html:img@alt
 msgid "The same original CurveMole Raman fitting example in dark mode"
-msgstr "深色模式下同一 CurveMole 拉曼拟合原例"
+msgstr "深色模式下的同一 CurveMole 拉曼拟合示例原图"
 
 #. website:quick-start.html:p
 msgid "The screenshots capture the actual CurveMole GUI while executing this workflow. The <a href=\"assets/quick-start/manifest.json\">capture record</a> identifies the stable software source and numerical results."
-msgstr "截图取自执行本流程时的 CurveMole 真实 GUI。<a href=\"assets/quick-start/manifest.json\">截图版本记录</a>注明了所用的稳定版软件来源与数值结果。"
+msgstr "这些截图是在执行本流程时从 CurveMole 真实界面截取的。<a href=\"assets/quick-start/manifest.json\">截图版本记录</a>注明了所用的稳定版软件来源与数值结果。"
 
 #. website:privacy.html:p
 msgid "The site is hosted on GitHub Pages. GitHub may process technical information necessary to deliver the website, independently of our web analytics. Read <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub's privacy statement</a>."
@@ -1994,7 +1994,7 @@ msgstr "支持用户自定义公式、多项式与三次样条函数，以及积
 
 #. website:index.html:span
 msgid "Using CurveMole in your research?"
-msgstr "在研究中使用 CurveMole？"
+msgstr "您在研究中使用了 CurveMole 吗？"
 
 #. website:contact.html:a
 msgid "Version DOI: 10.5281/zenodo.25307841 ↗"
@@ -2079,7 +2079,7 @@ msgstr "适用于 Windows x86_64。常规安装请选择安装程序；如需免
 
 #. website:index.html:p
 msgid "Windows, Linux &amp; macOS <span>·</span> GPL-3.0-or-later"
-msgstr "Windows、Linux &amp; macOS <span>·</span> GPL-3.0-or-later"
+msgstr "Windows、Linux 与 macOS <span>·</span> GPL-3.0-or-later"
 
 #. website:quick-start.html:li
 msgid "With <strong>Parametric Monte Carlo</strong> still selected, find the <strong>area</strong> row for <strong>Overlap A</strong>. Click its <strong>Attention</strong> assessment to read the correlation with <strong>Overlap B area</strong>."
@@ -2103,7 +2103,7 @@ msgstr "工作区示例"
 
 #. website:documentation.html:h3
 msgid "YAML workflows &amp; CLI"
-msgstr "YAML 工作流 &amp; CLI"
+msgstr "YAML 工作流与 CLI"
 
 #. website:index.html:a
 msgid "YAML workflows ↗"
@@ -2155,4 +2155,4 @@ msgstr "romi@lens.unifi.it ↗"
 
 #. website:index.html:p
 msgid "samplot opens a CurveMole project (<code>.fitproj</code>) or an analysis bundle directly, with every spectrum nested with its fit, model components, confidence band and residuals, and exports the figure at its real printed size in PDF, SVG, EPS or PNG. After a new fit, samplot can reload the CurveMole analysis and update the values while keeping the styles you chose."
-msgstr "samplot 可直接打开 CurveMole 项目（<code>.fitproj</code>）或分析包，其中每条光谱都与其拟合、模型组分、置信带和残差嵌套在一起，并按真实印刷尺寸以 PDF、SVG、EPS 或 PNG 格式导出图件。完成新的拟合后，samplot 可重新加载 CurveMole 分析并更新数值，同时保留您所选择的样式。"
+msgstr "samplot 可直接打开 CurveMole 项目（<code>.fitproj</code>）或分析包，每条光谱都与其拟合、模型组分、置信带和残差组织在一起；图件可按实际印刷尺寸导出为 PDF、SVG、EPS 或 PNG。重新拟合后，samplot 可重新加载 CurveMole 分析并更新数值，同时保留您设定的样式。"
