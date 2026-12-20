@@ -11,135 +11,139 @@ msgstr ""
 "\n"
 "Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
 "projects/curvemole/plugin-x-axis-calibration/zh_Hans/>\n"
-"PO-Revision-Date: 2026-12-20 13:44+0000\n"
+"PO-Revision-Date: 2026-12-20 14:40+0000\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "X-axis calibration"
-msgstr ""
+msgstr "X 轴校准"
 
 msgid "Provide matching finite measured and reference positions."
-msgstr ""
+msgstr "请提供相互对应且有限的测量位置和参考位置。"
 
 msgid "Not enough references for the selected degree."
-msgstr ""
+msgstr "参考点不足，无法满足所选次数。"
 
 msgid "Use a name and distinct measured positions."
-msgstr ""
+msgstr "请使用名称，并确保测量位置各不相同。"
 
 msgid "Reference positions must increase with measured positions."
-msgstr ""
+msgstr "参考位置必须随测量位置递增。"
 
 msgid "The X axis must contain finite values."
-msgstr ""
+msgstr "X 轴必须包含有限值。"
 
 msgid "Invalid calibration scale."
-msgstr ""
+msgstr "校准比例无效。"
 
 msgid "Calibration is not strictly increasing over this spectrum."
-msgstr ""
+msgstr "在此光谱范围内，校准并非严格递增。"
 
 msgid "Calibration produced non-finite positions."
-msgstr ""
+msgstr "校准产生了非有限位置。"
 
 msgid "Invalid calibration record."
-msgstr ""
+msgstr "校准记录无效。"
 
 msgid "Calibration file exceeds 1 MB."
-msgstr ""
+msgstr "校准文件超过 1 MB。"
 
 msgid "Unsupported calibration file format/version."
-msgstr ""
+msgstr "不支持的校准文件格式/版本。"
 
 msgid "Calibration extrapolation"
-msgstr ""
+msgstr "校准外推"
 
 msgid "Wait for the fit to finish and use an editable project with the plugin enabled."
-msgstr ""
+msgstr "请等待拟合完成，并使用已启用插件的可编辑项目。"
 
 msgid "Select at least one spectrum."
-msgstr ""
+msgstr "请至少选择一条光谱。"
 
 msgid "Apply X calibration"
-msgstr ""
+msgstr "应用 X 校准"
 
 msgid "Restore uncalibrated X"
-msgstr ""
+msgstr "恢复未校准的 X"
 
 msgid "Calibrant peak references, multiple project profiles and explicit application to selected spectra."
-msgstr ""
+msgstr "校准物峰参考、多个项目配置，以及明确应用于所选光谱。"
 
 msgid "Existing fits"
-msgstr ""
+msgstr "现有拟合"
 
 msgid "Changing X invalidates existing fits. Models retain their old initial parameters: review peak positions, bounds and backgrounds before refitting. Continue?"
 msgstr ""
+"更改 X 会使现有拟合失效。模型会保留旧的初始参数：重新拟合前，请检查峰位置、界"
+"限和背景。是否继续？"
 
 msgid "Load a calibrant, fit its peaks in CurveMole, then read their centres here. Enter the known positions and save a calibration."
 msgstr ""
+"载入校准物，在 CurveMole 中拟合其峰，然后在此读取峰中心。输入已知位置并保存校"
+"准。"
 
 msgid "Calibrant spectrum"
-msgstr ""
+msgstr "校准物光谱"
 
 msgid "Calibration 1"
-msgstr ""
+msgstr "校准 1"
 
 msgid "Profile name"
-msgstr ""
+msgstr "配置名称"
 
 msgid "Output X unit"
-msgstr ""
+msgstr "输出 X 单位"
 
 msgid "Correction"
-msgstr ""
+msgstr "校正"
 
 msgid "Load calibrant spectrum…"
-msgstr ""
+msgstr "载入校准物光谱…"
 
 msgid "Read fitted peak centres"
-msgstr ""
+msgstr "读取拟合峰中心"
 
 msgid "Add reference"
-msgstr ""
+msgstr "添加参考点"
 
 msgid "Remove selected references"
-msgstr ""
+msgstr "移除所选参考点"
 
 msgid "Calculate and save calibration"
-msgstr ""
+msgstr "计算并保存校准"
 
 msgid "Use references spanning the spectrum. Residuals use output X units."
-msgstr ""
+msgstr "使用覆盖整个光谱范围的参考点。残差使用输出 X 单位。"
 
 msgid "Apply to ALL project spectra"
-msgstr ""
+msgstr "应用于项目中的全部光谱"
 
 msgid "Apply to selected spectra"
-msgstr ""
+msgstr "应用于所选光谱"
 
 msgid "Apply to active spectrum's series"
-msgstr ""
+msgstr "应用于当前光谱的系列"
 
 msgid "Restore original X of selected spectra"
-msgstr ""
+msgstr "恢复所选光谱的原始 X"
 
 msgid "Export calibration…"
-msgstr ""
+msgstr "导出校准…"
 
 msgid "Import calibration…"
-msgstr ""
+msgstr "导入校准…"
 
 msgid "Export calibration"
-msgstr ""
+msgstr "导出校准"
 
 msgid "Calibration (*.json)"
-msgstr ""
+msgstr "校准 (*.json)"
 
 msgid "Import calibration"
-msgstr ""
+msgstr "导入校准"
 
 #, python-brace-format
 msgid "{name}: X positions must be distinct."
-msgstr ""
+msgstr "{name}：X 位置必须各不相同。"
 
 #, python-brace-format
 msgid ""
@@ -149,70 +153,70 @@ msgid_plural ""
 "{count} spectra extend beyond the reference range.\n"
 "Calibration outside that range is extrapolated and may be inaccurate. Continue?"
 msgstr[0] ""
-msgstr[1] ""
+"{count} 条光谱超出了参考范围。\n"
+"该范围之外的校准属于外推，可能不准确。是否继续？"
 
 msgid "Offset only"
-msgstr ""
+msgstr "仅偏移"
 
 msgid "Linear"
 msgstr "线性"
 
 msgid "Quadratic"
-msgstr ""
+msgstr "二次"
 
 msgid "Cubic"
-msgstr ""
+msgstr "三次"
 
 msgid "Measured centre"
-msgstr ""
+msgstr "测量中心"
 
 msgid "Known position"
-msgstr ""
+msgstr "已知位置"
 
 msgid "Residual"
-msgstr ""
+msgstr "残差"
 
 msgid "Use references spanning the spectrum."
-msgstr ""
+msgstr "使用覆盖整个光谱范围的参考点。"
 
 msgid "Original X"
-msgstr ""
+msgstr "原始 X"
 
 msgid "Load a calibrant first."
-msgstr ""
+msgstr "请先载入校准物。"
 
 msgid "Use an uncalibrated reference spectrum (restore its X first)."
-msgstr ""
+msgstr "请使用未校准的参考光谱（先恢复其 X）。"
 
 msgid "Fit the calibrant peaks in CurveMole, then read their centres."
-msgstr ""
+msgstr "在 CurveMole 中拟合校准物峰，然后读取峰中心。"
 
 msgid "The calibrant needs an up-to-date successful fit before reading centres."
-msgstr ""
+msgstr "读取中心之前，校准物需要最新且成功的拟合。"
 
 msgid "Create or import a calibration first."
-msgstr ""
+msgstr "请先创建或导入校准。"
 
 #, python-brace-format
 msgid "{name}: RMS residual {rms} {unit}; {count} reference; range {low} – {high}."
 msgid_plural "{name}: RMS residual {rms} {unit}; {count} references; range {low} – {high}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{name}：RMS 残差 {rms} {unit}；{count} 个参考点；范围 {low} – {high}。"
 
 msgid "No redundant references: zero residual does not validate accuracy."
-msgstr ""
+msgstr "没有冗余参考点：残差为零并不能验证准确度。"
 
 #, python-brace-format
 msgid "{name}: undo transformations made after calibration first."
-msgstr ""
+msgstr "{name}：请先撤销校准之后所做的变换。"
 
 #, python-brace-format
 msgid "Project spectra: {counts}"
-msgstr ""
+msgstr "项目光谱：{counts}"
 
 msgid "Select a spectrum first."
-msgstr ""
+msgstr "请先选择一条光谱。"
 
 #, python-brace-format
 msgid "Reference row {row}: enter both numeric positions."
-msgstr ""
+msgstr "参考行 {row}：请输入两个数值位置。"
