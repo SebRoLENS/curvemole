@@ -208,3 +208,10 @@ During website publication, `website/scripts/localize_website.py` generates
 asset/page links, sets `<html lang>`, canonical and `hreflang` URLs, and adds
 the language selector to English and localized pages. Localized pages are
 generated artifacts and are not committed.
+
+Automatic language selection uses the browser language list
+(`navigator.languages`, derived from `Accept-Language`) rather than IP-country
+guessing, which static GitHub Pages cannot do reliably. French, Spanish and
+Chinese variants map to `fr`, `es` and `zh_Hans`; unsupported languages stay
+in English. A manual selector choice is stored in `localStorage` and overrides
+automatic detection; explicit localized URLs are not redirected away.

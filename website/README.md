@@ -254,3 +254,7 @@ including every archive page; invalid project paths fail publication. Submit
 `https://sebrolens.github.io/curvemole/` in Search Console. The project-level
 `robots.txt` also advertises this URL. Google reads robots rules at the host
 root, so a project-level robots file alone is not a substitute for submission.
+
+Language selection is automatic from `navigator.languages` on English pages,
+with English fallback; the manual selector choice is persisted in
+`localStorage` and overrides detection.

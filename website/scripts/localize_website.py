@@ -366,8 +366,10 @@ def _selector(page: str, current: str | None) -> str:
         else:
             href = f"../{language}/{page}"
         current_attr = ' aria-current="true"' if language == current else ""
+        choice = language or "en"
         links.append(
-            f'<a href="{href}" hreflang="{html_lang}" lang="{html_lang}"{current_attr}>{label}</a>'
+            f'<a href="{href}" hreflang="{html_lang}" lang="{html_lang}" '
+            f'data-language-choice="{choice}"{current_attr}>{label}</a>'
         )
     return (
         '<nav class="language-switcher" aria-label="Language / Lingua / Langue / Idioma / 语言">'
@@ -424,7 +426,7 @@ def localize_page(source: str, page: str, language: str,
         source = source.replace("</footer>", _selector(page, language) + "</footer>", 1)
     else:
         source = source.replace("</body>", _selector(page, language) + "</body>", 1)
-    return source
+    return source.replace("</body>", '<script src="../language.js"></script></body>', 1)
 
 
 def add_english_language_links(source: str, page: str) -> str:
@@ -434,7 +436,7 @@ def add_english_language_links(source: str, page: str) -> str:
         source = source.replace("</footer>", _selector(page, None) + "</footer>", 1)
     else:
         source = source.replace("</body>", _selector(page, None) + "</body>", 1)
-    return source
+    return source.replace("</body>", '<script src="language.js"></script></body>', 1)
 
 
 def generate(dist: Path, locale: Path = LOCALE) -> list[Path]:

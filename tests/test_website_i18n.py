@@ -57,3 +57,33 @@ def test_generate_creates_all_language_pages(tmp_path):
     english = (dist / "index.html").read_text(encoding="utf-8")
     assert 'href="fr/index.html"' in english
     assert 'hreflang="es"' in english
+
+
+def test_language_detection_and_manual_override():
+    import json
+    import subprocess
+
+    script = ROOT / "website/dist/language.js"
+    program = f"""
+const language = require({json.dumps(str(script))});
+const cases = [
+  language.detectLanguage(['fr-CA', 'en']),
+  language.detectLanguage(['es-MX']),
+  language.detectLanguage(['zh-TW']),
+  language.detectLanguage(['de-DE']),
+  language.chooseLanguage({{stored: 'en', languages: ['fr'], current: 'fr'}}),
+  language.chooseLanguage({{stored: null, languages: ['fr'], current: 'es'}}),
+  language.targetPath('/curvemole/download.html', 'zh_Hans'),
+  language.targetPath('/curvemole/fr/download.html', 'en'),
+  language.targetPath('/curvemole/', 'es'),
+];
+console.log(JSON.stringify(cases));
+"""
+    result = subprocess.run(
+        ["node", "-e", program], check=True, capture_output=True, text=True
+    )
+    assert json.loads(result.stdout) == [
+        "fr", "es", "zh_Hans", "en", "en", "es",
+        "/curvemole/zh_Hans/download.html", "/curvemole/download.html",
+        "/curvemole/es/index.html",
+    ]
