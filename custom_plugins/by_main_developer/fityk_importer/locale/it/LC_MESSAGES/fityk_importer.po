@@ -6,94 +6,102 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"PO-Revision-Date: 2026-12-20 11:25+0000\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/plugin-"
+"fityk-importer/it/>\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Fityk project (.fit)"
-msgstr ""
+msgstr "Progetto Fityk (.fit)"
 
 msgid "Unsupported Fityk expression"
-msgstr ""
+msgstr "Espressione Fityk non supportata"
 
 msgid "Nonfinite Fityk parameter"
-msgstr ""
+msgstr "Parametro Fityk non finito"
 
 msgid "Peak width must be positive"
-msgstr ""
+msgstr "La larghezza del picco deve essere positiva"
 
 msgid "Missing data path"
-msgstr ""
+msgstr "Percorso dei dati mancante"
 
 msgid "Negative data column"
-msgstr ""
+msgstr "Colonna dati negativa"
 
 msgid "At least two points are required"
-msgstr ""
+msgstr "Sono necessari almeno due punti"
 
 msgid "Choose a Fityk .fit project"
-msgstr ""
+msgstr "Scegli un progetto Fityk .fit"
 
 msgid "This is not a Fityk project (.fit saved state or script)"
-msgstr ""
+msgstr "Questo non è un progetto Fityk (stato salvato .fit o script)"
 
 msgid "Error bars hidden; uncertainties retained."
-msgstr ""
+msgstr "Barre di errore nascoste; incertezze conservate."
 
 msgid "Spectra, active masks and supported peak/background models"
-msgstr ""
+msgstr "Spettri, maschere attive e modelli supportati di picco/fondo"
 
 msgid "Spline requires at least two X/Y nodes"
-msgstr ""
+msgstr "La spline richiede almeno due nodi X/Y"
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."
 msgid_plural "Imported {count} Fityk spectra."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Importato {count} spettro Fityk."
+msgstr[1] "Importati {count} spettri Fityk."
 
 #, python-brace-format
 msgid "{count} component imported."
 msgid_plural "{count} components imported."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} componente importata."
+msgstr[1] "{count} componenti importate."
 
 #, python-brace-format
 msgid "Unsupported function {name}"
-msgstr ""
+msgstr "Funzione non supportata {name}"
 
 #, python-brace-format
 msgid "No readable Fityk spectra found. {details}"
-msgstr ""
+msgstr "Nessuno spettro Fityk leggibile trovato. {details}"
 
 #, python-brace-format
 msgid "Skipped: {warnings}"
-msgstr ""
+msgstr "Ignorati: {warnings}"
 
 #, python-brace-format
 msgid "Transformation or zero-shift was not applied: {command}"
 msgstr ""
+"Non è stata applicata la trasformazione o lo spostamento dello zero: "
+"{command}"
 
 #, python-brace-format
 msgid "@{index}: fewer than two points"
-msgstr ""
+msgstr "@{index}: meno di due punti"
 
 #, python-brace-format
 msgid "Unresolved Fityk variable: {name}"
-msgstr ""
+msgstr "Variabile Fityk non risolta: {name}"
 
 #, python-brace-format
 msgid "@{index}: inline model functions were not imported"
-msgstr ""
+msgstr "@{index}: le funzioni di modello inline non sono state importate"
 
 #, python-brace-format
 msgid "Dataset @{index} has missing point indices"
-msgstr ""
+msgstr "L'insieme di dati @{index} ha indici di punti mancanti"
 
 msgid "PseudoVoigt shape must be within [0, 1]"
-msgstr ""
+msgstr "Il parametro di forma PseudoVoigt deve essere compreso in [0, 1]"
 
 msgid "PseudoVoigtA shape must be within [0, 1]"
-msgstr ""
+msgstr "Il parametro di forma PseudoVoigtA deve essere compreso in [0, 1]"
 
 #, python-brace-format
 msgid "@{index}: data file unavailable or unsupported ({error})"
-msgstr ""
+msgstr "@{index}: file di dati non disponibile o non supportato ({error})"
