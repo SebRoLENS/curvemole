@@ -234,6 +234,25 @@ def test_new_plugin_origin_uses_the_pull_request_author(
         policy.check_plugin_submission(paths, event, base, head)
 
 
+def test_weblate_bot_may_only_change_translation_catalogs():
+    event = {
+        "pull_request": {"user": {"id": 2, "login": "hosted-weblate[bot]"}},
+        "repository": {"owner": {"id": 1}},
+    }
+    translations = [
+        "src/curvemole/translations/curvemole_it.ts",
+        "src/curvemole/locale/it/LC_MESSAGES/curvemole.po",
+        "custom_plugins/by_main_developer/sample/locale/it/LC_MESSAGES/sample.po",
+    ]
+    policy.check_plugin_submission(translations, event, "before", "after")
+
+    with pytest.raises(SystemExit, match="Only the repository owner"):
+        policy.check_plugin_submission(
+            [*translations, "custom_plugins/by_main_developer/sample/main.py"],
+            event, "before", "after",
+        )
+
+
 @pytest.mark.parametrize("updated_author", ["original-contributor", "community-user"])
 def test_existing_plugin_credit_survives_contributions_and_path_renames(repository, updated_author):
     old = repository / "custom_plugins/by_community/sample/sample.curvemole-plugin.json"

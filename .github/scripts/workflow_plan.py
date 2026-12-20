@@ -72,11 +72,31 @@ def community_plugin_authors(revision: str) -> dict[str, str]:
     return authors
 
 
+def is_translation_path(path: str) -> bool:
+    parts = path.split("/")
+    if path.startswith("src/curvemole/translations/") and path.endswith(".ts"):
+        return len(parts) == 4
+    if path.startswith("src/curvemole/locale/"):
+        return (len(parts) == 4 and path.endswith(".pot")) or (
+            len(parts) == 6 and parts[4] == "LC_MESSAGES" and path.endswith(".po")
+        )
+    if path.startswith(("custom_plugins/by_main_developer/", "custom_plugins/by_community/")):
+        return (len(parts) == 5 and parts[3] == "locale" and path.endswith(".pot")) or (
+            len(parts) == 7 and parts[3] == "locale" and parts[5] == "LC_MESSAGES"
+            and path.endswith(".po")
+        )
+    return False
+
+
 def check_plugin_submission(paths: list[str], event: dict, before: str, after: str) -> None:
     if not touches(paths, ("custom_plugins/",)):
         return
     submitter = event["pull_request"]["user"]
     if submitter["id"] == event["repository"]["owner"]["id"]:
+        return
+    if submitter.get("login") == "hosted-weblate[bot]" and all(
+        is_translation_path(path) for path in paths
+    ):
         return
 
     if touches(paths, ("custom_plugins/by_main_developer/",)):
