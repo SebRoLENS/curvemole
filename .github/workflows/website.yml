@@ -83,7 +83,7 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: |
           uv sync --locked --no-default-groups --group test
-          uv run --no-sync pytest -q tests/test_website_publication.py tests/test_quick_start_publication.py tests/test_quick_start_data.py tests/test_release_news.py
+          uv run --no-sync pytest -q tests/test_website_publication.py tests/test_quick_start_publication.py tests/test_quick_start_data.py tests/test_release_news.py tests/test_website_i18n.py
       - name: Refresh the tutorial from the verified stable app
         if: steps.quickstart.outputs.required == 'true'
         env:
