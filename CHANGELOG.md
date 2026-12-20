@@ -5,7 +5,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
-<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+## [1.7.0] - 2026-12-20
+
 ### Changed
 
 - Target CurveMole 1.7.0 for the plugin permission release. ([`4541873e`](https://github.com/SebRoLENS/curvemole/commit/4541873e6e053eedacf568327aed82bcf4e01d03))
@@ -33,9 +34,11 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 ### Documentation
 
 - Document the plugin trust model, permissions and evaluated isolation options. ([`0df2af6d`](https://github.com/SebRoLENS/curvemole/commit/0df2af6d353006918056d9fefce7513b1607e1ee))
+- docs: link samplot as companion for publication figures. ([`5e6c60ab`](https://github.com/SebRoLENS/curvemole/commit/5e6c60ab0e4a7d680fc7384566474d697be0584c))
+- docs(website): link samplot as companion for publication figures. ([`cd0e0140`](https://github.com/SebRoLENS/curvemole/commit/cd0e0140536fc125968744ccba4131d3ecb5e0a9))
 - Draw the website's worked-example figures with samplot. ([`c258124e`](https://github.com/SebRoLENS/curvemole/commit/c258124ec4ba521fe2ff5190ea7cc6f5ee20f595))
 - Draw the website examples in samplot's own style. ([`1503a124`](https://github.com/SebRoLENS/curvemole/commit/1503a124e2d87f8431baaedb5323d450b4e5a0a0))
-- docs: add Weblate translation badge. ([`531f8495`](https://github.com/SebRoLENS/curvemole/commit/531f8495494bce378337feb19f1e8c754b3f217c))
+- docs: add Weblate translation badge. ([`06742922`](https://github.com/SebRoLENS/curvemole/commit/06742922621366d171c9cc82343b26c74e0ce18f))
 - feat(website): add Weblate translation setup. ([`9b46eb58`](https://github.com/SebRoLENS/curvemole/commit/9b46eb587c410f5055d9c18c13f3dc6542541bd9))
 - fix(website): satisfy lint for localization script. ([`0e54d1d7`](https://github.com/SebRoLENS/curvemole/commit/0e54d1d79397a0006e4c385decb31c08ecddfebf))
 - feat(website): auto-select visitor language. ([`49d86076`](https://github.com/SebRoLENS/curvemole/commit/49d86076bc45c716b9ab9c7a34240d1a63912863))
@@ -43,7 +46,6 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - fix(i18n): allow translated website catalogs (#157). ([`f2429c9f`](https://github.com/SebRoLENS/curvemole/commit/f2429c9f3cd58d7d1f10c26a5ebb4c3a1c6b2487))
 - fix(website): ship the language script with release-news publication (#161). ([`d33c0f11`](https://github.com/SebRoLENS/curvemole/commit/d33c0f1160240fb8ea64cf17b711dda4d2af8aa3))
 - fix(l10n): review all translations, localize website script text (#165). ([`9723ddef`](https://github.com/SebRoLENS/curvemole/commit/9723ddef088698e3b33849f39ad13c5650b934f3))
-<!-- END AUTOMATED CHANGES -->
 
 ## [1.6.0] - 2026-12-16
 
