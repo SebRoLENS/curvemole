@@ -1,0 +1,298 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CurveMole plugin spe_manager\n"
+"Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+
+msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
+msgstr ""
+
+msgid "Enter the laser wavelength (nm) to convert to Raman shift."
+msgstr ""
+
+msgid "Raman shift"
+msgstr ""
+
+msgid "Displayed unit"
+msgstr ""
+
+msgid "All units"
+msgstr ""
+
+msgid "One file, all columns"
+msgstr ""
+
+msgid "Files named by unit"
+msgstr ""
+
+msgid "Unit sub-folders"
+msgstr ""
+
+msgid "SPE Manager: skipped a file that is not a supported SPE."
+msgstr ""
+
+msgid "SPE Manager"
+msgstr ""
+
+msgid "SPE Manager: automatic SPE import"
+msgstr ""
+
+msgid "Choose at least one unit to export."
+msgstr ""
+
+#, python-brace-format
+msgid "SPE Manager: {count} spectrum in {unit}."
+msgid_plural "SPE Manager: {count} spectra in {unit}."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Destination folder"
+msgstr ""
+
+msgid "Browse…"
+msgstr ""
+
+msgid "Unit"
+msgstr ""
+
+msgid "Layout"
+msgstr ""
+
+msgid "Format"
+msgstr ""
+
+msgid "Display"
+msgstr ""
+
+msgid "not available"
+msgstr ""
+
+msgid "Laser wavelength of the selected spectrum, in nm."
+msgstr ""
+
+msgid "Laser λ (nm)"
+msgstr ""
+
+msgid "Load into CurveMole"
+msgstr ""
+
+msgid "Export loaded spectra"
+msgstr ""
+
+msgid "Spectra"
+msgstr ""
+
+msgid "Convert files without loading"
+msgstr ""
+
+msgid "Include subfolders"
+msgstr ""
+
+msgid "Automatic importer"
+msgstr ""
+
+msgid "Folder to watch"
+msgstr ""
+
+msgid "empty: all files"
+msgstr ""
+
+msgid "Name contains"
+msgstr ""
+
+msgid "Also import existing files"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Stopped"
+msgstr ""
+
+msgid "Automatic exporter"
+msgstr ""
+
+msgid "Also export spectra already loaded"
+msgstr ""
+
+msgid "Export new spectra automatically"
+msgstr ""
+
+msgid "Load SPE files"
+msgstr ""
+
+msgid "SPE files (*.spe *.SPE)"
+msgstr ""
+
+msgid "Load all SPE files in folder"
+msgstr ""
+
+msgid "Folder with SPE files"
+msgstr ""
+
+msgid "SPE files to convert"
+msgstr ""
+
+msgid "Automatic import started."
+msgstr ""
+
+msgid "Load, convert and export SPE spectra in nm, cm-1 or Raman shift."
+msgstr ""
+
+msgid "Convert X to the SPE Manager unit and group spectra into series."
+msgstr ""
+
+msgid "not an SPE file supported by CurveMole"
+msgstr ""
+
+#, python-brace-format
+msgid "SPE Manager: {count} spectrum shown in nm (no laser wavelength in the file)."
+msgid_plural "SPE Manager: {count} spectra shown in nm (no laser wavelength in the file)."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Files…"
+msgstr ""
+
+msgid "Folder…"
+msgstr ""
+
+msgid "Selected spectrum"
+msgstr ""
+
+msgid "Selected series"
+msgstr ""
+
+msgid "All in project"
+msgstr ""
+
+msgid "Export"
+msgstr ""
+
+msgid "Convert folder…"
+msgstr ""
+
+msgid "Convert files…"
+msgstr ""
+
+msgid "Update CurveMole: this version cannot import files for plugins."
+msgstr ""
+
+msgid "No supported SPE files to load."
+msgstr ""
+
+msgid "Update CurveMole: this version cannot convert loaded spectra."
+msgstr ""
+
+msgid "The laser wavelength must be between 100 and 20000 nm."
+msgstr ""
+
+msgid "select an SPE spectrum"
+msgstr ""
+
+msgid "Nothing to export: select SPE spectra first."
+msgstr ""
+
+msgid "Automatic export stopped."
+msgstr ""
+
+msgid "Automatic export stopped: choose a destination folder."
+msgstr ""
+
+msgid "No SPE files found."
+msgstr ""
+
+#, python-brace-format
+msgid "Not a folder: {folder}"
+msgstr ""
+
+msgid "no laser wavelength, Raman shift not written"
+msgstr ""
+
+#, python-brace-format
+msgid "Loaded {count} spectrum in {series} series ({unit})."
+msgid_plural "Loaded {count} spectra in {series} series ({unit})."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Exported {count} file ({units}) to {folder}."
+msgid_plural "Exported {count} files ({units}) to {folder}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Automatic export started: new spectra go to {folder}."
+msgstr ""
+
+#, python-brace-format
+msgid "Converted {count} file to {folder}."
+msgid_plural "Converted {count} files to {folder}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{name}: no laser wavelength, Raman shift not written"
+msgstr ""
+
+#, python-brace-format
+msgid "Spectra already loaded are not converted when you change the unit: {reason}"
+msgstr ""
+
+#, python-brace-format
+msgid "Skipped {name}: {reason}"
+msgstr ""
+
+#, python-brace-format
+msgid "Showing {count} spectrum in {unit}."
+msgid_plural "Showing {count} spectra in {unit}."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{count} spectrum has no laser wavelength and stays in nm."
+msgid_plural "{count} spectra have no laser wavelength and stay in nm."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Laser wavelength set to {value} nm for {count} spectrum."
+msgid_plural "Laser wavelength set to {value} nm for {count} spectra."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Laser wavelength cleared for {count} spectrum."
+msgid_plural "Laser wavelength cleared for {count} spectra."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "not an SPE spectrum"
+msgstr ""
+
+#, python-brace-format
+msgid "Watching {folder}"
+msgstr ""
+
+#, python-brace-format
+msgid "Error: {error}"
+msgstr ""
+
+#, python-brace-format
+msgid "SPE Manager: X axis to {unit}"
+msgstr ""
+
+#, python-brace-format
+msgid "{count} file has no laser wavelength and is shown in nm."
+msgid_plural "{count} files have no laser wavelength and are shown in nm."
+msgstr[0] ""
+msgstr[1] ""
