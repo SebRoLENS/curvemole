@@ -18,13 +18,13 @@ msgid "Fit covariance"
 msgstr "拟合协方差"
 
 msgid "Parametric Monte Carlo"
-msgstr "参数化蒙特卡罗"
+msgstr "参数蒙特卡洛"
 
 msgid "Residual bootstrap"
-msgstr "残差自举法"
+msgstr "残差自助法"
 
 msgid "Block bootstrap"
-msgstr "分块自举法"
+msgstr "分块自助法"
 
 msgid "Profile likelihood"
 msgstr "剖面似然"
@@ -128,13 +128,13 @@ msgid "Review and enable {identifier} in File > Plugin Manager first."
 msgstr "请先在“文件 > 插件管理器”中查看并启用 {identifier}。"
 
 msgid "The X axis changed after background subtraction. Revert the subtraction before editing its points."
-msgstr "扣除背景后 X 轴发生了变化。请先撤销扣除，再编辑其数据点。"
+msgstr "扣除本底后 X 轴发生了变化。请先还原扣除本底，再编辑其数据点。"
 
 msgid "The edited background produces non-finite values."
-msgstr "编辑后的背景产生了非有限值。"
+msgstr "编辑后的本底产生了非有限值。"
 
 msgid "Cannot identify all functions in this recorded background subtraction."
-msgstr "无法识别此已记录背景扣除中的所有函数。"
+msgstr "无法识别此已记录本底扣除中的所有函数。"
 
 msgid "Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate."
 msgstr ""
@@ -150,7 +150,7 @@ msgstr ""
 "p，以下的数据点权重为 1 − p，并反复重新拟合平滑曲线，直至权重不再变化。"
 
 msgid "Raman spectra with a smooth fluorescence background"
-msgstr "具有平滑荧光背景的拉曼光谱"
+msgstr "具有平滑荧光本底的拉曼光谱"
 
 msgid "FTIR and UV-Vis absorbance with slowly varying baselines"
 msgstr "基线缓慢变化的 FTIR 和 UV-Vis 吸光度"
@@ -159,7 +159,7 @@ msgid "Long spectra: the sparse solver handles 10⁵ points in a fraction of a s
 msgstr "长光谱：稀疏求解器可在不到一秒内处理 10⁵ 个数据点"
 
 msgid "The background has sharp steps (XPS): use Shirley or Tougaard"
-msgstr "背景具有陡峭台阶（XPS）：请使用 Shirley 或 Tougaard"
+msgstr "本底具有陡峭台阶（XPS）：请使用 Shirley 或 Tougaard"
 
 msgid "Peaks are very broad compared with the baseline curvature: the baseline will rise into them"
 msgstr "与基线曲率相比峰非常宽：基线将升入峰内"
@@ -205,10 +205,10 @@ msgid "FTIR, NIR and UV-Vis baselines with smooth curvature"
 msgstr "基线曲率平滑的 FTIR、NIR 和 UV-Vis 光谱"
 
 msgid "A robust default for most smooth backgrounds"
-msgstr "适用于大多数平滑背景的稳健默认选择"
+msgstr "适用于大多数平滑本底的稳健默认选择"
 
 msgid "Step-like backgrounds (XPS): use Shirley or Tougaard"
-msgstr "台阶状背景（XPS）：请使用 Shirley 或 Tougaard"
+msgstr "台阶状本底（XPS）：请使用 Shirley 或 Tougaard"
 
 msgid "Very dense, overlapping peaks that leave almost no baseline points"
 msgstr "非常密集、重叠的峰，几乎不留下基线数据点"
@@ -237,7 +237,7 @@ msgstr ""
 "代时按指数增长，直至负残差可忽略。"
 
 msgid "Raman and IR spectra with a fluorescence or scattering background"
-msgstr "具有荧光或散射背景的拉曼和红外光谱"
+msgstr "具有荧光或散射本底的拉曼和红外光谱"
 
 msgid "Chromatograms and spectra with many narrow peaks"
 msgstr "具有许多窄峰的色谱图和光谱"
@@ -246,7 +246,7 @@ msgid "Very noisy data: the baseline can be pulled down to the noise minima (use
 msgstr "噪声很大的数据：基线可能被拉低至噪声极小值（请使用 arPLS）"
 
 msgid "Step-like XPS backgrounds"
-msgstr "台阶状 XPS 背景"
+msgstr "台阶状 XPS 本底"
 
 msgid "Order of the difference penalty: 2 (curvature, the usual choice) or 1 (slope)."
 msgstr "差分惩罚的阶数：2（曲率，通常的选择）或 1（斜率）。"
@@ -264,24 +264,22 @@ msgid "SNIP (statistics-sensitive non-linear iterative peak clipping)"
 msgstr "SNIP（统计敏感非线性迭代峰削波）"
 
 msgid "Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed; broader structure is kept as background."
-msgstr ""
-"对于 p = 1 … 半宽，反复将每个数据点替换为其距离为 p 的邻点的平均值（当该平均"
-"值较低时）。比削波窗口窄的峰会被去除；更宽的结构保留为背景。"
+msgstr "对于 p = 1 … 半宽，反复将每个数据点替换为其距离为 p 的邻点的平均值（当该平均值较低时）。比削波窗口窄的峰会被去除；更宽的结构保留为本底。"
 
 msgid "XRF, gamma and other counting spectra with many peaks on a continuum"
-msgstr "在连续谱上具有许多峰的 XRF、γ 射线和其他计数光谱"
+msgstr "在连续谱上具有许多峰的 XRF、伽马射线和其他计数光谱"
 
 msgid "XRD patterns with an amorphous hump or air-scatter background"
-msgstr "具有非晶隆起或空气散射背景的 XRD 图谱"
+msgstr "具有非晶隆起或空气散射本底的 XRD 图谱"
 
 msgid "Fast estimates with a single intuitive width parameter"
 msgstr "使用单个直观宽度参数的快速估计"
 
 msgid "Peaks are broader than the background structure"
-msgstr "峰比背景结构更宽"
+msgstr "峰比本底结构更宽"
 
 msgid "The background has sharp steps (XPS)"
-msgstr "背景具有陡峭台阶（XPS）"
+msgstr "本底具有陡峭台阶（XPS）"
 
 msgid "Clipping half-width in x units. Choose about the full width of the broadest peak (it is converted to points with the median spacing)."
 msgstr ""
@@ -289,9 +287,7 @@ msgstr ""
 "。"
 
 msgid "Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra."
-msgstr ""
-"先应用对数-对数-平方根变换。它压缩计数数据的动态范围，推荐用于 XRF 和 γ 射线"
-"光谱。"
+msgstr "先应用对数-对数-平方根变换。它压缩计数数据的动态范围，推荐用于 XRF 和 伽马射线光谱。"
 
 msgid "Run the window from wide to narrow instead of narrow to wide (smoother result for noisy data)."
 msgstr "使窗口由宽到窄运行，而不是由窄到宽（噪声数据的结果更平滑）。"
@@ -311,7 +307,7 @@ msgid "0 to the FWHM of the narrowest peak"
 msgstr "0 至最窄峰的 FWHM"
 
 msgid "Rolling ball / rolling circle"
-msgstr "滚球 / 滚圆"
+msgstr "滚动球 / 滚动圆"
 
 msgid "A morphological opening: a ball (or a flat window) rolled underneath the spectrum. The baseline is the upper envelope of the ball's positions, so features narrower than the ball are removed."
 msgstr ""
@@ -319,13 +315,13 @@ msgstr ""
 "因此比球窄的特征会被去除。"
 
 msgid "XRD and XRF backgrounds that vary smoothly between sharp peaks"
-msgstr "在尖锐峰之间平滑变化的 XRD 和 XRF 背景"
+msgstr "在尖锐峰之间平滑变化的 XRD 和 XRF 本底"
 
 msgid "Spectra where a geometric 'cannot fit under the peak' criterion is intuitive"
 msgstr "几何“无法置于峰下”判据直观易懂的光谱"
 
 msgid "Strongly curved backgrounds with a radius of curvature smaller than the peaks"
-msgstr "曲率半径小于峰的强弯曲背景"
+msgstr "曲率半径小于峰的强弯曲本底"
 
 msgid "Noisy data without smoothing (the ball rests on noise minima)"
 msgstr "未经平滑的噪声数据（球停留在噪声极小值上）"
@@ -334,9 +330,7 @@ msgid "Ball radius (half width of the window) in x units; larger than the half w
 msgstr "以 x 为单位的球半径（窗口半宽）；大于最宽峰的半宽。"
 
 msgid "‘ball’ rolls a circle that looks round on a plot of the full data range; ‘flat’ uses a flat window (minimum then maximum filter, Kneen and Annegarn)."
-msgstr ""
-"‘ball’ 滚动一个在全数据范围图上看起来为圆形的圆；‘flat’ 使用平坦窗口（先最小"
-"值滤波后最大值滤波，Kneen 和 Annegarn）。"
+msgstr "“ball”滚动一个在全数据范围图上看起来为圆形的圆；“flat”使用平坦窗口（先最小值滤波后最大值滤波，Kneen 和 Annegarn）。"
 
 msgid "Width of a moving average, in x units (0 = none), applied to the data before the opening (so the ball does not rest on noise minima) and to the result afterwards. The smoothed baseline is kept below the smoothed data."
 msgstr ""
@@ -353,9 +347,7 @@ msgid "Iterative Shirley (XPS)"
 msgstr "迭代 Shirley（XPS）"
 
 msgid "The background at each energy is proportional to the peak area on the high-kinetic-energy side (lower binding energy), scaled to join the intensities at the two window ends. It is iterated until self-consistent (Proctor-Sherwood)."
-msgstr ""
-"每个能量处的背景与高动能侧（较低结合能）的峰面积成正比，并经缩放以连接窗口两"
-"端的强度。迭代至自洽（Proctor-Sherwood）。"
+msgstr "每个能量处的本底与高动能侧（较低结合能）的峰面积成正比，并经缩放以连接窗口两端的强度。迭代至自洽（Proctor-Sherwood）。"
 
 msgid "XPS core levels of metals and conductive samples with a clear step under the peak"
 msgstr "金属和导电样品的 XPS 芯能级，峰下有清晰台阶"
@@ -367,10 +359,10 @@ msgid "Wide energy windows with extended loss features (use Tougaard)"
 msgstr "具有扩展能量损失特征的宽能量窗口（使用 Tougaard）"
 
 msgid "Raman, IR, XRD: the background is not step-like there"
-msgstr "拉曼、红外、XRD：其背景并非台阶状"
+msgstr "拉曼、红外、XRD：其本底并非台阶状"
 
 msgid "Window ends that are not on flat background (the result depends strongly on them)"
-msgstr "窗口端点不在平坦背景上（结果强烈依赖于端点）"
+msgstr "窗口端点不在平坦本底上（结果强烈依赖于端点）"
 
 msgid "Lower x end of the window (drag on the plot or type a value); empty = first point."
 msgstr "窗口的 x 下端（在图上拖动或输入数值）；空 = 第一个数据点。"
@@ -379,9 +371,7 @@ msgid "Upper x end of the window; empty = last point."
 msgstr "窗口的 x 上端；空 = 最后一个数据点。"
 
 msgid "‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. This sets on which side the loss step rises."
-msgstr ""
-"若 x 为结合能则为 ‘binding’，若 x 为动能则为 ‘kinetic’。这决定能量损失台阶在"
-"哪一侧上升。"
+msgstr "若 x 为结合能则为“binding”，若 x 为动能则为“kinetic”。这决定能量损失台阶在哪一侧上升。"
 
 msgid "Number of points averaged at each window end to reduce noise."
 msgstr "为减小噪声，在窗口每个端点平均的数据点数。"
@@ -399,15 +389,13 @@ msgid "3 to 10"
 msgstr "3 至 10"
 
 msgid "Outside the window the background is held at the end intensities."
-msgstr "窗口外，背景保持为端点强度。"
+msgstr "窗口外，本底保持为端点强度。"
 
 msgid "Tougaard universal cross-section (XPS)"
 msgstr "Tougaard 通用截面（XPS）"
 
 msgid "A physical model of inelastic losses: the background at each energy is the integral of the spectrum at lower losses weighted by the universal cross-section K(T) = B·T / (C + T²)² (2-parameter) or B·T / ((C − T²)² + D·T²) (3-parameter)."
-msgstr ""
-"非弹性损失的物理模型：每个能量处的背景是较低损失处能谱以通用截面 K(T) = "
-"B·T / (C + T²)²（2 参数）或 B·T / ((C − T²)² + D·T²)（3 参数）加权的积分。"
+msgstr "非弹性损失的物理模型：每个能量处的本底是较低损失处能谱以通用截面 K(T) = B·T / (C + T²)²（2 参数）或 B·T / ((C − T²)² + D·T²)（3 参数）加权的积分。"
 
 msgid "XPS of metals and oxides over wide windows (30-100 eV) including the loss tail"
 msgstr "宽窗口（30-100 eV）内金属和氧化物的 XPS，包括能量损失尾部"
@@ -428,13 +416,13 @@ msgid "Lower x end of the window; empty = first point."
 msgstr "窗口的 x 下端；空 = 第一个数据点。"
 
 msgid "‘binding’ or ‘kinetic’, the meaning of x."
-msgstr "‘binding’ 或 ‘kinetic’，即 x 的含义。"
+msgstr "“binding”或“kinetic”，即 x 的含义。"
 
 msgid "‘2’ for the universal two-parameter cross-section, ‘3’ for the three-parameter form."
-msgstr "‘2’ 表示通用双参数截面，‘3’ 表示三参数形式。"
+msgstr "“2”表示通用双参数截面，“3”表示三参数形式。"
 
 msgid "Cross-section strength in eV² (ignored when ‘Fit B’ is on)."
-msgstr "以 eV² 为单位的截面强度（当 ‘Fit B’ 开启时忽略）。"
+msgstr "以 eV² 为单位的截面强度（当“将 B 拟合至窗口末端”开启时忽略）。"
 
 msgid "Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551)."
 msgstr "以 eV² 为单位的截面参数 C（通用：1643；聚合物 3 参数：551）。"
@@ -443,7 +431,7 @@ msgid "Cross-section parameter D in eV² for the 3-parameter form (polymers: 436
 msgstr "3 参数形式中以 eV² 为单位的截面参数 D（聚合物：436）。"
 
 msgid "Choose B so that the background meets the data at the far window end."
-msgstr "选择 B，使背景在窗口远端与数据相接。"
+msgstr "选择 B，使本底在窗口远端与数据相接。"
 
 msgid "Number of points averaged at each window end."
 msgstr "窗口每个端点平均的数据点数。"
@@ -476,7 +464,7 @@ msgid "XPS / Auger"
 msgstr "XPS / Auger"
 
 msgid "XRF / gamma / counting spectra"
-msgstr "XRF / γ 射线 / 计数光谱"
+msgstr "XRF / 伽马 / 计数光谱"
 
 msgid "UV-Vis / other"
 msgstr "UV-Vis / 其他"
@@ -496,7 +484,7 @@ msgstr ""
 "刚硬。"
 
 msgid "The background window must contain at least three data points."
-msgstr "背景窗口必须至少包含三个数据点。"
+msgstr "本底窗口必须至少包含三个数据点。"
 
 msgid "Window start"
 msgstr "窗口起点"
@@ -508,12 +496,10 @@ msgid "x and y must have the same length."
 msgstr "x 和 y 必须具有相同长度。"
 
 msgid "Automatic background estimation needs at least three points."
-msgstr "自动背景估计至少需要三个数据点。"
+msgstr "自动本底估计至少需要三个数据点。"
 
 msgid "A step under the peaks is the signature of inelastic losses: start with Shirley over a window that begins and ends on flat background. Switch to Tougaard for wide windows (30 eV or more)."
-msgstr ""
-"峰下台阶是非弹性损失的特征：先在起止于平坦背景的窗口上使用 Shirley。对于宽窗"
-"口（30 eV 或更宽），改用 Tougaard。"
+msgstr "峰下台阶是非弹性损失的特征：先在起止于平坦本底的窗口上使用 Shirley。对于宽窗口（30 eV 或更宽），改用 Tougaard。"
 
 msgid "Counting spectra with many peaks on a continuum are the classical use of SNIP with the LLS transform. Set the half width to about the width of the broadest peak."
 msgstr ""
@@ -521,12 +507,10 @@ msgstr ""
 "峰的宽度。"
 
 msgid "A smooth XRD background between sharp reflections: a rolling ball slightly larger than the peaks follows it without entering the reflections."
-msgstr "尖锐反射峰之间平滑的 XRD 背景：略大于峰的滚球可跟随背景而不进入反射峰。"
+msgstr "尖锐反射峰之间平滑的 XRD 本底：略大于峰的滚动球可跟随本底而不进入反射峰。"
 
 msgid "A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks."
-msgstr ""
-"强而宽的荧光或散射背景最适合用 arPLS 跟随：它对噪声稳健，且仅需平滑度 λ。若基"
-"线进入峰内，请增大 λ。"
+msgstr "强而宽的荧光或散射本底最适合用 arPLS 跟随：它对噪声稳健，且仅需平滑度 λ。若基线进入峰内，请增大 λ。"
 
 msgid "ALS (asymmetric least squares)"
 msgstr "ALS（非对称最小二乘法）"
@@ -561,7 +545,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Automatic background estimation needs at least {minimum} usable points."
-msgstr "自动背景估计至少需要 {minimum} 个可用数据点。"
+msgstr "自动本底估计至少需要 {minimum} 个可用数据点。"
 
 #, python-brace-format
 msgid "Unknown parameter(s) for {method}: {unknown}. Available: {available}."
@@ -569,15 +553,15 @@ msgstr "{method} 的未知参数：{unknown}。可用参数：{available}。"
 
 #, python-brace-format
 msgid "{method} produced non-finite background values."
-msgstr "{method} 产生了非有限背景值。"
+msgstr "{method} 产生了非有限本底值。"
 
 #, python-brace-format
 msgid "Unknown technique '{technique}'."
-msgstr "未知技术 ‘{technique}’。"
+msgstr "未知技术“{technique}”。"
 
 #, python-brace-format
 msgid "Unknown background type '{background_type}'."
-msgstr "未知背景类型 ‘{background_type}’。"
+msgstr "未知本底类型“{background_type}”。"
 
 #, python-brace-format
 msgid "{label} must be a number."
@@ -647,11 +631,11 @@ msgid "D (eV²)"
 msgstr "D (eV²)"
 
 msgid "Fit B to the window end"
-msgstr "将 B 拟合至窗口端点"
+msgstr "将 B 拟合至窗口末端"
 
 #, python-brace-format
 msgid "Unknown background algorithm '{identifier}'. Available: {available}."
-msgstr "未知背景算法 ‘{identifier}’。可用算法：{available}。"
+msgstr "未知本底算法“{identifier}”。可用算法：{available}。"
 
 #, python-brace-format
 msgid "{label} must be true or false."
@@ -666,67 +650,65 @@ msgid "{label} must be an integer."
 msgstr "{label} 必须为整数。"
 
 msgid "Background uncertainty excluded. Intervals from the separate fit are conditional on the subtracted background."
-msgstr "已排除背景不确定度。单独拟合的区间以已扣除的背景为条件。"
+msgstr "已排除本底不确定度。单独拟合的区间以已扣除的本底为条件。"
 
 msgid "Separate joint fit of signal and background on the data before subtraction."
-msgstr "在扣除前的数据上对信号和背景进行单独的联合拟合。"
+msgstr "在扣除前的数据上对信号和本底进行单独的联合拟合。"
 
 msgid "Choose how to handle uncertainty from the subtracted background."
-msgstr "选择如何处理已扣除背景带来的不确定度。"
+msgstr "选择如何处理已扣除本底带来的不确定度。"
 
 msgid "Free spline heights were fitted. Node positions and the choice of nodes were held fixed."
 msgstr "已拟合自由样条高度。节点位置和节点选择保持固定。"
 
 msgid "The fit uses the working Y scale. Parameters of rescaled background functions are reported in their units at subtraction."
-msgstr "拟合使用工作 Y 标度。重新缩放的背景函数参数以扣除时的单位报告。"
+msgstr "拟合使用工作 Y 标度。重新缩放的本底函数参数以扣除时的单位报告。"
 
 #, python-brace-format
 msgid "'{name}' requires manual setup of the joint fit for its model composition."
-msgstr "‘{name}’ 的模型构成需要手动设置联合拟合。"
+msgstr "“{name}”的模型构成需要手动设置联合拟合。"
 
 #, python-brace-format
 msgid "The background of '{name}' has no parameter that can vary within its bounds."
-msgstr "‘{name}’ 的背景没有可在其界限内变化的参数。"
+msgstr "“{name}”的本底没有可在其界限内变化的参数。"
 
 #, python-brace-format
 msgid "'{name}' was normalized after subtraction using a factor estimated from its data. Analyze before normalization or supply a noise model for it."
-msgstr ""
-"‘{name}’ 在扣除后使用由其数据估计的因子进行了归一化。请在归一化前进行分析，或"
-"为其提供噪声模型。"
+msgstr "“{name}”在扣除后使用由其数据估计的因子进行了归一化。请在归一化前进行分析，或为其提供噪声模型。"
 
 #, python-brace-format
 msgid "'{name}' has a later data operation. Undo the subtraction and set up the joint fit manually."
-msgstr "‘{name}’ 具有后续数据操作。请撤销扣除并手动设置联合拟合。"
+msgstr "“{name}”具有后续数据操作。请撤销扣除并手动设置联合拟合。"
 
 #, python-brace-format
 msgid "The subtracted functions are missing from the history of '{name}'."
-msgstr "‘{name}’ 的历史记录中缺少已扣除的函数。"
+msgstr "“{name}”的历史记录中缺少已扣除的函数。"
 
 #, python-brace-format
 msgid "'{name}' still has correlated errors from other data operations."
-msgstr "‘{name}’ 仍具有由其他数据操作引起的关联误差。"
+msgstr "“{name}”仍具有由其他数据操作引起的关联误差。"
 
 #, python-brace-format
 msgid "'{name}' requires a finite, nonzero Y scaling factor for joint fitting."
-msgstr "‘{name}’ 的联合拟合需要有限且非零的 Y 缩放因子。"
+msgstr "“{name}”的联合拟合需要有限且非零的 Y 缩放因子。"
 
 #, python-brace-format
 msgid "A subtracted function on '{name}' is missing or has been replaced."
-msgstr "‘{name}’ 上的一个已扣除函数缺失或已被替换。"
+msgstr "“{name}”上的一个已扣除函数缺失或已被替换。"
 
 #, python-brace-format
 msgid "The subtracted function '{function}' on '{name}' has been replaced."
-msgstr "‘{name}’ 上的已扣除函数 ‘{function}’ 已被替换。"
+msgstr "“{name}”上的已扣除函数“{function}”已被替换。"
 
 #, python-brace-format
 msgid "'{name}' includes repeated subtractions of '{function}'."
-msgstr "‘{name}’ 包含对 ‘{function}’ 的重复扣除。"
+msgstr "“{name}”包含对“{function}”的重复扣除。"
 
 msgid "Custom formula target must be x or y."
 msgstr "自定义公式的目标必须为 x 或 y。"
 
 msgid "Background contains invalid values at usable data points."
-msgstr "背景在可用数据点处包含无效值。"
+msgstr "本底在可用数据点处包含无效值。"
 
 #, python-brace-format
 msgid "Unknown calculator operation: {operation}"
@@ -738,7 +720,7 @@ msgstr "{axis} 的公式只能使用 {variable}；未知符号：{names}。"
 
 #, python-brace-format
 msgid "Background length {length} does not match curve length {expected}."
-msgstr "背景长度 {length} 与曲线长度 {expected} 不匹配。"
+msgstr "本底长度 {length} 与曲线长度 {expected} 不匹配。"
 
 #, python-brace-format
 msgid "Unknown curve-to-curve operation: {operation}"
@@ -750,7 +732,7 @@ msgstr "归一化方法必须为以下之一：{methods}。"
 
 #, python-brace-format
 msgid "Operation '{operation}' requires a finite numeric value."
-msgstr "操作 ‘{operation}’ 需要有限数值。"
+msgstr "操作“{operation}”需要有限数值。"
 
 msgid "Arithmetic"
 msgstr "算术运算"
@@ -771,7 +753,7 @@ msgid "Grid"
 msgstr "网格"
 
 msgid "Background"
-msgstr "背景"
+msgstr "本底"
 
 msgid "Formulas"
 msgstr "公式"
@@ -875,7 +857,7 @@ msgid "Resample onto a common grid"
 msgstr "重采样到公共网格"
 
 msgid "Automatic background…"
-msgstr "自动背景…"
+msgstr "自动本底…"
 
 msgid "Custom formulas"
 msgstr "自定义公式"
@@ -998,12 +980,10 @@ msgstr ""
 "始光谱保持不变。"
 
 msgid "Automatic background"
-msgstr "自动背景"
+msgstr "自动本底"
 
 msgid "Opens the Automatic background dialog (ALS, arPLS, airPLS, SNIP, rolling ball, Shirley, Tougaard) for the chosen spectra. The background is added to the model as a frozen function and can be subtracted there."
-msgstr ""
-"为所选光谱打开“自动背景”对话框（ALS、arPLS、airPLS、SNIP、滚球、Shirley、"
-"Tougaard）。背景作为冻结函数添加到模型中，并可在那里扣除。"
+msgstr "为所选光谱打开“自动本底”对话框（ALS、arPLS、airPLS、SNIP、滚动球、Shirley、Tougaard）。本底作为冻结函数添加到模型中，并可在那里扣除。"
 
 msgid "Computes any column from a formula of the columns (c1, c2, …, x, y), for example y / c3 for a monitor normalisation. Formulas can be saved in the project and in the formula library."
 msgstr ""
@@ -1017,7 +997,7 @@ msgid "Aligning baselines for display"
 msgstr "为显示而对齐基线"
 
 msgid "The offset varies along X - use a background instead"
-msgstr "偏移沿 X 变化 - 请改用背景"
+msgstr "偏移沿 X 变化 - 请改用本底"
 
 msgid "Removing a dark level or constant offset"
 msgstr "去除暗电平或恒定偏移"
@@ -1089,7 +1069,7 @@ msgid "Comparing spectra whose total intensity should be conserved"
 msgstr "比较总强度应守恒的光谱"
 
 msgid "A strong sloping background"
-msgstr "强倾斜背景"
+msgstr "强倾斜本底"
 
 msgid "Internal-standard or reference-band normalisation (e.g. a solvent or substrate line)"
 msgstr "内标或参考谱带归一化（例如溶剂或衬底谱线）"
@@ -1149,7 +1129,7 @@ msgid "Before taking derivatives"
 msgstr "求导数之前"
 
 msgid "You will fit the smoothed data (fit the raw data instead)"
-msgstr "你将拟合平滑后的数据（应改为拟合原始数据）"
+msgstr "您将拟合平滑后的数据（应改为拟合原始数据）"
 
 msgid "The window is wider than the narrowest peak"
 msgstr "窗口比最窄峰更宽"
@@ -1215,7 +1195,7 @@ msgid "Resolving overlapping bands"
 msgstr "分辨重叠谱带"
 
 msgid "Removing linear backgrounds"
-msgstr "去除线性背景"
+msgstr "去除线性本底"
 
 msgid "Noisy data with a small window"
 msgstr "小窗口处理噪声数据"
@@ -1303,10 +1283,10 @@ msgid "Fluorescence and curved baselines"
 msgstr "荧光和弯曲基线"
 
 msgid "XPS step backgrounds"
-msgstr "XPS 台阶背景"
+msgstr "XPS 台阶本底"
 
 msgid "A constant or linear background is enough"
-msgstr "恒定或线性背景已足够"
+msgstr "恒定或线性本底已足够"
 
 msgid "Monitor or time normalisation"
 msgstr "监测或时间归一化"
@@ -1401,15 +1381,15 @@ msgstr "不能用零除 y。"
 
 #, python-brace-format
 msgid "Curve '{name}' has fewer than two usable points."
-msgstr "曲线 ‘{name}’ 的可用数据点少于两个。"
+msgstr "曲线“{name}”的可用数据点少于两个。"
 
 #, python-brace-format
 msgid "Mask '{name}' already exists on '{self_name}'."
-msgstr "掩膜 ‘{name}’ 已存在于 ‘{self_name}’ 上。"
+msgstr "掩膜“{name}”已存在于“{self_name}”上。"
 
 #, python-brace-format
 msgid "Curve '{name}' has no finite x value."
-msgstr "曲线 ‘{name}’ 没有有限的 x 值。"
+msgstr "曲线“{name}”没有有限的 x 值。"
 
 msgid "Point coordinates must be finite."
 msgstr "数据点坐标必须为有限值。"
@@ -1422,18 +1402,18 @@ msgstr "数据点编辑引用了缺失或重复的行。"
 
 #, python-brace-format
 msgid "Curve '{name}' has no mask named '{key}'."
-msgstr "曲线 ‘{name}’ 没有名为 ‘{key}’ 的掩膜。"
+msgstr "曲线“{name}”没有名为“{key}”的掩膜。"
 
 #, python-brace-format
 msgid "Curve id '{id}' is already in series '{name}'."
-msgstr "曲线 id ‘{id}’ 已在数据系列 ‘{name}’ 中。"
+msgstr "曲线 id“{id}”已在数据系列“{name}”中。"
 
 msgid "Cubic interpolation requires at least four unique x values."
 msgstr "三次插值至少需要四个不同的 x 值。"
 
 #, python-brace-format
 msgid "Mask '{name}' length does not match curve '{self_name}'."
-msgstr "掩膜 ‘{name}’ 的长度与曲线 ‘{self_name}’ 不匹配。"
+msgstr "掩膜“{name}”的长度与曲线“{self_name}”不匹配。"
 
 msgid "Point edits require new coordinates."
 msgstr "数据点编辑需要新坐标。"
@@ -1455,7 +1435,7 @@ msgid "Custom formula returned non-finite values."
 msgstr "自定义公式返回了非有限值。"
 
 msgid "Background subtraction is missing its background array."
-msgstr "背景扣除缺少其背景数组。"
+msgstr "本底扣除缺少其本底数组。"
 
 msgid "Y replacement is missing its replacement array."
 msgstr "Y 替换缺少其替换数组。"
@@ -1469,7 +1449,7 @@ msgstr "未知变换：{op}"
 
 #, python-brace-format
 msgid "Transformation '{op}' is missing its aligned operand."
-msgstr "变换 ‘{op}’ 缺少其对齐后的操作数。"
+msgstr "变换“{op}”缺少其对齐后的操作数。"
 
 msgid "At least three finite residuals are required for diagnostics."
 msgstr "诊断至少需要三个有限残差。"
@@ -1502,61 +1482,55 @@ msgstr "物理参数向量的维度错误。"
 
 #, python-brace-format
 msgid "The current source value leaves no feasible bounds for '{path}'. A source controlled by an advanced equality expression must also respect the bounds required by its dependent parameters."
-msgstr ""
-"当前源值使 ‘{path}’ 没有可行的界限。由高级等式表达式控制的源还必须遵守其依赖"
-"参数所要求的界限。"
+msgstr "当前源值使“{path}”没有可行的界限。由高级等式表达式控制的源还必须遵守其依赖参数所要求的界限。"
 
 #, python-brace-format
 msgid "Parameter '{path}' has a non-finite constrained value."
-msgstr "参数 ‘{path}’ 具有非有限的约束值。"
+msgstr "参数“{path}”具有非有限的约束值。"
 
 #, python-brace-format
 msgid "Parameter '{path}' value {value} violates its current bounds [{lo}, {hi}]."
-msgstr "参数 ‘{path}’ 的值 {value} 违反其当前界限 [{lo}, {hi}]。"
+msgstr "参数“{path}”的值 {value} 违反其当前界限 [{lo}, {hi}]。"
 
 #, python-brace-format
 msgid "Relational bounds leave no free range for '{path}'. Adjust its limits or fix the parameter explicitly."
-msgstr "关系界限使 ‘{path}’ 没有自由范围。请调整其限值或明确固定该参数。"
+msgstr "关系界限使“{path}”没有自由范围。请调整其限值或明确固定该参数。"
 
 #, python-brace-format
 msgid "Linked parameter does not exist: {path}"
-msgstr "链接参数不存在：{path}"
+msgstr "关联参数不存在：{path}"
 
 #, python-brace-format
 msgid "Parameter-link cycle detected: {cycle}"
-msgstr "检测到参数链接循环：{cycle}"
+msgstr "检测到参数关联循环：{cycle}"
 
 #, python-brace-format
 msgid "The relational and static bounds for '{path}' and '{source}' have no feasible intersection. Adjust those bounds."
-msgstr "‘{path}’ 和 ‘{source}’ 的关系界限与静态界限没有可行交集。请调整这些界限。"
+msgstr "“{path}”和“{source}”的关系界限与静态界限没有可行交集。请调整这些界限。"
 
 #, python-brace-format
 msgid "The source and static bounds leave no feasible intersection for '{path}'."
-msgstr "源界限和静态界限使 ‘{path}’ 没有可行交集。"
+msgstr "源界限和静态界限使“{path}”没有可行交集。"
 
 #, python-brace-format
 msgid "The advanced equality expression for '{path}' returns {value}, outside the bounds [{lo}, {hi}] required by its dependent parameters. Adjust the expression or the dependent static bounds."
-msgstr ""
-"‘{path}’ 的高级等式表达式返回 {value}，超出其依赖参数所要求的界限 [{lo}, {hi}"
-"]。请调整表达式或依赖参数的静态界限。"
+msgstr "“{path}”的高级等式表达式返回 {value}，超出其依赖参数所要求的界限 [{lo}, {hi}]。请调整表达式或依赖参数的静态界限。"
 
 #, python-brace-format
 msgid "The affine bounds for '{path}' and '{source}' do not intersect."
-msgstr "‘{path}’ 和 ‘{source}’ 的仿射界限不相交。"
+msgstr "“{path}”和“{source}”的仿射界限不相交。"
 
 #, python-brace-format
 msgid "Bounds on advanced equality expression '{path}' cannot be converted to solver bounds. Use a single-source affine link or remove the limits on the linked parameter."
-msgstr ""
-"高级等式表达式 ‘{path}’ 的界限无法转换为求解器界限。请使用单源仿射链接，或移"
-"除链接参数上的限值。"
+msgstr "高级等式表达式“{path}”的界限无法转换为求解器界限。请使用单源仿射关联，或移除关联参数上的限值。"
 
 #, python-brace-format
 msgid "Cannot represent the affine bound for '{path}' accurately."
-msgstr "无法准确表示 ‘{path}’ 的仿射界限。"
+msgstr "无法准确表示“{path}”的仿射界限。"
 
 #, python-brace-format
 msgid "Fitting coordinate for '{path}' violates its bounds."
-msgstr "‘{path}’ 的拟合坐标违反其界限。"
+msgstr "“{path}”的拟合坐标违反其界限。"
 
 #, python-brace-format
 msgid "Project exceeds the array-size budget (automatic loading thresholds): {limits}"
@@ -1614,7 +1588,7 @@ msgid "An Excel workbook needs at least one table."
 msgstr "Excel 工作簿至少需要一个表格。"
 
 msgid "Writing Excel files requires the 'openpyxl' package."
-msgstr "写入 Excel 文件需要 ‘openpyxl’ 包。"
+msgstr "写入 Excel 文件需要“openpyxl”包。"
 
 msgid "Expression is empty."
 msgstr "表达式为空。"
@@ -1707,15 +1681,15 @@ msgstr "函数已注册：{identifier}"
 
 #, python-brace-format
 msgid "Unknown extension kind '{kind}'. Valid kinds: {kinds}."
-msgstr "未知扩展类型 ‘{kind}’。有效类型：{kinds}。"
+msgstr "未知扩展类型“{kind}”。有效类型：{kinds}。"
 
 #, python-brace-format
 msgid "Extension identifier for '{kind}' must be a non-empty string."
-msgstr "‘{kind}’ 的扩展标识符必须为非空字符串。"
+msgstr "“{kind}”的扩展标识符必须为非空字符串。"
 
 #, python-brace-format
 msgid "Extension '{identifier}' needs a callable callback, not {type}."
-msgstr "扩展 ‘{identifier}’ 需要可调用的回调，而不是 {type}。"
+msgstr "扩展“{identifier}”需要可调用的回调，而不是 {type}。"
 
 #, python-brace-format
 msgid "Extension already registered: {key}"
@@ -1726,7 +1700,7 @@ msgstr "求解器结果向量、界限或求值次数无效。"
 
 #, python-brace-format
 msgid "Unknown extension kind '{kind}'. Did you mean '{suggestion}'? Valid kinds: {kinds}."
-msgstr "未知扩展类型 ‘{kind}’。你是否指的是 ‘{suggestion}’？有效类型：{kinds}。"
+msgstr "未知扩展类型“{kind}”。您是否指的是“{suggestion}”？有效类型：{kinds}。"
 
 msgid "Figure theme must be 'light' or 'dark'."
 msgstr "图主题必须为 'light' 或 'dark'。"
@@ -1904,7 +1878,7 @@ msgid "Many free parameters: the population and run time grow quickly."
 msgstr "自由参数很多：种群和运行时间会迅速增长。"
 
 msgid "You need to know whether other, equally good solutions exist; use Multi-start."
-msgstr "你需要知道是否存在其他同样好的解；请使用多起点法。"
+msgstr "您需要知道是否存在其他同样好的解；请使用多起点法。"
 
 msgid "Maximum number of generations."
 msgstr "最大代数。"
@@ -1965,7 +1939,7 @@ msgstr ""
 "残差方差缩放），将显示警告：数据无法在它们之间作出判定。"
 
 msgid "Bounds and parameter links are respected by every local fit."
-msgstr "每次局部拟合均遵守界限和参数链接。"
+msgstr "每次局部拟合均遵守界限和参数关联。"
 
 msgid "Basin-hopping"
 msgstr "盆地跳跃法"
@@ -1982,7 +1956,7 @@ msgid "Escaping a poor local minimum when bounds are wide."
 msgstr "当界限较宽时，逃离较差的局部极小值。"
 
 msgid "You want a reproducible list of all minima for a report; Multi-start covers the search box more evenly."
-msgstr "你希望为报告获得所有极小值的可复现列表；多起点法对搜索框的覆盖更均匀。"
+msgstr "您希望为报告获得所有极小值的可复现列表；多起点法对搜索框的覆盖更均匀。"
 
 msgid "Number of jumps, each followed by a local fit."
 msgstr "跳跃次数，每次跳跃后进行一次局部拟合。"
@@ -2006,7 +1980,7 @@ msgid "0.05-0.2"
 msgstr "0.05 至 0.2"
 
 msgid "Dual annealing"
-msgstr "双重退火法"
+msgstr "双退火"
 
 msgid "Generalised simulated annealing over the finite search box, combined with local least-squares searches, followed by a final local refinement."
 msgstr "在有限搜索框上进行广义模拟退火，结合局部最小二乘搜索，随后进行最终局部精修。"
@@ -2036,7 +2010,7 @@ msgid "200-1000"
 msgstr "200 至 1000"
 
 msgid "Trust Region Reflective (TRF)"
-msgstr "Trust Region Reflective（TRF）"
+msgstr "信赖域反射（TRF）"
 
 msgid "Local least squares that handles parameter bounds and robust losses."
 msgstr "可处理参数界限和稳健损失的局部最小二乘法。"
@@ -2150,7 +2124,7 @@ msgid "Unknown but independent noise of roughly constant size."
 msgstr "大小大致恒定的未知但独立的噪声。"
 
 msgid "Residuals are correlated along X; use the block bootstrap."
-msgstr "残差沿 X 相关；请使用分块自举法。"
+msgstr "残差沿 X 相关；请使用分块自助法。"
 
 msgid "Number of resampled data sets (or adaptive stopping)."
 msgstr "重采样数据集的数量（或自适应停止）。"
@@ -2174,7 +2148,7 @@ msgid "Asymmetric or non-linear confidence intervals of one key parameter."
 msgstr "一个关键参数的非对称或非线性置信区间。"
 
 msgid "Many parameters must be analysed, or the parameter is linked across spectra."
-msgstr "必须分析许多参数，或该参数在多个光谱间链接。"
+msgstr "必须分析许多参数，或该参数在多个光谱间关联。"
 
 msgid "Grid points of the scan."
 msgstr "扫描的网格点数。"
@@ -2212,10 +2186,10 @@ msgid "Very expensive models: tens of thousands of model evaluations are needed.
 msgstr "计算非常昂贵的模型：需要数万次模型求值。"
 
 msgid "Number of ensemble walkers; 0 chooses max(32, 2 x dimensions + 2)."
-msgstr "集成 walker 数量；0 表示选择 max(32, 2 x dimensions + 2)。"
+msgstr "集成游走器数量；0 表示选择 max(32, 2 x dimensions + 2)。"
 
 msgid "Maximum steps per walker."
-msgstr "每个 walker 的最大步数。"
+msgstr "每个游走器的最大步数。"
 
 msgid "Initial steps discarded; 0 uses twice the autocorrelation time."
 msgstr "丢弃的初始步数；0 表示使用自相关时间的两倍。"
@@ -2227,7 +2201,7 @@ msgid "Random seed; the same seed reproduces the chain."
 msgstr "随机种子；相同种子可复现链。"
 
 msgid "Optional Gaussian priors 'mean ± sigma' on chosen parameters, in addition to the uniform prior within the bounds."
-msgstr "除界限内的均匀先验外，还可对所选参数设置可选高斯先验 ‘mean ± sigma’。"
+msgstr "除界限内的均匀先验外，还可对所选参数设置可选高斯先验“mean ± sigma”。"
 
 msgid "32-64"
 msgstr "32 至 64"
@@ -2244,11 +2218,11 @@ msgid "The run stops once the chain is longer than 50 autocorrelation times and 
 msgstr "当链长超过 50 个自相关时间且其估计稳定时，运行停止；当链较短时显示警告。"
 
 msgid "Parameter links and constraints are respected through the fit's free-parameter mapping."
-msgstr "通过拟合的自由参数映射遵守参数链接和约束。"
+msgstr "通过拟合的自由参数映射遵守参数关联和约束。"
 
 #, python-brace-format
 msgid "Fit failed for '{name}': {error}"
-msgstr "‘{name}’ 拟合失败：{error}"
+msgstr "“{name}”拟合失败：{error}"
 
 msgid "Levenberg-Marquardt requires an unbounded model and ordinary least squares."
 msgstr "Levenberg-Marquardt 需要无界模型和普通最小二乘法。"
@@ -2415,7 +2389,7 @@ msgstr "无法为 {path} 创建有限搜索界限；请调整其限值。"
 
 #, python-brace-format
 msgid "Parameter '{path}' is at an active bound; its interval is asymmetric."
-msgstr "参数 ‘{path}’ 位于起作用的界限处；其区间是非对称的。"
+msgstr "参数“{path}”位于起作用的界限处；其区间是非对称的。"
 
 #, python-brace-format
 msgid "{name} must be finite and positive."
@@ -2427,15 +2401,15 @@ msgstr "{name} 必须为正整数。"
 
 #, python-brace-format
 msgid "Spectrum weight for '{curve_id}' must be finite and positive."
-msgstr "‘{curve_id}’ 的光谱权重必须为有限正值。"
+msgstr "“{curve_id}”的光谱权重必须为有限正值。"
 
 #, python-brace-format
 msgid "Curve '{name}' has no model."
-msgstr "曲线 ‘{name}’ 没有模型。"
+msgstr "曲线“{name}”没有模型。"
 
 #, python-brace-format
 msgid "Model for curve '{name}' returned non-finite values."
-msgstr "曲线 ‘{name}’ 的模型返回了非有限值。"
+msgstr "曲线“{name}”的模型返回了非有限值。"
 
 #, python-brace-format
 msgid "Fit plan references unknown curve: {curve}"
@@ -2495,7 +2469,7 @@ msgstr "导入结果历史必须为列表。"
 
 #, python-brace-format
 msgid "Import destination '{key}' has conflicting series names."
-msgstr "导入目标 ‘{key}’ 具有冲突的数据系列名称。"
+msgstr "导入目标“{key}”具有冲突的数据系列名称。"
 
 #, python-brace-format
 msgid "An import series destination requires a non-empty {field}."
@@ -2503,15 +2477,15 @@ msgstr "导入数据系列目标需要非空的 {field}。"
 
 #, python-brace-format
 msgid "Import result '{key}' must be a mapping."
-msgstr "导入结果 ‘{key}’ 必须为映射。"
+msgstr "导入结果“{key}”必须为映射。"
 
 #, python-brace-format
 msgid "Import result '{key}' refers to unrelated spectra."
-msgstr "导入结果 ‘{key}’ 引用了无关光谱。"
+msgstr "导入结果“{key}”引用了无关光谱。"
 
 #, python-brace-format
 msgid "Import result '{key}' collides with existing analyses."
-msgstr "导入结果 ‘{key}’ 与现有分析冲突。"
+msgstr "导入结果“{key}”与现有分析冲突。"
 
 #, python-brace-format
 msgid "{category} formats"
@@ -2560,7 +2534,7 @@ msgstr "出于安全原因，拒绝包含 Python 对象（pickle）的 NumPy 文
 
 #, python-brace-format
 msgid "The NetCDF file has no variable table '{selected}'."
-msgstr "NetCDF 文件没有变量表 ‘{selected}’。"
+msgstr "NetCDF 文件没有变量表“{selected}”。"
 
 #, python-brace-format
 msgid "Unsupported or corrupted MATLAB file: {exc}"
@@ -2596,11 +2570,11 @@ msgstr "文件包含 {count:,} 个光谱；CurveMole 一次最多导入 {limit:,
 
 #, python-brace-format
 msgid "Spectrum '{name}' has {count} X values but {count2} Y values."
-msgstr "光谱 ‘{name}’ 有 {count} 个 X 值，但有 {count2} 个 Y 值。"
+msgstr "光谱“{name}”有 {count} 个 X 值，但有 {count2} 个 Y 值。"
 
 #, python-brace-format
 msgid "Spectrum '{name}' has a mismatched additional column."
-msgstr "光谱 ‘{name}’ 有一个不匹配的附加列。"
+msgstr "光谱“{name}”有一个不匹配的附加列。"
 
 #, python-brace-format
 msgid "{category} format. Versions: {versions}."
@@ -2608,7 +2582,7 @@ msgstr "{category} 格式。版本：{versions}。"
 
 #, python-brace-format
 msgid "Spectrum '{name}' has a mismatched uncertainty array."
-msgstr "光谱 ‘{name}’ 有一个不匹配的不确定度数组。"
+msgstr "光谱“{name}”有一个不匹配的不确定度数组。"
 
 #, python-brace-format
 msgid "Extensions: {extensions}"
@@ -2626,7 +2600,7 @@ msgstr "文件不包含至少有两个值的数值一维或二维数组。"
 
 #, python-brace-format
 msgid "The file has no {kind} named '{name}'. Available: {names}."
-msgstr "文件没有名为 ‘{name}’ 的 {kind}。可用项：{names}。"
+msgstr "文件没有名为“{name}”的 {kind}。可用项：{names}。"
 
 msgid "Excel workbook"
 msgstr "Excel 工作簿"
@@ -2638,26 +2612,26 @@ msgid "sheet name; columns are chosen like text files"
 msgstr "工作表名称；列的选择方式与文本文件相同"
 
 msgid "Reading Excel files requires the 'openpyxl' package."
-msgstr "读取 Excel 文件需要 ‘openpyxl’ 包。"
+msgstr "读取 Excel 文件需要“openpyxl”包。"
 
 msgid "The workbook has no worksheets."
 msgstr "工作簿没有工作表。"
 
 #, python-brace-format
 msgid "Sheet '{name}' contains no readable table rows."
-msgstr "工作表 ‘{name}’ 不包含可读的表行。"
+msgstr "工作表“{name}”不包含可读的表行。"
 
 #, python-brace-format
 msgid "Sheet '{name}' produced only one column."
-msgstr "工作表 ‘{name}’ 仅产生一列。"
+msgstr "工作表“{name}”仅产生一列。"
 
 #, python-brace-format
 msgid "The workbook has no sheet named '{name}'. Sheets: {names}."
-msgstr "工作簿没有名为 ‘{name}’ 的工作表。工作表：{names}。"
+msgstr "工作簿没有名为“{name}”的工作表。工作表：{names}。"
 
 #, python-brace-format
 msgid "Sheet '{name}' exceeds {limit:,} rows."
-msgstr "工作表 ‘{name}’ 超过 {limit:,} 行。"
+msgstr "工作表“{name}”超过 {limit:,} 行。"
 
 msgid "The file contains no NeXus NXdata group and no numeric datasets."
 msgstr "文件不包含 NeXus NXdata 组，也不包含数值数据集。"
@@ -2669,7 +2643,7 @@ msgid "NXentry title/start time, instrument, source, sample, temperature, wavele
 msgstr "NXentry 标题/开始时间、仪器、光源、样品、温度、波长、文件属性"
 
 msgid "Reading HDF5/NeXus files requires the 'h5py' package."
-msgstr "读取 HDF5/NeXus 文件需要 ‘h5py’ 包。"
+msgstr "读取 HDF5/NeXus 文件需要“h5py”包。"
 
 #, python-brace-format
 msgid "NeXus group {group_path} declares no signal dataset."
@@ -2681,11 +2655,11 @@ msgstr "NeXus 信号 {group_path}/{signal_name} 为 {count} 维；仅支持一�
 
 #, python-brace-format
 msgid "NeXus axis '{axis}' does not match the signal length."
-msgstr "NeXus 轴 ‘{axis}’ 与信号长度不匹配。"
+msgstr "NeXus 轴“{axis}”与信号长度不匹配。"
 
 #, python-brace-format
 msgid "The file has no dataset or NXdata group '{table}'. Available: {names}."
-msgstr "文件没有数据集或 NXdata 组 ‘{table}’。可用项：{names}。"
+msgstr "文件没有数据集或 NXdata 组“{table}”。可用项：{names}。"
 
 msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
 msgstr "JASCO 文件没有 'Y-Data' 或 'DataInfo' 流。"
@@ -2732,7 +2706,7 @@ msgstr "JCAMP-DX XYDATA 没有 FIRSTX/LASTX。"
 
 #, python-brace-format
 msgid "Unsupported JCAMP-DX XYDATA form '{form}'."
-msgstr "不支持的 JCAMP-DX XYDATA 形式 ‘{form}’。"
+msgstr "不支持的 JCAMP-DX XYDATA 形式“{form}”。"
 
 #, python-brace-format
 msgid "JCAMP-DX declares {count} points but its data contain {count2}."
@@ -2790,7 +2764,7 @@ msgstr "OLE2 扇区链已损坏。"
 
 #, python-brace-format
 msgid "The compound file has no stream named '{name}'."
-msgstr "复合文件没有名为 ‘{name}’ 的流。"
+msgstr "复合文件没有名为“{name}”的流。"
 
 msgid "The OMNIC file is truncated."
 msgstr "OMNIC 文件已截断。"
@@ -2802,7 +2776,7 @@ msgid "OMNIC .spa (single) and .spg (group) directory format"
 msgstr "OMNIC .spa（单个）和 .spg（组）目录格式"
 
 msgid "title, acquisition date, scans, background scans, history, X/Y unit codes"
-msgstr "标题、采集日期、扫描次数、背景扫描次数、历史记录、X/Y 单位代码"
+msgstr "标题、采集日期、扫描次数、本底扫描次数、历史记录、X/Y 单位代码"
 
 msgid "An OMNIC directory entry points past the end of the file (truncated file)."
 msgstr "OMNIC 目录条目指向文件末尾之后（文件已截断）。"
@@ -2895,45 +2869,43 @@ msgstr "LabSpec 光谱行与光谱轴不匹配。"
 
 #, python-brace-format
 msgid "'{name}' is not in a recognised instrument file format."
-msgstr "‘{name}’ 不是可识别的仪器文件格式。"
+msgstr "“{name}”不是可识别的仪器文件格式。"
 
 #, python-brace-format
 msgid "'{name}' is a {label} file. {unsupported_message}"
-msgstr "‘{name}’ 是 {label} 文件。{unsupported_message}"
+msgstr "“{name}”是 {label} 文件。{unsupported_message}"
 
 #, python-brace-format
 msgid "'{name}' ({label}) contains no spectra."
-msgstr "‘{name}’（{label}）不包含光谱。"
+msgstr "“{name}”（{label}）不包含光谱。"
 
 #, python-brace-format
 msgid "Unknown file format '{key}'. Known formats: {formats}, text."
-msgstr "未知文件格式 ‘{key}’。已知格式：{formats}、text。"
+msgstr "未知文件格式“{key}”。已知格式：{formats}、text。"
 
 #, python-brace-format
 msgid "Cannot read '{path}': {exc}"
-msgstr "无法读取 ‘{path}’：{exc}"
+msgstr "无法读取“{path}”：{exc}"
 
 #, python-brace-format
 msgid "'{name}' exceeds the 1 GiB import limit."
-msgstr "‘{name}’ 超过 1 GiB 导入限制。"
+msgstr "“{name}”超过 1 GiB 导入限制。"
 
 #, python-brace-format
 msgid "Cannot read '{name}' as {label}: {message}"
-msgstr "无法将 ‘{name}’ 作为 {label} 读取：{message}"
+msgstr "无法将“{name}”作为 {label} 读取：{message}"
 
 #, python-brace-format
 msgid "Cannot read '{name}' as {label}: the file appears to be corrupted, truncated or of an unsupported version ({detail})."
-msgstr ""
-"无法将 ‘{name}’ 作为 {label} 读取：文件似乎已损坏、被截断或版本不受支持（"
-"{detail}）。"
+msgstr "无法将“{name}”作为 {label} 读取：文件似乎已损坏、被截断或版本不受支持（{detail}）。"
 
 #, python-brace-format
 msgid "Spectrum '{name}' in '{name2}' has fewer than two points."
-msgstr "‘{name2}’ 中的光谱 ‘{name}’ 数据点少于两个。"
+msgstr "“{name2}”中的光谱“{name}”数据点少于两个。"
 
 #, python-brace-format
 msgid "Cannot list the contents of '{name}' ({label}): {exc}"
-msgstr "无法列出 ‘{name}’（{label}）的内容：{exc}"
+msgstr "无法列出“{name}”（{label}）的内容：{exc}"
 
 msgid "The SPC file is truncated."
 msgstr "SPC 文件已截断。"
@@ -3066,33 +3038,31 @@ msgstr "VAMAS 文件意外结束（文件已截断）。"
 
 #, python-brace-format
 msgid "VAMAS scan mode '{scan_mode}' is not supported (only REGULAR)."
-msgstr "不支持 VAMAS 扫描模式 ‘{scan_mode}’（仅 REGULAR）。"
+msgstr "不支持 VAMAS 扫描模式“{scan_mode}”（仅 REGULAR）。"
 
 #, python-brace-format
 msgid "Expected a number in VAMAS line {index}, found '{text}'."
-msgstr "预期 VAMAS 第 {index} 行为数值，却发现 ‘{text}’。"
+msgstr "预期 VAMAS 第 {index} 行为数值，却发现“{text}”。"
 
 #, python-brace-format
 msgid "SPECS region '{name}' lacks kinetic_energy, scan_delta or values_per_curve."
-msgstr "SPECS 区域 ‘{name}’ 缺少 kinetic_energy、scan_delta 或 values_per_curve。"
+msgstr "SPECS 区域“{name}”缺少 kinetic_energy、scan_delta 或 values_per_curve。"
 
 #, python-brace-format
 msgid "SPECS scan mode '{mode}' (region '{name}') is not supported; export as VAMAS."
-msgstr "不支持 SPECS 扫描模式 ‘{mode}’（区域 ‘{name}’）；请导出为 VAMAS。"
+msgstr "不支持 SPECS 扫描模式“{mode}”（区域“{name}”）；请导出为 VAMAS。"
 
 #, python-brace-format
 msgid "Expected an integer in VAMAS line {index}, found '{text}'."
-msgstr "预期 VAMAS 第 {index} 行为整数，却发现 ‘{text}’。"
+msgstr "预期 VAMAS 第 {index} 行为整数，却发现“{text}”。"
 
 #, python-brace-format
 msgid "SPECS region '{name}' stores raw counts of {channels} detector channels, which need the detector calibration to be combined; export the data from Prodigy as VAMAS."
-msgstr ""
-"SPECS 区域 ‘{name}’ 存储了 {channels} 个探测器通道的原始计数，需要探测器校准"
-"才能合并；请从 Prodigy 将数据导出为 VAMAS。"
+msgstr "SPECS 区域“{name}”存储了 {channels} 个探测器通道的原始计数，需要探测器校准才能合并；请从 Prodigy 将数据导出为 VAMAS。"
 
 #, python-brace-format
 msgid "SPECS region '{name}' has {count} counts for {count2} energies."
-msgstr "SPECS 区域 ‘{name}’ 有 {count} 个计数，对应 {count2} 个能量。"
+msgstr "SPECS 区域“{name}”有 {count} 个计数，对应 {count2} 个能量。"
 
 msgid "The XRDML file contains no scans."
 msgstr "XRDML 文件不包含扫描。"
@@ -3231,7 +3201,7 @@ msgid "Decays & kinetics"
 msgstr "衰减与动力学"
 
 msgid "Backgrounds & baselines"
-msgstr "背景与基线"
+msgstr "本底与基线"
 
 msgid "Growth & other"
 msgstr "生长与其他"
@@ -3262,23 +3232,21 @@ msgid ""
 "f(x) = area * 2*sqrt(k) / (fwhm * B(1/2, m-1/2)) * (1 + 4*k*(x-center)^2/fwhm^2)^(-m)\n"
 "k = 2^(1/m) - 1; B is the Beta function."
 msgstr ""
-"f(x) = area * 2*sqrt(k) / (fwhm * B(1/2, m-1/2)) * (1 + 4*k*(x-center)^2/"
-"fwhm^2)^(-m)\\n"
+"f(x) = area * 2*sqrt(k) / (fwhm * B(1/2, m-1/2)) * (1 + 4*k*(x-center)^2/fwhm^2)^(-m)\n"
 "k = 2^(1/m) - 1；B 为 Beta 函数。"
 
 msgid ""
 "f(x) = area * Gamma(beta) / (alpha*sqrt(pi)*Gamma(beta-1/2)) * (1 + ((x-center)/alpha)^2)^(-beta)\n"
 "FWHM = 2*alpha*sqrt(2^(1/beta) - 1)"
 msgstr ""
-"f(x) = area * Gamma(beta) / (alpha*sqrt(pi)*Gamma(beta-1/2)) * (1 + ((x-"
-"center)/alpha)^2)^(-beta)\\n"
+"f(x) = area * Gamma(beta) / (alpha*sqrt(pi)*Gamma(beta-1/2)) * (1 + ((x-center)/alpha)^2)^(-beta)\n"
 "FWHM = 2*alpha*sqrt(2^(1/beta) - 1)"
 
 msgid ""
 "f(x) = area * exp(-|z|) / (s * (1 + exp(-|z|))^2), z = (x-center)/s\n"
 "s = fwhm / (2*ln(3 + 2*sqrt(2)))"
 msgstr ""
-"f(x) = area * exp(-|z|) / (s * (1 + exp(-|z|))^2), z = (x-center)/s\\n"
+"f(x) = area * exp(-|z|) / (s * (1 + exp(-|z|))^2), z = (x-center)/s\n"
 "s = fwhm / (2*ln(3 + 2*sqrt(2)))"
 
 msgid ""
@@ -3286,79 +3254,71 @@ msgid ""
 "lambda = center + width*nu/(2*m) (center is the mode)\n"
 "k = |Gamma(m + i*nu/2)/Gamma(m)|^2 / (width * B(m-1/2, 1/2))"
 msgstr ""
-"f(x) = area * k * (1 + z^2)^(-m) * exp(-nu*arctan(z)), z = (x - lambda)/"
-"width\\n"
-"lambda = center + width*nu/(2*m)（center 为众数）\\n"
+"f(x) = area * k * (1 + z^2)^(-m) * exp(-nu*arctan(z)), z = (x - lambda)/width\n"
+"lambda = center + width*nu/(2*m)（center 为众数）\n"
 "k = |Gamma(m + i*nu/2)/Gamma(m)|^2 / (width * B(m-1/2, 1/2))"
 
 msgid ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * ((1-eta)*G_w(x-center) + eta*L_w(x-center))\n"
 "w = fwhm_left for x < center, fwhm_right otherwise; G_w, L_w have unit area and FWHM w."
 msgstr ""
-"f(x) = area * 2*w/(fwhm_left+fwhm_right) * ((1-eta)*G_w(x-center) + eta*L_w"
-"(x-center))\\n当 x < center 时 w = fwhm_left，否则 w = fwhm_right；G_w、L_w "
-"面积为 1 且 FWHM 为 w。"
+"f(x) = area * 2*w/(fwhm_left+fwhm_right) * ((1-eta)*G_w(x-center) + eta*L_w(x-center))\n"
+"当 x < center 时 w = fwhm_left，否则 w = fwhm_right；G_w、L_w 面积为 1 且 FWHM 为 w。"
 
 msgid ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * G_w(x-center)\n"
 "w = fwhm_left for x < center, fwhm_right otherwise; G_w has unit area and FWHM w."
 msgstr ""
-"f(x) = area * 2*w/(fwhm_left+fwhm_right) * G_w(x-center)\\n当 x < center 时 "
-"w = fwhm_left，否则 w = fwhm_right；G_w 面积为 1 且 FWHM 为 w。"
+"f(x) = area * 2*w/(fwhm_left+fwhm_right) * G_w(x-center)\n"
+"当 x < center 时 w = fwhm_left，否则 w = fwhm_right；G_w 面积为 1 且 FWHM 为 w。"
 
 msgid ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * L_w(x-center)\n"
 "w = fwhm_left for x < center, fwhm_right otherwise; L_w has unit area and FWHM w."
 msgstr ""
-"f(x) = area * 2*w/(fwhm_left+fwhm_right) * L_w(x-center)\\n当 x < center 时 "
-"w = fwhm_left，否则 w = fwhm_right；L_w 面积为 1 且 FWHM 为 w。"
+"f(x) = area * 2*w/(fwhm_left+fwhm_right) * L_w(x-center)\n"
+"当 x < center 时 w = fwhm_left，否则 w = fwhm_right；L_w 面积为 1 且 FWHM 为 w。"
 
 msgid ""
 "f(x) = area/(2*tau) * exp(sigma^2/(2*tau^2) - (x-center)/tau) * erfc((sigma/tau - (x-center)/sigma)/sqrt(2))\n"
 "Evaluated with the scaled complementary error function erfcx for stability."
 msgstr ""
-"f(x) = area/(2*tau) * exp(sigma^2/(2*tau^2) - (x-center)/tau) * erfc((sigma/"
-"tau - (x-center)/sigma)/sqrt(2))\\n使用缩放互补误差函数 erfcx 计算以保证稳定"
-"性。"
+"f(x) = area/(2*tau) * exp(sigma^2/(2*tau^2) - (x-center)/tau) * erfc((sigma/tau - (x-center)/sigma)/sqrt(2))\n"
+"使用缩放互补误差函数 erfcx 计算以保证稳定性。"
 
 msgid ""
 "f(x) = area * 2/sigma * phi(z) * Phi(alpha*z), z = (x-center)/sigma\n"
 "phi and Phi are the standard normal density and distribution."
 msgstr ""
-"f(x) = area * 2/sigma * phi(z) * Phi(alpha*z), z = (x-center)/sigma\\n"
+"f(x) = area * 2/sigma * phi(z) * Phi(alpha*z), z = (x-center)/sigma\n"
 "phi 和 Phi 分别为标准正态密度和分布函数。"
 
 msgid ""
 "f(x) = area/N * exp(-4*ln(2)*(x-center)^2 / w(x)^2)\n"
 "w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N is computed numerically so that the area is exact."
 msgstr ""
-"f(x) = area/N * exp(-4*ln(2)*(x-center)^2 / w(x)^2)\\n"
-"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm))；N 通过数值计算，使面积"
-"精确。"
+"f(x) = area/N * exp(-4*ln(2)*(x-center)^2 / w(x)^2)\n"
+"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm))；N 通过数值计算，使面积精确。"
 
 msgid ""
 "f(x) = area/N * w(x)^2 / (w(x)^2 + 4*(x-center)^2)\n"
 "w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N is computed numerically so that the area is exact."
 msgstr ""
-"f(x) = area/N * w(x)^2 / (w(x)^2 + 4*(x-center)^2)\\n"
-"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm))；N 通过数值计算，使面积"
-"精确。"
+"f(x) = area/N * w(x)^2 / (w(x)^2 + 4*(x-center)^2)\n"
+"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm))；N 通过数值计算，使面积精确。"
 
 msgid ""
 "f(x) = area/N * exp(-ln(2)/ln(rho)^2 * ln(1 + (x-center)/d)^2) where 1 + (x-center)/d > 0, else 0\n"
 "d = fwhm / (2*sinh(ln rho)); N = |d|*sqrt(pi/c)*exp(1/(4c)), c = ln(2)/ln(rho)^2"
 msgstr ""
-"f(x) = area/N * exp(-ln(2)/ln(rho)^2 * ln(1 + (x-center)/d)^2)，其中 1 + (x-"
-"center)/d > 0，否则为 0\\n"
-"d = fwhm / (2*sinh(ln rho)); N = |d|*sqrt(pi/c)*exp(1/(4c)), c = ln(2)/ln"
-"(rho)^2"
+"f(x) = area/N * exp(-ln(2)/ln(rho)^2 * ln(1 + (x-center)/d)^2)，其中 1 + (x-center)/d > 0，否则为 0\n"
+"d = fwhm / (2*sinh(ln rho)); N = |d|*sqrt(pi/c)*exp(1/(4c)), c = ln(2)/ln(rho)^2"
 
 msgid ""
 "f(x) = amplitude * Gamma(1-alpha) * cos(pi*alpha/2 + (1-alpha)*arctan(e)) / (1 + e^2)^((1-alpha)/2)\n"
 "e = (center - x)/gamma (tail towards higher x)"
 msgstr ""
-"f(x) = amplitude * Gamma(1-alpha) * cos(pi*alpha/2 + (1-alpha)*arctan(e)) / "
-"(1 + e^2)^((1-alpha)/2)\\n"
+"f(x) = amplitude * Gamma(1-alpha) * cos(pi*alpha/2 + (1-alpha)*arctan(e)) / (1 + e^2)^((1-alpha)/2)\n"
 "e = (center - x)/gamma（尾部朝向较大的 x）"
 
 msgid ""
@@ -3366,19 +3326,16 @@ msgid ""
 "F = (fG^5 + 2.69269 fG^4 fL + 2.42843 fG^3 fL^2 + 4.47163 fG^2 fL^3 + 0.07842 fG fL^4 + fL^5)^(1/5)\n"
 "eta = 1.36603 q - 0.47719 q^2 + 0.11116 q^3, q = fL/F (fG = fwhm_g, fL = fwhm_l)"
 msgstr ""
-"f(x) = area * ((1-eta)*G_F(x-center) + eta*L_F(x-center))\\n"
-"F = (fG^5 + 2.69269 fG^4 fL + 2.42843 fG^3 fL^2 + 4.47163 fG^2 fL^3 + "
-"0.07842 fG fL^4 + fL^5)^(1/5)\\n"
-"eta = 1.36603 q - 0.47719 q^2 + 0.11116 q^3, q = fL/F (fG = fwhm_g, fL = "
-"fwhm_l)"
+"f(x) = area * ((1-eta)*G_F(x-center) + eta*L_F(x-center))\n"
+"F = (fG^5 + 2.69269 fG^4 fL + 2.42843 fG^3 fL^2 + 4.47163 fG^2 fL^3 + 0.07842 fG fL^4 + fL^5)^(1/5)\n"
+"eta = 1.36603 q - 0.47719 q^2 + 0.11116 q^3, q = fL/F (fG = fwhm_g, fL = fwhm_l)"
 
 msgid ""
 "f(x) = area * ((1-tail_fraction)*G(x) + tail_fraction*T(x))\n"
 "G: unit-area Gaussian (center, sigma); T: unit-area Gaussian convolved with exp((x-center)/tail_slope) towards lower x."
 msgstr ""
-"f(x) = area * ((1-tail_fraction)*G(x) + tail_fraction*T(x))\\n"
-"G：面积为 1 的高斯函数（center、sigma）；T：面积为 1 的高斯函数与朝向较小 x "
-"的 exp((x-center)/tail_slope) 的卷积。"
+"f(x) = area * ((1-tail_fraction)*G(x) + tail_fraction*T(x))\n"
+"G：面积为 1 的高斯函数（center、sigma）；T：面积为 1 的高斯函数与朝向较小 x 的 exp((x-center)/tail_slope) 的卷积。"
 
 msgid "f(x) = amplitude * (exp(-t/tau_decay) - exp(-t/tau_rise)) for t = x - t0 > 0, else 0"
 msgstr ""
@@ -3389,7 +3346,7 @@ msgid ""
 "f(T) = prefactor * exp(-ea/(R*T)) for T > 0, else 0\n"
 "R = 8.314462618 J/(mol K); x is the absolute temperature in K."
 msgstr ""
-"当 T > 0 时，f(T) = prefactor * exp(-ea/(R*T))，否则为 0\\n"
+"当 T > 0 时，f(T) = prefactor * exp(-ea/(R*T))，否则为 0\n"
 "R = 8.314462618 J/(mol K)；x 为以 K 为单位的绝对温度。"
 
 msgid "f(x) = amplitude * (x-x0)^exponent for x > x0, else 0"
@@ -3402,16 +3359,14 @@ msgid ""
 "f(x) = amplitude * (u^5/(exp(u)-1)) / (u_m^5/(exp(u_m)-1)), u = c2/(x*1e-9*temperature)\n"
 "c2 = hc/k = 1.438776877e-2 m K; x in nm; u_m = 4.965114 (Wien peak)"
 msgstr ""
-"f(x) = amplitude * (u^5/(exp(u)-1)) / (u_m^5/(exp(u_m)-1)), u = c2/(x*1e-"
-"9*temperature)\\n"
+"f(x) = amplitude * (u^5/(exp(u)-1)) / (u_m^5/(exp(u_m)-1)), u = c2/(x*1e-9*temperature)\n"
 "c2 = hc/k = 1.438776877e-2 m K；x 以 nm 为单位；u_m = 4.965114（维恩峰）"
 
 msgid ""
 "f(x) = amplitude * (u^3/(exp(u)-1)) / (u_m^3/(exp(u_m)-1)), u = 100*c2*x/temperature\n"
 "c2 = hc/k = 1.438776877e-2 m K; x in cm^-1; u_m = 2.821439"
 msgstr ""
-"f(x) = amplitude * (u^3/(exp(u)-1)) / (u_m^3/(exp(u_m)-1)), u = 100*c2*x/"
-"temperature\\n"
+"f(x) = amplitude * (u^3/(exp(u)-1)) / (u_m^3/(exp(u_m)-1)), u = 100*c2*x/temperature\n"
 "c2 = hc/k = 1.438776877e-2 m K；x 以 cm^-1 为单位；u_m = 2.821439"
 
 msgid "Area-normalised Gaussian peak; sigma is the standard deviation (FWHM = 2.3548 sigma)."
@@ -3454,7 +3409,7 @@ msgid "Instrumental broadening is significant (use Voigt)"
 msgstr "仪器展宽显著（请使用 Voigt）"
 
 msgid "Very long tails would be dominated by the background"
-msgstr "很长的尾部将由背景主导"
+msgstr "很长的尾部将由本底主导"
 
 msgid "Half width at half maximum (HWHM)."
 msgstr "半高半宽（HWHM）。"
@@ -3472,7 +3427,7 @@ msgid "XPS, Raman and gas-phase spectroscopy"
 msgstr "XPS、拉曼和气相光谱"
 
 msgid "sigma and gamma are not separately identifiable for noisy data (pseudo-Voigt is cheaper)"
-msgstr "对于噪声数据，sigma 和 gamma 无法分别辨识（pseudo-Voigt 计算成本更低）"
+msgstr "对于噪声数据，sigma 和 gamma 无法分别辨识（伪 Voigt 计算成本更低）"
 
 msgid "Gaussian standard deviation."
 msgstr "高斯标准差。"
@@ -3493,7 +3448,7 @@ msgid "XRD, XPS and Raman peaks"
 msgstr "XRD、XPS 和拉曼峰"
 
 msgid "You need physical Gaussian and Lorentzian widths (use Voigt or TCH pseudo-Voigt)"
-msgstr "需要具有物理意义的高斯和洛伦兹宽度（请使用 Voigt 或 TCH pseudo-Voigt）"
+msgstr "需要具有物理意义的高斯和洛伦兹宽度（请使用 Voigt 或 TCH 伪 Voigt）"
 
 msgid "Lorentzian fraction (0 = Gaussian, 1 = Lorentzian)."
 msgstr "洛伦兹组分比例（0 = 高斯，1 = 洛伦兹）。"
@@ -3505,10 +3460,10 @@ msgid "A constant offset."
 msgstr "恒定偏移量。"
 
 msgid "Flat backgrounds and detector offsets"
-msgstr "平坦背景和探测器偏移"
+msgstr "平坦本底和探测器偏移"
 
 msgid "The background slopes or curves"
-msgstr "背景存在斜率或弯曲"
+msgstr "本底存在斜率或弯曲"
 
 msgid "Constant value."
 msgstr "恒定值。"
@@ -3517,10 +3472,10 @@ msgid "A straight line intercept + slope*x."
 msgstr "直线：截距 + 斜率*x。"
 
 msgid "Sloping backgrounds over a narrow window"
-msgstr "窄窗口内倾斜的背景"
+msgstr "窄窗口内倾斜的本底"
 
 msgid "The background is curved across the fitted range"
-msgstr "背景在拟合范围内弯曲"
+msgstr "本底在拟合范围内弯曲"
 
 msgid "Value at x = 0."
 msgstr "x = 0 处的值。"
@@ -3535,10 +3490,10 @@ msgid "Polynomial c0 + c1*x + ... + cN*x^N of a chosen degree."
 msgstr "选定次数的多项式 c0 + c1*x + ... + cN*x^N。"
 
 msgid "Smooth, slowly curving backgrounds"
-msgstr "平滑、缓慢弯曲的背景"
+msgstr "平滑、缓慢弯曲的本底"
 
 msgid "Interpolating a few chosen background points"
-msgstr "对选定的少数背景点进行插值"
+msgstr "对选定的少数本底点进行插值"
 
 msgid "High degrees on x far from zero (ill-conditioned: prefer Chebyshev)"
 msgstr "x 远离零时的高次多项式（病态：宜用 Chebyshev 多项式）"
@@ -3556,7 +3511,7 @@ msgid "Natural cubic spline through user-placed nodes."
 msgstr "通过用户放置节点的自然三次样条。"
 
 msgid "Irregular backgrounds described by a few anchor points"
-msgstr "由少数锚点描述的不规则背景"
+msgstr "由少数锚点描述的不规则本底"
 
 msgid "Nodes sit under peaks (the spline would absorb them)"
 msgstr "节点位于峰下方（样条会吸收这些峰）"
@@ -3577,10 +3532,10 @@ msgid "Lines between Lorentzian (m = 1) and Gaussian (m -> infinity)"
 msgstr "介于洛伦兹（m = 1）与高斯（m -> 无穷大）之间的线形"
 
 msgid "A one-parameter alternative to pseudo-Voigt"
-msgstr "pseudo-Voigt 的单参数替代方案"
+msgstr "伪 Voigt 的单参数替代方案"
 
 msgid "The peak is asymmetric (use Pearson IV or split pseudo-Voigt)"
-msgstr "峰不对称（请使用 Pearson IV 或分段 pseudo-Voigt）"
+msgstr "峰不对称（请使用 Pearson IV 或分段伪 Voigt）"
 
 msgid "m drifts to very large values (use a Gaussian)"
 msgstr "m 漂移至很大的值（请使用高斯峰）"
@@ -3658,7 +3613,7 @@ msgid "The FWHM is computed numerically."
 msgstr "FWHM 通过数值方法计算。"
 
 msgid "Pseudo-Voigt with independent left and right FWHM, continuous at the centre."
-msgstr "左右 FWHM 独立、在中心处连续的 pseudo-Voigt 峰。"
+msgstr "左右 FWHM 独立、在中心处连续的伪 Voigt 峰。"
 
 msgid "Asymmetric XRD peaks"
 msgstr "不对称 XRD 峰"
@@ -3682,7 +3637,7 @@ msgid "The reported FWHM is (fwhm_left + fwhm_right)/2."
 msgstr "报告的 FWHM 为 (fwhm_left + fwhm_right)/2。"
 
 msgid "With equal widths it is exactly the pseudo-Voigt."
-msgstr "当两侧宽度相等时，它恰好是 pseudo-Voigt 峰。"
+msgstr "当两侧宽度相等时，它恰好是伪 Voigt 峰。"
 
 msgid "Gaussian with independent left and right FWHM (two-piece normal)."
 msgstr "左右 FWHM 独立的高斯峰（两段正态分布）。"
@@ -3889,7 +3844,7 @@ msgid "The tail extends to higher x (binding-energy axis). For a kinetic-energy 
 msgstr "尾部延伸至较大的 x（结合能轴）。对于动能轴，请反转坐标轴。"
 
 msgid "Thompson-Cox-Hastings pseudo-Voigt with separate Gaussian and Lorentzian FWHM."
-msgstr "具有独立高斯和洛伦兹 FWHM 的 Thompson-Cox-Hastings pseudo-Voigt 峰。"
+msgstr "具有独立高斯和洛伦兹 FWHM 的 Thompson-Cox-Hastings 伪 Voigt 峰。"
 
 msgid "Powder X-ray and neutron diffraction peaks"
 msgstr "粉末 X 射线和中子衍射峰"
@@ -3898,7 +3853,7 @@ msgid "Separating size (Lorentzian) and strain or instrument (Gaussian) widths"
 msgstr "分离晶粒尺寸（洛伦兹）与应变或仪器（高斯）宽度"
 
 msgid "Only an overall width is needed (pseudo-Voigt has fewer correlated parameters)"
-msgstr "仅需要总体宽度（pseudo-Voigt 的相关参数更少）"
+msgstr "仅需要总体宽度（伪 Voigt 的相关参数更少）"
 
 msgid "Gaussian FWHM."
 msgstr "高斯 FWHM。"
@@ -4082,7 +4037,7 @@ msgid "Smooth transitions, titration and melting curves"
 msgstr "平滑转变、滴定和熔化曲线"
 
 msgid "Step-like backgrounds"
-msgstr "阶跃状背景"
+msgstr "阶跃状本底"
 
 msgid "The step is Gaussian-broadened (use the error-function step)"
 msgstr "阶跃由高斯展宽（请使用误差函数阶跃）"
@@ -4157,7 +4112,7 @@ msgid "Scaling laws and critical behaviour"
 msgstr "标度律和临界行为"
 
 msgid "Power-law tails of backgrounds"
-msgstr "背景的幂律尾部"
+msgstr "本底的幂律尾部"
 
 msgid "x0 is unknown and free together with amplitude and exponent on a short range"
 msgstr "在短范围内，x0 未知且与 amplitude、exponent 同时自由变化"
@@ -4205,7 +4160,7 @@ msgid "Planck black-body spectrum versus wavelength in nm, normalised to its max
 msgstr "以 nm 为单位的波长为自变量的 Planck 黑体谱，归一化至其最大值。"
 
 msgid "Thermal emission backgrounds"
-msgstr "热发射背景"
+msgstr "热发射本底"
 
 msgid "Pyrometry: estimating temperatures from emission spectra"
 msgstr "高温测量：由发射谱估算温度"
@@ -4241,13 +4196,13 @@ msgid "Chebyshev series on a domain mapped to [-1, 1]: a well-conditioned polyno
 msgstr "定义域映射到 [-1, 1] 的 Chebyshev 级数：条件良好的多项式基线。"
 
 msgid "Smooth backgrounds over wide ranges"
-msgstr "宽范围内的平滑背景"
+msgstr "宽范围内的平滑本底"
 
 msgid "Higher-degree baselines that would be ill-conditioned as plain polynomials"
 msgstr "若用普通多项式会病态的较高次基线"
 
 msgid "The baseline has sharp features (use a spline or an automatic background)"
-msgstr "基线具有尖锐特征（请使用样条或自动背景）"
+msgstr "基线具有尖锐特征（请使用样条或自动本底）"
 
 msgid "Coefficient of T0; c_k multiplies T_k(t)."
 msgstr "T0 的系数；c_k 乘以 T_k(t)。"
@@ -4270,7 +4225,7 @@ msgid "Voigt"
 msgstr "Voigt"
 
 msgid "Pseudo-Voigt"
-msgstr "Pseudo-Voigt"
+msgstr "伪 Voigt"
 
 msgid "Constant"
 msgstr "常数"
@@ -4297,7 +4252,7 @@ msgid "Pearson IV"
 msgstr "Pearson IV"
 
 msgid "Split pseudo-Voigt"
-msgstr "分段 pseudo-Voigt"
+msgstr "分段伪 Voigt"
 
 msgid "Split Gaussian"
 msgstr "分段高斯"
@@ -4330,7 +4285,7 @@ msgid "Doniach-Šunjić"
 msgstr "Doniach-Šunjić"
 
 msgid "Thompson-Cox-Hastings pseudo-Voigt"
-msgstr "Thompson-Cox-Hastings pseudo-Voigt"
+msgstr "Thompson-Cox-Hastings 伪 Voigt"
 
 msgid "Hypermet (Gaussian + tail)"
 msgstr "Hypermet（高斯 + 尾部）"
@@ -4613,7 +4568,7 @@ msgstr "样条 x 位置必须唯一。"
 
 #, python-brace-format
 msgid "Automatic background estimate is unavailable for '{function_id}'."
-msgstr "无法为“{function_id}”提供自动背景估计。"
+msgstr "无法为“{function_id}”提供自动本底估计。"
 
 #, python-brace-format
 msgid "'{display_name}' is not a peak function."
@@ -4624,7 +4579,7 @@ msgid "Automatic peak estimates are unavailable for '{function_id}'."
 msgstr "无法为“{function_id}”提供自动峰估计。"
 
 msgid "The MCMC plan must include exactly the baseline spectra."
-msgstr "MCMC 计划必须恰好包含基线光谱。"
+msgstr "MCMC 计划必须恰好包含基准光谱。"
 
 msgid "Bayesian MCMC uses a Gaussian likelihood and does not support robust loss. Refit with linear loss or use bootstrap."
 msgstr ""
@@ -4635,10 +4590,10 @@ msgid "Bayesian MCMC requires a likelihood without arbitrary spectrum weights or
 msgstr "贝叶斯 MCMC 要求似然不含任意光谱权重或等贡献标度。"
 
 msgid "Bayesian MCMC requires a successful baseline fit."
-msgstr "贝叶斯 MCMC 需要成功的基线拟合。"
+msgstr "贝叶斯 MCMC 需要成功的基准拟合。"
 
 msgid "The free parameters have changed since the baseline fit. Refit before analysis."
-msgstr "自由参数自基线拟合以来已发生变化。请在分析前重新拟合。"
+msgstr "自由参数自基准拟合以来已发生变化。请在分析前重新拟合。"
 
 msgid "MCMC: summarising the posterior"
 msgstr "MCMC：正在汇总后验分布"
@@ -4662,7 +4617,7 @@ msgid "No posterior samples remained after burn-in and thinning."
 msgstr "预烧和稀疏化后没有剩余的后验样本。"
 
 msgid "The number of MCMC walkers must be even."
-msgstr "MCMC 游走者数量必须为偶数。"
+msgstr "MCMC 游走器数量必须为偶数。"
 
 msgid "MCMC burn-in must be shorter than the chain."
 msgstr "MCMC 预烧期必须短于链长。"
@@ -4674,7 +4629,7 @@ msgid "The autocorrelation-time tolerance must be between 0 and 1."
 msgstr "自相关时间容差必须介于 0 和 1 之间。"
 
 msgid "The initial walker spread must be positive."
-msgstr "游走者的初始散布必须为正。"
+msgstr "游走器的初始散布必须为正。"
 
 msgid "MCMC seed must be an integer between 0 and 4294967295."
 msgstr "MCMC 种子必须是介于 0 和 4294967295 之间的整数。"
@@ -4683,22 +4638,18 @@ msgid "MCMC noise scale must be auto, known or sample."
 msgstr "MCMC 噪声尺度必须是 auto、known 或 sample。"
 
 msgid "Could not place the MCMC walkers around the best fit: the posterior is not finite there. Check bounds, constraints and priors."
-msgstr ""
-"无法将 MCMC 游走者置于最佳拟合附近：该处后验分布不是有限值。请检查界限、约束"
-"和先验分布。"
+msgstr "无法将 MCMC 游走器置于最佳拟合附近：该处后验分布不是有限值。请检查界限、约束和先验分布。"
 
 #, python-brace-format
 msgid "MCMC needs at least {walkers} walkers for {dimensions} sampled dimensions."
-msgstr "对于 {dimensions} 个采样维度，MCMC 至少需要 {walkers} 个游走者。"
+msgstr "对于 {dimensions} 个采样维度，MCMC 至少需要 {walkers} 个游走器。"
 
 msgid "undetermined"
 msgstr "未确定"
 
 #, python-brace-format
 msgid "The mean acceptance fraction {fraction:.2f} is below 0.15: the walkers move rarely, so the sampler may be stuck or very inefficient."
-msgstr ""
-"平均接受比例 {fraction:.2f} 低于 0.15：游走者很少移动，因此采样器可能卡住或效"
-"率很低。"
+msgstr "平均接受比例 {fraction:.2f} 低于 0.15：游走器很少移动，因此采样器可能卡住或效率很低。"
 
 #, python-brace-format
 msgid "The Gaussian prior on {path} needs a finite mean and a positive width."
@@ -4797,7 +4748,7 @@ msgid "Large data sets (N/k ≥ 40)"
 msgstr "大数据集（N/k ≥ 40）"
 
 msgid "Models were fitted to different data, masks, fit ranges or uncertainties"
-msgstr "模型拟合了不同的数据、掩码、拟合范围或不确定度"
+msgstr "模型拟合了不同的数据、掩膜、拟合范围或不确定度"
 
 msgid "A robust loss or arbitrary weights were used (no Gaussian likelihood)"
 msgstr "使用了稳健损失或任意权重（没有高斯似然）"
@@ -4840,7 +4791,7 @@ msgid "The same restrictions as AIC apply"
 msgstr "适用与 AIC 相同的限制"
 
 msgid "Number of fitted (unmasked, in-range) data points."
-msgstr "拟合数据点的数量（未掩蔽且在范围内）。"
+msgstr "拟合数据点的数量（未掩膜且在范围内）。"
 
 msgid "With the automatic setting CurveMole uses AICc whenever any compared candidate has N/k < 40."
 msgstr "使用自动设置时，只要任一被比较候选模型的 N/k < 40，CurveMole 就使用 AICc。"
@@ -4897,7 +4848,7 @@ msgstr ""
 "的程度是否超过随机预期。p 值来自自由度为 (p₂ − p₁, N − p₂) 的 F 分布。"
 
 msgid "Deciding whether an extra peak or background term is justified"
-msgstr "判断额外的峰或背景项是否合理"
+msgstr "判断额外的峰或本底项是否合理"
 
 msgid "Nested models: the simpler model is the larger one with some functions removed"
 msgstr "嵌套模型：较简单模型是移除了某些函数的较大模型"
@@ -4929,12 +4880,10 @@ msgid "Which candidates can be compared"
 msgstr "哪些候选模型可以比较"
 
 msgid "Information criteria and F-tests are only meaningful for models fitted to exactly the same data with the same likelihood. CurveMole records a fingerprint of the fitted data (values, uncertainties, mask, fit ranges, transformations) and of the fit settings."
-msgstr ""
-"信息准则和 F 检验仅对以相同似然拟合完全相同数据的模型才有意义。CurveMole 会记"
-"录拟合数据（值、不确定度、掩码、拟合范围、变换）和拟合设置的指纹。"
+msgstr "信息准则和 F 检验仅对以相同似然拟合完全相同数据的模型才有意义。CurveMole 会记录拟合数据（值、不确定度、掩膜、拟合范围、变换）和拟合设置的指纹。"
 
 msgid "Avoiding invalid comparisons after masking, changing fit ranges or transforming data"
-msgstr "避免在掩蔽、更改拟合范围或变换数据后进行无效比较"
+msgstr "避免在掩膜、更改拟合范围或变换数据后进行无效比较"
 
 msgid "Comparing candidates from different spectra: compare each spectrum separately and use the series summary"
 msgstr "比较不同光谱的候选模型：请分别比较每个光谱，并使用系列汇总"
@@ -5039,10 +4988,10 @@ msgid "fit ranges"
 msgstr "拟合范围"
 
 msgid "masked points"
-msgstr "已掩蔽点"
+msgstr "已掩膜点"
 
 msgid "different data (values, uncertainties, mask or fit ranges)"
-msgstr "数据不同（值、不确定度、掩码或拟合范围）"
+msgstr "数据不同（值、不确定度、掩膜或拟合范围）"
 
 msgid "The fit did not converge."
 msgstr "拟合未收敛。"
@@ -5067,7 +5016,7 @@ msgid "Calculation order contains duplicate functions."
 msgstr "计算顺序包含重复函数。"
 
 msgid "Unmark this function as background before choosing Multiply, Divide or Convolve."
-msgstr "在选择相乘、相除或卷积之前，请取消将此函数标记为背景。"
+msgstr "在选择相乘、相除或卷积之前，请取消将此函数标记为本底。"
 
 #, python-brace-format
 msgid "Component '{name}' has no {parameter} parameter."
@@ -5096,7 +5045,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Background component '{name}' must use add or subtract composition."
-msgstr "背景组分“{name}”必须使用相加或相减组合。"
+msgstr "本底组分“{name}”必须使用相加或相减组合。"
 
 #, python-brace-format
 msgid "'{name}' requires a finite, nonzero output scale."
@@ -5124,31 +5073,31 @@ msgid "Parameter reference scopes must be relative or absolute."
 msgstr "参数引用作用域必须是相对或绝对的。"
 
 msgid "Parameter link tolerance must be finite and nonnegative."
-msgstr "参数链接容差必须有限且非负。"
+msgstr "参数关联容差必须有限且非负。"
 
 msgid "Percentage parameter link tolerance must be less than 100%."
-msgstr "百分比参数链接容差必须小于 100%。"
+msgstr "百分比参数关联容差必须小于 100%。"
 
 msgid "Similar parameter links require a positive tolerance."
-msgstr "相似参数链接需要正容差。"
+msgstr "相似参数关联需要正容差。"
 
 msgid "Parameter reference scopes must match the expression references."
 msgstr "参数引用作用域必须与表达式引用匹配。"
 
 msgid "A parameter bound link must reference one source parameter directly."
-msgstr "参数界限链接必须直接引用一个源参数。"
+msgstr "参数界限关联必须直接引用一个源参数。"
 
 #, python-brace-format
 msgid "Unknown parameter link scope: {link_scope}"
-msgstr "未知的参数链接作用域：{link_scope}"
+msgstr "未知的参数关联作用域：{link_scope}"
 
 #, python-brace-format
 msgid "Unknown parameter link relation: {link_relation}"
-msgstr "未知的参数链接关系：{link_relation}"
+msgstr "未知的参数关联关系：{link_relation}"
 
 #, python-brace-format
 msgid "Unknown parameter link tolerance mode: {link_tolerance_mode}"
-msgstr "未知的参数链接容差模式：{link_tolerance_mode}"
+msgstr "未知的参数关联容差模式：{link_tolerance_mode}"
 
 #, python-brace-format
 msgid "Parameter '{name}' has a NaN value."
@@ -5164,22 +5113,22 @@ msgstr "参数“{name}”的值 {value} 超出 [{minimum}, {maximum}]。"
 
 #, python-brace-format
 msgid "Parameter '{name}' link source must be finite."
-msgstr "参数“{name}”的链接源必须有限。"
+msgstr "参数“{name}”的关联源必须有限。"
 
 #, python-brace-format
 msgid "Parameter '{name}' static bounds and source relation have an empty intersection [{lower}, {upper}]."
 msgstr "参数“{name}”的静态界限与源关系的交集为空 [{lower}, {upper}]。"
 
 msgid "Cannot copy a This spectrum link: its source function is missing from the destination spectrum. Copy the required functions too."
-msgstr "无法复制“此光谱”链接：其源函数不在目标光谱中。请同时复制所需的函数。"
+msgstr "无法复制“此光谱”关联：其源函数不在目标光谱中。请同时复制所需的函数。"
 
 #, python-brace-format
 msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
-msgstr "“{path}”的链接值 {value} 违反 [{minimum}, {maximum}]。"
+msgstr "“{path}”的关联值 {value} 违反 [{minimum}, {maximum}]。"
 
 #, python-brace-format
 msgid "Cannot resolve linked parameter '{path}': {exc}"
-msgstr "无法解析链接参数“{path}”：{exc}"
+msgstr "无法解析关联参数“{path}”：{exc}"
 
 #, python-brace-format
 msgid "Parameter '{path}' value {value} violates its dynamic source bounds [{lower}, {upper}]."
@@ -5463,7 +5412,7 @@ msgstr "{name} 必须是以下之一：{choices}。"
 
 #, python-brace-format
 msgid "Combine spectra: unknown parameter(s) {names}."
-msgstr "合并光谱：未知参数 {names}。"
+msgstr "组合光谱：未知参数 {names}。"
 
 #, python-brace-format
 msgid "'{missing}' has no Y uncertainties; choose the standard error from the scatter or a plain mean."
@@ -5487,14 +5436,14 @@ msgid "The destination series does not belong to this project."
 msgstr "目标系列不属于此项目。"
 
 msgid "This project is open read-only. Use Save As to create an editable copy."
-msgstr "此项目以只读方式打开。请使用“另存为”创建可编辑副本。"
+msgstr "此项目以只读方式打开。请使用“项目另存为”创建可编辑副本。"
 
 #, python-brace-format
 msgid ""
 "Cannot remove data referenced by remaining parameters. Remove these links first:\n"
 "{links}"
 msgstr ""
-"无法移除剩余参数引用的数据。请先移除这些链接：\n"
+"无法移除剩余参数引用的数据。请先移除这些关联：\n"
 "{links}"
 
 #, python-brace-format
@@ -5507,7 +5456,7 @@ msgstr "曲线 id“{id}”已存在于此项目或批次中。"
 
 #, python-brace-format
 msgid "The selected functions have missing or invalid parameter links. Include the referenced functions or turn off Internal links. {error}"
-msgstr "所选函数的参数链接缺失或无效。请包含被引用的函数，或关闭“内部链接”。{error}"
+msgstr "所选函数的参数关联缺失或无效。请包含被引用的函数，或关闭“内部关联”。{error}"
 
 msgid "Only existing recovery copies in this cache can be deleted."
 msgstr "只能删除此缓存中现有的恢复副本。"
@@ -5564,7 +5513,7 @@ msgid "Sequential fit needs a prepared source model on '{name}'. Add and adjust 
 msgstr "顺序拟合需要在“{name}”上准备好源模型。请手动添加并调整源函数，然后明确继续。"
 
 msgid "A copied relation needs an excluded function missing from the target. Prepare that function or disable link propagation."
-msgstr "复制的关系需要一个目标中缺失的被排除函数。请准备该函数，或禁用链接传播。"
+msgstr "复制的关系需要一个目标中缺失的被排除函数。请准备该函数，或禁用关联传播。"
 
 #, python-brace-format
 msgid "Sequential fit: copy {source} → {target}, then fit"
@@ -5626,7 +5575,7 @@ msgid ""
 msgstr ""
 "顺序拟合已在“{name}”处暂停。\n"
 "\n"
-"无法拟合复制的模型。请检查参数值、界限、链接和可用数据点。\n"
+"无法拟合复制的模型。请检查参数值、界限、关联和可用数据点。\n"
 "\n"
 "详情：{details}\n"
 "\n"
@@ -5657,7 +5606,7 @@ msgid ""
 msgstr ""
 "顺序拟合已在“{name}”处暂停。\n"
 "\n"
-"所选源函数无法与目标模型组合。请检查被排除的函数和函数之间的链接。\n"
+"所选源函数无法与目标模型组合。请检查被排除的函数和函数之间的关联。\n"
 "\n"
 "详情：{details}\n"
 "\n"
@@ -5773,7 +5722,7 @@ msgstr "无法恢复曲线“{curve_id}”的数据：{exc}"
 
 #, python-brace-format
 msgid "Missing mask data: {mask_path}"
-msgstr "缺少掩码数据：{mask_path}"
+msgstr "缺少掩膜数据：{mask_path}"
 
 #, python-brace-format
 msgid "Invalid NumPy header: {filename}: {exc}"
@@ -5893,50 +5842,46 @@ msgid "Export destination already exists: {destination}"
 msgstr "导出目标已存在：{destination}"
 
 msgid "This automatic background has no tabulated values. Recompute it from its spectrum."
-msgstr "此自动背景没有制表值。请根据其光谱重新计算。"
+msgstr "此自动本底没有制表值。请根据其光谱重新计算。"
 
 msgid "Frozen background estimated by an automatic algorithm (ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard): f(x) = scale·b(x) + offset. Create it with Data > Background > Automatic background…"
-msgstr ""
-"由自动算法（ALS、arPLS、airPLS、SNIP、滚动球、Shirley 或 Tougaard）估计的冻结"
-"背景：f(x) = scale·b(x) + offset。请通过“数据 > 背景 > 自动背景…”创建。"
+msgstr "由自动算法（ALS、arPLS、airPLS、SNIP、滚动球、Shirley 或 Tougaard）估计的冻结本底：f(x) = scale·b(x) + offset。请通过“数据 > 本底 > 自动本底…”创建。"
 
 msgid "A background curve estimated by an automatic algorithm and frozen as a model function: f(x) = scale·b(x) + offset, with b interpolated from the stored table."
-msgstr ""
-"由自动算法估计并冻结为模型函数的背景曲线：f(x) = scale·b(x) + offset，其中 b "
-"由存储的表格插值得到。"
+msgstr "由自动算法估计并冻结为模型函数的本底曲线：f(x) = scale·b(x) + offset，其中 b 由存储的表格插值得到。"
 
 msgid "Keeping an automatically estimated background in the model, non-destructively"
-msgstr "以非破坏方式将自动估计的背景保留在模型中"
+msgstr "以非破坏方式将自动估计的本底保留在模型中"
 
 msgid "Fitting peaks on top of a fixed background shape, optionally with a free scale or offset"
-msgstr "在固定背景形状之上拟合峰，可选择自由的尺度或偏移"
+msgstr "在固定本底形状之上拟合峰，可选择自由的尺度或偏移"
 
 msgid "The data have changed since the estimate: recompute it first"
 msgstr "数据自估计以来已发生变化：请先重新计算"
 
 msgid "Multiplies the stored background (1 keeps it unchanged)."
-msgstr "乘以存储的背景（1 表示保持不变）。"
+msgstr "乘以存储的本底（1 表示保持不变）。"
 
 msgid "Constant added to the stored background (0 keeps it unchanged)."
-msgstr "加到存储背景上的常数（0 表示保持不变）。"
+msgstr "加到存储本底上的常数（0 表示保持不变）。"
 
 msgid "The estimated background has fewer than two finite points."
-msgstr "估计背景的有限数据点少于两个。"
+msgstr "估计本底的有限数据点少于两个。"
 
 #, python-brace-format
 msgid "'{name}' is not an automatic background."
-msgstr "“{name}”不是自动背景。"
+msgstr "“{name}”不是自动本底。"
 
 #, python-brace-format
 msgid "'{name}' has been subtracted from '{spectrum}'. Revert the subtraction before recomputing it."
-msgstr "“{name}”已从“{spectrum}”中减去。请在重新计算前撤销该减法。"
+msgstr "“{name}”已从“{spectrum}”中扣除。请在重新计算前还原扣除本底。"
 
 msgid "Uncertainty replica timeout"
-msgstr "不确定度副本超时"
+msgstr "不确定度重复样本超时"
 
 #, python-brace-format
 msgid "{title}: a replica exceeded {timeout:g} seconds. The analysis was stopped and marked as failed."
-msgstr "{title}：某个副本超过了 {timeout:g} 秒。分析已停止并标记为失败。"
+msgstr "{title}：某个重复样本超过了 {timeout:g} 秒。分析已停止并标记为失败。"
 
 msgid "Adaptive analysis requires at least two initial successful replicates."
 msgstr "自适应分析至少需要两个初始成功的重复样本。"
@@ -5948,45 +5893,43 @@ msgid "Adaptive tolerance must be finite and between 0 and 1."
 msgstr "自适应容差必须有限且介于 0 和 1 之间。"
 
 msgid "Replica timeout must be a positive, finite number of seconds."
-msgstr "副本超时必须为正的有限秒数。"
+msgstr "重复样本超时必须为正的有限秒数。"
 
 msgid "Gaussian profile likelihood does not support robust loss. Use bootstrap instead."
-msgstr "高斯轮廓似然不支持稳健损失。请改用自助法。"
+msgstr "高斯剖面似然不支持稳健损失。请改用自助法。"
 
 msgid "Profile likelihood requires Gaussian errors without arbitrary spectrum balancing."
-msgstr "轮廓似然需要无任意光谱平衡的高斯误差。"
+msgstr "剖面似然需要无任意光谱平衡的高斯误差。"
 
 msgid "Profile likelihood requires a free parameter, not a fixed parameter."
-msgstr "轮廓似然需要自由参数，而不是固定参数。"
+msgstr "剖面似然需要自由参数，而不是固定参数。"
 
 msgid "Profile likelihood requires a free parameter, not an equality-linked parameter."
-msgstr "轮廓似然需要自由参数，而不是等式链接参数。"
+msgstr "剖面似然需要自由参数，而不是等式关联参数。"
 
 msgid "The parameter was not free in the baseline fit."
-msgstr "该参数在基线拟合中不是自由参数。"
+msgstr "该参数在基准拟合中不是自由参数。"
 
 msgid "Profile spectrum weight must be positive and finite."
-msgstr "轮廓光谱权重必须为正且有限。"
+msgstr "剖面光谱权重必须为正且有限。"
 
 msgid "Profile requires 0 < confidence < 1 and at least three grid points."
-msgstr "轮廓要求 0 < confidence < 1 且至少有三个网格点。"
+msgstr "剖面要求 0 < confidence < 1 且至少有三个网格点。"
 
 msgid "Profile scan limits must respect parameter bounds."
-msgstr "轮廓扫描界限必须遵守参数界限。"
+msgstr "剖面扫描界限必须遵守参数界限。"
 
 msgid "Profile likelihood needs a finite, increasing interval."
-msgstr "轮廓似然需要有限的递增区间。"
+msgstr "剖面似然需要有限的递增区间。"
 
 msgid "Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma."
 msgstr "无法根据残差为零的拟合估计未知噪声尺度。请提供已知 sigma。"
 
 msgid "The profile found a better fit than its baseline. Refit before interpreting intervals."
-msgstr "轮廓找到了比其基线更好的拟合。请在解释区间前重新拟合。"
+msgstr "剖面找到了比其基准拟合更好的拟合。请在解释区间前重新拟合。"
 
 msgid "A fit parameter is at a bound. Profile regions are shown for inspection without calibrated confidence limits; use simulations to calibrate coverage."
-msgstr ""
-"某个拟合参数位于界限上。轮廓区域仅供检查显示，没有校准的置信限；请使用模拟校"
-"准覆盖率。"
+msgstr "某个拟合参数位于界限上。剖面区域仅供检查显示，没有校准的置信限；请使用模拟校准覆盖率。"
 
 msgid "The confidence set is disconnected; inspect every confidence region."
 msgstr "置信集不连通；请检查每个置信区域。"
@@ -5995,19 +5938,19 @@ msgid "Some grid fits failed; undiscovered confidence regions may exist."
 msgstr "某些网格拟合失败；可能存在未发现的置信区域。"
 
 msgid "The resampling plan must include exactly the baseline spectra."
-msgstr "重采样计划必须恰好包含基线光谱。"
+msgstr "重采样计划必须恰好包含基准光谱。"
 
 msgid "The resampling plan must preserve the baseline's global coupling."
-msgstr "重采样计划必须保留基线的全局耦合。"
+msgstr "重采样计划必须保留基准拟合的全局耦合。"
 
 msgid "Resampling must use the baseline's data weighting and loss."
-msgstr "重采样必须使用基线的数据加权和损失。"
+msgstr "重采样必须使用基准拟合的数据加权和损失。"
 
 msgid "Resampling must use the baseline's robust loss scale."
-msgstr "重采样必须使用基线的稳健损失尺度。"
+msgstr "重采样必须使用基准拟合的稳健损失尺度。"
 
 msgid "Resampling must use the baseline's spectrum weights."
-msgstr "重采样必须使用基线的光谱权重。"
+msgstr "重采样必须使用基准拟合的光谱权重。"
 
 #, python-brace-format
 msgid "{method}: stable intervals; {successful} successful, {failed} failed"
@@ -6022,7 +5965,7 @@ msgstr "自适应重复样本数必须为正整数。"
 
 #, python-brace-format
 msgid "A successful baseline fit is required for '{name}'."
-msgstr "“{name}”需要成功的基线拟合。"
+msgstr "“{name}”需要成功的基准拟合。"
 
 #, python-brace-format
 msgid "The fitted rows or data have changed for '{name}'. Refit before analysis."
@@ -6041,7 +5984,7 @@ msgid "The model no longer reproduces the fit for '{name}'. Refit before analysi
 msgstr "模型不再重现“{name}”的拟合。请在分析前重新拟合。"
 
 msgid "Profiling an unknown noise scale requires positive residual degrees of freedom."
-msgstr "对未知噪声尺度进行轮廓分析需要正的残差自由度。"
+msgstr "对未知噪声尺度进行剖面分析需要正的残差自由度。"
 
 msgid "The requested number of replicates must be positive."
 msgstr "请求的重复样本数必须为正。"
@@ -6066,17 +6009,17 @@ msgid "Unknown resampling method: {method}"
 msgstr "未知重采样方法：{method}"
 
 msgid "Profile likelihood for linked spectra requires a joint profile. Use Monte Carlo or bootstrap for this global fit."
-msgstr "链接光谱的轮廓似然需要联合轮廓。请为此全局拟合使用蒙特卡洛或自助法。"
+msgstr "关联光谱的剖面似然需要联合剖面。请为此全局拟合使用蒙特卡洛或自助法。"
 
 #, python-brace-format
 msgid "Unknown profile parameter: {parameter_path}"
-msgstr "未知轮廓参数：{parameter_path}"
+msgstr "未知剖面参数：{parameter_path}"
 
 msgid "Profile refit failed during endpoint refinement."
-msgstr "轮廓重新拟合在端点细化期间失败。"
+msgstr "剖面重新拟合在端点细化期间失败。"
 
 msgid "The profile found a better fit during endpoint refinement. Refit before analysis."
-msgstr "轮廓在端点细化期间找到了更好的拟合。请在分析前重新拟合。"
+msgstr "剖面在端点细化期间找到了更好的拟合。请在分析前重新拟合。"
 
 msgid "A confidence endpoint could not be refined; extend or repeat the scan."
 msgstr "无法细化某个置信端点；请扩展或重复扫描。"
@@ -6085,13 +6028,11 @@ msgid "A confidence region reaches the scan boundary or a failed grid point."
 msgstr "某个置信区域到达扫描边界或失败的网格点。"
 
 msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
-msgstr ""
-"块自助法要求大多数拟合样本在规则 X 或探测器网格上相邻；所选数据被间隙或不规"
-"则 X 步长分割。"
+msgstr "分块自助法要求大多数拟合样本在规则 X 或探测器网格上相邻；所选数据被间隙或不规则 X 步长分割。"
 
 #, python-brace-format
 msgid "Profile point {count}/{points}"
-msgstr "轮廓点 {count}/{points}"
+msgstr "剖面点 {count}/{points}"
 
 #, python-brace-format
 msgid "Resampling '{name}' requires a model for the correlated errors introduced by preprocessing."
@@ -6104,7 +6045,7 @@ msgstr ""
 "{checks}/{required}"
 
 msgid "Replica returned no finite parameter sample."
-msgstr "副本未返回有限的参数样本。"
+msgstr "重复样本未返回有限的参数样本。"
 
 #, python-brace-format
 msgid "{method}: fitting batch, {count}/{total} attempts complete"
@@ -6128,9 +6069,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "{failed} replica(s) failed out of {attempts} attempts. Intervals use the {completed} successful replicas only; excluding failed fits may bias the intervals."
-msgstr ""
-"{attempts} 次尝试中有 {failed} 个副本失败。区间仅使用 {completed} 个成功的副"
-"本；排除失败的拟合可能会使区间产生偏差。"
+msgstr "{attempts} 次尝试中有 {failed} 个重复样本失败。区间仅使用 {completed} 个成功的重复样本；排除失败的拟合可能会使区间产生偏差。"
 
 msgid "Critical"
 msgstr "严重"
@@ -6148,7 +6087,7 @@ msgid "Fixed parameter; uncertainty was not estimated."
 msgstr "固定参数；未估计不确定度。"
 
 msgid "The baseline fit did not converge."
-msgstr "基线拟合未收敛。"
+msgstr "基准拟合未收敛。"
 
 msgid "Fixed"
 msgstr "固定"
@@ -6193,16 +6132,16 @@ msgid "Disconnected confidence set: inspect all confidence regions; a single int
 msgstr "置信集不连通：请检查所有置信区域；单个区间不充分。"
 
 msgid "Chi-square profile thresholds are not calibrated for a robust-loss optimum."
-msgstr "卡方轮廓阈值未针对稳健损失最优值进行校准。"
+msgstr "卡方剖面阈值未针对稳健损失最优值进行校准。"
 
 msgid "Profile uses a fitted common noise scale. Small-sample calibration assumes a linear model."
-msgstr "轮廓使用拟合的共同噪声尺度。小样本校准假设线性模型。"
+msgstr "剖面使用拟合的共同噪声尺度。小样本校准假设线性模型。"
 
 msgid "Profile interval reaches the scanned range; extend the scan before interpreting its endpoints."
-msgstr "轮廓区间到达扫描范围；请在解释其端点前扩展扫描。"
+msgstr "剖面区间到达扫描范围；请在解释其端点前扩展扫描。"
 
 msgid "Some profile grid fits failed; the profile is incomplete."
-msgstr "某些轮廓网格拟合失败；轮廓不完整。"
+msgstr "某些剖面网格拟合失败；剖面不完整。"
 
 msgid "The interval is identifiable locally even though the full covariance is rank-deficient."
 msgstr "即使完整协方差秩亏，该区间在局部仍可辨识。"
@@ -6458,7 +6397,7 @@ msgid "must be a mapping with at least a method"
 msgstr "必须是至少包含 method 的映射"
 
 msgid "method must be a background algorithm name"
-msgstr "method 必须是背景算法名称"
+msgstr "method 必须是本底算法名称"
 
 msgid "name must be a non-empty string"
 msgstr "name 必须是非空字符串"
@@ -6825,7 +6764,7 @@ msgid "sigma_x small compared with peak widths and other curvature scales of the
 msgstr "sigma_x 与峰宽和模型的其他曲率尺度相比很小。"
 
 msgid "Any solver, bounds, links, robust losses and global fits; costs about three model evaluations per residual."
-msgstr "任何求解器、界限、链接、稳健损失和全局拟合；每个残差的成本约为三次模型求值。"
+msgstr "任何求解器、界限、关联、稳健损失和全局拟合；每个残差的成本约为三次模型求值。"
 
 msgid "sigma_x is comparable to or larger than a peak width, or the model curves strongly within ±sigma_x: the linearisation then fails, use Full ODR."
 msgstr ""
@@ -6855,7 +6794,7 @@ msgid "Large sigma_x relative to peak widths, or narrow peaks and strongly curve
 msgstr "sigma_x 相对于峰宽较大，或窄峰和强弯曲模型。"
 
 msgid "Bounds, parameter links and global multi-spectrum fits (unlike scipy.odr)."
-msgstr "界限、参数链接和全局多光谱拟合（与 scipy.odr 不同）。"
+msgstr "界限、参数关联和全局多光谱拟合（与 scipy.odr 不同）。"
 
 msgid "Robust losses, derivative-free solvers or plugin solvers are required (Full ODR needs a least-squares solver and the linear loss)."
 msgstr ""
@@ -6909,24 +6848,22 @@ msgid "Full ODR is unavailable for '{name}' because its model contains a convolu
 msgstr "“{name}”无法使用完整 ODR，因为其模型包含卷积；请使用有效方差。"
 
 msgid "Estimate a background with ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard and add it to the model as a frozen, non-destructive background function."
-msgstr ""
-"使用 ALS、arPLS、airPLS、SNIP、滚动球、Shirley 或 Tougaard 估计背景，并将其作"
-"为冻结的非破坏性背景函数添加到模型中。"
+msgstr "使用 ALS、arPLS、airPLS、SNIP、滚动球、Shirley 或 Tougaard 估计本底，并将其作为冻结的非破坏性本底函数添加到模型中。"
 
 msgid "Fluorescence and slowly curved baselines (Raman, FTIR, UV-Vis)"
 msgstr "荧光和缓慢弯曲的基线（拉曼、FTIR、UV-Vis）"
 
 msgid "Step backgrounds in XPS (Shirley, Tougaard)"
-msgstr "XPS 中的阶跃背景（Shirley、Tougaard）"
+msgstr "XPS 中的阶跃本底（Shirley、Tougaard）"
 
 msgid "Peaky spectra in XRF and gamma (SNIP)"
 msgstr "XRF 和伽马射线中的多峰光谱（SNIP）"
 
 msgid "A simple constant or linear background describes the data well enough"
-msgstr "简单的常数或线性背景已足够好地描述数据"
+msgstr "简单的常数或线性本底已足够好地描述数据"
 
 msgid "Automatic background (ALS, SNIP, Shirley…)"
-msgstr "自动背景（ALS、SNIP、Shirley…）"
+msgstr "自动本底（ALS、SNIP、Shirley…）"
 
 msgid "The current function cannot provide finite control points."
 msgstr "当前函数无法提供有限的控制点。"
@@ -6935,7 +6872,7 @@ msgid "The spectrum changed while editing points."
 msgstr "编辑点时光谱已发生变化。"
 
 msgid "The function changed while editing points. Cancel and reopen Edit points."
-msgstr "编辑点时函数已发生变化。请取消并重新打开“编辑点”。"
+msgstr "编辑点时函数已发生变化。请取消并重新打开“编辑函数点”。"
 
 #, python-brace-format
 msgid "This function needs at least {count} manual point."
@@ -6970,13 +6907,13 @@ msgid ""
 "b(x) is the stored automatic background, linearly interpolated between its points."
 msgstr ""
 "f(x) = scale * b(x) + offset\n"
-"b(x) 是存储的自动背景，在其数据点之间线性插值。"
+"b(x) 是存储的自动本底，在其数据点之间线性插值。"
 
 msgid "A spectrum is required to resolve manual control point links."
-msgstr "解析手动控制点链接需要光谱。"
+msgstr "解析手动控制点关联需要光谱。"
 
 msgid "Linked manual control points require the spectrum parameter context."
-msgstr "链接的手动控制点需要光谱参数上下文。"
+msgstr "关联的手动控制点需要光谱参数上下文。"
 
 msgid "At least one manual point is required."
 msgstr "至少需要一个手动点。"

@@ -84,6 +84,10 @@ msgstr ""
 msgid "<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/citing.md\">Full citation guide ↗</a><a href=\"CITATION.cff\">Citation metadata ↗</a><a href=\"https://github.com/SebRoLENS/curvemole/releases\">Find another version ↗</a>"
 msgstr ""
 
+#. website:index.html:p
+msgid "<a href=\"https://github.com/borlongioffei/samplot\">Explore samplot on GitHub ↗</a>"
+msgstr ""
+
 #. website:download.html:li
 msgid "<b> Windows: </b> If SmartScreen shows “Windows protected your PC”, choose <b> More info → Run anyway </b> ."
 msgstr ""
@@ -242,6 +246,10 @@ msgstr ""
 
 #. website:contact.html:p
 msgid "<strong>Cite the CurveMole version actually used in your analysis.</strong> The version DOI below identifies the latest stable release. For an earlier release or a beta, use the matching DOI in its <a href=\"https://github.com/SebRoLENS/curvemole/releases\">GitHub release notes ↗</a>; check the version number and repository tag."
+msgstr ""
+
+#. website:index.html:div
+msgid "<strong>Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>.</strong> These examples use synthetic data and CurveMole’s Python API. Each fit is exported as a CurveMole analysis bundle, which samplot opens and turns into the figure, as it does with any CurveMole project. The figures keep samplot’s own style and the styles its CurveMole import gives; only what samplot’s interface offers was changed. Error bars represent supplied ±1σ uncertainties in y. Fits minimize Σ[(y − f(x))/σ]² using those uncertainties. Below the data, the residuals (data − fit, in the units of y) are drawn around their zero line; χ²ᵣ is reported with the data count, and the normalized residuals are in each data table. The application screenshots in the sections above show the actual CurveMole interface."
 msgstr ""
 
 #. website:quick-start.html:p
@@ -460,6 +468,10 @@ msgstr ""
 msgid "Choose <strong>Polynomial</strong> in the function selector. Enable <strong>Initialize with points</strong> and <strong>Background</strong>, then press <strong>Add</strong>."
 msgstr ""
 
+#. website:citation.js:script
+msgid "Citation copied."
+msgstr ""
+
 #. website:contact.html:a
 #. website:documentation.html:a
 #. website:download.html:a
@@ -506,6 +518,14 @@ msgstr ""
 
 #. website:quick-start.html:a
 msgid "Community plugin catalog ↗"
+msgstr ""
+
+#. website:app.js:script
+msgid "Compare curve shapes, positions and amplitudes across selected datasets. Control the display of complete series or individual datasets."
+msgstr ""
+
+#. website:app.js:script
+msgid "Compare datasets<br>on shared axes."
 msgstr ""
 
 #. website:index.html:input@aria-label
@@ -591,7 +611,12 @@ msgstr ""
 msgid "Create or share a plugin ↗"
 msgstr ""
 
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
 #. website:privacy.html:a
+#. website:quick-start.html:a
 msgid "CurveMole"
 msgstr ""
 
@@ -599,8 +624,16 @@ msgstr ""
 msgid "CurveMole / Display themes"
 msgstr ""
 
+#. website:index.html:p
+msgid "CurveMole and <a href=\"https://github.com/borlongioffei/samplot\">samplot</a> are companions, both developed at LENS: CurveMole fits the data, samplot turns them into the publication figure."
+msgstr ""
+
 #. website:privacy.html:p
 msgid "CurveMole does not set cookies for analytics. The previous Google Analytics integration has been removed and no analytics consent preference is stored by this site. Cookie-free, aggregated Web Analytics can operate without a cookie consent banner, subject to applicable privacy requirements. External sites you visit by following links from CurveMole have their own privacy practices."
+msgstr ""
+
+#. website:index.html:h2
+msgid "CurveMole fits.<br/> samplot publishes."
 msgstr ""
 
 #. website:download.html:p
@@ -691,6 +724,10 @@ msgstr ""
 
 #. website:quick-start.html:a
 msgid "Data and model reference ↗"
+msgstr ""
+
+#. website:index.html:figcaption
+msgid "Data, model components, fit and residuals — together."
 msgstr ""
 
 #. website:index.html:a
@@ -895,6 +932,10 @@ msgstr ""
 msgid "FROM DATA TO RESULTS"
 msgstr ""
 
+#. website:index.html:span
+msgid "FROM FIT TO FIGURE"
+msgstr ""
+
 #. website:quick-start.html:h1
 msgid "Fit a Raman spectrum,<br/> step by step."
 msgstr ""
@@ -917,10 +958,6 @@ msgstr ""
 
 #. website:index.html:p
 msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application screenshot."
-msgstr ""
-
-#. website:index.html:strong
-msgid "Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>."
 msgstr ""
 
 #. website:index.html:p
@@ -1012,6 +1049,10 @@ msgstr ""
 msgid "Ground-truth parameters ↗"
 msgstr ""
 
+#. website:quick-start.html:caption
+msgid "Guides for initial placement, not fixed fit parameters"
+msgstr ""
+
 #. website:contact.html:h3
 msgid "Help translate CurveMole"
 msgstr ""
@@ -1047,6 +1088,10 @@ msgstr ""
 
 #. website:index.html:span
 msgid "INDEPENDENT"
+msgstr ""
+
+#. website:app.js:script
+msgid "INTERACTIVE FITTING"
 msgstr ""
 
 #. website:documentation.html:span
@@ -1085,6 +1130,10 @@ msgstr ""
 msgid "Initial FWHM / cm<sup>−1</sup>"
 msgstr ""
 
+#. website:app.js:script
+msgid "Inspect components<br>and fit residuals."
+msgstr ""
+
 #. website:index.html:p
 msgid "Inspect fitted models and residuals, download the projects, or compare the interface themes."
 msgstr ""
@@ -1111,6 +1160,14 @@ msgstr ""
 
 #. website:index.html:h2
 msgid "Inspect the fit.<br/> Assess uncertainty."
+msgstr ""
+
+#. website:app.js:script
+msgid "Inspect the fitted model alongside individual components and residuals. Review parameter values and uncertainties before exporting results."
+msgstr ""
+
+#. website:app.js:script
+msgid "Inspect trends<br>across a series."
 msgstr ""
 
 #. website:index.html:p
@@ -1238,6 +1295,10 @@ msgstr ""
 msgid "Measured fluorescence data: five pseudo-Voigt profiles multiplied by filter transmittance. The saved project contains 14 series and 98 curves, with block-bootstrap intervals, residual structure and attention flags retained. Sample and measurement labels have been renamed. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">Project provenance ↗</a>"
 msgstr ""
 
+#. website:citation.js:script
+msgid "Methods sentence copied."
+msgstr ""
+
 #. website:index.html:dt
 msgid "Models and constraints"
 msgstr ""
@@ -1264,6 +1325,10 @@ msgstr ""
 
 #. website:quick-start.html:span
 msgid "OPTIONAL · A COMMUNITY EXTENSION"
+msgstr ""
+
+#. website:app.js:script
+msgid "OVERLAY VIEW"
 msgstr ""
 
 #. website:quick-start.html:th
@@ -1347,6 +1412,18 @@ msgstr ""
 msgid "Optimization"
 msgstr ""
 
+#. website:app.js:script
+msgid "Original CurveMole Raman fit and residuals in dark mode"
+msgstr ""
+
+#. website:app.js:script
+msgid "Original CurveMole Raman overlay example in dark mode"
+msgstr ""
+
+#. website:app.js:script
+msgid "Original CurveMole Raman waterfall example in dark mode"
+msgstr ""
+
 #. website:quick-start.html:td
 msgid "Overlap A"
 msgstr ""
@@ -1371,6 +1448,7 @@ msgstr ""
 msgid "PYTHON &amp; SOURCE"
 msgstr ""
 
+#. website:app.js:script
 #. website:index.html:button
 msgid "Pause background Ⅱ"
 msgstr ""
@@ -1389,6 +1467,10 @@ msgstr ""
 
 #. website:quick-start.html:li
 msgid "Place three points in the peak-free regions listed below. Use the observed intensity near each coordinate; the green preview shows the polynomial being constructed."
+msgstr ""
+
+#. website:app.js:script
+msgid "Play background ▷"
 msgstr ""
 
 #. website:documentation.html:a
@@ -1574,6 +1656,10 @@ msgstr ""
 msgid "Refer to CurveMole as a project"
 msgstr ""
 
+#. website:quick-start.html:caption
+msgid "Reference control points taken from the observed CSV"
+msgstr ""
+
 #. website:quick-start.html:a
 msgid "Reference curves · all rows ↓"
 msgstr ""
@@ -1682,6 +1768,14 @@ msgstr ""
 msgid "Select the plugin and click <strong>Review and trust selected plugin…</strong>. Inspect its source and metadata; approve the <strong>Trust Python plugin</strong> dialog only after deciding to trust this code. Close the manager."
 msgstr ""
 
+#. website:citation.js:script
+msgid "Select the text above to copy it."
+msgstr ""
+
+#. website:app.js:script
+msgid "Separate curves vertically to reveal patterns across a series. Inspect changes in position, width and amplitude across the selected curves."
+msgstr ""
+
 #. website:index.html:p
 msgid "Set bounds, fix values and define relationships within a curve or across several datasets."
 msgstr ""
@@ -1775,8 +1869,16 @@ msgstr ""
 msgid "The actual Subtract background dialog with the polynomial background selected"
 msgstr ""
 
+#. website:quick-start.js:script
+msgid "The capture manifest is available; inspect it for the software source and numerical result."
+msgstr ""
+
 #. website:quick-start.html:p
 msgid "The capture manifest records the version used for this screenshot set."
+msgstr ""
+
+#. website:quick-start.js:script
+msgid "The capture metadata could not be loaded. Open the capture record to check the version of the available screenshots."
 msgstr ""
 
 #. website:quick-start.html:img@alt
@@ -1865,6 +1967,10 @@ msgstr ""
 
 #. website:quick-start.html:p
 msgid "The table contains Gaussian <strong>area, center and sigma</strong> values and their errors, plus the polynomial coefficients retained in the project. Fixed background coefficients have no fitted uncertainty. The original fit-error columns and the selected explicit-analysis error columns describe different estimates."
+msgstr ""
+
+#. website:quick-start.js:script
+msgid "These captures and the recorded numerical result were generated with CurveMole {version}."
 msgstr ""
 
 #. website:quick-start.html:p
@@ -1972,6 +2078,7 @@ msgstr ""
 msgid "View full size ↗"
 msgstr ""
 
+#. website:app.js:script
 #. website:index.html:span
 msgid "WATERFALL VIEW"
 msgstr ""
@@ -2113,6 +2220,18 @@ msgstr ""
 msgid "macOS release downloads ↗"
 msgstr ""
 
+#. website:quick-start.js:script
+msgid "r = {number}"
+msgstr ""
+
 #. website:contact.html:a
 msgid "romi@lens.unifi.it ↗"
+msgstr ""
+
+#. website:index.html:p
+msgid "samplot opens a CurveMole project (<code>.fitproj</code>) or an analysis bundle directly, with every spectrum nested with its fit, model components, confidence band and residuals, and exports the figure at its real printed size in PDF, SVG, EPS or PNG. After a new fit, samplot can reload the CurveMole analysis and update the values while keeping the styles you chose."
+msgstr ""
+
+#. website:app.js:script
+msgid "{percent}% dark"
 msgstr ""

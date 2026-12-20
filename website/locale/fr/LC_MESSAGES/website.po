@@ -6,10 +6,8 @@ msgstr ""
 "Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
 "POT-Creation-Date: 2026-12-20 00:00+0000\n"
 "PO-Revision-Date: 2026-12-20 17:26+0000\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: French <https://hosted.weblate.org/projects/curvemole/website/"
-"fr/>\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: French <https://hosted.weblate.org/projects/curvemole/website/fr/>\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -67,7 +65,7 @@ msgstr "03 / MACOS"
 
 #. website:index.html:span
 msgid "03 / PREPARE"
-msgstr "03 / PRÉPARER"
+msgstr "03 / PRÉPARATION"
 
 #. website:contact.html:span
 msgid "03 / THE PROJECT IN GENERAL"
@@ -75,53 +73,39 @@ msgstr "03 / LE PROJET EN GÉNÉRAL"
 
 #. website:index.html:button
 msgid "03 Fit &amp; residuals"
-msgstr "03 Ajustement &amp; résidus"
+msgstr "03 Ajustement et résidus"
 
 #. website:index.html:span
 msgid "04 / KEEP"
-msgstr "04 / SAUVEGARDER"
+msgstr "04 / SAUVEGARDE"
 
 #. website:quick-start.html:p
 msgid "<a href=\"assets/quick-start/manifest.json\">Capture record ↗</a> · <a href=\"download.html\">Get CurveMole ↗</a> · <a href=\"documentation.html\">User manual ↗</a>"
-msgstr ""
-"<a href=\"assets/quick-start/manifest.json\">Journal de capture ↗</a> · <a "
-"href=\"download.html\">Télécharger CurveMole ↗</a> · <a "
-"href=\"documentation.html\">Manuel d’utilisation ↗</a>"
+msgstr "<a href=\"assets/quick-start/manifest.json\">Journal de capture ↗</a> · <a href=\"download.html\">Télécharger CurveMole ↗</a> · <a href=\"documentation.html\">Manuel d’utilisation ↗</a>"
 
 #. website:contact.html:p
 msgid "<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/citing.md\">Full citation guide ↗</a><a href=\"CITATION.cff\">Citation metadata ↗</a><a href=\"https://github.com/SebRoLENS/curvemole/releases\">Find another version ↗</a>"
-msgstr ""
-"<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/citing.md\">"
-"Guide de citation complet ↗</a><a href=\"CITATION.cff\">Métadonnées de "
-"citation ↗</a><a href=\"https://github.com/SebRoLENS/curvemole/releases\">"
-"Choisir une autre version ↗</a>"
+msgstr "<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/citing.md\">Guide de citation complet ↗</a><a href=\"CITATION.cff\">Métadonnées de citation ↗</a><a href=\"https://github.com/SebRoLENS/curvemole/releases\">Choisir une autre version ↗</a>"
+
+#. website:index.html:p
+msgid "<a href=\"https://github.com/borlongioffei/samplot\">Explore samplot on GitHub ↗</a>"
+msgstr "<a href=\"https://github.com/borlongioffei/samplot\">Découvrir samplot sur GitHub ↗</a>"
 
 #. website:download.html:li
 msgid "<b> Windows: </b> If SmartScreen shows “Windows protected your PC”, choose <b> More info → Run anyway </b> ."
-msgstr ""
-"<b> Windows : </b> Si SmartScreen affiche « Windows a protégé votre PC », "
-"choisissez <b>Informations complémentaires → Exécuter quand même</b>."
+msgstr "<b> Windows : </b> Si SmartScreen affiche « Windows a protégé votre PC », choisissez <b>Informations complémentaires → Exécuter quand même</b>."
 
 #. website:download.html:li
 msgid "<b> macOS: </b> Drag CurveMole from the DMG to Applications and try opening it once. If blocked, open <b> System Settings → Privacy &amp; Security → Open Anyway </b> , then confirm <b> Open </b> and authenticate if asked."
-msgstr ""
-"<b> macOS : </b> Faites glisser CurveMole de l’image DMG vers le dossier "
-"Applications et tentez une première ouverture. Si macOS la bloque, ouvrez <b>"
-"Réglages Système → Confidentialité &amp; sécurité → Ouvrir quand même</b>, "
-"confirmez par <b>Ouvrir</b> et authentifiez-vous si on vous le demande."
+msgstr "<b> macOS : </b> Faites glisser CurveMole de l’image DMG vers le dossier Applications et tentez une première ouverture. Si macOS la bloque, ouvrez <b>Réglages Système → Confidentialité et sécurité → Ouvrir quand même</b>, confirmez par <b>Ouvrir</b> et authentifiez-vous si on vous le demande."
 
 #. website:index.html:h1
 msgid "<span class=\"home-product-name\">CurveMole</span>Interactive<br/> curve fitting."
-msgstr ""
-"<span class=\"home-product-name\">CurveMole</span>Ajustement de courbes<br/> "
-"interactif."
+msgstr "<span class=\"home-product-name\">CurveMole</span>Ajustement de courbes<br/> interactif."
 
 #. website:quick-start.html:p
 msgid "<span class=\"qs-status-dot\" aria-hidden=\"true\"></span><span data-capture-version>Stable-release screenshots</span> · Actual CurveMole interface"
-msgstr ""
-"<span class=\"qs-status-dot\" aria-hidden=\"true\"></span><span data-capture-"
-"version>Captures de la version stable</span> · Interface de CurveMole, telle "
-"quelle"
+msgstr "<span class=\"qs-status-dot\" aria-hidden=\"true\"></span><span data-capture-version>Captures de la version stable</span> · Interface réelle de CurveMole"
 
 #. website:quick-start.html:a
 msgid "<span>01</span> Load the spectrum"
@@ -137,7 +121,7 @@ msgstr "<span>03</span> Tracer le fond"
 
 #. website:quick-start.html:a
 msgid "<span>04</span> Subtract it"
-msgstr "<span>04</span> Le soustraire"
+msgstr "<span>04</span> Soustraire le fond"
 
 #. website:quick-start.html:a
 msgid "<span>05</span> Add the three bands"
@@ -153,7 +137,7 @@ msgstr "<span>07</span> Examiner les intervalles locaux"
 
 #. website:quick-start.html:a
 msgid "<span>08</span> Monte Carlo &amp; correlation"
-msgstr "<span>08</span> Monte Carlo &amp; corrélation"
+msgstr "<span>08</span> Monte Carlo et corrélation"
 
 #. website:quick-start.html:a
 msgid "<span>09</span> Export numerical curves"
@@ -169,250 +153,147 @@ msgstr "<span>11</span> Enregistrer l’analyse complète"
 
 #. website:quick-start.html:a
 msgid "<span>12</span> Try a cosmic-ray plugin"
-msgstr "<span>12</span> Essayer un plugin d’élimination des rayons cosmiques"
+msgstr "<span>12</span> Essayer un plugin de suppression des rayons cosmiques"
 
 #. website:quick-start.html:figcaption
 msgid "<span>ACCEPT THE CORRECTION</span> Only the reviewed candidate is replaced, as an undoable operation."
-msgstr ""
-"<span>ACCEPTER LA CORRECTION</span> Seul l’événement retenu après examen est "
-"remplacé, par une opération réversible."
+msgstr "<span>ACCEPTER LA CORRECTION</span> Seul le candidat validé après examen est remplacé, et l’opération peut être annulée."
 
 #. website:quick-start.html:figcaption
 msgid "<span>CHECK THE FUNCTION</span> The background is a model component with three fixed coefficients."
-msgstr ""
-"<span>VÉRIFIER LA FONCTION</span> Le fond est une composante du modèle avec "
-"trois coefficients fixes."
+msgstr "<span>VÉRIFIER LA FONCTION</span> Le fond est une composante du modèle à trois coefficients fixes."
 
 #. website:quick-start.html:figcaption
 msgid "<span>CHECK THE INPUT</span> The broad bands sit on a curved background; the very narrow feature near 900 cm<sup>−1</sup> is the injected artefact."
-msgstr ""
-"<span>VÉRIFIER LES DONNÉES</span> Les bandes larges se superposent à un fond "
-"courbe ; la structure très étroite vers 900 cm<sup>−1</sup> est l’artefact "
-"injecté."
+msgstr "<span>VÉRIFIER LES DONNÉES</span> Les bandes larges se superposent à un fond courbe ; la structure très étroite vers 900 cm<sup>−1</sup> est l’artefact injecté."
 
 #. website:quick-start.html:figcaption
 msgid "<span>DETECT AND REVIEW</span> The table and preview identify the points proposed for replacement."
-msgstr ""
-"<span>DÉTECTER ET EXAMINER</span> Le tableau et l’aperçu indiquent les "
-"points dont le remplacement est proposé."
+msgstr "<span>DÉTECTER ET EXAMINER</span> Le tableau et l’aperçu indiquent les points dont le remplacement est proposé."
 
 #. website:quick-start.html:figcaption
 msgid "<span>DISCOVER THE PLUGIN</span> The manifest identifies the extension and its capabilities."
-msgstr ""
-"<span>DÉCOUVRIR LE PLUGIN</span> Le manifeste identifie l’extension et ses "
-"capacités."
+msgstr "<span>DÉCOUVRIR LE PLUGIN</span> Le manifeste identifie l’extension et ses capacités."
 
 #. website:quick-start.html:figcaption
 msgid "<span>EXPORT NUMERICAL CURVES</span> The mask controls fitting; you choose whether the excluded rows remain in the exported table."
-msgstr ""
-"<span>EXPORTER LES COURBES NUMÉRIQUES</span> Le masque détermine les points "
-"utilisés pour l’ajustement ; vous choisissez si les lignes exclues restent "
-"dans le tableau exporté."
+msgstr "<span>EXPORTER LES COURBES NUMÉRIQUES</span> Le masque détermine les points utilisés pour l’ajustement ; vous choisissez si les lignes exclues restent dans le tableau exporté."
 
 #. website:quick-start.html:figcaption
 msgid "<span>EXPORT PARAMETERS</span> Values, fit errors and selected-analysis minus/plus errors remain distinguishable."
-msgstr ""
-"<span>EXPORTER LES PARAMÈTRES</span> Les valeurs, les erreurs d’ajustement "
-"et les erreurs −/+ de l’analyse sélectionnée restent bien distinctes."
+msgstr "<span>EXPORTER LES PARAMÈTRES</span> Les valeurs, les erreurs d’ajustement et les erreurs −/+ de l’analyse sélectionnée restent bien distinctes."
 
 #. website:index.html:summary
 msgid "<span>Fitting methods and scientific conventions</span><span aria-hidden=\"true\">+</span>"
-msgstr ""
-"<span>Méthodes d’ajustement et conventions scientifiques</span><span aria-"
-"hidden=\"true\">+</span>"
+msgstr "<span>Méthodes d’ajustement et conventions scientifiques</span><span aria-hidden=\"true\">+</span>"
 
 #. website:quick-start.html:figcaption
 msgid "<span>IMPORT MAPPING</span> X, Y and the absolute σ<sub>y</sub> column are assigned before loading."
-msgstr ""
-"<span>ASSOCIATION DES COLONNES À L’IMPORT</span> X, Y et la colonne des "
-"σ<sub>y</sub> absolus sont associés avant le chargement."
+msgstr "<span>ASSOCIATION DES COLONNES À L’IMPORT</span> X, Y et la colonne des σ<sub>y</sub> absolus sont associés avant le chargement."
 
 #. website:quick-start.html:figcaption
 msgid "<span>INSPECT THE RESULT</span> Retain the replicate counts and any warnings with the intervals."
-msgstr ""
-"<span>EXAMINER LE RÉSULTAT</span> Conservez, avec les intervalles, le nombre "
-"de répliques et les éventuels avertissements."
+msgstr "<span>EXAMINER LE RÉSULTAT</span> Conservez, avec les intervalles, le nombre de répliques et les éventuels avertissements."
 
 #. website:quick-start.html:figcaption
 msgid "<span>LOCAL INTERVALS</span> An OK assessment means that these displayed checks flagged no issue; it does not establish model validity or rule out parameter coupling."
-msgstr ""
-"<span>INTERVALLES LOCAUX</span> Un verdict « OK » signifie seulement que les "
-"contrôles affichés n’ont rien signalé : il ne prouve ni la validité du "
-"modèle ni l’absence de couplage entre paramètres."
+msgstr "<span>INTERVALLES LOCAUX</span> Une évaluation « OK » signifie seulement que les contrôles affichés n’ont rien signalé : elle ne prouve ni la validité du modèle ni l’absence de couplage entre paramètres."
 
 #. website:quick-start.html:figcaption
 msgid "<span>MASKED, NOT DELETED</span> The spike remains in the stored spectrum but is excluded from optimisation."
-msgstr ""
-"<span>MASQUÉ, NON SUPPRIMÉ</span> Le pic reste dans le spectre stocké mais "
-"est exclu de l’optimisation."
+msgstr "<span>MASQUÉ, NON SUPPRIMÉ</span> Le pic reste dans le spectre enregistré, mais il est exclu de l’optimisation."
 
 #. website:quick-start.html:figcaption
 msgid "<span>PLACE THE POINTS</span> Three peak-free coordinates determine the quadratic estimate."
-msgstr ""
-"<span>PLACER LES POINTS</span> Trois points placés hors des pics déterminent "
-"l’estimation quadratique."
+msgstr "<span>PLACER LES POINTS</span> Trois points placés hors des pics déterminent l’estimation quadratique."
 
 #. website:quick-start.html:figcaption
 msgid "<span>QUICK EXERCISE</span> The fixed-count notice is part of the real interface."
-msgstr ""
-"<span>EXERCICE GUIDÉ</span> La mention du nombre fixe fait partie de "
-"l’interface."
+msgstr "<span>EXERCICE RAPIDE</span> L’avertissement sur le nombre fixe de répliques fait partie de l’interface réelle."
 
 #. website:quick-start.html:figcaption
 msgid "<span>READ THE CORRELATION REASON</span> This assessment belongs to the selected Monte Carlo analysis and identifies which parameters compensate each other."
-msgstr ""
-"<span>LIRE LE MOTIF DE LA CORRÉLATION</span> Ce verdict relève de l’analyse "
-"Monte Carlo sélectionnée et indique quels paramètres se compensent "
-"mutuellement."
+msgstr "<span>LIRE LE MOTIF DE LA CORRÉLATION</span> Cette évaluation relève de l’analyse Monte Carlo sélectionnée et indique quels paramètres se compensent mutuellement."
 
 #. website:quick-start.html:figcaption
 msgid "<span>REVIEW BEFORE LOADING</span> Python plugins execute code with your account’s permissions."
-msgstr ""
-"<span>EXAMINER AVANT DE CHARGER</span> Les plugins Python exécutent du code "
-"avec les droits de votre compte."
+msgstr "<span>EXAMINER AVANT DE CHARGER</span> Les plugins Python exécutent du code avec les droits de votre compte."
 
 #. website:quick-start.html:figcaption
 msgid "<span>SUBTRACT THE SELECTED BACKGROUND</span> Confirm the function in the processing dialog."
-msgstr ""
-"<span>SOUSTRAIRE LE FOND SÉLECTIONNÉ</span> Confirmez la fonction dans la "
-"boîte de dialogue de traitement."
+msgstr "<span>SOUSTRAIRE LE FOND SÉLECTIONNÉ</span> Confirmez la fonction dans la boîte de dialogue de traitement."
 
 #. website:quick-start.html:figcaption
 msgid "<span>THE COMPLETE RECORD</span> A project plus an analysis bundle keeps the processing and numerical outputs together."
-msgstr ""
-"<span>LE DOSSIER COMPLET</span> Le projet, accompagné d’une archive "
-"d’analyse, conserve ensemble le traitement et les résultats numériques."
+msgstr "<span>LE DOSSIER COMPLET</span> Le projet, accompagné d’un lot d’analyse, conserve ensemble le traitement et les résultats numériques."
 
 #. website:quick-start.html:figcaption
 msgid "<span>THE FIRST FIT</span> A good description of the total curve can still leave individual bands correlated."
-msgstr ""
-"<span>LE PREMIER AJUSTEMENT</span> Bien décrire la courbe totale ne suffit "
-"pas à décorréler les bandes individuelles."
+msgstr "<span>LE PREMIER AJUSTEMENT</span> Même quand la courbe totale est bien décrite, les bandes individuelles peuvent rester corrélées."
 
 #. website:quick-start.html:figcaption
 msgid "<span>THE INITIAL MODEL</span> The three band components are enabled; the previously subtracted background stays disabled."
-msgstr ""
-"<span>LE MODÈLE INITIAL</span> Les trois composantes de bandes sont "
-"activées ; le fond précédemment soustrait reste désactivé."
+msgstr "<span>LE MODÈLE INITIAL</span> Les trois composantes de bandes sont activées ; le fond précédemment soustrait reste désactivé."
 
 #. website:index.html:summary
 msgid "<span>The same workspace in light and dark</span><span aria-hidden=\"true\">+</span>"
-msgstr ""
-"<span>Le même espace de travail, en mode clair comme en mode sombre</span>"
-"<span aria-hidden=\"true\">+</span>"
+msgstr "<span>Le même espace de travail, en mode clair comme en mode sombre</span><span aria-hidden=\"true\">+</span>"
 
 #. website:quick-start.html:figcaption
 msgid "<span>VERIFY THE RESULT</span> The bands remain; the subtracted polynomial is disabled."
-msgstr ""
-"<span>VÉRIFIER LE RÉSULTAT</span> Les bandes restent ; le polynôme soustrait "
-"est désactivé."
+msgstr "<span>VÉRIFIER LE RÉSULTAT</span> Les bandes sont conservées ; le polynôme soustrait est désactivé."
 
 #. website:index.html:p
 msgid "<strong>AI-assisted automation.</strong> Give an AI assistant the <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-python-audit.md\">Python API audit</a> or <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-yaml-audit.md\">YAML workflow audit</a> to help write scripts and workflows. These self-contained interface references avoid loading the entire codebase into the AI’s context, saving tokens. Use the audit matching your installed version, and review the scientific assumptions. To develop a plugin with AI, attach the <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-plugin-audit.md\">plugin API audit</a>: it covers the manifest, registration API, callback contracts, panel services and tests needed for a complete, testable plugin."
-msgstr ""
-"<strong>Automatisation assistée par IA.</strong> Fournissez à un assistant "
-"d’IA l’<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-"
-"python-audit.md\">audit de l’API Python</a> ou l’<a href=\"https://"
-"github.com/SebRoLENS/curvemole/blob/main/docs/ai-yaml-audit.md\">audit des "
-"flux de travail YAML</a> pour aider à écrire des scripts et des flux de "
-"travail. Ces références d’interface autonomes évitent de charger tout le "
-"code source dans le contexte de l’IA, ce qui économise des tokens. Utilisez "
-"l’audit correspondant à votre version installée, et examinez les hypothèses "
-"scientifiques. Pour développer un plugin avec l’IA, fournissez-lui l’<a "
-"href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-plugin-"
-"audit.md\">audit de l’API des plugins</a> : il couvre le manifeste, l’API "
-"d’enregistrement, les contrats des fonctions de rappel, les services offerts "
-"aux panneaux et les tests nécessaires pour un plugin complet et testable."
+msgstr "<strong>Automatisation assistée par IA.</strong> Fournissez à un assistant d’IA l’<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-python-audit.md\">audit de l’API Python</a> ou l’<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-yaml-audit.md\">audit des flux de travail YAML</a> pour vous aider à écrire des scripts et des flux de travail. Ces références d’interface autonomes évitent de charger tout le code source dans le contexte de l’IA, ce qui économise des tokens. Utilisez l’audit correspondant à votre version installée, et examinez les hypothèses scientifiques. Pour développer un plugin avec l’IA, fournissez-lui l’<a href=\"https://github.com/SebRoLENS/curvemole/blob/main/docs/ai-plugin-audit.md\">audit de l’API des plugins</a> : il couvre le manifeste, l’API d’enregistrement, les contrats des fonctions de rappel, les services offerts aux panneaux et les tests nécessaires pour un plugin complet et testable."
 
 #. website:contact.html:p
 msgid "<strong>Cite the CurveMole version actually used in your analysis.</strong> The version DOI below identifies the latest stable release. For an earlier release or a beta, use the matching DOI in its <a href=\"https://github.com/SebRoLENS/curvemole/releases\">GitHub release notes ↗</a>; check the version number and repository tag."
-msgstr ""
-"<strong>Citez la version de CurveMole réellement utilisée dans votre "
-"analyse.</strong> Le DOI de version ci-dessous identifie la dernière version "
-"stable. Pour une version antérieure ou une bêta, utilisez le DOI "
-"correspondant dans ses <a href=\"https://github.com/SebRoLENS/curvemole/"
-"releases\">notes de publication GitHub ↗</a> ; vérifiez le numéro de version "
-"et le tag du dépôt."
+msgstr "<strong>Citez la version de CurveMole réellement utilisée dans votre analyse.</strong> Le DOI de version ci-dessous identifie la dernière version stable. Pour une version antérieure ou une bêta, utilisez le DOI correspondant dans ses <a href=\"https://github.com/SebRoLENS/curvemole/releases\">notes de publication GitHub ↗</a> ; vérifiez le numéro de version et le tag du dépôt."
+
+#. website:index.html:div
+msgid "<strong>Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>.</strong> These examples use synthetic data and CurveMole’s Python API. Each fit is exported as a CurveMole analysis bundle, which samplot opens and turns into the figure, as it does with any CurveMole project. The figures keep samplot’s own style and the styles its CurveMole import gives; only what samplot’s interface offers was changed. Error bars represent supplied ±1σ uncertainties in y. Fits minimize Σ[(y − f(x))/σ]² using those uncertainties. Below the data, the residuals (data − fit, in the units of y) are drawn around their zero line; χ²ᵣ is reported with the data count, and the normalized residuals are in each data table. The application screenshots in the sections above show the actual CurveMole interface."
+msgstr "<strong>Ajustements calculés avec CurveMole. Figures réalisées avec <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>.</strong> Ces exemples utilisent des données synthétiques et l’API Python de CurveMole. Chaque ajustement est exporté sous forme de lot d’analyse CurveMole, que samplot ouvre et transforme en figure, comme il le fait pour tout projet CurveMole. Les figures conservent le style propre de samplot et ceux qu’applique son import CurveMole ; seuls les réglages proposés par l’interface de samplot ont été modifiés. Les barres d’erreur représentent les incertitudes fournies de ±1σ sur y. Les ajustements minimisent Σ[(y − f(x))/σ]² à partir de ces incertitudes. Sous les données, les résidus (données − ajustement, dans les unités de y) sont tracés autour de la ligne du zéro ; χ²ᵣ est indiqué avec le nombre de points, et les résidus normalisés figurent dans chaque tableau de données. Les captures d’écran de l’application dans les sections ci-dessus montrent l’interface réelle de CurveMole."
 
 #. website:quick-start.html:p
 msgid "<strong>Masking and correction are different choices.</strong> The main tutorial keeps measured values and excludes an interval from fitting. The plugin exercise replaces selected values by an estimate. If you analyse the corrected copy, repeat background estimation, fitting and uncertainty analysis on that copy."
-msgstr ""
-"<strong>Masquer n’est pas corriger.</strong> Dans le tutoriel de base, les "
-"valeurs mesurées sont conservées et un intervalle est simplement exclu de "
-"l’ajustement ; dans l’exercice sur le plugin, les valeurs sélectionnées sont "
-"remplacées par une estimation. Si vous analysez la copie corrigée, refaites "
-"sur cette copie l’estimation du fond, l’ajustement et l’analyse "
-"d’incertitude."
+msgstr "<strong>Masquer n’est pas corriger.</strong> Dans le tutoriel de base, les valeurs mesurées sont conservées et un intervalle est simplement exclu de l’ajustement ; dans l’exercice sur le plugin, les valeurs sélectionnées sont remplacées par une estimation. Si vous analysez la copie corrigée, refaites sur cette copie l’estimation du fond, l’ajustement et l’analyse d’incertitude."
 
 #. website:quick-start.html:p
 msgid "<strong>Masking changes which observations enter the fit.</strong> It leaves their measured values intact. In this simulated example the artefact is known; a narrow feature in real data needs a scientific reason for exclusion."
-msgstr ""
-"<strong>Le masquage détermine quelles observations sont prises en compte "
-"dans l’ajustement.</strong> Il laisse leurs valeurs mesurées intactes. Dans "
-"cet exemple simulé, l’artefact est connu d’avance ; une structure étroite "
-"dans des données réelles ne doit être exclue que pour une raison "
-"scientifique."
+msgstr "<strong>Le masquage détermine quelles observations sont prises en compte dans l’ajustement.</strong> Il laisse leurs valeurs mesurées intactes. Dans cet exemple simulé, l’artefact est connu d’avance ; une structure étroite dans des données réelles ne doit être exclue que pour une raison scientifique."
 
 #. website:quick-start.html:li
 msgid "<strong>Right-drag</strong> over approximately 894–906 cm<sup>−1</sup>, covering the spike. The reference analysis excludes seven sampled points in this interval."
-msgstr ""
-"<strong>Tracez un rectangle au bouton droit</strong> sur l’intervalle "
-"d’environ 894–906 cm<sup>−1</sup>, de façon à couvrir le pic. L’analyse de "
-"référence exclut ainsi sept points de mesure."
+msgstr "<strong>Faites glisser avec le bouton droit</strong> sur l’intervalle d’environ 894–906 cm<sup>−1</sup>, de façon à couvrir le pic. L’analyse de référence exclut ainsi sept points de mesure."
 
 #. website:quick-start.html:p
 msgid "<strong>Three points means degree 2.</strong> Polynomial degree follows the number of distinct control points minus one. A fourth point creates a cubic polynomial; it does not add another observation to a quadratic fit. These points initialise the background function rather than fitting it to every measured point."
-msgstr ""
-"<strong>Trois points, donc un degré 2.</strong> Le degré du polynôme vaut le "
-"nombre de points de contrôle distincts moins un. Un quatrième point crée un "
-"polynôme cubique ; il n’ajoute pas une autre observation à un ajustement "
-"quadratique. Ces points servent à initialiser la fonction de fond, et non à "
-"l’ajuster sur l’ensemble des points mesurés."
+msgstr "<strong>Trois points, donc un degré 2.</strong> Le degré du polynôme vaut le nombre de points de contrôle distincts moins un. Un quatrième point donnerait un polynôme cubique : il n’ajouterait pas une observation de plus à un ajustement quadratique. Ces points servent à initialiser la fonction de fond, et non à l’ajuster sur l’ensemble des points mesurés."
 
 #. website:quick-start.html:p
 msgid "<strong>Use the original measurements for this Monte Carlo exercise.</strong> The imported errors are independent. Subtracting a background estimated from these measurements induces correlations between rows. Fitting the background and peaks together lets the background vary in each replica. Use 200 fixed replicas to practise, and check interval stability for results you intend to report."
-msgstr ""
-"<strong>Pour cet exercice Monte Carlo, partez des mesures brutes initiales.</"
-"strong> Les erreurs importées sont indépendantes. Soustraire un fond estimé "
-"à partir de ces mêmes mesures induit des corrélations entre les lignes du "
-"tableau. Ajuster simultanément le fond et les pics laisse le fond varier "
-"d’une réplique à l’autre. Prenez 200 répliques pour cet exercice, et "
-"vérifiez la stabilité des intervalles avant de publier des résultats."
+msgstr "<strong>Pour cet exercice Monte Carlo, partez des mesures brutes initiales.</strong> Les erreurs importées sont indépendantes. Soustraire un fond estimé à partir de ces mêmes mesures induit des corrélations entre les lignes du tableau. Ajuster simultanément le fond et les pics laisse le fond varier d’une réplique à l’autre. Prenez un nombre fixe de 200 répliques pour cet exercice, et vérifiez la stabilité des intervalles avant de publier des résultats."
 
 #. website:index.html:p
 msgid "A custom formula combines two exponential terms. The amplitude, offset and two exponential coefficients are refined with explicit parameter bounds."
-msgstr ""
-"Une formule personnalisée combine deux termes exponentiels. L’amplitude, le "
-"terme constant et les deux coefficients des exponentielles sont ajustés dans "
-"des bornes explicites."
+msgstr "Une formule personnalisée combine deux termes exponentiels. L’amplitude, le terme constant et les deux coefficients des exponentielles sont ajustés entre des bornes explicites."
 
 #. website:index.html:p
 msgid "A general x–y analysis example: the model is entered as a custom formula using the same engine as the desktop interface."
-msgstr ""
-"Un exemple général d’analyse x–y : le modèle y est défini par une formule "
-"personnalisée, évaluée par le même moteur que l’interface graphique."
+msgstr "Un exemple général d’analyse x–y : le modèle y est défini par une formule personnalisée, évaluée par le même moteur que l’interface graphique."
 
 #. website:quick-start.html:meta@content
 msgid "A reproducible CurveMole Raman quick start: import data, mask an artefact, subtract a polynomial background, fit overlapping bands, assess uncertainty, export results and load a cosmic-ray removal plugin."
-msgstr ""
-"Prise en main reproductible de CurveMole sur un spectre Raman : importer les "
-"données, masquer un artefact, soustraire un fond polynomial, ajuster des "
-"bandes qui se chevauchent, quantifier l’incertitude, exporter les résultats "
-"et charger un plugin d’élimination des rayons cosmiques."
+msgstr "Prise en main reproductible de CurveMole sur un spectre Raman : importer les données, masquer un artefact, soustraire un fond polynomial, ajuster des bandes qui se chevauchent, quantifier l’incertitude, exporter les résultats et charger un plugin de suppression des rayons cosmiques."
 
 #. website:documentation.html:p
 msgid "A step-by-step Raman analysis with real application screenshots, downloadable data, background subtraction, fitting, uncertainty, exports and a plugin exercise."
-msgstr ""
-"Une analyse Raman pas à pas, illustrée par des captures réelles de "
-"l’application : données téléchargeables, soustraction du fond, ajustement, "
-"incertitude, exports et exercice sur les plugins."
+msgstr "Une analyse Raman pas à pas, illustrée par des captures réelles de l’application : données téléchargeables, soustraction du fond, ajustement, incertitude, exports et exercice sur les plugins."
 
 #. website:index.html:p
 msgid "A user-defined function combines amplitude, frequency, phase, exponential damping and an offset. All five parameters are estimated in one weighted fit."
-msgstr ""
-"Une fonction définie par l’utilisateur combine amplitude, fréquence, phase, "
-"amortissement exponentiel et terme constant ; ses cinq paramètres sont "
-"estimés en un seul ajustement pondéré."
+msgstr "Une fonction définie par l’utilisateur combine amplitude, fréquence, phase, amortissement exponentiel et terme constant ; ses cinq paramètres sont estimés en un seul ajustement pondéré."
 
 #. website:documentation.html:a
 msgid "AI plugin API audit ↗"
@@ -424,9 +305,7 @@ msgstr "AUTOMATISATION"
 
 #. website:quick-start.html:summary
 msgid "About the simulation, uncertainty and screenshot versions"
-msgstr ""
-"À propos de la simulation, de l’incertitude et des versions utilisées pour "
-"les captures"
+msgstr "À propos de la simulation, de l’incertitude et des versions utilisées pour les captures"
 
 #. website:index.html:summary
 msgid "About this experimental example"
@@ -434,41 +313,27 @@ msgstr "À propos de cet exemple expérimental"
 
 #. website:index.html:img@alt
 msgid "Actual CurveMole fit to synthetic overlapping Gaussian bands with one-sigma error bars, individual components and normalized residuals"
-msgstr ""
-"Ajustement, dans CurveMole, de bandes gaussiennes synthétiques qui se "
-"chevauchent, avec barres d’erreur à 1σ, composantes individuelles et résidus "
-"normalisés"
+msgstr "Ajustement, dans CurveMole, de bandes gaussiennes synthétiques qui se chevauchent, avec barres d’erreur à 1σ, composantes individuelles et résidus normalisés"
 
 #. website:index.html:img@alt
 msgid "Actual CurveMole workspace showing measured fluorescence data, five model components, a total fit, residuals and fitted parameters"
-msgstr ""
-"Espace de travail de CurveMole : données de fluorescence mesurées, cinq "
-"composantes du modèle, courbe totale ajustée, résidus et paramètres ajustés"
+msgstr "Espace de travail de CurveMole : données de fluorescence mesurées, cinq composantes du modèle, courbe totale ajustée, résidus et paramètres ajustés"
 
 #. website:quick-start.html:img@alt
 msgid "Actual Fit covariance results showing fitted values and local confidence intervals in the CurveMole uncertainty panel"
-msgstr ""
-"Résultats de covariance de l’ajustement : valeurs ajustées et intervalles de "
-"confiance locaux, dans le panneau d’incertitude de CurveMole"
+msgstr "Résultats de covariance de l’ajustement : valeurs ajustées et intervalles de confiance locaux, dans le panneau d’incertitude de CurveMole"
 
 #. website:quick-start.html:img@alt
 msgid "Actual completed Monte Carlo confidence intervals, replicate counts and parameter assessments"
-msgstr ""
-"Intervalles de confiance Monte Carlo obtenus, nombre de répliques et "
-"verdicts sur les paramètres"
+msgstr "Intervalles de confiance Monte Carlo obtenus, nombre de répliques et évaluations des paramètres"
 
 #. website:quick-start.html:img@alt
 msgid "Actual cosmic-ray removal panel showing a Safe detected candidate near 900 inverse centimetres, its checked Apply state and the correction preview"
-msgstr ""
-"Panneau d’élimination des rayons cosmiques : un événement candidat classé «"
-" sûr » vers 900 cm⁻¹, sa case Appliquer cochée et l’aperçu de la correction"
+msgstr "Panneau de suppression des rayons cosmiques : un événement candidat classé « sûr » vers 900 cm⁻¹, sa case Appliquer cochée et l’aperçu de la correction"
 
 #. website:quick-start.html:img@alt
 msgid "Actual numeric spectrum export dialog selecting observations, individual functions, total fit and residuals while leaving repeat background subtraction off"
-msgstr ""
-"Fenêtre d’export numérique du spectre : observations, fonctions "
-"individuelles, modèle total et résidus sélectionnés, sans nouvelle "
-"soustraction du fond"
+msgstr "Fenêtre d’export numérique du spectre : observations, fonctions individuelles, ajustement total et résidus sélectionnés, sans nouvelle soustraction du fond"
 
 #. website:index.html:h3
 msgid "Add tools to<br/> your workspace."
@@ -480,28 +345,19 @@ msgstr "Tous les fichiers de l’exercice ↓"
 
 #. website:index.html:p
 msgid "Analyse individual datasets with their own models and parameters."
-msgstr ""
-"Analysez chaque jeu de données séparément, avec son propre modèle et ses "
-"propres paramètres."
+msgstr "Analysez chaque jeu de données séparément, avec son propre modèle et ses propres paramètres."
 
 #. website:download.html:p
 msgid "AppImage for x86_64. Make it executable, then open it. Optional desktop integration is available from Tools."
-msgstr ""
-"AppImage pour x86_64 : rendez le fichier exécutable, puis lancez-le. "
-"L’intégration facultative à l’environnement de bureau se fait depuis le menu "
-"Outils."
+msgstr "AppImage pour x86_64 : rendez le fichier exécutable, puis lancez-le. L’intégration facultative à l’environnement de bureau se fait depuis le menu Outils."
 
 #. website:index.html:p
 msgid "Apply reversible masks and transformations while retaining your imported data."
-msgstr ""
-"Appliquez des masques et transformations réversibles sans jamais modifier "
-"les données importées."
+msgstr "Appliquez des masques et transformations réversibles sans jamais modifier les données importées."
 
 #. website:index.html:p
 msgid "Automate import, preprocessing, fitting and export, or integrate CurveMole with other software."
-msgstr ""
-"Automatisez l’import, le prétraitement, l’ajustement et l’export, ou "
-"intégrez CurveMole à d’autres logiciels."
+msgstr "Automatisez l’import, le prétraitement, l’ajustement et l’export, ou intégrez CurveMole à d’autres logiciels."
 
 #. website:quick-start.html:span
 msgid "BACKGROUND ESTIMATION"
@@ -513,9 +369,7 @@ msgstr "AVANT DE COMMENCER"
 
 #. website:quick-start.html:img@alt
 msgid "Background-subtracted Raman data with the polynomial disabled in the model list and the artefact mask retained"
-msgstr ""
-"Données Raman après soustraction du fond : le polynôme est désactivé dans la "
-"liste des composantes et le masque de l’artefact est conservé"
+msgstr "Données Raman après soustraction du fond : le polynôme est désactivé dans la liste des composantes et le masque de l’artefact est conservé"
 
 #. website:download.html:h3
 msgid "Beta releases"
@@ -523,10 +377,7 @@ msgstr "Versions bêta"
 
 #. website:download.html:p
 msgid "Beta versions provide upcoming fixes and features earlier and may introduce new bugs. In CurveMole, select Help → Update channel… → Beta."
-msgstr ""
-"Les versions bêta donnent accès en avant-première aux correctifs et aux "
-"nouveautés, mais peuvent introduire de nouveaux bugs. Dans CurveMole, "
-"sélectionnez Aide → Canal de mise à jour… → Bêta."
+msgstr "Les versions bêta donnent accès en avant-première aux correctifs et aux nouveautés, mais peuvent introduire de nouveaux bugs. Dans CurveMole, sélectionnez Aide → Canal de mise à jour… → Bêta."
 
 #. website:index.html:a
 msgid "Browse community plugins ↗"
@@ -534,14 +385,11 @@ msgstr "Découvrir les plugins de la communauté ↗"
 
 #. website:download.html:a
 msgid "Browse releases &amp; betas ↗"
-msgstr "Versions stables &amp; bêta ↗"
+msgstr "Versions stables et bêta ↗"
 
 #. website:index.html:p
 msgid "Build models visually, analyse individual curves or full series, and inspect residuals and parameter uncertainty in one modular desktop toolbox."
-msgstr ""
-"Construisez vos modèles graphiquement, analysez des courbes individuelles ou "
-"des séries complètes, et examinez les résidus et l’incertitude des "
-"paramètres dans une application de bureau modulaire."
+msgstr "Construisez vos modèles graphiquement, analysez des courbes individuelles ou des séries complètes, et examinez les résidus et l’incertitude des paramètres dans une application de bureau modulaire."
 
 #. website:index.html:h3
 msgid "Build visually."
@@ -565,9 +413,7 @@ msgstr "OUTILS SUR MESURE · PROCÉDURES REPRODUCTIBLES"
 
 #. website:index.html:p
 msgid "Carry a prepared model through the series, with inspection and pause/resume."
-msgstr ""
-"Appliquez un modèle préparé à toute la série, avec contrôle à chaque étape "
-"et possibilité de mettre en pause puis de reprendre."
+msgstr "Appliquez un modèle préparé à toute la série, avec contrôle à chaque étape et possibilité de mettre en pause puis de reprendre."
 
 #. website:quick-start.html:th
 msgid "Centre / cm<sup>−1</sup>"
@@ -575,33 +421,19 @@ msgstr "Centre / cm<sup>−1</sup>"
 
 #. website:quick-start.html:li
 msgid "Check <strong>Polynomial</strong> in <strong>Model and parameters</strong>: it has <strong>c0, c1 and c2</strong>, is marked as background and its point-initialised parameters are fixed."
-msgstr ""
-"Repérez <strong>Polynomial</strong> dans <strong>Modèle et paramètres</"
-"strong> : il comporte <strong>c0, c1 et c2</strong>, est marqué comme fond, "
-"et ses paramètres, initialisés à partir des points, sont fixes."
+msgstr "Repérez <strong>Polynôme</strong> dans <strong>Modèle et paramètres</strong> : il comporte <strong>c0, c1 et c2</strong>, est marqué comme fond, et ses paramètres, initialisés à partir des points, sont fixes."
 
 #. website:quick-start.html:li
 msgid "Check that the selected event is the injected spike, then click <strong>Accept modifications</strong>. The selected three points are replaced by PCHIP interpolation; the original observations remain available and <strong>Undo</strong> reverses the correction."
-msgstr ""
-"Assurez-vous que l’événement sélectionné est bien le pic injecté, puis "
-"cliquez sur <strong>Accepter les modifications</strong>. Les trois points "
-"sélectionnés sont remplacés par interpolation PCHIP ; les observations "
-"initiales restent disponibles et <strong>Annuler</strong> permet de revenir "
-"en arrière."
+msgstr "Assurez-vous que l’événement sélectionné est bien le pic injecté, puis cliquez sur <strong>Accepter les modifications</strong>. Les trois points sélectionnés sont remplacés par interpolation PCHIP ; les observations initiales restent disponibles et <strong>Annuler</strong> permet de revenir en arrière."
 
 #. website:quick-start.html:li
 msgid "Check the preview, confirm the import and activate the curve in <strong>Series and curves</strong>."
-msgstr ""
-"Vérifiez l’aperçu, validez l’import et activez la courbe dans <strong>Séries "
-"et courbes</strong>."
+msgstr "Vérifiez l’aperçu, validez l’import et activez la courbe dans <strong>Séries et courbes</strong>."
 
 #. website:quick-start.html:li
 msgid "Check the shaded interval and faded points. Click <strong>Mask</strong> again to return to normal graph navigation. Left-drag in mask mode removes a mask; Undo also reverses it."
-msgstr ""
-"Vérifiez l’intervalle grisé et les points atténués. Cliquez à nouveau sur "
-"<strong>Masque</strong> pour revenir à la navigation habituelle dans le "
-"graphique. En mode masque, un glisser au bouton gauche supprime le masque ; "
-"Annuler permet aussi de revenir en arrière."
+msgstr "Vérifiez l’intervalle grisé et les points atténués. Cliquez à nouveau sur <strong>Masque</strong> pour revenir à la navigation habituelle dans le graphique. En mode masque, faire glisser avec le bouton gauche supprime le masque ; Annuler permet aussi de revenir en arrière."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>Data → Subtract background…</strong>."
@@ -609,39 +441,23 @@ msgstr "Choisissez <strong>Données → Soustraire le fond…</strong>."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>File → Export analysis bundle…</strong> (Ctrl+E). Select the numeric spectra, function parameters, uncertainty intervals/matrices, figures and a portable project copy."
-msgstr ""
-"Choisissez <strong>Fichier → Exporter l’archive d’analyse…</strong> (Ctrl+E)"
-". Sélectionnez les spectres numériques, les paramètres des fonctions, les "
-"intervalles/matrices d’incertitude, les figures et une copie portable du "
-"projet."
+msgstr "Choisissez <strong>Fichier → Exporter le lot d’analyse…</strong> (Ctrl+E). Sélectionnez les spectres numériques, les paramètres des fonctions, les intervalles/matrices d’incertitude, les figures et une copie portable du projet."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>File → New project</strong> and import <code>raman-with-cosmic.csv</code>, using the same X/Y/σ<sub>y</sub> mapping as step 1. Leave this copy unmasked and without background subtraction."
-msgstr ""
-"Choisissez <strong>Fichier → Nouveau projet</strong> et importez <code>raman-"
-"with-cosmic.csv</code>, en utilisant la même correspondance X/Y/σ<sub>y</"
-"sub> qu’à l’étape 1. Laissez cette copie sans masque et sans soustraction du "
-"fond."
+msgstr "Choisissez <strong>Fichier → Nouveau projet</strong> et importez <code>raman-with-cosmic.csv</code>, en utilisant la même correspondance X/Y/σ<sub>y</sub> qu’à l’étape 1. Laissez cette copie sans masque et sans soustraction du fond."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>File → Quick export: function parameters…</strong> and save the CSV in your results folder."
-msgstr ""
-"Choisissez <strong>Fichier → Exportation rapide : paramètres des fonctions…</"
-"strong> et enregistrez le CSV dans votre dossier de résultats."
+msgstr "Choisissez <strong>Fichier → Export rapide : paramètres des fonctions…</strong> et enregistrez le CSV dans votre dossier de résultats."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>File → Quick export: spectra and fit curves…</strong> (Ctrl+T), select this spectrum and choose an output folder."
-msgstr ""
-"Choisissez <strong>Fichier → Exportation rapide : spectres et courbes "
-"d’ajustement…</strong> (Ctrl+T), sélectionnez ce spectre et choisissez un "
-"dossier de sortie."
+msgstr "Choisissez <strong>Fichier → Export rapide : spectres et courbes d’ajustement…</strong> (Ctrl+T), sélectionnez ce spectre et choisissez un dossier de sortie."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>File → Save project</strong> and save a <strong>.fitproj</strong> file. It retains original data, the mask, the subtraction, models and recorded analyses."
-msgstr ""
-"Choisissez <strong>Fichier → Enregistrer le projet</strong> et enregistrez "
-"un fichier <strong>.fitproj</strong>. Il conserve les données initiales, le "
-"masque, la soustraction, les modèles et les analyses enregistrées."
+msgstr "Choisissez <strong>Fichier → Enregistrer le projet</strong> et enregistrez un fichier <strong>.fitproj</strong>. Il conserve les données initiales, le masque, la soustraction, les modèles et les analyses enregistrées."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>Fit → Uncertainty Analysis</strong>."
@@ -649,16 +465,15 @@ msgstr "Choisissez <strong>Ajustement → Analyse d’incertitude</strong>."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>Gaussian</strong>, clear <strong>Background</strong> and keep <strong>Initialize with points</strong> enabled."
-msgstr ""
-"Choisissez <strong>Gaussian</strong>, désactivez <strong>Fond</strong> et "
-"laissez <strong>Initialiser avec des points</strong> activé."
+msgstr "Choisissez <strong>Gaussienne</strong>, désactivez <strong>Fond</strong> et laissez <strong>Initialiser avec des points</strong> activé."
 
 #. website:quick-start.html:li
 msgid "Choose <strong>Polynomial</strong> in the function selector. Enable <strong>Initialize with points</strong> and <strong>Background</strong>, then press <strong>Add</strong>."
-msgstr ""
-"Choisissez <strong>Polynomial</strong> dans le sélecteur de fonction. "
-"Activez <strong>Initialiser avec des points</strong> et <strong>Fond</strong>"
-", puis cliquez sur <strong>Ajouter</strong>."
+msgstr "Choisissez <strong>Polynôme</strong> dans le sélecteur de fonction. Activez <strong>Initialiser avec des points</strong> et <strong>Fond</strong>, puis cliquez sur <strong>Ajouter</strong>."
+
+#. website:citation.js:script
+msgid "Citation copied."
+msgstr "Citation copiée."
 
 #. website:contact.html:a
 #. website:documentation.html:a
@@ -690,18 +505,11 @@ msgstr "Référence sans artefact ↓"
 
 #. website:quick-start.html:li
 msgid "Click <strong>Quick Fit</strong>. On first use it runs an independent local least-squares fit with the default linear loss and the imported σ<sub>y</sub> values enabled as data errors."
-msgstr ""
-"Cliquez sur <strong>Ajustement rapide</strong>. À la première utilisation, "
-"il lance un ajustement local indépendant par moindres carrés avec la "
-"fonction de perte linéaire par défaut et les σ<sub>y</sub> importés utilisés "
-"comme incertitudes sur les données."
+msgstr "Cliquez sur <strong>Ajustement rapide</strong>. À la première utilisation, il lance un ajustement local indépendant par moindres carrés avec la fonction de perte linéaire par défaut et les σ<sub>y</sub> importés utilisés comme incertitudes sur les données."
 
 #. website:quick-start.html:p
 msgid "Click any screenshot to inspect the full-size image. The screenshot set and its version record are regenerated from the selected stable CurveMole build when the website is published."
-msgstr ""
-"Cliquez sur une capture pour la voir en taille réelle. L’ensemble de "
-"captures et le journal de sa version sont régénérés à partir de la version "
-"stable retenue de CurveMole lors de la publication du site."
+msgstr "Cliquez sur une capture pour la voir en taille réelle. Les captures et leur journal de version sont régénérés à partir de la version stable de CurveMole retenue, à chaque publication du site."
 
 #. website:quick-start.html:li
 msgid "Click the graphical <strong>Mask</strong> button."
@@ -714,6 +522,14 @@ msgstr "Référence de l’interface en ligne de commande ↗"
 #. website:quick-start.html:a
 msgid "Community plugin catalog ↗"
 msgstr "Catalogue de plugins de la communauté ↗"
+
+#. website:app.js:script
+msgid "Compare curve shapes, positions and amplitudes across selected datasets. Control the display of complete series or individual datasets."
+msgstr "Comparez la forme, la position et l’amplitude des courbes des jeux de données sélectionnés, en affichant des séries complètes ou des jeux de données isolés."
+
+#. website:app.js:script
+msgid "Compare datasets<br>on shared axes."
+msgstr "Comparez les jeux de données<br>sur des axes communs."
 
 #. website:index.html:input@aria-label
 msgid "Compare light and dark mode"
@@ -733,10 +549,7 @@ msgstr "DOI conceptuel : 10.5281/zenodo.22113854 ↗"
 
 #. website:quick-start.html:li
 msgid "Confirm. CurveMole writes one multi-column file named from the source spectrum, with descriptive headers for the observations and selected traces."
-msgstr ""
-"Confirmez : CurveMole crée un fichier à plusieurs colonnes, nommé d’après le "
-"spectre d’origine, avec des en-têtes explicites pour les observations et les "
-"courbes sélectionnées."
+msgstr "Confirmez : CurveMole crée un fichier à plusieurs colonnes, nommé d’après le spectre d’origine, avec des en-têtes explicites pour les observations et les courbes sélectionnées."
 
 #. website:contact.html:a
 #. website:contact.html:h1
@@ -746,18 +559,15 @@ msgstr ""
 #. website:privacy.html:a
 #. website:quick-start.html:a
 msgid "Contact &amp; citation"
-msgstr "Contact &amp; citation"
+msgstr "Contact et citation"
 
 #. website:contact.html:title
 msgid "Contact &amp; citation — CurveMole"
-msgstr "Contact &amp; citation — CurveMole"
+msgstr "Contact et citation — CurveMole"
 
 #. website:contact.html:meta@content
 msgid "Contact CurveMole developer Sebastiano Romi, report issues, help translate and find the software citation and version DOI."
-msgstr ""
-"Contactez Sebastiano Romi, développeur de CurveMole, signalez un problème, "
-"aidez à traduire et trouvez comment citer le logiciel et le DOI de la "
-"version utilisée."
+msgstr "Contactez Sebastiano Romi, développeur de CurveMole, signalez un problème, aidez à traduire et trouvez comment citer le logiciel et le DOI de la version utilisée."
 
 #. website:contact.html:a
 #. website:documentation.html:a
@@ -790,7 +600,7 @@ msgstr "Copier la citation du projet"
 
 #. website:contact.html:button
 msgid "Copy version citation"
-msgstr "Copier la citation de version"
+msgstr "Copier la citation de la version"
 
 #. website:index.html:dt
 msgid "Covariance and correlations"
@@ -804,7 +614,12 @@ msgstr "Créez un fond quadratique à partir de trois points."
 msgid "Create or share a plugin ↗"
 msgstr "Créer ou partager un plugin ↗"
 
+#. website:contact.html:a
+#. website:documentation.html:a
+#. website:download.html:a
+#. website:index.html:a
 #. website:privacy.html:a
+#. website:quick-start.html:a
 msgid "CurveMole"
 msgstr "CurveMole"
 
@@ -812,39 +627,29 @@ msgstr "CurveMole"
 msgid "CurveMole / Display themes"
 msgstr "CurveMole / Thèmes d’affichage"
 
+#. website:index.html:p
+msgid "CurveMole and <a href=\"https://github.com/borlongioffei/samplot\">samplot</a> are companions, both developed at LENS: CurveMole fits the data, samplot turns them into the publication figure."
+msgstr "CurveMole et <a href=\"https://github.com/borlongioffei/samplot\">samplot</a> sont complémentaires, tous deux développés au LENS : CurveMole ajuste les données, samplot les transforme en figure de publication."
+
 #. website:privacy.html:p
 msgid "CurveMole does not set cookies for analytics. The previous Google Analytics integration has been removed and no analytics consent preference is stored by this site. Cookie-free, aggregated Web Analytics can operate without a cookie consent banner, subject to applicable privacy requirements. External sites you visit by following links from CurveMole have their own privacy practices."
-msgstr ""
-"CurveMole ne dépose aucun cookie de mesure d’audience. L’ancienne "
-"intégration de Google Analytics a été supprimée et ce site ne conserve "
-"aucune préférence de consentement à la mesure d’audience. Une mesure "
-"d’audience agrégée et sans cookies peut fonctionner sans bandeau de "
-"consentement, sous réserve des obligations applicables en matière de vie "
-"privée. Les sites externes accessibles depuis CurveMole appliquent leur "
-"propre politique de confidentialité."
+msgstr "CurveMole ne dépose aucun cookie de mesure d’audience. L’ancienne intégration de Google Analytics a été supprimée et ce site ne conserve aucune préférence de consentement à la mesure d’audience. Une mesure d’audience agrégée et sans cookies peut fonctionner sans bandeau de consentement, sous réserve des obligations applicables en matière de vie privée. Les sites externes accessibles depuis CurveMole appliquent leur propre politique de confidentialité."
+
+#. website:index.html:h2
+msgid "CurveMole fits.<br/> samplot publishes."
+msgstr "CurveMole ajuste.<br/> samplot met en figure."
 
 #. website:download.html:p
 msgid "CurveMole is a nonprofit project. Signing and certification require fees paid by the developer, so these packages are distributed unsigned. You may need to authorize the first launch."
-msgstr ""
-"CurveMole est un projet sans but lucratif. La signature et la certification "
-"sont payantes pour le développeur, ces versions sont donc distribuées sans "
-"signature. Vous devrez peut-être autoriser le premier lancement."
+msgstr "CurveMole est un projet sans but lucratif. La signature et la certification étant payantes pour le développeur, ces paquets sont distribués sans signature. Vous devrez peut-être autoriser le premier lancement."
 
 #. website:privacy.html:p
 msgid "CurveMole is an open-source project maintained by Sebastiano Romi. For privacy questions or data-protection requests, contact <a href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</a>."
-msgstr ""
-"CurveMole est un projet open source développé par Sebastiano Romi. Pour "
-"toute question de confidentialité ou demande relative à la protection des "
-"données, écrivez à <a href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</"
-"a>."
+msgstr "CurveMole est un projet open source développé par Sebastiano Romi. Pour toute question de confidentialité ou demande relative à la protection des données, écrivez à <a href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</a>."
 
 #. website:contact.html:p
 msgid "CurveMole is distributed under the GPL-3.0-or-later license. Development makes extensive use of AI tools under human direction, with hands-on human testing and automated checks. The author is responsible for the scientific design and development decisions."
-msgstr ""
-"CurveMole est distribué sous la licence GPL-3.0-or-later. Le développement "
-"utilise largement des outils d’IA sous supervision humaine, avec des tests "
-"manuels et des contrôles automatisés. L’auteur est responsable de la "
-"conception scientifique et des décisions de développement."
+msgstr "CurveMole est distribué sous la licence GPL-3.0-or-later. Le développement utilise largement des outils d’IA sous supervision humaine, avec des tests manuels et des contrôles automatisés. L’auteur est responsable de la conception scientifique et des décisions de développement."
 
 #. website:contact.html:a@aria-label
 #. website:documentation.html:a@aria-label
@@ -862,21 +667,15 @@ msgstr "Avancement des traductions de CurveMole par langue sur Weblate"
 
 #. website:index.html:img@alt
 msgid "CurveMole weighted fit of a damped oscillation, showing one-sigma measurement uncertainties and normalized residuals"
-msgstr ""
-"Ajustement pondéré CurveMole d’une oscillation amortie, montrant les "
-"incertitudes de mesure à 1σ et les résidus normalisés"
+msgstr "Ajustement pondéré, dans CurveMole, d’une oscillation amortie, avec les incertitudes de mesure à 1σ et les résidus normalisés"
 
 #. website:index.html:img@alt
 msgid "CurveMole weighted fit of a difference of exponentials with one-sigma error bars and normalized residuals"
-msgstr ""
-"Ajustement pondéré CurveMole d’une différence d’exponentielles avec barres "
-"d’erreur à 1σ et résidus normalisés"
+msgstr "Ajustement pondéré, dans CurveMole, d’une différence d’exponentielles avec barres d’erreur à 1σ et résidus normalisés"
 
 #. website:index.html:title
 msgid "CurveMole — Interactive curve fitting and scientific data analysis"
-msgstr ""
-"CurveMole — Ajustement interactif de courbes et analyse de données "
-"scientifiques"
+msgstr "CurveMole — Ajustement interactif de courbes et analyse de données scientifiques"
 
 #. website:index.html:h3
 msgid "Custom formulas<br/> and function libraries."
@@ -912,9 +711,7 @@ msgstr "OPTIONS D’AFFICHAGE"
 
 #. website:download.html:p
 msgid "DMG packages for Apple Silicon and Intel. Choose the package that matches your Mac, then drag CurveMole to Applications."
-msgstr ""
-"Images disque DMG pour Apple Silicon et Intel. Choisissez la version "
-"correspondant à votre Mac, puis faites glisser CurveMole vers Applications."
+msgstr "Images disque DMG pour Apple Silicon et Intel. Choisissez la version correspondant à votre Mac, puis faites glisser CurveMole vers Applications."
 
 #. website:documentation.html:span
 msgid "DOCUMENTATION · PDF"
@@ -926,11 +723,15 @@ msgstr "Sombre"
 
 #. website:index.html:a
 msgid "Data &amp; residuals ↓"
-msgstr "Données &amp; résidus ↓"
+msgstr "Données et résidus ↓"
 
 #. website:quick-start.html:a
 msgid "Data and model reference ↗"
 msgstr "Référence : données et modèle ↗"
+
+#. website:index.html:figcaption
+msgid "Data, model components, fit and residuals — together."
+msgstr "Données, composantes du modèle, ajustement et résidus — réunis."
 
 #. website:index.html:a
 msgid "Define a custom function ↗"
@@ -938,9 +739,7 @@ msgstr "Définir une fonction personnalisée ↗"
 
 #. website:index.html:p
 msgid "Define analytical expressions and reuse your model functions across analyses."
-msgstr ""
-"Définissez des expressions analytiques et réutilisez vos fonctions de modèle "
-"d’une analyse à l’autre."
+msgstr "Définissez des expressions analytiques et réutilisez vos fonctions de modèle d’une analyse à l’autre."
 
 #. website:index.html:h3
 msgid "Define the parameters."
@@ -948,15 +747,11 @@ msgstr "Définissez les paramètres."
 
 #. website:documentation.html:p
 msgid "Describe reproducible analysis steps in YAML and run them from the command line."
-msgstr ""
-"Décrivez vos étapes d’analyse en YAML, de façon reproductible, et exécutez-"
-"les en ligne de commande."
+msgstr "Décrivez vos étapes d’analyse en YAML, de façon reproductible, et exécutez-les en ligne de commande."
 
 #. website:download.html:p
 msgid "Desktop packages for Linux, Windows and macOS, with installation notes and package verification instructions."
-msgstr ""
-"Versions pour Linux, Windows et macOS, avec notes d’installation et "
-"instructions de vérification."
+msgstr "Versions pour Linux, Windows et macOS, avec notes d’installation et instructions de vérification."
 
 #. website:contact.html:p
 #. website:documentation.html:p
@@ -971,9 +766,7 @@ msgstr "Développé par Sebastiano Romi<br/> LENS · Université de Florence"
 
 #. website:contact.html:p
 msgid "Developer contact, issue reporting, translations and instructions for citing the software version used in an analysis."
-msgstr ""
-"Contact du développeur, signalement de problèmes, traductions et mode "
-"d’emploi pour citer la version du logiciel utilisée dans une analyse."
+msgstr "Contact du développeur, signalement de problèmes, traductions et mode d’emploi pour citer la version du logiciel utilisée dans une analyse."
 
 #. website:index.html:dt
 msgid "Diagnostics and uncertainty"
@@ -985,10 +778,7 @@ msgstr "Différence d’exponentielles"
 
 #. website:quick-start.html:p
 msgid "Do this on a fresh copy of the raw spectrum after saving your fitted project. The optional exercise demonstrates an alternative treatment of the same injected artefact."
-msgstr ""
-"Faites-le sur une copie neuve du spectre brut, après avoir enregistré le "
-"projet ajusté. Cet exercice facultatif illustre un autre traitement du même "
-"artefact injecté."
+msgstr "Faites-le sur une nouvelle copie du spectre brut, après avoir enregistré le projet ajusté. Cet exercice facultatif illustre un autre traitement du même artefact injecté."
 
 #. website:contact.html:a
 #. website:documentation.html:a
@@ -1027,9 +817,7 @@ msgstr "Télécharger CurveMole <span>↓</span>"
 
 #. website:download.html:meta@content
 msgid "Download CurveMole for Linux, Windows and macOS. Find stable packages, beta releases, installation guidance and Python distributions."
-msgstr ""
-"Téléchargez CurveMole pour Linux, Windows et macOS. Versions stables et "
-"bêta, conseils d’installation et distributions Python."
+msgstr "Téléchargez CurveMole pour Linux, Windows et macOS. Versions stables et bêta, conseils d’installation et distributions Python."
 
 #. website:index.html:a
 msgid "Download CurveMole ↓"
@@ -1037,10 +825,7 @@ msgstr "Télécharger CurveMole ↓"
 
 #. website:index.html:p
 msgid "Download CurveMole, import a curve and build your first model.<br/> The quick start walks you through fitting, inspection and export."
-msgstr ""
-"Téléchargez CurveMole, importez une courbe et construisez votre premier "
-"modèle.<br/> La prise en main guidée vous accompagne de l’ajustement à "
-"l’export, en passant par l’examen des résultats."
+msgstr "Téléchargez CurveMole, importez une courbe et construisez votre premier modèle.<br/> La prise en main guidée vous accompagne de l’ajustement à l’export, en passant par l’examen des résultats."
 
 #. website:documentation.html:span
 msgid "Download manual PDF ↓"
@@ -1048,11 +833,7 @@ msgstr "Télécharger le manuel PDF ↓"
 
 #. website:quick-start.html:li
 msgid "Download the <a href=\"quick-start-data/cosmic_ray_removal.zip\" download><strong>cosmic-ray removal plugin</strong></a> and extract it. Keep the manifest and Python module together in the <code>cosmic_ray_removal</code> folder."
-msgstr ""
-"Téléchargez le <a href=\"quick-start-data/cosmic_ray_removal.zip\" download>"
-"<strong>plugin d’élimination des rayons cosmiques</strong></a> et "
-"décompressez-le, en gardant le manifeste et le module Python ensemble dans "
-"le dossier <code>cosmic_ray_removal</code>."
+msgstr "Téléchargez le <a href=\"quick-start-data/cosmic_ray_removal.zip\" download><strong>plugin de suppression des rayons cosmiques</strong></a> et décompressez-le, en gardant le manifeste et le module Python ensemble dans le dossier <code>cosmic_ray_removal</code>."
 
 #. website:quick-start.html:a
 msgid "Download the practice pack ↓"
@@ -1064,14 +845,11 @@ msgstr "Télécharger — CurveMole"
 
 #. website:download.html:p
 msgid "Downloads open the official GitHub release page. Packages include SHA256SUMS.txt for verification."
-msgstr ""
-"Chaque lien de téléchargement ouvre la page GitHub officielle de la version. "
-"Chaque version est accompagnée du fichier SHA256SUMS.txt, qui permet de la "
-"vérifier."
+msgstr "Les liens de téléchargement ouvrent la page officielle de la version sur GitHub. Les paquets sont accompagnés du fichier SHA256SUMS.txt, qui permet de les vérifier."
 
 #. website:quick-start.html:span
 msgid "EXPLICIT ERROR ANALYSIS AND CORRELATION"
-msgstr "ANALYSE D’ERREUR EXPLICITE ET CORRÉLATION"
+msgstr "ANALYSE EXPLICITE DES ERREURS ET DES CORRÉLATIONS"
 
 #. website:documentation.html:span
 msgid "EXTENSIONS"
@@ -1083,30 +861,19 @@ msgstr "Estimez les paramètres partagés."
 
 #. website:quick-start.html:p
 msgid "Estimating and subtracting a background from the same observations induces correlations between the corrected rows. The joint fit uses the original measurements and estimates the background and peak parameters together."
-msgstr ""
-"Estimer un fond à partir des observations puis le soustraire induit des "
-"corrélations entre les lignes corrigées. L’ajustement conjoint, lui, part "
-"des mesures brutes initiales et estime ensemble les paramètres du fond et "
-"ceux des pics."
+msgstr "Estimer un fond à partir des observations puis le soustraire induit des corrélations entre les lignes corrigées. L’ajustement conjoint, lui, part des mesures brutes initiales et estime ensemble les paramètres du fond et ceux des pics."
 
 #. website:contact.html:p
 msgid "European Laboratory for Non-Linear Spectroscopy (LENS), University of Florence."
-msgstr ""
-"Laboratoire européen de spectroscopie non linéaire (LENS), Université de "
-"Florence."
+msgstr "Laboratoire européen de spectroscopie non linéaire (LENS), Université de Florence."
 
 #. website:index.html:dd
 msgid "Examine confidence regions beyond the local covariance approximation."
-msgstr ""
-"Explorez les régions de confiance au-delà de l’approximation locale fondée "
-"sur la covariance."
+msgstr "Explorez les régions de confiance au-delà de l’approximation locale fondée sur la covariance."
 
 #. website:index.html:p
 msgid "Examine residual structure, parameter correlations and confidence intervals. Choose additional uncertainty analyses to suit your model and noise assumptions."
-msgstr ""
-"Examinez la structure des résidus, les corrélations entre paramètres et les "
-"intervalles de confiance, puis choisissez les analyses d’incertitude "
-"adaptées à votre modèle et à vos hypothèses sur le bruit."
+msgstr "Examinez la structure des résidus, les corrélations entre paramètres et les intervalles de confiance, puis choisissez les analyses d’incertitude adaptées à votre modèle et à vos hypothèses sur le bruit."
 
 #. website:quick-start.html:h2
 msgid "Exclude the artefact from the fit."
@@ -1126,9 +893,7 @@ msgstr "Découvrir la démarche ↓"
 
 #. website:index.html:dd
 msgid "Explore uncertainty with simulations, residual bootstrap or block bootstrap."
-msgstr ""
-"Quantifiez l’incertitude par simulation, bootstrap des résidus ou bootstrap "
-"par blocs."
+msgstr "Quantifiez l’incertitude par simulation, bootstrap des résidus ou bootstrap par blocs."
 
 #. website:index.html:h3
 msgid "Exponentially damped cosine"
@@ -1140,10 +905,7 @@ msgstr "Exportez tous les paramètres des fonctions."
 
 #. website:quick-start.html:li
 msgid "Export into a named results folder. Start with its <strong>README.txt</strong> to find the data tables, figures, reports and saved project."
-msgstr ""
-"Exportez dans un dossier de résultats que vous nommerez, puis commencez par "
-"son <strong>README.txt</strong> : il indique où se trouvent tableaux de "
-"données, figures, rapports et projet enregistré."
+msgstr "Exportez dans un dossier de résultats que vous nommerez, puis commencez par son <strong>README.txt</strong> : il indique où se trouvent tableaux de données, figures, rapports et projet enregistré."
 
 #. website:quick-start.html:h2
 msgid "Export the observations and fitted traces."
@@ -1159,7 +921,7 @@ msgstr "Une analyse scientifique extensible."
 
 #. website:contact.html:span
 msgid "FEEDBACK &amp; CONTRIBUTIONS"
-msgstr "SIGNALEMENTS &amp; CONTRIBUTIONS"
+msgstr "SIGNALEMENTS ET CONTRIBUTIONS"
 
 #. website:quick-start.html:span
 msgid "FOLLOW THE ANALYSIS"
@@ -1172,6 +934,10 @@ msgstr "LOGICIEL SCIENTIFIQUE LIBRE ET OPEN SOURCE"
 #. website:index.html:span
 msgid "FROM DATA TO RESULTS"
 msgstr "DES DONNÉES AUX RÉSULTATS"
+
+#. website:index.html:span
+msgid "FROM FIT TO FIGURE"
+msgstr "DE L’AJUSTEMENT À LA FIGURE"
 
 #. website:quick-start.html:h1
 msgid "Fit a Raman spectrum,<br/> step by step."
@@ -1191,32 +957,15 @@ msgstr "Rapport d’ajustement ↗"
 
 #. website:index.html:p
 msgid "Fit several curves in one optimisation, linking shared or related quantities."
-msgstr ""
-"Ajustez plusieurs courbes en une seule optimisation, en liant entre eux les "
-"paramètres partagés ou apparentés."
+msgstr "Ajustez plusieurs courbes en une seule optimisation, en liant entre eux les paramètres partagés ou apparentés."
 
 #. website:index.html:p
 msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application screenshot."
-msgstr ""
-"Ajustement : CurveMole · Figure : samplot<br/> dans le style de samplot ; ce "
-"n’est pas une capture de l’application."
-
-#. website:index.html:strong
-msgid "Fits computed with CurveMole. Figures drawn with <a href=\"https://github.com/borlongioffei/samplot\">samplot</a>."
-msgstr ""
-"Ajustements calculés avec CurveMole, figures tracées avec <a href=\"https://"
-"github.com/borlongioffei/samplot\">samplot</a>."
+msgstr "Ajustement : CurveMole · Figure : samplot<br/> dans le style de samplot ; ce n’est pas une capture de l’application."
 
 #. website:index.html:p
 msgid "Fitting engine: CurveMole 1.6.0 · Figures: samplot 0.6.0 (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
-msgstr ""
-"Moteur d’ajustement : CurveMole 1.6.0 · Figures : samplot 0.6.0 (dernière "
-"version), dans le style de samplot · graine du générateur aléatoire fixée · "
-"σ fourni interprété comme incertitude absolue · incertitudes des paramètres "
-"issues de la covariance locale. Ces exemples illustrent la démarche ; ils ne "
-"constituent pas une validation expérimentale du logiciel. <a download=\"\" "
-"href=\"examples/generate_scientific_examples.py\">Reproduire les exemples ↓</"
-"a>"
+msgstr "Moteur d’ajustement : CurveMole 1.6.0 · Figures : samplot 0.6.0 (dernière version), dans le style de samplot · graine du générateur aléatoire fixée · σ fourni interprété comme incertitude absolue · incertitudes des paramètres issues de la covariance locale. Ces exemples illustrent la démarche ; ils ne constituent pas une validation expérimentale du logiciel. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduire les exemples ↓</a>"
 
 #. website:index.html:h3
 msgid "Follow changes across a series."
@@ -1224,48 +973,27 @@ msgstr "Suivez l’évolution au fil d’une série."
 
 #. website:index.html:p
 msgid "Follow changes with temperature, pressure or time.<br/> Compare the data, then choose how to fit the series."
-msgstr ""
-"Suivez l’évolution en fonction de la température, de la pression ou du "
-"temps.<br/> Comparez les données, puis choisissez la manière d’ajuster la "
-"série."
+msgstr "Suivez l’évolution en fonction de la température, de la pression ou du temps.<br/> Comparez les données, puis choisissez la manière d’ajuster la série."
 
 #. website:privacy.html:p
 msgid "For questions about data processing, or to exercise applicable privacy rights, contact <a href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</a>."
-msgstr ""
-"Pour toute question sur le traitement des données ou pour exercer vos droits "
-"en matière de protection des données, écrivez à <a "
-"href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</a>."
+msgstr "Pour toute question sur le traitement des données ou pour exercer vos droits en matière de protection des données, écrivez à <a href=\"mailto:romi@lens.unifi.it\">romi@lens.unifi.it</a>."
 
 #. website:quick-start.html:li
 msgid "For the complete 801-row record, leave <strong>Export only non-masked points</strong> unchecked. For a separate table containing only the 794 fitted observations, export again with that option checked."
-msgstr ""
-"Pour le tableau complet de 801 lignes, laissez <strong>Exporter uniquement "
-"les points non masqués</strong> décoché. Pour un tableau séparé ne contenant "
-"que les 794 observations utilisées pour l’ajustement, exportez à nouveau "
-"avec cette option cochée."
+msgstr "Pour le tableau complet de 801 lignes, laissez <strong>Exporter uniquement les points non masqués</strong> décoché. Pour un tableau séparé ne contenant que les 794 observations utilisées pour l’ajustement, exportez à nouveau avec cette option cochée."
 
 #. website:quick-start.html:li
 msgid "For the uncertainty exercise, start with a separate raw copy of the Raman spectrum. Reapply the 894–906 cm<sup>−1</sup> mask, reuse the three Gaussian bands and enable the quadratic background. Clear <strong>Fixed</strong> for <strong>c0, c1 and c2</strong>."
-msgstr ""
-"Pour l’exercice d’incertitude, partez d’une copie distincte des données "
-"brutes du spectre Raman. Réappliquez le masque 894–906 cm<sup>−1</sup>, "
-"réutilisez les trois bandes gaussiennes et activez le fond quadratique. "
-"Décochez <strong>Fixe</strong> pour <strong>c0, c1 et c2</strong>."
+msgstr "Pour l’exercice d’incertitude, partez d’une copie distincte des données brutes du spectre Raman. Réappliquez le masque 894–906 cm<sup>−1</sup>, réutilisez les trois bandes gaussiennes et activez le fond quadratique. Décochez <strong>Fixé</strong> pour <strong>c0, c1 et c2</strong>."
 
 #. website:quick-start.html:li
 msgid "For this short exercise choose <strong>Fixed count</strong>, <strong>200</strong> replicates and <strong>95%</strong> confidence. Set <strong>CPU processes</strong> to <strong>1</strong> to match this reference run, and leave the per-replica timeout at its default."
-msgstr ""
-"Pour ce court exercice, choisissez <strong>Nombre fixe</strong>, <strong>"
-"200</strong> répliques et un niveau de confiance de <strong>95 %</strong>. "
-"Réglez <strong>Processus CPU</strong> sur <strong>1</strong> pour reproduire "
-"l’exécution de référence, et laissez le délai maximal par réplique à sa "
-"valeur par défaut."
+msgstr "Pour ce court exercice, choisissez <strong>Nombre fixe</strong>, <strong>200</strong> répliques et un niveau de confiance de <strong>95 %</strong>. Réglez <strong>Processus CPU</strong> sur <strong>1</strong> pour reproduire l’exécution de référence, et laissez le délai maximal par réplique à sa valeur par défaut."
 
 #. website:index.html:p
 msgid "For weighted least squares with supplied standard deviations in y, the objective is"
-msgstr ""
-"Pour les moindres carrés pondérés, avec des écarts-types fournis en y, la "
-"fonction objectif s’écrit"
+msgstr "Pour les moindres carrés pondérés, avec des écarts types fournis en y, la fonction objectif s’écrit"
 
 #. website:index.html:h2
 msgid "From one curve<br/> to a full series."
@@ -1277,7 +1005,7 @@ msgstr "Fonction"
 
 #. website:documentation.html:h3
 msgid "Functions &amp; plugins"
-msgstr "Fonctions &amp; plugins"
+msgstr "Fonctions et plugins"
 
 #. website:index.html:span
 msgid "GLOBAL SIMULTANEOUS"
@@ -1289,16 +1017,11 @@ msgstr "GLOBAL SIMULTANÉ"
 #. website:index.html:small
 #. website:quick-start.html:small
 msgid "GPL-3.0-or-later · Developed with AI assistance under human direction."
-msgstr ""
-"GPL-3.0-or-later · Développé avec l’aide de l’IA, sous supervision humaine."
+msgstr "GPL-3.0-or-later · Développé avec l’aide de l’IA, sous supervision humaine."
 
 #. website:quick-start.html:p
 msgid "Gaussian parameters are <strong>area, center and sigma</strong>; area is integrated intensity, not peak height. Keep the band parameters free and the polynomial disabled. Widths must remain positive."
-msgstr ""
-"Les paramètres d’une gaussienne sont <strong>aire, centre et sigma</strong> "
-"; l’aire est l’intensité intégrée, pas la hauteur du pic. Laissez les "
-"paramètres des bandes libres et le polynôme désactivé. Les largeurs doivent "
-"rester positives."
+msgstr "Les paramètres d’une gaussienne sont <strong>area, center et sigma</strong> ; l’aire est l’intensité intégrée, pas la hauteur du pic. Laissez les paramètres des bandes libres et le polynôme désactivé. Les largeurs doivent rester positives."
 
 #. website:quick-start.html:th
 msgid "Gaussian σ / cm<sup>−1</sup>"
@@ -1329,6 +1052,10 @@ msgstr "GitHub ↗"
 msgid "Ground-truth parameters ↗"
 msgstr "Valeurs vraies de référence ↗"
 
+#. website:quick-start.html:caption
+msgid "Guides for initial placement, not fixed fit parameters"
+msgstr "Guides pour le positionnement initial, et non paramètres d’ajustement fixes"
+
 #. website:contact.html:h3
 msgid "Help translate CurveMole"
 msgstr "Aider à traduire CurveMole"
@@ -1343,10 +1070,7 @@ msgstr "Aider à traduire ↗"
 
 #. website:index.html:p
 msgid "Here θ denotes the free model parameters. X uncertainties and correlations between data points are not included in this objective."
-msgstr ""
-"Ici θ désigne les paramètres libres du modèle. Cette fonction objectif ne "
-"tient compte ni des incertitudes en X ni des corrélations entre points de "
-"mesure."
+msgstr "Ici θ désigne les paramètres libres du modèle. Cette fonction objectif ne tient compte ni des incertitudes en X ni des corrélations entre points de mesure."
 
 #. website:contact.html:a
 #. website:documentation.html:a
@@ -1369,25 +1093,21 @@ msgstr "Hébergement et données techniques"
 msgid "INDEPENDENT"
 msgstr "INDÉPENDANT"
 
+#. website:app.js:script
+msgid "INTERACTIVE FITTING"
+msgstr "AJUSTEMENT INTERACTIF"
+
 #. website:documentation.html:span
 msgid "INTRODUCTORY GUIDE"
 msgstr "GUIDE D’INTRODUCTION"
 
 #. website:quick-start.html:p
 msgid "If you include <strong>Combined fitted background</strong>, its column is zero in this model because the subtracted polynomial is disabled. It does not recover the original baseline; the reference exports leave this option unchecked. Keep the raw CSV and the supplied <a href=\"quick-start-data/background-reference.csv\" download>chosen-background table</a> when reconstructing the whole processing sequence."
-msgstr ""
-"Si vous incluez le <strong>fond ajusté combiné</strong>, sa colonne sera "
-"nulle dans ce modèle, puisque le polynôme soustrait est désactivé : elle ne "
-"restitue pas la ligne de base initiale, et les exports de référence laissent "
-"donc cette option décochée. Pour reconstruire toute la chaîne de traitement, "
-"conservez le CSV brut et le <a href=\"quick-start-data/background-"
-"reference.csv\" download>tableau du fond retenu</a> fourni."
+msgstr "Si vous incluez l’option <strong>Fond ajusté combiné</strong>, sa colonne sera nulle dans ce modèle, puisque le polynôme soustrait est désactivé : elle ne restitue pas la ligne de base initiale, et les exports de référence laissent donc cette option décochée. Pour reconstruire toute la chaîne de traitement, conservez le CSV brut et le <a href=\"quick-start-data/background-reference.csv\" download>tableau du fond retenu</a> fourni."
 
 #. website:index.html:p
 msgid "Illustrative Raman-like data · Matched viewport and model · Actual application screenshots"
-msgstr ""
-"Données illustratives, de type Raman · Cadrage et modèle identiques · "
-"Captures de l’application"
+msgstr "Données illustratives, de type Raman · Cadrage et modèle identiques · Captures de l’application"
 
 #. website:index.html:small
 msgid "Illustrative Raman-like data. Actual application screenshots."
@@ -1395,66 +1115,47 @@ msgstr "Données illustratives, de type Raman. Captures de l’application."
 
 #. website:index.html:img@alt
 msgid "Illustrative Raman-like spectra and their fitted models in CurveMole Waterfall view"
-msgstr ""
-"Spectres illustratifs de type Raman et leurs modèles ajustés, en vue Cascade "
-"dans CurveMole"
+msgstr "Spectres illustratifs de type Raman et leurs modèles ajustés, en vue Cascade dans CurveMole"
 
 #. website:index.html:p
 msgid "Import → Build a model → Fit → Inspect → Save and export"
-msgstr ""
-"Importer → Construire un modèle → Ajuster → Examiner → Enregistrer et "
-"exporter"
+msgstr "Importer → Construire un modèle → Ajuster → Examiner → Enregistrer et exporter"
 
 #. website:quick-start.html:li
 msgid "In the import mapping, choose <strong>raman_shift_cm-1</strong> for X and <strong>intensity</strong> for Y."
-msgstr ""
-"À l’import, associez <strong>raman_shift_cm-1</strong> à X et <strong>"
-"intensity</strong> à Y."
+msgstr "À l’import, associez <strong>raman_shift_cm-1</strong> à X et <strong>intensity</strong> à Y."
 
 #. website:quick-start.html:li
 msgid "Include <strong>Individual fit functions/components</strong>, <strong>Total fit</strong> and <strong>Residuals (data - total fit)</strong>."
-msgstr ""
-"Incluez <strong>Fonctions/composantes d’ajustement individuelles</strong>, "
-"<strong>Modèle total</strong> et <strong>Résidus (données − modèle total)</"
-"strong>."
+msgstr "Incluez <strong>Fonctions/composantes d’ajustement individuelles</strong>, <strong>Ajustement total</strong> et <strong>Résidus (données - ajustement total)</strong>."
 
 #. website:quick-start.html:th
 msgid "Initial FWHM / cm<sup>−1</sup>"
 msgstr "FWHM initiale / cm<sup>−1</sup>"
 
+#. website:app.js:script
+msgid "Inspect components<br>and fit residuals."
+msgstr "Examinez les composantes<br>et les résidus de l’ajustement."
+
 #. website:index.html:p
 msgid "Inspect fitted models and residuals, download the projects, or compare the interface themes."
-msgstr ""
-"Examinez les modèles ajustés et les résidus, téléchargez les projets ou "
-"comparez les thèmes de l’interface."
+msgstr "Examinez les modèles ajustés et les résidus, téléchargez les projets ou comparez les thèmes de l’interface."
 
 #. website:index.html:dd
 msgid "Inspect local parameter uncertainty and relationships between estimates."
-msgstr ""
-"Examinez l’incertitude locale des paramètres et leurs relations mutuelles."
+msgstr "Examinez l’incertitude locale des paramètres et leurs relations mutuelles."
 
 #. website:quick-start.html:li
 msgid "Inspect the candidate table and preview. In this example one candidate at approximately <strong>898–902 cm<sup>−1</sup></strong> is marked <strong>Safe</strong> and selected for application. Detection and preview have not changed the stored data."
-msgstr ""
-"Examinez le tableau des événements candidats et l’aperçu. Ici, un événement "
-"vers <strong>898–902 cm<sup>−1</sup></strong> est classé <strong>sûr</"
-"strong> et sélectionné pour être appliqué. Ni la détection ni l’aperçu n’ont "
-"modifié les données enregistrées."
+msgstr "Examinez le tableau des événements candidats et l’aperçu. Ici, un événement vers <strong>898–902 cm<sup>−1</sup></strong> est classé <strong>Sûr</strong> et sélectionné pour être appliqué. Ni la détection ni l’aperçu n’ont modifié les données enregistrées."
 
 #. website:quick-start.html:li
 msgid "Inspect the completed/failed counts, interval bounds and assessment reasons. Select the displayed uncertainty method in the model panel if you want the Monte Carlo minus/plus errors shown beside each fitted value."
-msgstr ""
-"Examinez le nombre de répliques réussies et échouées, les bornes des "
-"intervalles et les motifs des verdicts. Sélectionnez la méthode "
-"d’incertitude affichée dans le panneau du modèle si vous voulez que les "
-"erreurs −/+ Monte Carlo s’affichent à côté de chaque valeur ajustée."
+msgstr "Examinez le nombre de répliques réussies et échouées, les bornes des intervalles et les motifs des évaluations. Sélectionnez la méthode d’incertitude affichée dans le panneau du modèle si vous voulez que les erreurs −/+ Monte Carlo s’affichent à côté de chaque valeur ajustée."
 
 #. website:quick-start.html:li
 msgid "Inspect the corrected spectrum. CurveMole records the subtraction and disables the polynomial component so it will not be counted again in the next fit."
-msgstr ""
-"Examinez le spectre corrigé : CurveMole consigne la soustraction et "
-"désactive la composante polynomiale, pour qu’elle ne soit pas comptée une "
-"seconde fois lors de l’ajustement suivant."
+msgstr "Examinez le spectre corrigé : CurveMole consigne la soustraction et désactive la composante polynomiale, pour qu’elle ne soit pas comptée une seconde fois lors de l’ajustement suivant."
 
 #. website:quick-start.html:h2
 msgid "Inspect the covariance intervals."
@@ -1464,24 +1165,25 @@ msgstr "Examinez les intervalles de covariance."
 msgid "Inspect the fit.<br/> Assess uncertainty."
 msgstr "Examinez l’ajustement.<br/> Évaluez l’incertitude."
 
+#. website:app.js:script
+msgid "Inspect the fitted model alongside individual components and residuals. Review parameter values and uncertainties before exporting results."
+msgstr "Examinez le modèle ajusté avec ses composantes et ses résidus, puis vérifiez les valeurs et les incertitudes des paramètres avant d’exporter les résultats."
+
+#. website:app.js:script
+msgid "Inspect trends<br>across a series."
+msgstr "Suivez les tendances<br>le long d’une série."
+
 #. website:index.html:p
 msgid "Install community extensions for additional analyses, fitting algorithms and exporters. Browse the catalog from <strong>File → Plugin Manager</strong>."
-msgstr ""
-"Installez des extensions de la communauté pour de nouvelles analyses, de "
-"nouveaux algorithmes d’ajustement et de nouveaux formats d’export. Consultez "
-"le catalogue depuis <strong>Fichier → Gestionnaire de plugins</strong>."
+msgstr "Installez des extensions de la communauté pour de nouvelles analyses, de nouveaux algorithmes d’ajustement et de nouveaux formats d’export. Consultez le catalogue depuis <strong>Fichier → Gestionnaire de plugins</strong>."
 
 #. website:download.html:a
 msgid "Installer &amp; portable ZIP ↗"
-msgstr "Installeur &amp; ZIP portable ↗"
+msgstr "Programme d’installation et ZIP portable ↗"
 
 #. website:index.html:meta@content
 msgid "Interactive curve fitting, experimental series, parameter uncertainty and extensible analysis. A free, open-source desktop toolbox for spectroscopy, diffraction, kinetics and x–y data."
-msgstr ""
-"Ajustement interactif de courbes, séries expérimentales, incertitude des "
-"paramètres et analyse extensible. Une application de bureau libre et open "
-"source pour la spectroscopie, la diffraction, la cinétique et les données x–"
-"y."
+msgstr "Ajustement interactif de courbes, séries expérimentales, incertitude des paramètres et analyse extensible. Une application de bureau libre et open source pour la spectroscopie, la diffraction, la cinétique et les données x–y."
 
 #. website:quick-start.html:td
 msgid "Isolated band"
@@ -1489,7 +1191,7 @@ msgstr "Bande isolée"
 
 #. website:contact.html:a
 msgid "Issues &amp; feature requests ↗"
-msgstr "Bugs &amp; demandes d’évolution ↗"
+msgstr "Bugs et demandes d’évolution ↗"
 
 #. website:contact.html:h3
 msgid "Issues and contributions"
@@ -1497,36 +1199,23 @@ msgstr "Problèmes et contributions"
 
 #. website:quick-start.html:li
 msgid "Keep <strong>Single spectrum — modified Z-score</strong> with the default threshold <strong>10</strong>, median window <strong>11 points</strong>, maximum spike width <strong>5 points</strong> and candidate growth <strong>1 point</strong>. Click <strong>Detect automatically</strong>."
-msgstr ""
-"Conservez <strong>Spectre unique — score Z modifié</strong> avec ses "
-"réglages par défaut : seuil <strong>10</strong>, fenêtre médiane de <strong>"
-"11 points</strong>, largeur maximale du pic de <strong>5 points</strong> et "
-"extension du candidat de <strong>1 point</strong>. Cliquez sur <strong>"
-"Détecter automatiquement</strong>."
+msgstr "Conservez <strong>Spectre unique — score Z modifié</strong> avec ses réglages par défaut : seuil <strong>10</strong>, fenêtre médiane de <strong>11 points</strong>, largeur maximale du pic de <strong>5 points</strong> et extension du candidat de <strong>1 point</strong>. Cliquez sur <strong>Détecter automatiquement</strong>."
 
 #. website:index.html:p
 msgid "Keep models, results and laboratory notes in a portable project. Export data, parameters, figures and reports together."
-msgstr ""
-"Conservez modèles, résultats et notes de laboratoire dans un projet "
-"portable, et exportez ensemble données, paramètres, figures et rapports."
+msgstr "Conservez modèles, résultats et notes de laboratoire dans un projet portable, et exportez ensemble données, paramètres, figures et rapports."
 
 #. website:quick-start.html:li
 msgid "Keep the polynomial selected in the background list and confirm with <strong>OK</strong>."
-msgstr ""
-"Laissez le polynôme sélectionné dans la liste des fonds, puis validez par "
-"<strong>OK</strong>."
+msgstr "Laissez le polynôme sélectionné dans la liste des fonds, puis validez par <strong>OK</strong>."
 
 #. website:quick-start.html:h2
 msgid "Keep the project and the full analysis bundle."
-msgstr "Conservez le projet et l’archive d’analyse complète."
+msgstr "Conservez le projet et le lot d’analyse complet."
 
 #. website:quick-start.html:p
 msgid "Keep the software version, model, weighting and uncertainty method with the results. The practice pack includes the <a href=\"quick-start-data/completed-analysis.fitproj\" download>completed reference project</a> so you can inspect the recorded state or compare it with your own."
-msgstr ""
-"Conservez avec les résultats la version du logiciel, le modèle, la "
-"pondération et la méthode d’incertitude. L’archive d’exercices contient le "
-"<a href=\"quick-start-data/completed-analysis.fitproj\" download>projet de "
-"référence terminé</a>, à examiner ou à comparer au vôtre."
+msgstr "Conservez avec les résultats la version du logiciel, le modèle, la pondération et la méthode d’incertitude. L’archive d’exercices contient le <a href=\"quick-start-data/completed-analysis.fitproj\" download>projet de référence terminé</a>, à examiner ou à comparer au vôtre."
 
 #. website:quick-start.html:li
 msgid "Keep the tutorial spectrum active, with no other curves selected."
@@ -1546,9 +1235,7 @@ msgstr "Dernière mise à jour : 30 octobre 2026."
 
 #. website:quick-start.html:li
 msgid "Leave <strong>Export spectrum with fitted background subtracted</strong> unchecked: the processing step already subtracted our polynomial."
-msgstr ""
-"Laissez <strong>Exporter le spectre avec le fond ajusté soustrait</strong> "
-"décoché : le polynôme a déjà été soustrait lors du traitement."
+msgstr "Laissez <strong>Exporter le spectre avec le fond ajusté soustrait</strong> décoché : le polynôme a déjà été soustrait lors du traitement."
 
 #. website:contact.html:h2
 msgid "License and development practices"
@@ -1576,13 +1263,11 @@ msgstr "Télécharger la version Linux ↗"
 
 #. website:quick-start.html:h2
 msgid "Load and use the cosmic-ray removal plugin."
-msgstr "Chargez et utilisez le plugin d’élimination des rayons cosmiques."
+msgstr "Chargez et utilisez le plugin de suppression des rayons cosmiques."
 
 #. website:quick-start.html:p
 msgid "Load data, mask an artefact, subtract a curved background, fit three bands, assess uncertainty and export the analysis."
-msgstr ""
-"Chargez les données, masquez un artefact, soustrayez un fond courbe, ajustez "
-"trois bandes, quantifiez l’incertitude et exportez l’analyse."
+msgstr "Chargez les données, masquez un artefact, soustrayez un fond courbe, ajustez trois bandes, quantifiez l’incertitude et exportez l’analyse."
 
 #. website:quick-start.html:h2
 msgid "Load the spectrum and its Y errors."
@@ -1607,21 +1292,15 @@ msgstr "Navigation principale"
 
 #. website:quick-start.html:li
 msgid "Map the third column, <strong>sigma_y</strong>, as a symmetric standard deviation: choose <strong>sigma_y</strong> under <strong>Uncertainty/weight</strong> and select the <strong>sigma_y</strong> column. It is a one-standard-deviation error, not a 95% interval."
-msgstr ""
-"Associez la troisième colonne, <strong>sigma_y</strong>, à un écart-type "
-"symétrique : sous <strong>Incertitude/poids</strong>, choisissez <strong>"
-"sigma_y</strong> puis la colonne <strong>sigma_y</strong>. Il s’agit d’une "
-"incertitude à un écart-type, et non d’un intervalle à 95 %."
+msgstr "Associez la troisième colonne, <strong>sigma_y</strong>, à un écart type symétrique : sous <strong>Incertitude/poids</strong>, choisissez <strong>sigma_y</strong> puis la colonne <strong>sigma_y</strong>. Il s’agit d’une incertitude à un écart type, et non d’un intervalle à 95 %."
 
 #. website:index.html:p
 msgid "Measured fluorescence data: five pseudo-Voigt profiles multiplied by filter transmittance. The saved project contains 14 series and 98 curves, with block-bootstrap intervals, residual structure and attention flags retained. Sample and measurement labels have been renamed. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">Project provenance ↗</a>"
-msgstr ""
-"Données de fluorescence mesurées : cinq profils pseudo-Voigt multipliés par "
-"la transmittance du filtre. Le projet enregistré contient 14 séries et 98 "
-"courbes, avec des intervalles bootstrap par blocs, la structure des résidus "
-"et les alertes conservées. Les étiquettes d’échantillons et de mesures ont "
-"été renommées. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/"
-"website/projects/README.md\">Provenance du projet ↗</a>"
+msgstr "Données de fluorescence mesurées : cinq profils pseudo-Voigt multipliés par la transmittance du filtre. Le projet enregistré contient 14 séries et 98 courbes, avec des intervalles bootstrap par blocs, la structure des résidus et les alertes conservées. Les étiquettes d’échantillons et de mesures ont été renommées. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">Provenance du projet ↗</a>"
+
+#. website:citation.js:script
+msgid "Methods sentence copied."
+msgstr "Phrase pour la section Méthodes copiée."
 
 #. website:index.html:dt
 msgid "Models and constraints"
@@ -1641,10 +1320,7 @@ msgstr "Nommez le logiciel utilisé"
 
 #. website:index.html:p
 msgid "Nonuniform uncertainties enter the fitting objective explicitly. Bounds separate the two exponential coefficients."
-msgstr ""
-"Les incertitudes, différentes d’un point à l’autre, entrent explicitement "
-"dans la fonction objectif. Les bornes séparent les deux coefficients "
-"exponentiels."
+msgstr "Les incertitudes, différentes d’un point à l’autre, entrent explicitement dans la fonction objectif. Les bornes séparent les deux coefficients exponentiels."
 
 #. website:quick-start.html:h2
 msgid "Now repeat the analysis with your own data."
@@ -1652,7 +1328,11 @@ msgstr "À vous maintenant de refaire l’analyse sur vos propres données."
 
 #. website:quick-start.html:span
 msgid "OPTIONAL · A COMMUNITY EXTENSION"
-msgstr "OPTIONNEL · UNE EXTENSION COMMUNAUTAIRE"
+msgstr "FACULTATIF · UNE EXTENSION COMMUNAUTAIRE"
+
+#. website:app.js:script
+msgid "OVERLAY VIEW"
+msgstr "VUE SUPERPOSÉE"
 
 #. website:quick-start.html:th
 msgid "Observed intensity / a.u."
@@ -1664,9 +1344,7 @@ msgstr "Une bande isolée, deux bandes qui se chevauchent."
 
 #. website:index.html:p
 msgid "One scientific engine, shared by the desktop interface, Python API, command line and YAML workflows."
-msgstr ""
-"Un même moteur scientifique, partagé par l’interface graphique, l’API "
-"Python, la ligne de commande et les flux de travail YAML."
+msgstr "Un même moteur scientifique, partagé par l’interface graphique, l’API Python, la ligne de commande et les flux de travail YAML."
 
 #. website:index.html:h2
 msgid "One workspace for the whole analysis."
@@ -1674,22 +1352,15 @@ msgstr "Un seul espace de travail pour toute l’analyse."
 
 #. website:download.html:p
 msgid "Only approve an official download you trust. Check <b> SHA256SUMS.txt </b> on the release page."
-msgstr ""
-"N’approuvez qu’un téléchargement officiel en lequel vous avez confiance. "
-"Vérifiez <b> SHA256SUMS.txt </b> sur la page de la version."
+msgstr "N’approuvez qu’un téléchargement officiel en lequel vous avez confiance. Vérifiez <b> SHA256SUMS.txt </b> sur la page de la version."
 
 #. website:quick-start.html:li
 msgid "Open <strong>File → Plugin Manager</strong>, choose <strong>Choose plugin folder…</strong>, select the extracted folder and press <strong>Scan</strong>."
-msgstr ""
-"Ouvrez <strong>Fichier → Gestionnaire de plugins</strong>, choisissez "
-"<strong>Choisir le dossier du plugin…</strong>, sélectionnez le dossier "
-"décompressé et cliquez sur <strong>Analyser</strong>."
+msgstr "Ouvrez <strong>Fichier → Gestionnaire de plugins</strong>, choisissez <strong>Choisir le dossier du plugin…</strong>, sélectionnez le dossier décompressé et cliquez sur <strong>Analyser</strong>."
 
 #. website:quick-start.html:li
 msgid "Open CurveMole and choose <strong>File → Import data…</strong> (Ctrl+I). Select <code>raman-spectrum.csv</code>."
-msgstr ""
-"Ouvrez CurveMole et choisissez <strong>Fichier → Importer des données…</"
-"strong> (Ctrl+I). Sélectionnez <code>raman-spectrum.csv</code>."
+msgstr "Ouvrez CurveMole et choisissez <strong>Fichier → Importer des données…</strong> (Ctrl+I). Sélectionnez <code>raman-spectrum.csv</code>."
 
 #. website:index.html:a@aria-label
 msgid "Open Gaussian-sum figure at full size"
@@ -1725,18 +1396,11 @@ msgstr "Ouvrir en taille réelle l’ajustement des données de fluorescence"
 
 #. website:quick-start.html:li
 msgid "Open the separate Monte Carlo project to export uncertainty matrices. Select its Monte Carlo results and check <strong>Also export covariance matrices</strong> for the labelled local and empirical covariance matrices."
-msgstr ""
-"Pour exporter les matrices d’incertitude, ouvrez le projet Monte Carlo "
-"distinct, sélectionnez ses résultats et cochez <strong>Exporter aussi les "
-"matrices de covariance</strong> : vous obtiendrez les matrices de covariance "
-"locale et empirique, avec leurs étiquettes."
+msgstr "Pour exporter les matrices d’incertitude, ouvrez le projet Monte Carlo distinct, sélectionnez ses résultats et cochez <strong>Exporter aussi les matrices de covariance</strong> : vous obtiendrez les matrices de covariance locale et empirique, avec leurs étiquettes."
 
 #. website:quick-start.html:li
 msgid "Open the table in a spreadsheet or analysis program. The first two header rows identify the functions and their parameters; each spectrum occupies one data row."
-msgstr ""
-"Ouvrez le tableau dans un tableur ou un logiciel d’analyse : les deux "
-"premières lignes d’en-tête identifient les fonctions et leurs paramètres, et "
-"chaque spectre occupe une ligne."
+msgstr "Ouvrez le tableau dans un tableur ou un logiciel d’analyse : les deux premières lignes d’en-tête identifient les fonctions et leurs paramètres, et chaque spectre occupe une ligne."
 
 #. website:contact.html:p
 #. website:documentation.html:p
@@ -1750,6 +1414,18 @@ msgstr "L’analyse de données scientifiques, en open source."
 #. website:index.html:dt
 msgid "Optimization"
 msgstr "Optimisation"
+
+#. website:app.js:script
+msgid "Original CurveMole Raman fit and residuals in dark mode"
+msgstr "Exemple Raman original de CurveMole avec ajustement et résidus, en mode sombre"
+
+#. website:app.js:script
+msgid "Original CurveMole Raman overlay example in dark mode"
+msgstr "Exemple Raman original de CurveMole en vue superposée, en mode sombre"
+
+#. website:app.js:script
+msgid "Original CurveMole Raman waterfall example in dark mode"
+msgstr "Exemple Raman original de CurveMole en vue cascade, en mode sombre"
 
 #. website:quick-start.html:td
 msgid "Overlap A"
@@ -1769,15 +1445,15 @@ msgstr "EXERCICE"
 
 #. website:privacy.html:span
 msgid "PRIVACY &amp; ANALYTICS"
-msgstr "CONFIDENTIALITÉ &amp; MESURE D’AUDIENCE"
+msgstr "CONFIDENTIALITÉ ET MESURE D’AUDIENCE"
 
 #. website:download.html:span
 msgid "PYTHON &amp; SOURCE"
-msgstr "PYTHON &amp; SOURCE"
+msgstr "PYTHON ET CODE SOURCE"
 
 #. website:index.html:button
 msgid "Pause background Ⅱ"
-msgstr "Mettre le fond en pause Ⅱ"
+msgstr "Mettre l’arrière-plan en pause Ⅱ"
 
 #. website:index.html:a
 msgid "Peak definitions ↗"
@@ -1785,9 +1461,7 @@ msgstr "Définitions des pics ↗"
 
 #. website:index.html:p
 msgid "Place and adjust peaks on the plot. Add backgrounds and custom functions, and inspect each component."
-msgstr ""
-"Placez les pics directement sur le graphique et réglez-les à la souris. "
-"Ajoutez fonds et fonctions personnalisées, et examinez chaque composante."
+msgstr "Placez les pics directement sur le graphique et réglez-les à la souris. Ajoutez fonds et fonctions personnalisées, et examinez chaque composante."
 
 #. website:quick-start.html:h2
 msgid "Place three Gaussian bands."
@@ -1795,10 +1469,11 @@ msgstr "Placez trois bandes gaussiennes."
 
 #. website:quick-start.html:li
 msgid "Place three points in the peak-free regions listed below. Use the observed intensity near each coordinate; the green preview shows the polynomial being constructed."
-msgstr ""
-"Placez trois points dans les zones sans pics indiquées ci-dessous, à "
-"l’intensité observée au voisinage de chaque coordonnée ; l’aperçu vert "
-"montre le polynôme en cours de construction."
+msgstr "Placez trois points dans les zones sans pics indiquées ci-dessous, à l’intensité observée au voisinage de chaque coordonnée ; l’aperçu vert montre le polynôme en cours de construction."
+
+#. website:app.js:script
+msgid "Play background ▷"
+msgstr "Relancer l’arrière-plan ▷"
 
 #. website:documentation.html:a
 msgid "Plugin author guide ↗"
@@ -1814,9 +1489,7 @@ msgstr "Guide des plugins ↗"
 
 #. website:documentation.html:p
 msgid "Plugin interfaces, extension capabilities, registration and runnable examples."
-msgstr ""
-"Interfaces de plugins, possibilités d’extension, enregistrement et exemples "
-"exécutables."
+msgstr "Interfaces de plugins, possibilités d’extension, enregistrement et exemples exécutables."
 
 #. website:index.html:h3
 msgid "Preserve the originals."
@@ -1824,18 +1497,11 @@ msgstr "Préservez les données d’origine."
 
 #. website:quick-start.html:li
 msgid "Press <strong>Add</strong>. Click a band centre and drag horizontally to a half-height edge to set its initial width. Place one isolated band and the two overlapping contributions, then press <strong>Finish</strong>."
-msgstr ""
-"Cliquez sur <strong>Ajouter</strong>, puis sur le centre d’une bande et "
-"glissez horizontalement jusqu’à son bord à mi-hauteur pour régler sa largeur "
-"initiale. Placez la bande isolée et les deux contributions qui se "
-"chevauchent, puis cliquez sur <strong>Terminer</strong>."
+msgstr "Cliquez sur <strong>Ajouter</strong>, puis sur le centre d’une bande et faites glisser horizontalement jusqu’à son bord à mi-hauteur pour régler sa largeur initiale. Placez la bande isolée et les deux contributions qui se chevauchent, puis cliquez sur <strong>Terminer</strong>."
 
 #. website:quick-start.html:li
 msgid "Press <strong>Run explicit uncertainty analysis</strong>. CurveMole generates data from the fitted model and the imported noise scale, then refits each replica."
-msgstr ""
-"Cliquez sur <strong>Lancer l’analyse d’incertitude explicite</strong>. "
-"CurveMole génère des données à partir du modèle ajusté et du niveau de bruit "
-"importé, puis réajuste le modèle sur chaque réplique."
+msgstr "Cliquez sur <strong>Lancer une analyse explicite d’incertitude</strong>. CurveMole génère des données à partir du modèle ajusté et du niveau de bruit importé, puis réajuste le modèle sur chaque réplique."
 
 #. website:download.html:a
 msgid "Previous releases ↗"
@@ -1852,7 +1518,7 @@ msgstr "Spectre principal ↓"
 #. website:privacy.html:a
 #. website:quick-start.html:a
 msgid "Privacy &amp; analytics ↗"
-msgstr "Confidentialité &amp; mesure d’audience ↗"
+msgstr "Confidentialité et mesure d’audience ↗"
 
 #. website:privacy.html:title
 msgid "Privacy and analytics — CurveMole"
@@ -1868,7 +1534,7 @@ msgstr "Format de projet ↗"
 
 #. website:documentation.html:h3
 msgid "Projects &amp; research records"
-msgstr "Projets &amp; dossiers de recherche"
+msgstr "Projets et dossiers de recherche"
 
 #. website:index.html:h3
 msgid "Propagate a model."
@@ -1876,7 +1542,7 @@ msgstr "Propagez un modèle."
 
 #. website:download.html:a
 msgid "Python &amp; source packages ↗"
-msgstr "Paquets Python &amp; source ↗"
+msgstr "Paquets Python et sources ↗"
 
 #. website:documentation.html:h3
 msgid "Python API"
@@ -1892,9 +1558,7 @@ msgstr "Distributions Python et code source"
 
 #. website:documentation.html:p
 msgid "Python interfaces for model definition, fitting configuration and numerical analysis outputs."
-msgstr ""
-"Interfaces Python pour définir les modèles, configurer l’ajustement et "
-"récupérer les résultats numériques."
+msgstr "Interfaces Python pour définir les modèles, configurer l’ajustement et récupérer les résultats numériques."
 
 #. website:documentation.html:a
 msgid "Python reference ↗"
@@ -1964,9 +1628,7 @@ msgstr "Déplacement Raman / cm<sup>−1</sup>"
 
 #. website:documentation.html:meta@content
 msgid "Read the CurveMole user manual, download the PDF, find the quick start and explore Python, YAML and plugin references."
-msgstr ""
-"Lisez le manuel d’utilisation de CurveMole, téléchargez-le en PDF, suivez la "
-"prise en main guidée et consultez les références Python, YAML et plugins."
+msgstr "Lisez le manuel d’utilisation de CurveMole, téléchargez-le en PDF, suivez la prise en main guidée et consultez les références Python, YAML et plugins."
 
 #. website:download.html:a
 msgid "Read the documentation ↗"
@@ -1974,39 +1636,31 @@ msgstr "Lire la documentation ↗"
 
 #. website:quick-start.html:li
 msgid "Read the fitted value and lower/upper confidence limits for each free parameter. Keep the original <strong>±1σ</strong> fit errors distinct from later explicit-analysis intervals."
-msgstr ""
-"Relevez, pour chaque paramètre libre, la valeur ajustée et ses bornes de "
-"confiance inférieure et supérieure, sans confondre les erreurs d’ajustement "
-"initiales à <strong>±1σ</strong> avec les intervalles issus ensuite de "
-"l’analyse explicite."
+msgstr "Relevez, pour chaque paramètre libre, la valeur ajustée et ses bornes de confiance inférieure et supérieure, sans confondre les erreurs d’ajustement initiales à <strong>±1σ</strong> avec les intervalles issus ensuite de l’analyse explicite."
 
 #. website:quick-start.html:img@alt
 msgid "Real CurveMole import dialog mapping Raman shift to X, intensity to Y and the known sigma_y column to Y uncertainty"
-msgstr ""
-"Fenêtre d’import de CurveMole associant le déplacement Raman à X, "
-"l’intensité à Y et la colonne sigma_y, connue, à l’incertitude en Y"
+msgstr "Fenêtre d’import de CurveMole associant le déplacement Raman à X, l’intensité à Y et la colonne sigma_y, connue, à l’incertitude en Y"
 
 #. website:quick-start.html:img@alt
 msgid "Real CurveMole manual-point placement with three background control points and a live polynomial preview"
-msgstr ""
-"Placement manuel des points dans CurveMole : trois points de contrôle du "
-"fond et aperçu du polynôme en direct"
+msgstr "Placement manuel des points dans CurveMole : trois points de contrôle du fond et aperçu du polynôme en direct"
 
 #. website:quick-start.html:img@alt
 msgid "Real Monte Carlo settings with 200 fixed replicates and the software's interval-stability notice visible"
-msgstr ""
-"Réglages Monte Carlo : 200 répliques en nombre fixe, avec la mention de "
-"stabilité des intervalles affichée par le logiciel"
+msgstr "Réglages Monte Carlo : 200 répliques en nombre fixe, avec la mention de stabilité des intervalles affichée par le logiciel"
 
 #. website:quick-start.html:img@alt
 msgid "Real function-parameter export dialog with Also export covariance matrices enabled"
-msgstr ""
-"Fenêtre d’export des paramètres des fonctions, avec l’option d’export des "
-"matrices de covariance activée"
+msgstr "Fenêtre d’export des paramètres des fonctions, avec l’option d’export des matrices de covariance activée"
 
 #. website:contact.html:h3
 msgid "Refer to CurveMole as a project"
 msgstr "Mentionner CurveMole en tant que projet"
+
+#. website:quick-start.html:caption
+msgid "Reference control points taken from the observed CSV"
+msgstr "Points de contrôle de référence relevés dans le CSV des observations"
 
 #. website:quick-start.html:a
 msgid "Reference curves · all rows ↓"
@@ -2022,10 +1676,7 @@ msgstr "Guides de référence"
 
 #. website:documentation.html:p
 msgid "Reference manual covering installation, data import, models, fitting methods, parameter constraints, uncertainty analysis and exports."
-msgstr ""
-"Manuel de référence : installation, import des données, modèles, méthodes "
-"d’ajustement, contraintes sur les paramètres, analyse d’incertitude et "
-"exports."
+msgstr "Manuel de référence : installation, import des données, modèles, méthodes d’ajustement, contraintes sur les paramètres, analyse d’incertitude et exports."
 
 #. website:quick-start.html:a
 msgid "Reference parameter table ↓"
@@ -2033,10 +1684,7 @@ msgstr "Tableau de paramètres de référence ↓"
 
 #. website:download.html:p
 msgid "Release assets include Python wheels and source distributions. The Python API, command line and YAML workflows use the same fitting engine as the desktop application."
-msgstr ""
-"Les fichiers publiés comprennent des wheels Python et des distributions "
-"source. API Python, ligne de commande et flux de travail YAML reposent sur "
-"le même moteur d’ajustement que l’application de bureau."
+msgstr "Les fichiers publiés comprennent des wheels Python et des distributions source. API Python, ligne de commande et flux de travail YAML reposent sur le même moteur d’ajustement que l’application de bureau."
 
 #. website:quick-start.html:a
 msgid "Replot script ↓"
@@ -2048,9 +1696,7 @@ msgstr "Signaler un problème ↗"
 
 #. website:contact.html:p
 msgid "Report reproducible problems, suggest improvements or contribute to the open-source project through GitHub."
-msgstr ""
-"Signalez un problème reproductible, proposez une amélioration ou contribuez "
-"au projet open source sur GitHub."
+msgstr "Signalez un problème reproductible, proposez une amélioration ou contribuez au projet open source sur GitHub."
 
 #. website:quick-start.html:h2
 msgid "Resample and inspect the overlapping bands."
@@ -2058,24 +1704,15 @@ msgstr "Rééchantillonnez et examinez les bandes qui se chevauchent."
 
 #. website:index.html:dd
 msgid "Residuals, parameter correlations and local Jacobian covariance; profile likelihood, Monte Carlo, residual bootstrap and block bootstrap. Interpretation depends on the model, constraints and noise assumptions."
-msgstr ""
-"Résidus, corrélations entre paramètres et covariance locale issue du "
-"jacobien ; vraisemblance profilée, Monte Carlo, bootstrap des résidus et "
-"bootstrap par blocs. L’interprétation dépend du modèle, des contraintes et "
-"des hypothèses sur le bruit."
+msgstr "Résidus, corrélations entre paramètres et covariance locale issue du jacobien ; vraisemblance profilée, Monte Carlo, bootstrap des résidus et bootstrap par blocs. L’interprétation dépend du modèle, des contraintes et des hypothèses sur le bruit."
 
 #. website:quick-start.html:li
 msgid "Return to the background-subtracted fit for the reference spectra and parameter tables below."
-msgstr ""
-"Revenez ensuite à l’ajustement après soustraction du fond, qui donne les "
-"spectres de référence et les tableaux de paramètres ci-dessous."
+msgstr "Revenez ensuite à l’ajustement après soustraction du fond, qui donne les spectres de référence et les tableaux de paramètres ci-dessous."
 
 #. website:quick-start.html:li
 msgid "Run <strong>Quick Fit</strong> on the raw copy with the supplied σ<sub>y</sub> values. This fit uses 794 observations and 12 free parameters."
-msgstr ""
-"Lancez <strong>Ajustement rapide</strong> sur les données brutes, avec les "
-"σ<sub>y</sub> fournis. Cet ajustement utilise 794 observations et 12 "
-"paramètres libres."
+msgstr "Lancez <strong>Ajustement rapide</strong> sur les données brutes, avec les σ<sub>y</sub> fournis. Cet ajustement utilise 794 observations et 12 paramètres libres."
 
 #. website:quick-start.html:h2
 msgid "Run and inspect the first fit."
@@ -2115,11 +1752,7 @@ msgstr "Enregistrez l’analyse."
 
 #. website:index.html:dd
 msgid "SciPy nonlinear least squares, with Levenberg–Marquardt or trust-region reflective selection. Alternative solvers and differential evolution with local refinement are available."
-msgstr ""
-"Moindres carrés non linéaires via SciPy, au choix Levenberg–Marquardt ou "
-"l’algorithme de région de confiance (trust-region reflective). D’autres "
-"solveurs sont disponibles, ainsi que l’évolution différentielle suivie d’un "
-"raffinement local."
+msgstr "Moindres carrés non linéaires via SciPy, au choix Levenberg–Marquardt ou l’algorithme de région de confiance (trust-region reflective). D’autres solveurs sont disponibles, ainsi que l’évolution différentielle suivie d’un raffinement local."
 
 #. website:contact.html:h3
 msgid "Sebastiano Romi"
@@ -2127,35 +1760,27 @@ msgstr "Sebastiano Romi"
 
 #. website:quick-start.html:li
 msgid "Select <strong>Fit covariance</strong> and <strong>Active spectrum</strong>, then press <strong>Run explicit uncertainty analysis</strong>. This displays the local covariance estimate already available from the fit."
-msgstr ""
-"Sélectionnez <strong>Covariance de l’ajustement</strong> et <strong>Spectre "
-"actif</strong>, puis cliquez sur <strong>Lancer l’analyse d’incertitude "
-"explicite</strong> : l’estimation locale de covariance, déjà disponible à "
-"l’issue de l’ajustement, s’affiche."
+msgstr "Sélectionnez <strong>Covariance de l’ajustement</strong> et <strong>Spectre actif</strong>, puis cliquez sur <strong>Lancer une analyse explicite d’incertitude</strong> : l’estimation locale de covariance, déjà disponible à l’issue de l’ajustement, s’affiche."
 
 #. website:quick-start.html:li
 msgid "Select each Gaussian in turn. In its parameter table set the <strong>Lower</strong> bound for <strong>area</strong> to <strong>0</strong>, appropriate for these simulated positive bands. Leave the band parameters free; keep their <strong>Fixed</strong> boxes clear."
-msgstr ""
-"Sélectionnez chaque gaussienne à tour de rôle. Dans son tableau de "
-"paramètres, définissez la borne <strong>Inférieure</strong> pour <strong>"
-"aire</strong> à <strong>0</strong>, ce qui convient à ces bandes simulées, "
-"positives. Laissez les paramètres des bandes libres ; laissez leurs cases "
-"<strong>Fixe</strong> décochées."
+msgstr "Sélectionnez chaque gaussienne à tour de rôle. Dans son tableau de paramètres, fixez la borne <strong>Inférieure</strong> de <strong>area</strong> à <strong>0</strong>, ce qui convient à ces bandes simulées positives. Laissez les paramètres des bandes libres, avec leurs cases <strong>Fixé</strong> décochées."
 
 #. website:quick-start.html:li
 msgid "Select the plugin and click <strong>Review and trust selected plugin…</strong>. Inspect its source and metadata; approve the <strong>Trust Python plugin</strong> dialog only after deciding to trust this code. Close the manager."
-msgstr ""
-"Sélectionnez le plugin et cliquez sur <strong>Examiner le plugin sélectionné "
-"et lui faire confiance…</strong>. Examinez son code source et ses "
-"métadonnées ; ne validez la fenêtre <strong>Faire confiance au plugin "
-"Python</strong> que si vous avez décidé de faire confiance à ce code. Fermez "
-"le gestionnaire."
+msgstr "Sélectionnez le plugin et cliquez sur <strong>Examiner et approuver le plugin sélectionné…</strong>. Examinez son code source et ses métadonnées ; ne validez la fenêtre <strong>Approuver le plugin Python</strong> que si vous avez décidé de faire confiance à ce code. Fermez le gestionnaire."
+
+#. website:citation.js:script
+msgid "Select the text above to copy it."
+msgstr "Sélectionnez le texte ci-dessus pour le copier."
+
+#. website:app.js:script
+msgid "Separate curves vertically to reveal patterns across a series. Inspect changes in position, width and amplitude across the selected curves."
+msgstr "Décalez les courbes verticalement pour faire ressortir l’évolution le long d’une série, et suivez les variations de position, de largeur et d’amplitude des courbes sélectionnées."
 
 #. website:index.html:p
 msgid "Set bounds, fix values and define relationships within a curve or across several datasets."
-msgstr ""
-"Définissez des bornes, fixez des valeurs et établissez des relations au sein "
-"d’une courbe ou entre plusieurs jeux de données."
+msgstr "Définissez des bornes, fixez des valeurs et établissez des relations au sein d’une courbe ou entre plusieurs jeux de données."
 
 #. website:contact.html:a
 #. website:documentation.html:a
@@ -2184,9 +1809,7 @@ msgstr "Versions stables pour ordinateur"
 
 #. website:index.html:p
 msgid "Start with the graphical interface, without writing code.<br/> Add custom models and procedures when you need them."
-msgstr ""
-"Commencez dans l’interface graphique, sans écrire de code.<br/> Ajoutez "
-"modèles et procédures personnalisés lorsque vous en avez besoin."
+msgstr "Commencez dans l’interface graphique, sans écrire de code.<br/> Ajoutez modèles et procédures personnalisés lorsque vous en avez besoin."
 
 #. website:quick-start.html:h2
 msgid "Subtract the polynomial from the data."
@@ -2194,10 +1817,7 @@ msgstr "Soustrayez le polynôme des données."
 
 #. website:contact.html:p
 msgid "Support CurveMole by helping translate it into your language on Weblate, directly in the browser. No programming or Git knowledge is needed, and new languages are welcome."
-msgstr ""
-"Aidez à traduire CurveMole dans votre langue sur Weblate, directement depuis "
-"le navigateur : aucune connaissance en programmation ni en Git n’est "
-"requise, et les nouvelles langues sont les bienvenues."
+msgstr "Aidez à traduire CurveMole dans votre langue sur Weblate, directement depuis le navigateur : aucune connaissance en programmation ni en Git n’est requise, et les nouvelles langues sont les bienvenues."
 
 #. website:index.html:span
 msgid "Support CurveMole by helping translate it into your language."
@@ -2205,9 +1825,7 @@ msgstr "Soutenez CurveMole en aidant à le traduire dans votre langue."
 
 #. website:documentation.html:p
 msgid "Synthetic datasets with fitted models, normalized residuals, fit reports and downloadable CurveMole projects."
-msgstr ""
-"Jeux de données synthétiques avec modèles ajustés, résidus normalisés, "
-"rapports d’ajustement et projets CurveMole téléchargeables."
+msgstr "Jeux de données synthétiques avec modèles ajustés, résidus normalisés, rapports d’ajustement et projets CurveMole téléchargeables."
 
 #. website:index.html:span
 msgid "TAKE A CLOSER LOOK"
@@ -2219,7 +1837,7 @@ msgstr "DOCUMENTATION TECHNIQUE"
 
 #. website:index.html:span
 msgid "THE ACTUAL WORKSPACE"
-msgstr "L’ESPACE DE TRAVAIL"
+msgstr "LE VÉRITABLE ESPACE DE TRAVAIL"
 
 #. website:contact.html:span
 msgid "TRANSLATIONS"
@@ -2227,103 +1845,71 @@ msgstr "TRADUCTIONS"
 
 #. website:contact.html:p
 msgid "The Concept DOI follows the latest Zenodo archive, which may be a beta. For research results, use the exact version DOI above."
-msgstr ""
-"Le DOI conceptuel suit la dernière archive Zenodo, qui peut être une bêta. "
-"Pour les résultats de recherche, utilisez le DOI exact de version ci-dessus."
+msgstr "Le DOI conceptuel suit la dernière archive Zenodo, qui peut être une bêta. Pour les résultats de recherche, utilisez le DOI de la version exacte, indiqué ci-dessus."
 
 #. website:contact.html:p
 msgid "The RRID identifies CurveMole across versions. Include the actual version and keep its DOI in your bibliography."
-msgstr ""
-"Le RRID identifie CurveMole indépendamment de la version. Mentionnez la "
-"version effectivement utilisée et conservez son DOI dans votre bibliographie."
+msgstr "Le RRID identifie CurveMole indépendamment de la version. Mentionnez la version effectivement utilisée et conservez son DOI dans votre bibliographie."
 
 #. website:quick-start.html:img@alt
 msgid "The actual CurveMole analysis-bundle dialog grouping numerical data, parameters, uncertainty, figures and project export options"
-msgstr ""
-"La fenêtre d’archive d’analyse de CurveMole, qui regroupe données "
-"numériques, paramètres, incertitude, figures et export du projet"
+msgstr "La fenêtre d’export du lot d’analyse de CurveMole, qui regroupe données numériques, paramètres, incertitude, figures et export du projet"
 
 #. website:quick-start.html:img@alt
 msgid "The actual CurveMole graph with the 894 to 906 inverse centimetre interval masked around the simulated cosmic spike"
-msgstr ""
-"Le graphique de CurveMole, avec l’intervalle de 894 à 906 cm⁻¹ masqué autour "
-"du pic cosmique simulé"
+msgstr "Le graphique de CurveMole, avec l’intervalle de 894 à 906 cm⁻¹ masqué autour du pic cosmique simulé"
 
 #. website:quick-start.html:img@alt
 msgid "The actual CurveMole workspace after fitting three Gaussian bands to the background-subtracted simulated Raman spectrum"
-msgstr ""
-"L’espace de travail de CurveMole après l’ajustement de trois bandes "
-"gaussiennes sur le spectre Raman simulé, fond soustrait"
+msgstr "L’espace de travail de CurveMole après l’ajustement de trois bandes gaussiennes sur le spectre Raman simulé, fond soustrait"
 
 #. website:quick-start.html:img@alt
 msgid "The actual Plugin Manager after discovering the official community cosmic-ray removal plugin from its extracted local folder"
-msgstr ""
-"Le gestionnaire de plugins après la détection, dans son dossier local "
-"décompressé, du plugin officiel de la communauté pour l’élimination des "
-"rayons cosmiques"
+msgstr "Le gestionnaire de plugins après la détection, dans son dossier local décompressé, du plugin officiel de la communauté pour la suppression des rayons cosmiques"
 
 #. website:quick-start.html:img@alt
 msgid "The actual Subtract background dialog with the polynomial background selected"
-msgstr "La fenêtre « Soustraire le fond », avec le fond polynomial sélectionné"
+msgstr "La fenêtre « Soustraire le fond », avec le fond polynomial sélectionné"
+
+#. website:quick-start.js:script
+msgid "The capture manifest is available; inspect it for the software source and numerical result."
+msgstr "Le journal de capture est disponible : consultez-le pour connaître la version du logiciel et le résultat numérique."
 
 #. website:quick-start.html:p
 msgid "The capture manifest records the version used for this screenshot set."
-msgstr ""
-"Le journal de capture consigne la version utilisée pour cet ensemble de "
-"captures."
+msgstr "Le journal de capture consigne la version utilisée pour cet ensemble de captures."
+
+#. website:quick-start.js:script
+msgid "The capture metadata could not be loaded. Open the capture record to check the version of the available screenshots."
+msgstr "Impossible de charger les métadonnées des captures. Ouvrez le journal de capture pour vérifier la version des captures disponibles."
 
 #. website:quick-start.html:img@alt
 msgid "The committed polynomial background and fixed c0, c1 and c2 coefficients in CurveMole's model panel"
-msgstr ""
-"Le fond polynomial retenu et ses coefficients fixes c0, c1 et c2, dans le "
-"panneau du modèle de CurveMole"
+msgstr "Le fond polynomial retenu et ses coefficients fixes c0, c1 et c2, dans le panneau du modèle de CurveMole"
 
 #. website:quick-start.html:figcaption
 msgid "The destination: data, individual bands, total fit and residuals in one workspace."
-msgstr ""
-"L’aboutissement : données, bandes individuelles, modèle total et résidus "
-"réunis dans un même espace de travail."
+msgstr "L’aboutissement : données, bandes individuelles, ajustement total et résidus réunis dans un même espace de travail."
 
 #. website:index.html:p
 msgid "The fit reports strong parameter correlation (|r| ≥ 0.95), illustrating why residuals and parameter covariance should be examined together."
-msgstr ""
-"L’ajustement fait apparaître une forte corrélation entre paramètres (|r| ≥ "
-"0,95) : c’est pourquoi résidus et covariance des paramètres doivent être "
-"examinés ensemble."
+msgstr "L’ajustement fait apparaître une forte corrélation entre paramètres (|r| ≥ 0,95) : c’est pourquoi résidus et covariance des paramètres doivent être examinés ensemble."
 
 #. website:quick-start.html:p
 msgid "The generator uses NumPy seed 1729, area-normalised Gaussian bands and independent Gaussian noise with σ<sub>y</sub> = 2. The three noisy, peak-free control points initialise the quadratic. The uncertainty exercises use the original measurements and fit the quadratic jointly with the Gaussian bands. The masked artefact is an added one-sample spike."
-msgstr ""
-"Le générateur utilise la graine NumPy 1729, des bandes gaussiennes "
-"normalisées en aire et un bruit gaussien indépendant avec σ<sub>y</sub> = 2. "
-"Les trois points de contrôle bruités sans pics initialisent le fond "
-"quadratique. Les exercices d’incertitude utilisent les mesures brutes "
-"initiales et ajustent le fond quadratique conjointement avec les bandes "
-"gaussiennes. L’artefact masqué est un pic parasite ajouté sur un seul point."
+msgstr "Le générateur utilise la graine NumPy 1729, des bandes gaussiennes normalisées en aire et un bruit gaussien indépendant avec σ<sub>y</sub> = 2. Les trois points de contrôle, bruités et situés hors des pics, initialisent le fond quadratique. Les exercices d’incertitude utilisent les mesures brutes initiales et ajustent le fond quadratique conjointement avec les bandes gaussiennes. L’artefact masqué est un pic parasite ajouté sur un seul point."
 
 #. website:quick-start.html:img@alt
 msgid "The imported simulated Raman spectrum in the actual CurveMole interface, including three bands, a curved background and a narrow spike at 900 inverse centimetres"
-msgstr ""
-"Le spectre Raman simulé importé dans CurveMole : trois bandes, un fond "
-"courbe et un pic étroit à 900 cm⁻¹"
+msgstr "Le spectre Raman simulé importé dans CurveMole : trois bandes, un fond courbe et un pic étroit à 900 cm⁻¹"
 
 #. website:quick-start.html:p
 msgid "The input contains 801 samples from 200 to 1800 cm<sup>−1</sup>, three Gaussian bands, a quadratic background and independent Gaussian noise with known standard deviation <strong>σ<sub>y</sub> = 2</strong>. A narrow positive artefact at 900 cm<sup>−1</sup> lets you practise masking."
-msgstr ""
-"Le jeu de données compte 801 points, de 200 à 1800 cm<sup>−1</sup>, trois "
-"bandes gaussiennes, un fond quadratique et un bruit gaussien indépendant "
-"d’écart-type connu <strong>σ<sub>y</sub> = 2</strong>. Un artefact positif "
-"étroit à 900 cm<sup>−1</sup> vous servira à vous exercer au masquage."
+msgstr "Le jeu de données compte 801 points, de 200 à 1800 cm<sup>−1</sup>, trois bandes gaussiennes, un fond quadratique et un bruit gaussien indépendant d’écart type connu <strong>σ<sub>y</sub> = 2</strong>. Un artefact positif étroit à 900 cm<sup>−1</sup> vous servira à vous exercer au masquage."
 
 #. website:quick-start.html:p
 msgid "The joint fit's Monte Carlo samples show a strong negative area correlation, <strong data-mc-overlap-correlation>r ≈ −0.95</strong>. One overlapping area can increase while the other decreases, with relatively little change in their sum. The local covariance of the joint fit gives a separate estimate, <strong data-overlap-correlation>r ≈ −0.95</strong>."
-msgstr ""
-"Les tirages Monte Carlo de l’ajustement conjoint montrent une forte "
-"corrélation négative entre les aires, <strong data-mc-overlap-correlation>r "
-"≈ −0,95</strong>. L’aire de l’une des bandes peut augmenter pendant que "
-"celle de l’autre diminue, leur somme variant assez peu. La covariance locale "
-"de l’ajustement conjoint donne une estimation séparée, <strong data-overlap-"
-"correlation>r ≈ −0,95</strong>."
+msgstr "Les tirages Monte Carlo de l’ajustement conjoint montrent une forte corrélation négative entre les aires, <strong data-mc-overlap-correlation>r ≈ −0,95</strong>. L’aire de l’une des bandes peut augmenter pendant que celle de l’autre diminue, leur somme variant assez peu. La covariance locale de l’ajustement conjoint donne une estimation séparée, <strong data-overlap-correlation>r ≈ −0,95</strong>."
 
 #. website:index.html:img@alt
 msgid "The original CurveMole Raman fitting example in light mode"
@@ -2331,54 +1917,31 @@ msgstr "L’exemple d’ajustement Raman de CurveMole, en mode clair"
 
 #. website:quick-start.html:li
 msgid "The plugin panel opens after loading. To reopen it, use <strong>View → Plugins: Panels → Cosmic-ray removal: review and clean</strong> (the entry also carries its plugin symbol)."
-msgstr ""
-"Le panneau du plugin s’ouvre après le chargement. Pour le rouvrir : <strong>"
-"Affichage → Plugins : Panneaux → Élimination des rayons cosmiques : examiner "
-"et nettoyer</strong> (l’entrée est aussi repérable à l’icône du plugin)."
+msgstr "Le panneau du plugin s’ouvre après le chargement. Pour le rouvrir : <strong>Affichage → Plugins : panneaux → Suppression des rayons cosmiques : examiner et nettoyer</strong> (l’entrée est aussi repérable à l’icône du plugin)."
 
 #. website:quick-start.html:img@alt
 msgid "The real CurveMole workspace after accepting the plugin's correction of the simulated cosmic spike"
-msgstr ""
-"L’espace de travail de CurveMole après acceptation de la correction du pic "
-"cosmique simulé proposée par le plugin"
+msgstr "L’espace de travail de CurveMole après acceptation de la correction du pic cosmique simulé proposée par le plugin"
 
 #. website:quick-start.html:img@alt
 msgid "The real Monte Carlo Assessment details dialog identifying strong negative empirical correlation between the areas of Overlap A and Overlap B"
-msgstr ""
-"La fenêtre de détail du verdict Monte Carlo, qui signale une forte "
-"corrélation empirique négative entre les aires de Chevauchement A et de "
-"Chevauchement B"
+msgstr "La fenêtre de détails de l’évaluation Monte Carlo, qui signale une forte corrélation empirique négative entre les aires de Chevauchement A et de Chevauchement B"
 
 #. website:quick-start.html:img@alt
 msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray removal extension"
-msgstr ""
-"La fenêtre de confirmation « Faire confiance au plugin Python » pour "
-"l’extension d’élimination des rayons cosmiques"
+msgstr "La fenêtre de confirmation « Approuver le plugin Python » pour l’extension de suppression des rayons cosmiques"
 
 #. website:contact.html:p
 msgid "The reference below is for <strong>CurveMole 1.6.0</strong>. If you used another version, cite that release's own DOI."
-msgstr ""
-"La référence ci-dessous concerne <strong>CurveMole 1.6.0</strong>. Si vous "
-"avez utilisé une autre version, citez le DOI propre à cette version."
+msgstr "La référence ci-dessous concerne <strong>CurveMole 1.6.0</strong>. Si vous avez utilisé une autre version, citez le DOI propre à cette version."
 
 #. website:quick-start.html:p
 msgid "The reference downloads use the shorter names <code>fit-curves.csv</code> and <code>fit-curves-unmasked.csv</code>. To reproduce the plot outside CurveMole, keep <code>replot.py</code>, <code>fit-curves.csv</code> and <code>background-reference.csv</code> in one folder. With pandas and Matplotlib installed, run <code>python replot.py</code> there. It writes <code>replotted-fit.png</code> with the data, components, total fit and residuals; excluded points remain identified."
-msgstr ""
-"Les fichiers de référence portent les noms courts <code>fit-curves.csv</"
-"code> et <code>fit-curves-unmasked.csv</code>. Pour reproduire le graphique "
-"hors de CurveMole, placez <code>replot.py</code>, <code>fit-curves.csv</"
-"code> et <code>background-reference.csv</code> dans un même dossier et, "
-"pandas et Matplotlib étant installés, lancez-y <code>python replot.py</code>"
-". Le script produit <code>replotted-fit.png</code> — données, composantes, "
-"modèle total et résidus — où les points exclus restent repérés."
+msgstr "Les fichiers de référence portent les noms courts <code>fit-curves.csv</code> et <code>fit-curves-unmasked.csv</code>. Pour reproduire le graphique hors de CurveMole, placez <code>replot.py</code>, <code>fit-curves.csv</code> et <code>background-reference.csv</code> dans un même dossier et, pandas et Matplotlib étant installés, lancez-y <code>python replot.py</code>. Le script produit <code>replotted-fit.png</code> — données, composantes, ajustement total et résidus — où les points exclus restent repérés."
 
 #. website:quick-start.html:p
 msgid "The reference fit uses 794 unmasked observations and nine free Gaussian parameters. Supplied σ<sub>y</sub> values are treated as absolute noise scales. Check convergence and residual structure before interpreting the parameter errors."
-msgstr ""
-"L’ajustement de référence utilise 794 observations non masquées et neuf "
-"paramètres gaussiens libres. Les σ<sub>y</sub> fournis sont interprétés "
-"comme des incertitudes absolues. Vérifiez la convergence et la structure des "
-"résidus avant d’interpréter les incertitudes des paramètres."
+msgstr "L’ajustement de référence utilise 794 observations non masquées et neuf paramètres gaussiens libres. Les σ<sub>y</sub> fournis sont interprétés comme des incertitudes absolues. Vérifiez la convergence et la structure des résidus avant d’interpréter les incertitudes des paramètres."
 
 #. website:contact.html:p
 msgid "The references below identify the latest stable release."
@@ -2386,10 +1949,7 @@ msgstr "Les références ci-dessous identifient la dernière version stable."
 
 #. website:index.html:p
 msgid "The same illustrative Raman dataset in both display modes.<br/> Drag the divider to compare the interface."
-msgstr ""
-"Le même jeu de données Raman illustratif, dans les deux modes "
-"d’affichage.<br/> Faites glisser le séparateur pour comparer les deux "
-"interfaces."
+msgstr "Le même jeu de données Raman illustratif, dans les deux modes d’affichage.<br/> Faites glisser le séparateur pour comparer les deux interfaces."
 
 #. website:index.html:img@alt
 msgid "The same original CurveMole Raman fitting example in dark mode"
@@ -2397,79 +1957,47 @@ msgstr "Le même exemple d’ajustement Raman, en mode sombre"
 
 #. website:quick-start.html:p
 msgid "The screenshots capture the actual CurveMole GUI while executing this workflow. The <a href=\"assets/quick-start/manifest.json\">capture record</a> identifies the stable software source and numerical results."
-msgstr ""
-"Les captures montrent l’interface de CurveMole pendant l’exécution de cette "
-"démarche. Le <a href=\"assets/quick-start/manifest.json\">journal de "
-"capture</a> identifie la version stable du logiciel et les résultats "
-"numériques."
+msgstr "Les captures montrent l’interface de CurveMole pendant l’exécution de cette démarche. Le <a href=\"assets/quick-start/manifest.json\">journal de capture</a> identifie la version stable du logiciel et les résultats numériques."
 
 #. website:privacy.html:p
 msgid "The site is hosted on GitHub Pages. GitHub may process technical information necessary to deliver the website, independently of our web analytics. Read <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">GitHub's privacy statement</a>."
-msgstr ""
-"Le site est hébergé sur GitHub Pages. Indépendamment de notre mesure "
-"d’audience, GitHub peut traiter les informations techniques nécessaires pour "
-"servir le site. Lisez la <a href=\"https://docs.github.com/en/site-policy/"
-"privacy-policies/github-general-privacy-statement\">déclaration de "
-"confidentialité de GitHub</a>."
+msgstr "Le site est hébergé sur GitHub Pages. Indépendamment de notre mesure d’audience, GitHub peut traiter les informations techniques nécessaires pour servir le site. Lisez la <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\">déclaration de confidentialité de GitHub</a>."
 
 #. website:quick-start.html:img@alt
 msgid "The successful three-Gaussian Quick Fit in CurveMole, with model components, fitted parameters and residuals"
-msgstr ""
-"L’ajustement rapide à trois gaussiennes dans CurveMole : composantes du "
-"modèle, paramètres ajustés et résidus"
+msgstr "L’ajustement rapide à trois gaussiennes dans CurveMole : composantes du modèle, paramètres ajustés et résidus"
 
 #. website:quick-start.html:p
 msgid "The table contains Gaussian <strong>area, center and sigma</strong> values and their errors, plus the polynomial coefficients retained in the project. Fixed background coefficients have no fitted uncertainty. The original fit-error columns and the selected explicit-analysis error columns describe different estimates."
-msgstr ""
-"Le tableau contient les valeurs gaussiennes <strong>aire, centre et sigma</"
-"strong> et leurs erreurs, plus les coefficients polynomiaux conservés dans "
-"le projet. Les coefficients du fond, étant fixes, n’ont pas d’incertitude "
-"issue de l’ajustement. Les colonnes d’erreur d’ajustement d’origine et les "
-"colonnes d’erreur d’analyse explicite sélectionnée correspondent à des "
-"estimations différentes."
+msgstr "Le tableau contient les valeurs <strong>area, center et sigma</strong> des gaussiennes et leurs erreurs, plus les coefficients polynomiaux conservés dans le projet. Les coefficients du fond, étant fixes, n’ont pas d’incertitude issue de l’ajustement. Les colonnes d’erreurs de l’ajustement initial et celles de l’analyse explicite sélectionnée correspondent à des estimations différentes."
+
+#. website:quick-start.js:script
+msgid "These captures and the recorded numerical result were generated with CurveMole {version}."
+msgstr "Ces captures et le résultat numérique enregistré ont été produits avec CurveMole {version}."
 
 #. website:quick-start.html:p
 msgid "These confidence intervals use a local covariance approximation around the fitted solution. The next step uses Monte Carlo samples to examine uncertainty and the coupling between overlapping-band areas."
-msgstr ""
-"Ces intervalles de confiance utilisent une approximation locale de "
-"covariance autour de la solution obtenue. L’étape suivante recourt à des "
-"tirages Monte Carlo pour étudier l’incertitude et le couplage entre les "
-"aires des bandes qui se chevauchent."
+msgstr "Ces intervalles de confiance reposent sur une approximation locale de la covariance au voisinage de la solution ajustée. L’étape suivante recourt à des tirages Monte Carlo pour étudier l’incertitude et le couplage entre les aires des bandes qui se chevauchent."
 
 #. website:quick-start.html:p
 msgid "This is a correlation between <strong>parameter estimates</strong> in the chosen model. It does not by itself establish a physical relationship between the Raman bands."
-msgstr ""
-"C’est une corrélation entre les <strong>estimations des paramètres</strong> "
-"dans le modèle choisi. Elle ne démontre pas, à elle seule, l’existence d’une "
-"relation physique entre les bandes Raman."
+msgstr "C’est une corrélation entre les <strong>estimations des paramètres</strong> dans le modèle choisi. Elle ne démontre pas, à elle seule, l’existence d’une relation physique entre les bandes Raman."
 
 #. website:quick-start.html:p
 msgid "This operation changes the data supplied to subsequent fits while preserving the imported originals. The display-only command <strong>Remove fitted background in this view</strong> is a different operation and is not used here."
-msgstr ""
-"Cette opération modifie les données transmises aux ajustements suivants, "
-"sans toucher aux données importées. La commande purement visuelle <strong>"
-"Supprimer le fond ajusté dans cette vue</strong> est une opération "
-"différente et n’est pas utilisée ici."
+msgstr "Cette opération modifie les données transmises aux ajustements suivants, sans toucher aux données importées. La commande purement visuelle <strong>Retirer le fond ajusté dans cette vue</strong> est une opération différente et n’est pas utilisée ici."
 
 #. website:quick-start.html:img@alt
 msgid "Three graphically initialised Gaussian bands named Isolated band, Overlap A and Overlap B in the real CurveMole workspace"
-msgstr ""
-"Trois bandes gaussiennes initialisées graphiquement — Bande isolée, "
-"Chevauchement A et Chevauchement B — dans l’espace de travail de CurveMole"
+msgstr "Trois bandes gaussiennes initialisées graphiquement — Bande isolée, Chevauchement A et Chevauchement B — dans l’espace de travail de CurveMole"
 
 #. website:index.html:p
 msgid "Three reproducible examples of weighted nonlinear least squares.<br/> Data, fitted models and residuals are shown together."
-msgstr ""
-"Trois exemples reproductibles d’ajustement par moindres carrés non linéaires "
-"pondérés.<br/> Données, modèles ajustés et résidus y sont présentés ensemble."
+msgstr "Trois exemples reproductibles d’ajustement par moindres carrés non linéaires pondérés.<br/> Données, modèles ajustés et résidus y sont présentés ensemble."
 
 #. website:quick-start.html:li
 msgid "To match the reference labels, right-click each function and choose <strong>Rename function…</strong>: use <strong>Isolated band</strong>, <strong>Overlap A</strong> and <strong>Overlap B</strong>."
-msgstr ""
-"Pour retrouver les noms de référence, cliquez du bouton droit sur chaque "
-"fonction, choisissez <strong>Renommer la fonction…</strong> et nommez-les "
-"<strong>Bande isolée</strong>, <strong>Chevauchement A</strong> et <strong>"
-"Chevauchement B</strong>."
+msgstr "Pour retrouver les noms de référence, cliquez du bouton droit sur chaque fonction, choisissez <strong>Renommer la fonction…</strong> et nommez-les <strong>Bande isolée</strong>, <strong>Chevauchement A</strong> et <strong>Chevauchement B</strong>."
 
 #. website:contact.html:a
 msgid "Translate on Weblate ↗"
@@ -2481,10 +2009,7 @@ msgstr "Guide de traduction ↗"
 
 #. website:index.html:p
 msgid "Two Gaussian components and a linear term fitted simultaneously to data with nonuniform uncertainties. Individual components are displayed with the linear term added."
-msgstr ""
-"Deux composantes gaussiennes et un terme linéaire, ajustés simultanément sur "
-"des données avec des incertitudes différentes d’un point à l’autre. Chaque "
-"composante est tracée avec le terme linéaire ajouté."
+msgstr "Deux composantes gaussiennes et un terme linéaire, ajustés simultanément sur des données avec des incertitudes différentes d’un point à l’autre. Chaque composante est tracée avec le terme linéaire ajouté."
 
 #. website:index.html:h3
 msgid "Two Gaussians and a linear term"
@@ -2500,42 +2025,27 @@ msgstr "Méthodes d’incertitude ↗"
 
 #. website:documentation.html:p
 msgid "Understand the project format and record the data, models, constraints, methods and software version used in your work."
-msgstr ""
-"Comprenez le format de projet et consignez les données, modèles, "
-"contraintes, méthodes et version du logiciel employés dans votre travail."
+msgstr "Comprenez le format de projet et consignez les données, modèles, contraintes, méthodes et version du logiciel employés dans votre travail."
 
 #. website:quick-start.html:p
 msgid "Unzip the practice pack into a working folder. Keep the original CSV files and use a separate folder for your exports. All data are simulated; Gaussian profiles are chosen for this exercise."
-msgstr ""
-"Décompressez l’archive d’exercices dans un dossier de travail, conservez les "
-"fichiers CSV initiaux tels quels et réservez un dossier distinct à vos "
-"exports. Toutes les données sont simulées, avec des profils gaussiens "
-"choisis pour cet exercice."
+msgstr "Décompressez l’archive d’exercices dans un dossier de travail, conservez les fichiers CSV initiaux tels quels et réservez un dossier distinct à vos exports. Toutes les données sont simulées, avec des profils gaussiens choisis pour cet exercice."
 
 #. website:quick-start.html:li
 msgid "Use <strong>Move points</strong>, <strong>Delete points</strong> or <strong>Undo point</strong> if needed. Press <strong>Finish</strong> after the third point."
-msgstr ""
-"Utilisez <strong>Déplacer les points</strong>, <strong>Supprimer les points</"
-"strong> ou <strong>Annuler le point</strong> si nécessaire. Cliquez sur "
-"<strong>Terminer</strong> après le troisième point."
+msgstr "Utilisez <strong>Déplacer des points</strong>, <strong>Supprimer des points</strong> ou <strong>Annuler le point</strong> si nécessaire. Cliquez sur <strong>Terminer</strong> après le troisième point."
 
 #. website:quick-start.html:li
 msgid "Use the approximate positions and widths below as starting estimates. The overlap makes individual heights difficult to read; the fit will refine the parameters."
-msgstr ""
-"Prenez les positions et largeurs approximatives ci-dessous comme valeurs de "
-"départ. Le chevauchement rend les hauteurs individuelles difficiles à lire ; "
-"l’ajustement se chargera de les affiner."
+msgstr "Prenez les positions et largeurs approximatives ci-dessous comme valeurs de départ. Le chevauchement rend les hauteurs individuelles difficiles à lire ; l’ajustement se chargera de les affiner."
 
 #. website:contact.html:p
 msgid "Use this reference when discussing the project across versions."
-msgstr ""
-"Utilisez cette référence pour désigner le projet, quelle que soit la version."
+msgstr "Utilisez cette référence pour désigner le projet, quelle que soit la version."
 
 #. website:index.html:p
 msgid "Use vertical offsets to compare peak positions, widths and amplitudes across related curves."
-msgstr ""
-"Décalez les courbes verticalement pour comparer positions, largeurs et "
-"amplitudes des pics d’une courbe apparentée à l’autre."
+msgstr "Décalez les courbes verticalement pour comparer positions, largeurs et amplitudes des pics entre courbes apparentées."
 
 #. website:documentation.html:h2
 msgid "User manual (PDF)"
@@ -2548,17 +2058,11 @@ msgstr "Manuel d’utilisation ↗"
 
 #. website:documentation.html:p
 msgid "User manual, numerical-method references, file formats and interfaces for Python scripts and YAML workflows."
-msgstr ""
-"Manuel d’utilisation, références des méthodes numériques, formats de "
-"fichiers et interfaces pour les scripts Python et les flux de travail YAML."
+msgstr "Manuel d’utilisation, références des méthodes numériques, formats de fichiers et interfaces pour les scripts Python et les flux de travail YAML."
 
 #. website:index.html:dd
 msgid "User-defined formulas, polynomial and cubic-spline functions, and Gaussian, Lorentzian, Voigt and pseudo-Voigt profiles with signed integrated area. Fixed values, bounds and expression links within and across curves."
-msgstr ""
-"Formules définies par l’utilisateur, fonctions polynomiales et splines "
-"cubiques, et profils gaussiens, lorentziens, Voigt et pseudo-Voigt à aire "
-"intégrée signée. Valeurs fixes, bornes et liens par expression, au sein "
-"d’une courbe ou entre plusieurs courbes."
+msgstr "Formules définies par l’utilisateur, fonctions polynomiales et splines cubiques, et profils gaussiens, lorentziens, Voigt et pseudo-Voigt à aire intégrée signée. Valeurs fixes, bornes et liens par expression, au sein d’une courbe ou entre plusieurs courbes."
 
 #. website:index.html:span
 msgid "Using CurveMole in your research?"
@@ -2590,21 +2094,11 @@ msgstr "EXEMPLES COMMENTÉS · DONNÉES SYNTHÉTIQUES"
 
 #. website:quick-start.html:li
 msgid "Wait for the spectrum to be marked <strong>Fitted</strong>, then inspect the total fit, each band and the residual panel."
-msgstr ""
-"Attendez que le spectre soit marqué <strong>Ajusté</strong>, puis examinez "
-"le modèle total, chaque bande et le panneau des résidus."
+msgstr "Attendez que le spectre soit marqué <strong>Ajusté</strong>, puis examinez l’ajustement total, chaque bande et le panneau des résidus."
 
 #. website:privacy.html:p
 msgid "We use <a href=\"https://www.cloudflare.com/web-analytics/\">Cloudflare Web Analytics</a> to understand aggregate page views, visitor trends and website performance. This analytics service does not use analytics cookies or fingerprint individual visitors. Cloudflare states that Web Analytics does not collect or use visitors' personal data or track individuals across websites. We do not use these statistics for targeted advertising."
-msgstr ""
-"Nous utilisons <a href=\"https://www.cloudflare.com/web-analytics/\">"
-"Cloudflare Web Analytics</a> pour connaître, sous forme agrégée, les pages "
-"vues, l’évolution de la fréquentation et les performances du site. Ce "
-"service n’utilise aucun cookie de mesure d’audience et ne pratique pas le "
-"fingerprinting des visiteurs. Cloudflare déclare que Web Analytics ne "
-"collecte ni n’utilise les données personnelles des visiteurs ni ne suit les "
-"personnes d’un site à l’autre. Nous n’utilisons pas ces statistiques pour la "
-"publicité ciblée."
+msgstr "Nous utilisons <a href=\"https://www.cloudflare.com/web-analytics/\">Cloudflare Web Analytics</a> pour connaître, sous forme agrégée, les pages vues, l’évolution de la fréquentation et les performances du site. Ce service n’utilise aucun cookie de mesure d’audience et ne pratique pas le fingerprinting des visiteurs. Cloudflare déclare que Web Analytics ne collecte ni n’utilise les données personnelles des visiteurs ni ne suit les personnes d’un site à l’autre. Nous n’utilisons pas ces statistiques pour la publicité ciblée."
 
 #. website:privacy.html:h2
 msgid "Website analytics"
@@ -2653,28 +2147,19 @@ msgstr "Les versions Windows et macOS ne sont pas signées"
 
 #. website:download.html:p
 msgid "Windows x86_64. Choose the installer for a regular installation, or the portable ZIP for a standalone copy."
-msgstr ""
-"Windows x86_64. Choisissez l’installeur pour une installation classique, ou "
-"l’archive ZIP portable, sans installation."
+msgstr "Windows x86_64. Choisissez l’installeur pour une installation classique, ou l’archive ZIP portable, sans installation."
 
 #. website:index.html:p
 msgid "Windows, Linux &amp; macOS <span>·</span> GPL-3.0-or-later"
-msgstr "Windows, Linux &amp; macOS <span>·</span> GPL-3.0-or-later"
+msgstr "Windows, Linux et macOS <span>·</span> GPL-3.0-or-later"
 
 #. website:quick-start.html:li
 msgid "With <strong>Parametric Monte Carlo</strong> still selected, find the <strong>area</strong> row for <strong>Overlap A</strong>. Click its <strong>Attention</strong> assessment to read the correlation with <strong>Overlap B area</strong>."
-msgstr ""
-"<strong>Monte Carlo paramétrique</strong> étant toujours sélectionné, "
-"repérez la ligne <strong>aire</strong> de <strong>Chevauchement A</strong> "
-"et cliquez sur son verdict <strong>Attention</strong> pour lire la "
-"corrélation avec l’<strong>aire de Chevauchement B</strong>."
+msgstr "<strong>Monte Carlo paramétrique</strong> étant toujours sélectionné, repérez la ligne <strong>area</strong> de <strong>Chevauchement A</strong> et cliquez sur son évaluation <strong>Attention</strong> pour lire la corrélation avec <strong>Chevauchement B area</strong>."
 
 #. website:quick-start.html:li
 msgid "With the joint fit on the raw copy active, open <strong>Uncertainty Analysis</strong> and select <strong>Parametric Monte Carlo</strong> and <strong>Active spectrum</strong>."
-msgstr ""
-"Avec l’ajustement conjoint sur la copie brute actif, ouvrez <strong>Analyse "
-"d’incertitude</strong> et sélectionnez <strong>Monte Carlo paramétrique</"
-"strong> et <strong>Spectre actif</strong>."
+msgstr "L’ajustement conjoint de la copie brute étant actif, ouvrez <strong>Analyse d’incertitude</strong>, puis sélectionnez <strong>Monte Carlo paramétrique</strong> et <strong>Spectre actif</strong>."
 
 #. website:documentation.html:h3
 msgid "Worked examples"
@@ -2690,7 +2175,7 @@ msgstr "Exemples d’espace de travail"
 
 #. website:documentation.html:h3
 msgid "YAML workflows &amp; CLI"
-msgstr "Flux de travail YAML &amp; CLI"
+msgstr "Flux de travail YAML et CLI"
 
 #. website:index.html:a
 msgid "YAML workflows ↗"
@@ -2702,39 +2187,19 @@ msgstr "VOS MODÈLES"
 
 #. website:download.html:p
 msgid "You can return to Stable at any time. An installed beta waits for an equal or newer stable release; changing channel never downgrades automatically."
-msgstr ""
-"Vous pouvez revenir au canal stable à tout moment. Une version bêta "
-"installée attendra une version stable de numéro égal ou supérieur : changer "
-"de canal n’entraîne jamais de retour automatique à une version antérieure."
+msgstr "Vous pouvez revenir au canal stable à tout moment. Une version bêta installée attendra une version stable de numéro égal ou supérieur : changer de canal n’entraîne jamais de retour automatique à une version antérieure."
 
 #. website:quick-start.html:p
 msgid "You have imported uncertainties, excluded an artefact, constructed and subtracted a background, fitted overlapping bands, examined parameter correlation and saved both numerical results and a complete project."
-msgstr ""
-"Vous avez importé des incertitudes, exclu un artefact, construit puis "
-"soustrait un fond, ajusté des bandes qui se chevauchent, examiné la "
-"corrélation entre paramètres et enregistré à la fois les résultats "
-"numériques et un projet complet."
+msgstr "Vous avez importé des incertitudes, exclu un artefact, construit puis soustrait un fond, ajusté des bandes qui se chevauchent, examiné la corrélation entre paramètres et enregistré à la fois les résultats numériques et un projet complet."
 
 #. website:privacy.html:p
 msgid "Your browser loads the analytics script from <code>static.cloudflareinsights.com</code> and sends measurement requests to <code>cloudflareinsights.com</code>. Like other network requests, these connections necessarily expose technical request information to the recipient. See <a href=\"https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/\">Cloudflare's data collection documentation</a> and <a href=\"https://www.cloudflare.com/privacypolicy/\">privacy policy</a> for more information."
-msgstr ""
-"Votre navigateur charge le script de mesure d’audience depuis <code>"
-"static.cloudflareinsights.com</code> et envoie des requêtes de mesure à "
-"<code>cloudflareinsights.com</code>. Comme toute requête réseau, ces "
-"connexions transmettent nécessairement au destinataire des informations "
-"techniques sur la requête. Voir la <a href=\"https://"
-"developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-"
-"collection/\">documentation de Cloudflare sur la collecte des données</a> et "
-"la <a href=\"https://www.cloudflare.com/privacypolicy/\">politique de "
-"confidentialité</a> pour en savoir plus."
+msgstr "Votre navigateur charge le script de mesure d’audience depuis <code>static.cloudflareinsights.com</code> et envoie des requêtes de mesure à <code>cloudflareinsights.com</code>. Comme toute requête réseau, ces connexions transmettent nécessairement au destinataire des informations techniques sur la requête. Voir la <a href=\"https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/\">documentation de Cloudflare sur la collecte des données</a> et la <a href=\"https://www.cloudflare.com/privacypolicy/\">politique de confidentialité</a> pour en savoir plus."
 
 #. website:quick-start.html:p
 msgid "Your clicked points may differ slightly from the reference coordinates. Small differences in the fitted parameters are therefore expected. The exact chosen polynomial is included in <a href=\"quick-start-data/background-reference.csv\" download>background-reference.csv</a>."
-msgstr ""
-"Vos clics peuvent s’écarter légèrement des coordonnées de référence : de "
-"petites différences dans les paramètres ajustés sont donc normales. Le "
-"polynôme effectivement retenu figure dans <a href=\"quick-start-data/"
-"background-reference.csv\" download>background-reference.csv</a>."
+msgstr "Vos clics peuvent s’écarter légèrement des coordonnées de référence : de petites différences dans les paramètres ajustés sont donc normales. Le polynôme effectivement retenu figure dans <a href=\"quick-start-data/background-reference.csv\" download>background-reference.csv</a>."
 
 #. website:index.html:h2
 msgid "Your next analysis starts here."
@@ -2742,13 +2207,11 @@ msgstr "Votre prochaine analyse commence ici."
 
 #. website:privacy.html:h2
 msgid "Your rights and contact"
-msgstr "Vos droits et contacts"
+msgstr "Vos droits et contact"
 
 #. website:index.html:math@aria-label
 msgid "chi squared of theta equals the sum over i of the squared quantity y i minus f of x i and theta, divided by sigma y i"
-msgstr ""
-"chi carré de thêta égale la somme, sur i, du carré de y i moins f de x i et "
-"thêta, divisé par sigma y i"
+msgstr "khi-deux de thêta est égal à la somme, sur i, du carré de la quantité y i moins f de x i et thêta, divisée par sigma y i"
 
 #. website:download.html:h3
 msgid "macOS"
@@ -2758,6 +2221,18 @@ msgstr "macOS"
 msgid "macOS release downloads ↗"
 msgstr "Télécharger la version macOS ↗"
 
+#. website:quick-start.js:script
+msgid "r = {number}"
+msgstr "r = {number}"
+
 #. website:contact.html:a
 msgid "romi@lens.unifi.it ↗"
 msgstr "romi@lens.unifi.it ↗"
+
+#. website:index.html:p
+msgid "samplot opens a CurveMole project (<code>.fitproj</code>) or an analysis bundle directly, with every spectrum nested with its fit, model components, confidence band and residuals, and exports the figure at its real printed size in PDF, SVG, EPS or PNG. After a new fit, samplot can reload the CurveMole analysis and update the values while keeping the styles you chose."
+msgstr "samplot ouvre directement un projet CurveMole (<code>.fitproj</code>) ou un lot d’analyse, chaque spectre étant regroupé avec son ajustement, ses composantes de modèle, sa bande de confiance et ses résidus, et exporte la figure à sa taille d’impression réelle en PDF, SVG, EPS ou PNG. Après un nouvel ajustement, samplot peut recharger l’analyse CurveMole et mettre à jour les valeurs tout en conservant les styles que vous avez choisis."
+
+#. website:app.js:script
+msgid "{percent}% dark"
+msgstr "{percent} % sombre"

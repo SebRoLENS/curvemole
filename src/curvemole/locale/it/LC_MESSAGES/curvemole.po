@@ -404,7 +404,7 @@ msgid "‘2’ for the universal two-parameter cross-section, ‘3’ for the th
 msgstr "‘2’ per la sezione d'urto universale a due parametri, ‘3’ per la forma a tre parametri."
 
 msgid "Cross-section strength in eV² (ignored when ‘Fit B’ is on)."
-msgstr "Intensità della sezione d'urto in eV² (ignorata quando ‘Fit B’ è attivo)."
+msgstr "Intensità della sezione d'urto in eV² (ignorata quando ‘Adatta B’ è attivo)."
 
 msgid "Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551)."
 msgstr "Parametro C della sezione d'urto in eV² (universale: 1643; polimeri a 3 parametri: 551)."
@@ -605,7 +605,7 @@ msgid "D (eV²)"
 msgstr "D (eV²)"
 
 msgid "Fit B to the window end"
-msgstr "Adatta B all'estremo della finestra"
+msgstr "Adatta B alla fine della finestra"
 
 #, python-brace-format
 msgid "Unknown background algorithm '{identifier}'. Available: {available}."
@@ -1057,7 +1057,7 @@ msgid "Upper X limit."
 msgstr "Limite superiore in X."
 
 msgid "Normalising to a flat plateau or edge step (e.g. absorption edge post-edge)"
-msgstr "Normalizzazione a un plateau piatto o a un gradino di bordo (es. post-edge di un bordo di assorbimento)"
+msgstr "Normalizzazione a un plateau piatto o a un gradino di soglia (es. post-edge di una soglia di assorbimento)"
 
 msgid "Display and comparison of shapes"
 msgstr "Visualizzazione e confronto delle forme"
@@ -1794,7 +1794,7 @@ msgid "Minimises the weighted sum of squared residuals from the current paramete
 msgstr "Minimizza la somma pesata dei quadrati dei residui a partire dai valori attuali dei parametri. CurveMole sceglie Levenberg-Marquardt in assenza di limiti e Trust Region Reflective negli altri casi."
 
 msgid "Good starting values, for example after Quick Add or a previous fit."
-msgstr "Buoni valori iniziali, ad esempio dopo un'aggiunta rapida o un fit precedente."
+msgstr "Buoni valori iniziali, ad esempio dopo l'Aggiunta rapida o un fit precedente."
 
 msgid "Routine fits of many spectra: it is the fastest choice."
 msgstr "Fit di routine di molti spettri: è la scelta più veloce."
@@ -2179,7 +2179,7 @@ msgid "No fit completed."
 msgstr "Nessun fit completato."
 
 msgid "Use data errors must be a boolean."
-msgstr "L'opzione 'Usa gli errori dei dati' deve essere un valore booleano."
+msgstr "L'opzione 'Usa errori / pesi dei dati nel fit' deve essere un valore booleano."
 
 msgid "Absolute noise scale must be a boolean or automatic."
 msgstr "La scala assoluta del rumore deve essere un valore booleano o automatica."
@@ -2245,7 +2245,7 @@ msgid "Cannot replay: solver extension changed or missing."
 msgstr "Impossibile rieseguire: l'estensione del risolutore è cambiata o mancante."
 
 msgid "Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or a global search such as Differential Evolution or multi-start); use effective variance with this algorithm."
-msgstr "L'ODR completo richiede un risolutore ai minimi quadrati (automatico, TRF, Dogbox, LM o una ricerca globale come l'evoluzione differenziale o il multi-start); con questo algoritmo usa la varianza efficace."
+msgstr "L'ODR completa richiede un risolutore ai minimi quadrati (automatico, TRF, Dogbox, LM o una ricerca globale come l'evoluzione differenziale o il multi-start); con questo algoritmo usa la varianza efficace."
 
 msgid "The fit is underdetermined."
 msgstr "Il fit è sottodeterminato."
@@ -4514,7 +4514,7 @@ msgid "Automatic peak estimates are unavailable for '{function_id}'."
 msgstr "Le stime automatiche dei picchi non sono disponibili per '{function_id}'."
 
 msgid "The MCMC plan must include exactly the baseline spectra."
-msgstr "Il piano MCMC deve includere esattamente gli spettri di riferimento."
+msgstr "Il piano MCMC deve includere esattamente gli spettri del fit di riferimento."
 
 msgid "Bayesian MCMC uses a Gaussian likelihood and does not support robust loss. Refit with linear loss or use bootstrap."
 msgstr "L'MCMC bayesiano usa una verosimiglianza gaussiana e non supporta funzioni di perdita robuste. Ripeti il fit con perdita lineare o usa il bootstrap."
@@ -5062,7 +5062,7 @@ msgid "FWHM (full width at half maximum)"
 msgstr "FWHM (larghezza a metà altezza)"
 
 msgid "Gaussian sigma (standard deviation)"
-msgstr "sigma gaussiana (deviazione standard)"
+msgstr "Sigma gaussiana (deviazione standard)"
 
 msgid "HWHM / gamma (half width at half maximum)"
 msgstr "HWHM / gamma (semilarghezza a metà altezza)"
@@ -5439,7 +5439,7 @@ msgstr ""
 "\n"
 "Dettagli del risolutore: {details}\n"
 "\n"
-"Correggi e ripeti manualmente il fit di questo spettro, poi scegli Continua fit sequenziale."
+"Correggi e ripeti manualmente il fit di questo spettro, poi scegli Continua il fit sequenziale."
 
 #, python-brace-format
 msgid ""
@@ -5463,7 +5463,7 @@ msgstr ""
 "\n"
 "{reasons}\n"
 "\n"
-"Il fit di questo spettro è stato eseguito, ma un controllo di sicurezza richiede la tua verifica. Esamina il fit e, se necessario, correggilo o ripetilo. Poi scegli Continua fit sequenziale per usare lo spettro corretto come sorgente successiva."
+"Il fit di questo spettro è stato eseguito, ma un controllo di sicurezza richiede la tua verifica. Esamina il fit e, se necessario, correggilo o ripetilo. Poi scegli Continua il fit sequenziale per usare lo spettro corretto come sorgente successiva."
 
 #, python-brace-format
 msgid ""
@@ -5481,7 +5481,7 @@ msgstr ""
 "\n"
 "Dettagli: {details}\n"
 "\n"
-"Il modello copiato è stato mantenuto. Correggi e ripeti manualmente il fit di questo spettro, poi scegli Continua fit sequenziale."
+"Il modello copiato è stato mantenuto. Correggi e ripeti manualmente il fit di questo spettro, poi scegli Continua il fit sequenziale."
 
 #, python-brace-format
 msgid ""
@@ -5511,7 +5511,7 @@ msgstr ""
 "\n"
 "Dettagli: {details}\n"
 "\n"
-"Correggi il modello, poi scegli Continua fit sequenziale."
+"Correggi il modello, poi scegli Continua il fit sequenziale."
 
 msgid "Invalid fit-history storage descriptor."
 msgstr "Descrittore di archiviazione della cronologia dei fit non valido."
@@ -5931,7 +5931,7 @@ msgid "A confidence region reaches the scan boundary or a failed grid point."
 msgstr "Una regione di confidenza raggiunge il bordo della scansione o un punto di griglia non riuscito."
 
 msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
-msgstr "Il block bootstrap richiede che la maggior parte dei campioni del fit sia adiacente su una griglia regolare in X o del rivelatore; i dati selezionati sono frammentati da lacune o passi in X irregolari."
+msgstr "Il bootstrap a blocchi richiede che la maggior parte dei campioni del fit sia adiacente su una griglia regolare in X o del rivelatore; i dati selezionati sono frammentati da lacune o passi in X irregolari."
 
 #, python-brace-format
 msgid "Profile point {count}/{points}"
@@ -5952,7 +5952,7 @@ msgstr "La replica non ha restituito alcun campione finito dei parametri."
 
 #, python-brace-format
 msgid "{method}: fitting batch, {count}/{total} attempts complete"
-msgstr "{method}: batch di fitting, {count}/{total} tentativi completati"
+msgstr "{method}: lotto di fit, {count}/{total} tentativi completati"
 
 msgid "Timeout: the new uncertainty analysis was stopped. Any previous completed result has been retained."
 msgstr "Timeout: la nuova analisi dell'incertezza è stata interrotta. L'eventuale risultato completato in precedenza è stato mantenuto."
@@ -5966,7 +5966,7 @@ msgstr "Motivo sconosciuto."
 
 #, python-brace-format
 msgid "Adaptive limit reached ({attempts}/{maximum} attempts): confidence intervals did not reach the required stability. The recorded intervals are retained, but stability has not been established."
-msgstr "Limite adattivo raggiunto ({attempts}/{maximum} tentativi): gli intervalli di confidenza non hanno raggiunto la stabilità richiesta. Gli intervalli registrati sono mantenuti, ma la stabilità non è stata stabilita."
+msgstr "Limite adattivo raggiunto ({attempts}/{maximum} tentativi): gli intervalli di confidenza non hanno raggiunto la stabilità richiesta. Gli intervalli registrati sono mantenuti, ma la stabilità non è stata accertata."
 
 #, python-brace-format
 msgid "{failed} replica(s) failed out of {attempts} attempts. Intervals use the {completed} successful replicas only; excluding failed fits may bias the intervals."
@@ -6015,7 +6015,7 @@ msgid "The MCMC chain is shorter than the requested multiple of the autocorrelat
 msgstr "La catena MCMC è più corta del multiplo richiesto del tempo di autocorrelazione; la distribuzione a posteriori potrebbe non essere giunta a convergenza."
 
 msgid "Too few successful replicates for a reliable percentile interval (<20)."
-msgstr "Troppe poche repliche riuscite per un intervallo percentile affidabile (<20)."
+msgstr "Troppo poche repliche riuscite per un intervallo percentile affidabile (<20)."
 
 msgid "Maximum attempts reached before interval endpoints met the requested stability criterion."
 msgstr "Numero massimo di tentativi raggiunto prima che gli estremi dell'intervallo soddisfacessero il criterio di stabilità richiesto."
@@ -6628,7 +6628,7 @@ msgid "Effective variance"
 msgstr "Varianza efficace"
 
 msgid "Full ODR"
-msgstr "ODR completo"
+msgstr "ODR completa"
 
 msgid "Ignore X uncertainties"
 msgstr "Ignora le incertezze su X"
@@ -6658,7 +6658,7 @@ msgid "Any solver, bounds, links, robust losses and global fits; costs about thr
 msgstr "Qualsiasi risolutore, limiti, collegamenti, perdite robuste e fit globali; costa circa tre valutazioni del modello per residuo."
 
 msgid "sigma_x is comparable to or larger than a peak width, or the model curves strongly within ±sigma_x: the linearisation then fails, use Full ODR."
-msgstr "sigma_x è paragonabile o maggiore della larghezza di un picco, oppure il modello si incurva fortemente entro ±sigma_x: la linearizzazione allora fallisce, usa ODR completo."
+msgstr "sigma_x è paragonabile o maggiore della larghezza di un picco, oppure il modello si incurva fortemente entro ±sigma_x: la linearizzazione allora fallisce, usa l'ODR completa."
 
 msgid "Exact maximum likelihood (identical to ODR) for a straight line."
 msgstr "Massima verosimiglianza esatta (identica a ODR) per una retta."
@@ -6682,7 +6682,7 @@ msgid "Bounds, parameter links and global multi-spectrum fits (unlike scipy.odr)
 msgstr "Limiti, collegamenti dei parametri e fit globali multi-spettro (a differenza di scipy.odr)."
 
 msgid "Robust losses, derivative-free solvers or plugin solvers are required (Full ODR needs a least-squares solver and the linear loss)."
-msgstr "Sono necessarie perdite robuste, risolutori senza derivate o risolutori da plugin (ODR completo richiede un risolutore ai minimi quadrati e la perdita lineare)."
+msgstr "Sono necessarie perdite robuste, risolutori senza derivate o risolutori da plugin (l'ODR completa richiede un risolutore ai minimi quadrati e la perdita lineare)."
 
 msgid "Models containing convolution components (shifts are defined point by point)."
 msgstr "Modelli che contengono componenti di convoluzione (gli spostamenti sono definiti punto per punto)."
@@ -6697,7 +6697,7 @@ msgid "Chi-square, AIC and BIC use the marginal likelihood with sigma_eff at x +
 msgstr "Chi quadro, AIC e BIC usano la verosimiglianza marginale con sigma_eff in x + delta e contano solo i parametri del modello."
 
 msgid "Full ODR supports only the linear loss; use effective variance with robust losses."
-msgstr "ODR completo supporta solo la perdita lineare; usa la varianza efficace con le perdite robuste."
+msgstr "L'ODR completa supporta solo la perdita lineare; usa la varianza efficace con le perdite robuste."
 
 msgid "Shifted abscissae are unavailable for convolution models."
 msgstr "Le ascisse spostate non sono disponibili per i modelli con convoluzione."
@@ -6712,7 +6712,7 @@ msgstr "Le incertezze su X di '{name}' richiedono x strettamente monotona per un
 
 #, python-brace-format
 msgid "X uncertainties of '{name}' are large compared with the model curvature (second-order term up to {nonlinearity:.2g} sigma_eff); Full ODR is more accurate."
-msgstr "Le incertezze su X di '{name}' sono grandi rispetto alla curvatura del modello (termine del secondo ordine fino a {nonlinearity:.2g} sigma_eff); ODR completo è più accurato."
+msgstr "Le incertezze su X di '{name}' sono grandi rispetto alla curvatura del modello (termine del secondo ordine fino a {nonlinearity:.2g} sigma_eff); l'ODR completa è più accurata."
 
 #, python-brace-format
 msgid "X uncertainties of '{name}' were ignored: they need Y uncertainties or inverse-variance weights to be combined with the Y residuals."
@@ -6720,7 +6720,7 @@ msgstr "Le incertezze su X di '{name}' sono state ignorate: per combinarle con i
 
 #, python-brace-format
 msgid "Full ODR is unavailable for '{name}' because its model contains a convolution; use effective variance."
-msgstr "ODR completo non è disponibile per '{name}' perché il suo modello contiene una convoluzione; usa la varianza efficace."
+msgstr "L'ODR completa non è disponibile per '{name}' perché il suo modello contiene una convoluzione; usa la varianza efficace."
 
 msgid "Estimate a background with ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard and add it to the model as a frozen, non-destructive background function."
 msgstr "Stima un fondo con ALS, arPLS, airPLS, SNIP, rolling ball, Shirley o Tougaard e aggiungilo al modello come funzione di fondo congelata e non distruttiva."

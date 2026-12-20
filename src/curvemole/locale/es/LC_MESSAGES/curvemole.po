@@ -56,7 +56,7 @@ msgid "Series must reference each curve exactly once"
 msgstr "La serie debe hacer referencia a cada curva exactamente una vez"
 
 msgid "Invalid SHA-256 checksum metadata"
-msgstr "Metadatos de suma de comprobación SHA-256 no válidos"
+msgstr "Metadatos de suma de verificación SHA-256 no válidos"
 
 msgid "Invalid custom function structure"
 msgstr "Estructura de función personalizada no válida"
@@ -100,7 +100,7 @@ msgstr "{field} de la curva {identity} debe ser una lista de objetos"
 
 #, python-brace-format
 msgid "Missing checksum: {name}"
-msgstr "Falta la suma de comprobación: {name}"
+msgstr "Falta la suma de verificación: {name}"
 
 #, python-brace-format
 msgid "Invalid model structure {identity}: {error}"
@@ -123,12 +123,11 @@ msgstr "Automatización no válida: {errors}"
 
 #, python-brace-format
 msgid "Plugin manifest not found: {manifest}"
-msgstr "Manifiesto del complemento no encontrado: {manifest}"
+msgstr "Manifiesto del plugin no encontrado: {manifest}"
 
 #, python-brace-format
 msgid "Review and enable {identifier} in File > Plugin Manager first."
-msgstr ""
-"Revisa y activa {identifier} primero en Archivo > Gestor de complementos."
+msgstr "Revisa y activa {identifier} primero en Archivo > Gestor de plugins."
 
 msgid "The X axis changed after background subtraction. Revert the subtraction before editing its points."
 msgstr ""
@@ -505,9 +504,7 @@ msgstr ""
 "tres parámetros."
 
 msgid "Cross-section strength in eV² (ignored when ‘Fit B’ is on)."
-msgstr ""
-"Intensidad de la sección eficaz en eV² (se ignora cuando «Fit B» está "
-"activado)."
+msgstr "Intensidad de la sección eficaz en eV² (se ignora cuando «Ajustar B al final de la ventana» está activado)."
 
 msgid "Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551)."
 msgstr ""
@@ -741,7 +738,7 @@ msgid "D (eV²)"
 msgstr "D (eV²)"
 
 msgid "Fit B to the window end"
-msgstr "Ajustar B al extremo de la ventana"
+msgstr "Ajustar B al final de la ventana"
 
 #, python-brace-format
 msgid "Unknown background algorithm '{identifier}'. Available: {available}."
@@ -1137,9 +1134,7 @@ msgid "Resample onto a common grid (new series)"
 msgstr "Remuestrear en una rejilla común (nueva serie)"
 
 msgid "Creates a new series “… (resampled)” with every chosen spectrum interpolated onto the same X grid; the originals are untouched."
-msgstr ""
-"Crea una nueva serie «… (resampled)» con cada espectro elegido interpolado "
-"en la misma rejilla X; los originales quedan intactos."
+msgstr "Crea una nueva serie «… (remuestreada)» con cada espectro elegido interpolado en la misma rejilla X; los originales quedan intactos."
 
 msgid "Automatic background"
 msgstr "Fondo automático"
@@ -1702,11 +1697,11 @@ msgstr ""
 
 #, python-brace-format
 msgid "Linked parameter does not exist: {path}"
-msgstr "El parámetro vinculado no existe: {path}"
+msgstr "El parámetro enlazado no existe: {path}"
 
 #, python-brace-format
 msgid "Parameter-link cycle detected: {cycle}"
-msgstr "Ciclo de vinculación de parámetros detectado: {cycle}"
+msgstr "Ciclo de enlaces de parámetros detectado: {cycle}"
 
 #, python-brace-format
 msgid "The relational and static bounds for '{path}' and '{source}' have no feasible intersection. Adjust those bounds."
@@ -1735,8 +1730,8 @@ msgstr "Los límites afines para '{path}' y '{source}' no se intersecan."
 msgid "Bounds on advanced equality expression '{path}' cannot be converted to solver bounds. Use a single-source affine link or remove the limits on the linked parameter."
 msgstr ""
 "Los límites en la expresión de igualdad avanzada '{path}' no pueden "
-"convertirse a límites del solucionador. Usa un vínculo afín de una sola "
-"fuente o elimina los límites en el parámetro vinculado."
+"convertirse a límites del solucionador. Usa un enlace afín de una sola "
+"fuente o elimina los límites en el parámetro enlazado."
 
 #, python-brace-format
 msgid "Cannot represent the affine bound for '{path}' accurately."
@@ -1903,7 +1898,7 @@ msgid "Incompatible expression shapes: {error}"
 msgstr "Formas de expresión incompatibles: {error}"
 
 msgid "Plugins cannot replace registered functions."
-msgstr "Los complementos no pueden sustituir funciones registradas."
+msgstr "Los plugins no pueden sustituir funciones registradas."
 
 #, python-brace-format
 msgid "Function already registered: {identifier}"
@@ -2098,7 +2093,7 @@ msgstr ""
 
 msgid "Good starting values, for example after Quick Add or a previous fit."
 msgstr ""
-"Buenos valores iniciales, por ejemplo después de Añadir rápidamente o de un "
+"Buenos valores iniciales, por ejemplo después de la adición rápida o de un "
 "ajuste previo."
 
 msgid "Routine fits of many spectra: it is the fastest choice."
@@ -2142,8 +2137,8 @@ msgstr ""
 
 msgid "You need to know whether other, equally good solutions exist; use Multi-start."
 msgstr ""
-"Necesitas saber si existen otras soluciones igualmente buenas; usa Multi-"
-"start."
+"Necesitas saber si existen otras soluciones igualmente buenas; usa el "
+"arranque múltiple."
 
 msgid "Maximum number of generations."
 msgstr "Número máximo de generaciones."
@@ -2155,7 +2150,7 @@ msgid "Random seed; a fixed seed makes the search reproducible."
 msgstr "Semilla aleatoria; una semilla fija hace reproducible la búsqueda."
 
 msgid "Multi-start local least squares"
-msgstr "Mínimos cuadrados locales multi-start"
+msgstr "Mínimos cuadrados locales de arranque múltiple"
 
 msgid "Runs a local least-squares fit from the current values and from many starting points spread evenly (scrambled Sobol sequence) inside the search box, keeps the best solution and reports every distinct minimum that was found."
 msgstr ""
@@ -2223,7 +2218,7 @@ msgstr ""
 "pueden decidir entre ellos."
 
 msgid "Bounds and parameter links are respected by every local fit."
-msgstr "Cada ajuste local respeta los límites y vínculos de parámetros."
+msgstr "Cada ajuste local respeta los límites y enlaces de parámetros."
 
 msgid "Basin-hopping"
 msgstr "Basin-hopping"
@@ -2243,8 +2238,8 @@ msgstr "Escapar de un mínimo local pobre cuando los límites son amplios."
 
 msgid "You want a reproducible list of all minima for a report; Multi-start covers the search box more evenly."
 msgstr ""
-"Quieres una lista reproducible de todos los mínimos para un informe; Multi-"
-"start cubre la caja de búsqueda más uniformemente."
+"Quieres una lista reproducible de todos los mínimos para un informe; el "
+"arranque múltiple cubre la caja de búsqueda más uniformemente."
 
 msgid "Number of jumps, each followed by a local fit."
 msgstr "Número de saltos, cada uno seguido de un ajuste local."
@@ -2272,7 +2267,7 @@ msgid "0.05-0.2"
 msgstr "0.05-0.2"
 
 msgid "Dual annealing"
-msgstr "Recocido dual"
+msgstr "Dual annealing"
 
 msgid "Generalised simulated annealing over the finite search box, combined with local least-squares searches, followed by a final local refinement."
 msgstr ""
@@ -2289,8 +2284,8 @@ msgstr ""
 
 msgid "Many free parameters with an inexpensive objective; Multi-start parallelises better."
 msgstr ""
-"Muchos parámetros libres con un objetivo económico; Multi-start paraleliza "
-"mejor."
+"Muchos parámetros libres con un objetivo económico; el arranque múltiple "
+"paraleliza mejor."
 
 msgid "Maximum number of global annealing iterations."
 msgstr "Número máximo de iteraciones globales de recocido."
@@ -2472,9 +2467,7 @@ msgstr ""
 "Intervalos de confianza asimétricos o no lineales de un parámetro clave."
 
 msgid "Many parameters must be analysed, or the parameter is linked across spectra."
-msgstr ""
-"Deben analizarse muchos parámetros, o el parámetro está vinculado entre "
-"espectros."
+msgstr "Deben analizarse muchos parámetros, o el parámetro está enlazado entre espectros."
 
 msgid "Grid points of the scan."
 msgstr "Puntos de rejilla del barrido."
@@ -2502,9 +2495,7 @@ msgstr ""
 "parámetros a la vez."
 
 msgid "Including prior knowledge, for example a calibrated peak position as a Gaussian prior."
-msgstr ""
-"Incluir conocimiento a priori, por ejemplo una posición de pico calibrada "
-"como prior gaussiano."
+msgstr "Incluir conocimiento a priori, por ejemplo una posición de pico calibrada como distribución a priori gaussiana."
 
 msgid "Inspecting parameter correlations with corner and trace plots."
 msgstr ""
@@ -2516,9 +2507,7 @@ msgstr ""
 "verosimilitud gaussiana)."
 
 msgid "Parameters are unbounded and poorly constrained: the flat prior is improper; set bounds or priors."
-msgstr ""
-"Los parámetros no están limitados y están mal restringidos: el prior plano "
-"es impropio; establece límites o priors."
+msgstr "Los parámetros no están limitados y están mal restringidos: la distribución a priori plana es impropia; establece límites o distribuciones a priori."
 
 msgid "Very expensive models: tens of thousands of model evaluations are needed."
 msgstr ""
@@ -2526,11 +2515,10 @@ msgstr ""
 "modelo."
 
 msgid "Number of ensemble walkers; 0 chooses max(32, 2 x dimensions + 2)."
-msgstr ""
-"Número de caminantes del conjunto; 0 elige max(32, 2 × dimensiones + 2)."
+msgstr "Número de walkers del conjunto; 0 elige max(32, 2 × dimensiones + 2)."
 
 msgid "Maximum steps per walker."
-msgstr "Pasos máximos por caminante."
+msgstr "Pasos máximos por walker."
 
 msgid "Initial steps discarded; 0 uses twice the autocorrelation time."
 msgstr ""
@@ -2544,9 +2532,7 @@ msgid "Random seed; the same seed reproduces the chain."
 msgstr "Semilla aleatoria; la misma semilla reproduce la cadena."
 
 msgid "Optional Gaussian priors 'mean ± sigma' on chosen parameters, in addition to the uniform prior within the bounds."
-msgstr ""
-"Priors gaussianos opcionales 'mean ± sigma' en parámetros elegidos, además "
-"del prior uniforme dentro de los límites."
+msgstr "Distribuciones a priori gaussianas opcionales 'mean ± sigma' en parámetros elegidos, además de la distribución a priori uniforme dentro de los límites."
 
 msgid "32-64"
 msgstr "32-64"
@@ -2555,9 +2541,7 @@ msgid "5000-20000"
 msgstr "5000-20000"
 
 msgid "With unknown noise (no calibrated errors) a common noise scale factor is sampled too, with a Jeffreys prior."
-msgstr ""
-"Con ruido desconocido (sin errores calibrados) también se muestrea un factor "
-"común de escala de ruido, con un prior de Jeffreys."
+msgstr "Con ruido desconocido (sin errores calibrados) también se muestrea un factor común de escala de ruido, con una distribución a priori de Jeffreys."
 
 msgid "The run stops once the chain is longer than 50 autocorrelation times and their estimate is stable; a warning is shown when the chain is shorter."
 msgstr ""
@@ -2567,7 +2551,7 @@ msgstr ""
 
 msgid "Parameter links and constraints are respected through the fit's free-parameter mapping."
 msgstr ""
-"Los vínculos y restricciones de parámetros se respetan mediante la "
+"Los enlaces y restricciones de parámetros se respetan mediante la "
 "asignación de parámetros libres del ajuste."
 
 #, python-brace-format
@@ -2598,7 +2582,7 @@ msgid "No fit completed."
 msgstr "No se completó ningún ajuste."
 
 msgid "Use data errors must be a boolean."
-msgstr "Use data errors debe ser un booleano."
+msgstr "La opción de usar los errores de los datos debe ser un booleano."
 
 msgid "Absolute noise scale must be a boolean or automatic."
 msgstr "La escala absoluta de ruido debe ser un booleano o automática."
@@ -2672,12 +2656,12 @@ msgstr "No se puede reproducir: la extensión del solucionador cambió o falta."
 
 msgid "Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or a global search such as Differential Evolution or multi-start); use effective variance with this algorithm."
 msgstr ""
-"ODR completo requiere un solucionador de mínimos cuadrados (automático, TRF, "
-"Dogbox, LM o una búsqueda global como Evolución diferencial o multi-start); "
-"usa varianza efectiva con este algoritmo."
+"ODR completo requiere un solucionador de mínimos cuadrados (automático, "
+"TRF, Dogbox, LM o una búsqueda global como Evolución diferencial o arranque "
+"múltiple); usa varianza efectiva con este algoritmo."
 
 msgid "The fit is underdetermined."
-msgstr "El ajuste está indeterminado."
+msgstr "El ajuste está subdeterminado."
 
 msgid "Covariance is rank-deficient; only identifiable parameter combinations have errors."
 msgstr ""
@@ -2720,7 +2704,7 @@ msgstr "Búsqueda inicial de Evolución diferencial"
 
 msgid "Plugin solver returned invalid or out-of-bounds parameters."
 msgstr ""
-"El solucionador del complemento devolvió parámetros no válidos o fuera de "
+"El solucionador del plugin devolvió parámetros no válidos o fuera de "
 "límites."
 
 msgid "At least one free-parameter correlation has |r| >= 0.95."
@@ -2962,8 +2946,8 @@ msgid "No public specification exists: the reader follows independent descriptio
 msgstr ""
 "No existe especificación pública: el lector sigue descripciones "
 "independientes del diseño y se probó en archivos sintéticos. Si un archivo "
-"se lee mal, expórtalo como texto desde el software del instrumento e "
-"infórmalo."
+"se lee mal, expórtalo como texto desde el software del instrumento y "
+"notifica el problema."
 
 #, python-brace-format
 msgid "The file declares {count:,} {what}, above the import limit of {limit:,}."
@@ -3417,7 +3401,8 @@ msgstr ""
 
 msgid "Cary WinUV/UV Workstation CSV (paired columns + method trailer)"
 msgstr ""
-"CSV Cary WinUV/UV Workstation (columnas emparejadas + remolque de método)"
+"CSV Cary WinUV/UV Workstation (columnas emparejadas + bloque final del "
+"método)"
 
 msgid "sample names, collection time, instrument, method, scan rate, SBW, averaging time"
 msgstr ""
@@ -3620,7 +3605,8 @@ msgid "GSAS powder data"
 msgstr "Datos de polvo GSAS"
 
 msgid "BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees)"
-msgstr "BANK CONS STD, ESD y FXYE (longitud de onda constante, centigrados)"
+msgstr ""
+"BANK CONS STD, ESD y FXYE (longitud de onda constante, centésimas de grado)"
 
 msgid "title, bank, style; uncertainties (ESD, or √counts for STD)"
 msgstr "título, banco, estilo; incertidumbres (ESD, o √cuentas para STD)"
@@ -3710,7 +3696,7 @@ msgid "Growth & other"
 msgstr "Crecimiento y otros"
 
 msgid "Custom & plugins"
-msgstr "Personalizados y complementos"
+msgstr "Personalizados y plugins"
 
 msgid "No description was provided for this function."
 msgstr "No se proporcionó descripción para esta función."
@@ -5052,7 +5038,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Every multi-start local fit failed: {reason}"
-msgstr "Todos los ajustes locales multi-start fallaron: {reason}"
+msgstr "Todos los ajustes locales de arranque múltiple fallaron: {reason}"
 
 #, python-brace-format
 msgid "Basin-hopping could not complete its first local fit: {message}"
@@ -5074,7 +5060,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Multi-start: {done}/{total} local fits"
-msgstr "Multi-start: {done}/{total} ajustes locales"
+msgstr "Arranque múltiple: {done}/{total} ajustes locales"
 
 msgid "unknown reason."
 msgstr "motivo desconocido."
@@ -5251,7 +5237,7 @@ msgstr ""
 "ajustar antes del análisis."
 
 msgid "MCMC: summarising the posterior"
-msgstr "MCMC: resumiendo la distribución posterior"
+msgstr "MCMC: resumiendo la distribución a posteriori"
 
 msgid "The automatic burn-in exceeded the chain length; half of the chain was discarded."
 msgstr ""
@@ -5273,7 +5259,7 @@ msgstr ""
 "pasos antes de interpretar los intervalos."
 
 msgid "No posterior samples remained after burn-in and thinning."
-msgstr "No quedaron muestras posteriores tras el burn-in y el thinning."
+msgstr "No quedaron muestras posteriores tras el burn-in y el adelgazamiento."
 
 msgid "The number of MCMC walkers must be even."
 msgstr "El número de walkers MCMC debe ser par."
@@ -5297,10 +5283,7 @@ msgid "MCMC noise scale must be auto, known or sample."
 msgstr "La escala de ruido MCMC debe ser auto, known o sample."
 
 msgid "Could not place the MCMC walkers around the best fit: the posterior is not finite there. Check bounds, constraints and priors."
-msgstr ""
-"No se pudieron colocar los walkers MCMC alrededor del mejor ajuste: allí la "
-"posterior no es finita. Comprueba límites, restricciones y distribuciones "
-"previas."
+msgstr "No se pudieron colocar los walkers MCMC alrededor del mejor ajuste: allí la distribución a posteriori no es finita. Comprueba límites, restricciones y distribuciones a priori."
 
 #, python-brace-format
 msgid "MCMC needs at least {walkers} walkers for {dimensions} sampled dimensions."
@@ -5320,9 +5303,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "The Gaussian prior on {path} needs a finite mean and a positive width."
-msgstr ""
-"La distribución previa gaussiana sobre {path} necesita una media finita y "
-"una anchura positiva."
+msgstr "La distribución a priori gaussiana sobre {path} necesita una media finita y una anchura positiva."
 
 #, python-brace-format
 msgid "Bayesian MCMC for '{name}' requires a model for the correlated errors introduced by preprocessing."
@@ -5338,22 +5319,15 @@ msgstr ""
 
 #, python-brace-format
 msgid "A Gaussian prior refers to an unknown or inactive parameter: {path}"
-msgstr ""
-"Una distribución previa gaussiana se refiere a un parámetro desconocido o "
-"inactivo: {path}"
+msgstr "Una distribución a priori gaussiana se refiere a un parámetro desconocido o inactivo: {path}"
 
 #, python-brace-format
 msgid "A Gaussian prior on the fixed parameter {path} has no effect; remove it."
-msgstr ""
-"Una distribución previa gaussiana sobre el parámetro fijo {path} no tiene "
-"efecto; elimínala."
+msgstr "Una distribución a priori gaussiana sobre el parámetro fijo {path} no tiene efecto; elimínala."
 
 #, python-brace-format
 msgid "The mean acceptance fraction {fraction:.2f} is above 0.9: the posterior may be flat (improper) in some direction. Add bounds or priors."
-msgstr ""
-"La fracción media de aceptación {fraction:.2f} es superior a 0.9: la "
-"posterior puede ser plana (impropia) en alguna dirección. Añade límites o "
-"distribuciones previas."
+msgstr "La fracción media de aceptación {fraction:.2f} es superior a 0.9: la distribución a posteriori puede ser plana (impropia) en alguna dirección. Añade límites o distribuciones a priori."
 
 #, python-brace-format
 msgid "MCMC {name} must be an integer of at least {minimum}."
@@ -5485,7 +5459,7 @@ msgstr ""
 
 msgid "With the automatic setting CurveMole uses AICc whenever any compared candidate has N/k < 40."
 msgstr ""
-"Con el ajuste automático, CurveMole usa AICc siempre que algún candidato "
+"Con la opción automática, CurveMole usa AICc siempre que algún candidato "
 "comparado tenga N/k < 40."
 
 msgid "Bayesian information criterion (BIC)"
@@ -5521,11 +5495,7 @@ msgid "Akaike and BIC weights"
 msgstr "Pesos de Akaike y BIC"
 
 msgid "w_i = exp(−Δ_i/2) / Σ_j exp(−Δ_j/2). Akaike weights estimate the probability that a candidate is the best (in the Kullback–Leibler sense) among those compared; BIC weights approximate posterior model probabilities with equal priors."
-msgstr ""
-"w_i = exp(−Δ_i/2) / Σ_j exp(−Δ_j/2). Los pesos de Akaike estiman la "
-"probabilidad de que un candidato sea el mejor (en el sentido de Kullback–"
-"Leibler) entre los comparados; los pesos BIC aproximan las probabilidades "
-"posteriores de los modelos con previas iguales."
+msgstr "w_i = exp(−Δ_i/2) / Σ_j exp(−Δ_j/2). Los pesos de Akaike estiman la probabilidad de que un candidato sea el mejor (en el sentido de Kullback–Leibler) entre los comparados; los pesos BIC aproximan las probabilidades a posteriori de los modelos con distribuciones a priori iguales."
 
 msgid "Communicating how decisive a comparison is"
 msgstr "Comunicar cuán decisiva es una comparación"
@@ -5593,10 +5563,10 @@ msgstr "Qué candidatos se pueden comparar"
 msgid "Information criteria and F-tests are only meaningful for models fitted to exactly the same data with the same likelihood. CurveMole records a fingerprint of the fitted data (values, uncertainties, mask, fit ranges, transformations) and of the fit settings."
 msgstr ""
 "Los criterios de información y las pruebas F solo tienen sentido para "
-"modelos ajustados exactamente a los mismos datos con la misma verosimilitud. "
-"CurveMole registra una huella de los datos ajustados (valores, "
-"incertidumbres, máscara, intervalos de ajuste, transformaciones) y de los "
-"ajustes del ajuste."
+"modelos ajustados exactamente a los mismos datos con la misma "
+"verosimilitud. CurveMole registra una huella de los datos ajustados "
+"(valores, incertidumbres, máscara, intervalos de ajuste, transformaciones) "
+"y de la configuración del ajuste."
 
 msgid "Avoiding invalid comparisons after masking, changing fit ranges or transforming data"
 msgstr ""
@@ -5907,7 +5877,7 @@ msgid "Peak area / integral"
 msgstr "Área / integral del pico"
 
 msgid "FWHM (full width at half maximum)"
-msgstr "FWHM (anchura a mitad de altura)"
+msgstr "FWHM (anchura total a mitad de altura)"
 
 msgid "Gaussian sigma (standard deviation)"
 msgstr "sigma gaussiana (desviación estándar)"
@@ -6300,8 +6270,8 @@ msgstr ""
 
 msgid "Sequential sequence is complete; there are no subsequent spectra to fit."
 msgstr ""
-"La secuencia secuencial está completa; no hay espectros posteriores para "
-"ajustar."
+"La secuencia del ajuste secuencial está completa; no hay espectros "
+"posteriores para ajustar."
 
 #, python-brace-format
 msgid "Sequential fit needs a prepared source model on '{name}'. Add and adjust the source functions manually, then continue explicitly."
@@ -6330,13 +6300,11 @@ msgid ""
 msgstr ""
 "Ajuste secuencial en pausa en '{name}'.\n"
 "\n"
-"El algoritmo de ajuste no encontró una solución satisfactoria. Revisa los "
-"valores iniciales, los límites y los ajustes de ajuste.\n"
+"El algoritmo de ajuste no encontró una solución satisfactoria. Revisa los valores iniciales, los límites y la configuración del ajuste.\n"
 "\n"
 "Detalles del solucionador: {details}\n"
 "\n"
-"Corrige y vuelve a ajustar manualmente este espectro, luego elige Continuar "
-"ajuste secuencial."
+"Corrige y vuelve a ajustar manualmente este espectro, luego elige «Continuar el ajuste secuencial»."
 
 #, python-brace-format
 msgid ""
@@ -6362,10 +6330,7 @@ msgstr ""
 "\n"
 "{reasons}\n"
 "\n"
-"Este espectro se ajustó, pero una comprobación de seguridad necesita tu "
-"revisión. Inspecciona el ajuste y ajústalo o vuelve a ajustarlo si hace "
-"falta. Luego elige Continuar ajuste secuencial para usar el espectro "
-"corregido como siguiente fuente."
+"Este espectro se ajustó, pero una comprobación de seguridad necesita tu revisión. Inspecciona el ajuste y ajústalo o vuelve a ajustarlo si hace falta. Luego elige «Continuar el ajuste secuencial» para usar el espectro corregido como siguiente fuente."
 
 #, python-brace-format
 msgid ""
@@ -6379,13 +6344,11 @@ msgid ""
 msgstr ""
 "Ajuste secuencial en pausa en '{name}'.\n"
 "\n"
-"El modelo copiado no se pudo ajustar. Comprueba los valores de los "
-"parámetros, los límites, los enlaces y los puntos de datos utilizables.\n"
+"El modelo copiado no se pudo ajustar. Comprueba los valores de los parámetros, los límites, los enlaces y los puntos de datos utilizables.\n"
 "\n"
 "Detalles: {details}\n"
 "\n"
-"El modelo copiado se conserva. Corrige y vuelve a ajustar manualmente este "
-"espectro, luego elige Continuar ajuste secuencial."
+"El modelo copiado se conserva. Corrige y vuelve a ajustar manualmente este espectro, luego elige «Continuar el ajuste secuencial»."
 
 #, python-brace-format
 msgid ""
@@ -6414,12 +6377,11 @@ msgid ""
 msgstr ""
 "Ajuste secuencial en pausa en '{name}'.\n"
 "\n"
-"Las funciones fuente seleccionadas no se pudieron combinar con el modelo de "
-"destino. Revisa las funciones excluidas y los enlaces entre funciones.\n"
+"Las funciones fuente seleccionadas no se pudieron combinar con el modelo de destino. Revisa las funciones excluidas y los enlaces entre funciones.\n"
 "\n"
 "Detalles: {details}\n"
 "\n"
-"Corrige el modelo, luego elige Continuar ajuste secuencial."
+"Corrige el modelo, luego elige «Continuar el ajuste secuencial»."
 
 msgid "Invalid fit-history storage descriptor."
 msgstr "Descriptor de almacenamiento del historial de ajustes no válido."
@@ -6678,7 +6640,7 @@ msgstr ""
 msgid "Frozen background estimated by an automatic algorithm (ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard): f(x) = scale·b(x) + offset. Create it with Data > Background > Automatic background…"
 msgstr ""
 "Fondo congelado estimado por un algoritmo automático (ALS, arPLS, airPLS, "
-"SNIP, rolling ball, Shirley o Tougaard): f(x) = scale·b(x) + offset. Créalo "
+"SNIP, bola rodante, Shirley o Tougaard): f(x) = scale·b(x) + offset. Créalo "
 "con Datos > Fondo > Fondo automático…"
 
 msgid "A background curve estimated by an automatic algorithm and frozen as a model function: f(x) = scale·b(x) + offset, with b interpolated from the stored table."
@@ -7025,9 +6987,7 @@ msgstr ""
 "La covarianza con pérdida robusta es aproximada; compárala con el remuestreo."
 
 msgid "The MCMC chain is shorter than the requested multiple of the autocorrelation time; the posterior may not have converged."
-msgstr ""
-"La cadena MCMC es más corta que el múltiplo solicitado del tiempo de "
-"autocorrelación; la posterior puede no haber convergido."
+msgstr "La cadena MCMC es más corta que el múltiplo solicitado del tiempo de autocorrelación; la distribución a posteriori puede no haber convergido."
 
 msgid "Too few successful replicates for a reliable percentile interval (<20)."
 msgstr ""
@@ -7101,7 +7061,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Gaussian prior {mean:.6g} ± {sigma:.6g} was applied."
-msgstr "Se aplicó la distribución previa gaussiana {mean:.6g} ± {sigma:.6g}."
+msgstr "Se aplicó la distribución a priori gaussiana {mean:.6g} ± {sigma:.6g}."
 
 #, python-brace-format
 msgid "Strong correlation in {spectrum}: {function} {parameter} ↔ {linked}; parameters may compensate each other."
@@ -7852,7 +7812,7 @@ msgstr ""
 
 msgid "Estimate a background with ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard and add it to the model as a frozen, non-destructive background function."
 msgstr ""
-"Estima un fondo con ALS, arPLS, airPLS, SNIP, rolling ball, Shirley o "
+"Estima un fondo con ALS, arPLS, airPLS, SNIP, bola rodante, Shirley o "
 "Tougaard y añádelo al modelo como función de fondo congelada y no "
 "destructiva."
 
@@ -7879,9 +7839,7 @@ msgid "The spectrum changed while editing points."
 msgstr "El espectro cambió mientras se editaban los puntos."
 
 msgid "The function changed while editing points. Cancel and reopen Edit points."
-msgstr ""
-"La función cambió mientras se editaban los puntos. Cancela y vuelve a abrir "
-"Editar puntos."
+msgstr "La función cambió mientras se editaban los puntos. Cancela y vuelve a abrir «Editar los puntos de la función»."
 
 #, python-brace-format
 msgid "This function needs at least {count} manual point."

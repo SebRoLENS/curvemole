@@ -84,8 +84,99 @@
     return detectLanguage(languages, config);
   }
 
+  function localizeNumber(value, locale) {
+    const text = String(value).replace("−", "-");
+    const number = Number(text);
+    if (!text.trim() || !Number.isFinite(number)) return value;
+    const digits = (text.split(".")[1] || "").length;
+    try {
+      return new Intl.NumberFormat(locale, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits,
+        useGrouping: false,
+      }).format(number).replace("-", "−");
+    } catch (_) {
+      return value;
+    }
+  }
+
+  // Page scripts write some English text at run time.  Localized pages carry
+  // its translations; a {name} placeholder keeps the value the script filled in.
+  function scriptTranslator(strings, locale) {
+    const exact = new Map();
+    const patterns = [];
+    for (const [source, target] of Object.entries(strings || {})) {
+      if (typeof target !== "string" || !target) continue;
+      const names = [];
+      const pattern = source.replace(/\{([a-z]+)\}|[.*+?^${}()|[\]\\]/g, (match, name) => {
+        if (!name) return `\\${match}`;
+        names.push(name);
+        return "(.+?)";
+      });
+      if (!names.length && target === source) continue;
+      if (names.length) patterns.push({ pattern: new RegExp(`^${pattern}$`), names, target });
+      else exact.set(source, target);
+    }
+    return (value) => {
+      const text = String(value).trim();
+      if (exact.has(text)) return exact.get(text);
+      for (const { pattern, names, target } of patterns) {
+        const match = pattern.exec(text);
+        if (!match) continue;
+        return names.reduce((result, name, index) => {
+          const filled = name === "number" ? localizeNumber(match[index + 1], locale) : match[index + 1];
+          return result.replaceAll(`{${name}}`, filled);
+        }, target);
+      }
+      return null;
+    };
+  }
+
+  const TRANSLATED_ATTRIBUTES = ["alt", "aria-label", "aria-valuetext", "title"];
+
+  function translateScriptText(root, translate) {
+    function element(node) {
+      // Only leaf text (line breaks allowed), never whole page sections.
+      if (![...node.children].every((child) => child.tagName === "BR")) return;
+      const source = node.children.length ? node.innerHTML : node.textContent;
+      const translated = translate(source);
+      if (translated === null || translated === source) return;
+      if (node.children.length || /<br\s*\/?>/i.test(translated)) node.innerHTML = translated;
+      else node.textContent = translated;
+    }
+    function attribute(node, name) {
+      const value = node.getAttribute(name);
+      if (value === null) return;
+      const translated = translate(value);
+      if (translated !== null && translated !== value) node.setAttribute(name, translated);
+    }
+    root.querySelectorAll("*").forEach((node) => {
+      element(node);
+      TRANSLATED_ATTRIBUTES.forEach((name) => attribute(node, name));
+    });
+    new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.type === "attributes") {
+          attribute(record.target, record.attributeName);
+        } else {
+          const node = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+          if (node) element(node);
+        }
+      }
+    }).observe(root, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: TRANSLATED_ATTRIBUTES,
+    });
+  }
+
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { chooseLanguage, detectLanguage, normalizeLanguage, pageParts, targetPath };
+    module.exports = {
+      chooseLanguage, detectLanguage, localizeNumber, normalizeLanguage, pageParts,
+      scriptTranslator, targetPath,
+    };
     return;
   }
 
@@ -118,5 +209,10 @@
     const target = targetPath(window.location.pathname, chosen, config)
       + window.location.search + window.location.hash;
     window.location.replace(target);
+  } else if (window.CURVEMOLE_STRINGS) {
+    translateScriptText(
+      document.body,
+      scriptTranslator(window.CURVEMOLE_STRINGS, document.documentElement.lang),
+    );
   }
 })();

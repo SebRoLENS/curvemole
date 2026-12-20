@@ -15,7 +15,7 @@ msgstr ""
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
-msgstr "Necesita un CurveMole posterior a 1.4.3 (API de complementos 1.3)."
+msgstr "Necesita un CurveMole posterior a 1.4.3 (API de plugins 1.3)."
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
 msgstr ""
@@ -44,7 +44,7 @@ msgid "SPE Manager: skipped a file that is not a supported SPE."
 msgstr "SPE Manager: se omitió un archivo que no es un SPE compatible."
 
 msgid "SPE Manager"
-msgstr "Gestor SPE"
+msgstr "SPE Manager"
 
 msgid "SPE Manager: automatic SPE import"
 msgstr "SPE Manager: importación automática de SPE"
@@ -197,9 +197,7 @@ msgid "Convert files…"
 msgstr "Convertir archivos…"
 
 msgid "Update CurveMole: this version cannot import files for plugins."
-msgstr ""
-"Actualiza CurveMole: esta versión no puede importar archivos para "
-"complementos."
+msgstr "Actualiza CurveMole: esta versión no puede importar archivos para plugins."
 
 msgid "No supported SPE files to load."
 msgstr "No hay archivos SPE compatibles para cargar."
@@ -236,8 +234,8 @@ msgstr "sin longitud de onda del láser, desplazamiento Raman no escrito"
 #, python-brace-format
 msgid "Loaded {count} spectrum in {series} series ({unit})."
 msgid_plural "Loaded {count} spectra in {series} series ({unit})."
-msgstr[0] "Se cargó {count} espectro en la serie {series} ({unit})."
-msgstr[1] "Se cargaron {count} espectros en la serie {series} ({unit})."
+msgstr[0] "Se cargó {count} espectro en {series} series ({unit})."
+msgstr[1] "Se cargaron {count} espectros en {series} series ({unit})."
 
 #, python-brace-format
 msgid "Exported {count} file ({units}) to {folder}."

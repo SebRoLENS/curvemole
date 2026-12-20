@@ -64,7 +64,7 @@ msgstr[1] "{count} composantes importées."
 
 #, python-brace-format
 msgid "Unsupported function {name}"
-msgstr "Fonction non prise en charge {name}"
+msgstr "Fonction {name} non prise en charge"
 
 #, python-brace-format
 msgid "No readable Fityk spectra found. {details}"

@@ -61,9 +61,7 @@ msgstr ""
 "Selecciona al menos tres espectros repetidos, incluido el espectro activo."
 
 msgid "This plugin requires CurveMole 0.42.0 or later. Update CurveMole to use its main graph."
-msgstr ""
-"Este complemento requiere CurveMole 0.42.0 o posterior. Actualiza CurveMole "
-"para usar su gráfico principal."
+msgstr "Este plugin requiere CurveMole 0.42.0 o posterior. Actualiza CurveMole para usar su gráfico principal."
 
 msgid "Select a spectrum, then detect or mark cosmic rays."
 msgstr "Selecciona un espectro y luego detecta o marca los rayos cósmicos."
@@ -182,7 +180,7 @@ msgid "Manual removal is active in the main graph. Drag a point in Y or select i
 msgstr ""
 "La eliminación manual está activa en el gráfico principal. Arrastra un punto "
 "en Y o selecciónalo y pulsa Supr. El editor también ofrece movimiento en X/"
-"XY. Los cambios se aplican de inmediato con Deshacer/Rehacer; usa Listo o "
+"XY. Los cambios se aplican de inmediato con Deshacer/Rehacer; usa Hecho o "
 "Esc para terminar."
 
 msgid "Manual candidate added; review and accept it if appropriate."
@@ -199,9 +197,7 @@ msgstr ""
 "Deshacer/Rehacer y se aplica de inmediato, sin Aceptar modificaciones."
 
 msgid "Requires an updated CurveMole host with the native point-editing plugin service."
-msgstr ""
-"Requiere un CurveMole actualizado con el servicio nativo de complemento para "
-"edición de puntos."
+msgstr "Requiere un CurveMole actualizado con el servicio nativo de plugin para edición de puntos."
 
 msgid "Apply"
 msgstr "Aplicar"
@@ -226,7 +222,7 @@ msgstr "Fuente"
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
 msgstr ""
-"Haz clic en las muestras de rayos cósmicos en el gráfico principal y luego "
+"Haz clic en los puntos de rayos cósmicos en el gráfico principal y luego "
 "revisa y acepta los candidatos."
 
 msgid "Select a spectrum first."
@@ -257,7 +253,7 @@ msgid "Select at least one correction."
 msgstr "Selecciona al menos una corrección."
 
 msgid "This plugin requires a newer CurveMole version."
-msgstr "Este complemento requiere una versión más reciente de CurveMole."
+msgstr "Este plugin requiere una versión más reciente de CurveMole."
 
 msgid "Accept cosmic-ray corrections"
 msgstr "Aceptar correcciones de rayos cósmicos"
@@ -269,7 +265,7 @@ msgid "Detect manually: click a measured point to mark a correction candidate. R
 msgstr ""
 "Detectar manualmente: haz clic en un punto medido para marcar un candidato a "
 "corrección. Arrastra con el botón derecho para desplazar la vista; la rueda "
-"amplía. Listo o Esc termina la detección."
+"amplía. Hecho o Esc termina la detección."
 
 #, python-brace-format
 msgid "Accepted {count} correction. Use Undo to restore the original spectrum."

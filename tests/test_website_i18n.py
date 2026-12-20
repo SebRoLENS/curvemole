@@ -92,3 +92,123 @@ console.log(JSON.stringify(cases));
         "/curvemole/zh_Hans/download.html", "/curvemole/download.html",
         "/curvemole/es/index.html",
     ]
+
+
+def test_mixed_content_is_extracted():
+    source = """<html><body>
+    <figcaption>Caption text here.<details><summary>More</summary>
+    <p>Nested paragraph.</p></details></figcaption>
+    <div><strong>Heading.</strong> Free text after strong.</div>
+    </body></html>"""
+    msgids = {segment.msgid for segment in localize.extract_segments(source, "index.html")}
+    assert "Caption text here." in msgids
+    assert "Nested paragraph." in msgids
+    assert "<strong>Heading.</strong> Free text after strong." in msgids
+
+
+def test_every_visible_text_node_is_covered():
+    import re
+
+    for page in localize.PAGES:
+        source = (ROOT / "website/dist" / page).read_text(encoding="utf-8")
+        segments = [s for s in localize.extract_segments(source, page) if s.kind == "html"]
+        parser = localize.PageParser(source, page)
+        parser.feed(source)
+        uncovered = []
+
+        def walk(node, source=source, segments=segments, uncovered=uncovered):
+            if localize._skipped(node):
+                return
+            if node.is_text:
+                text = localize.visible_text(source[node.inner_start:node.inner_end])
+                if len(text) > 1 and re.search(r"[A-Za-zÀ-ÿ]", text) and not any(
+                    s.start <= node.inner_start and node.inner_end <= s.end for s in segments
+                ):
+                    uncovered.append(text)
+            for child in node.children:
+                walk(child)
+
+        walk(parser.root)
+        assert uncovered == [], (page, uncovered[:5])
+
+
+def test_script_strings_match_the_page_scripts():
+    import re
+
+    for script, strings in localize.SCRIPT_STRINGS.items():
+        source = (ROOT / "website/dist" / script).read_text(encoding="utf-8")
+        for msgid in strings:
+            for part in re.split(r"\{[a-z]+\}", msgid):
+                assert part.strip() in source, (script, msgid)
+
+
+def test_script_string_translations_keep_placeholders_and_breaks():
+    import re
+
+    for language in localize.LANGUAGES:
+        path = ROOT / "website/locale" / language / "LC_MESSAGES/website.po"
+        translations = localize.read_catalog(path)
+        for strings in localize.SCRIPT_STRINGS.values():
+            for msgid in strings:
+                translated = translations.get(msgid, "")
+                if not translated:
+                    continue
+                assert sorted(re.findall(r"\{[a-z]+\}", translated)) == sorted(
+                    re.findall(r"\{[a-z]+\}", msgid)
+                ), (language, msgid)
+                assert translated.count("<br>") == msgid.count("<br>"), (language, msgid)
+
+
+def test_localized_page_carries_script_strings():
+    import json
+    import re
+
+    source = (ROOT / "website/dist/contact.html").read_text(encoding="utf-8")
+    translations = {
+        "Citation copied.": "Citation copiée.</script>",
+        "Methods sentence copied.": "Methods sentence copied.",
+        "r = {number}": "r = {number}",
+    }
+    page = localize.localize_page(source, "contact.html", "fr", translations)
+    match = re.search(r"<script>window\.CURVEMOLE_STRINGS=(.*?);</script>", page)
+    assert match and page.index(match.group(0)) < page.index('src="../language.js"')
+    assert "</script>" not in match.group(1)
+    assert json.loads(match.group(1)) == {
+        "Citation copied.": "Citation copiée.</script>",
+        "r = {number}": "r = {number}",
+    }
+    english = localize.add_english_language_links(source, "contact.html")
+    assert "CURVEMOLE_STRINGS" not in english
+
+
+def test_language_script_translates_runtime_text():
+    import json
+    import subprocess
+
+    script = ROOT / "website/dist/language.js"
+    program = f"""
+const language = require({json.dumps(str(script))});
+const strings = {{
+  'Play background ▷': 'Relancer l’arrière-plan ▷',
+  'Compare datasets<br>on shared axes.': 'Comparez<br>les données.',
+  '{{percent}}% dark': '{{percent}} % sombre',
+  'r = {{number}}': 'r = {{number}}',
+  'Made with CurveMole {{version}}.': 'Produit avec CurveMole {{version}}.',
+  'Untranslated.': '',
+}};
+const fr = language.scriptTranslator(strings, 'fr');
+const zh = language.scriptTranslator(strings, 'zh-Hans');
+console.log(JSON.stringify([
+  fr('Play background ▷'), fr(' Compare datasets<br>on shared axes. '), fr('37% dark'),
+  fr('r = −0.950'), zh('r = −0.950'), fr('Made with CurveMole 1.7.0-beta.3.'),
+  fr('Untranslated.'), fr('Other text'),
+]));
+"""
+    # Node writes UTF-8; Windows would otherwise decode it with the ANSI code page.
+    result = subprocess.run(
+        ["node", "-e", program], check=True, capture_output=True, encoding="utf-8"
+    )
+    assert json.loads(result.stdout) == [
+        "Relancer l’arrière-plan ▷", "Comparez<br>les données.", "37 % sombre",
+        "r = −0,950", "r = −0.950", "Produit avec CurveMole 1.7.0-beta.3.", None, None,
+    ]

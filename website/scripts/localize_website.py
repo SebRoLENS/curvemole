@@ -52,6 +52,43 @@ VOID_TAGS = {
 }
 TRANSLATABLE_ATTRS = ("alt", "aria-label", "placeholder", "title")
 URL_ATTRS = ("action", "href", "poster", "src")
+# Text that page scripts write at run time.  language.js translates it in the
+# localized pages; {name} marks a value filled in by the script ({number} is
+# also given the page language's decimal separator).
+SCRIPT_STRINGS = {
+    "app.js": (
+        "OVERLAY VIEW",
+        "Compare datasets<br>on shared axes.",
+        "Compare curve shapes, positions and amplitudes across selected datasets. "
+        "Control the display of complete series or individual datasets.",
+        "Original CurveMole Raman overlay example in dark mode",
+        "WATERFALL VIEW",
+        "Inspect trends<br>across a series.",
+        "Separate curves vertically to reveal patterns across a series. "
+        "Inspect changes in position, width and amplitude across the selected curves.",
+        "Original CurveMole Raman waterfall example in dark mode",
+        "INTERACTIVE FITTING",
+        "Inspect components<br>and fit residuals.",
+        "Inspect the fitted model alongside individual components and residuals. "
+        "Review parameter values and uncertainties before exporting results.",
+        "Original CurveMole Raman fit and residuals in dark mode",
+        "Play background ▷",
+        "Pause background Ⅱ",
+        "{percent}% dark",
+    ),
+    "citation.js": (
+        "Citation copied.",
+        "Methods sentence copied.",
+        "Select the text above to copy it.",
+    ),
+    "quick-start.js": (
+        "r = {number}",
+        "These captures and the recorded numerical result were generated with CurveMole {version}.",
+        "The capture manifest is available; inspect it for the software source and numerical result.",
+        "The capture metadata could not be loaded. "
+        "Open the capture record to check the version of the available screenshots.",
+    ),
+}
 
 
 def normalize(value: str) -> str:
@@ -70,6 +107,7 @@ class Node:
     inner_end: int = 0
     children: list[Node] = field(default_factory=list)
     parent: Node | None = None
+    is_text: bool = False
 
 
 @dataclass(frozen=True)
@@ -124,6 +162,20 @@ class PageParser(HTMLParser):
                 del self.stack[index:]
                 return
 
+    def _text_node(self, length: int) -> None:
+        start = self.current_offset()
+        node = Node("#text", {}, start, start + length, parent=self.stack[-1], is_text=True)
+        self.stack[-1].children.append(node)
+
+    def handle_data(self, data: str) -> None:
+        self._text_node(len(data))
+
+    def handle_entityref(self, name: str) -> None:
+        self._text_node(len(name) + 2)
+
+    def handle_charref(self, name: str) -> None:
+        self._text_node(len(name) + 3)
+
     def _attribute_segments(self, tag: str, attrs: dict, raw: str, tag_start: int) -> None:
         wanted = []
         if tag == "meta" and (
@@ -166,6 +218,15 @@ def _descendants(node: Node):
         yield from _descendants(child)
 
 
+def _element_start(source: str, node: Node) -> int:
+    return source.rfind("<", 0, node.inner_start)
+
+
+def _element_end(source: str, node: Node) -> int:
+    close = source.find(">", node.inner_end)
+    return close + 1 if close != -1 else node.inner_end
+
+
 def extract_segments(source: str, page: str) -> list[Segment]:
     parser = PageParser(source, page)
     parser.feed(source)
@@ -173,45 +234,75 @@ def extract_segments(source: str, page: str) -> list[Segment]:
     for node in parser.stack[1:]:
         node.inner_end = len(source)
 
-    selected: list[Node] = []
+    selected: list[tuple[int, int, str]] = []
+
+    def eligible(fragment: str) -> bool:
+        text = visible_text(fragment)
+        return len(text) > 1 and bool(re.search(r"[A-Za-zÀ-ÿ]", text))
 
     def visit(node: Node) -> None:
         if _skipped(node):
             return
         if node.tag in CANDIDATE_TAGS:
             fragment = normalize(source[node.inner_start:node.inner_end])
-            text = visible_text(fragment)
             block_descendants = [
                 child for child in _descendants(node)
                 if child.tag in BLOCK_TAGS and not _skipped(child)
                 and visible_text(source[child.inner_start:child.inner_end])
             ]
-            # A block may contain inline markup/links and is translated as one
-            # coherent string.  Containers with nested blocks are traversed.
             forbidden = any(
                 child.tag in {"canvas", "iframe", "img", "input", "select", "svg", "textarea", "video"}
                 for child in _descendants(node)
             )
+            # A block/div may contain inline markup/links and is translated as
+            # one coherent string when it has no nested blocks.
             inline_descendants = any(
                 child.tag in CANDIDATE_TAGS and not _skipped(child)
                 for child in _descendants(node)
             )
             container_only = node.tag == "div" and inline_descendants
-            # Pure numbers, symbols and one-letter UI marks need no catalog.
-            if (len(text) > 1 and re.search(r"[A-Za-zÀ-ÿ]", text)
-                    and not block_descendants and not forbidden and not container_only):
-                selected.append(node)
+            if eligible(fragment) and not block_descendants and not forbidden and not container_only:
+                selected.append((node.inner_start, node.inner_end, node.tag))
                 return
+        # Mixed content: extract direct text/inline runs between nested
+        # blocks (e.g. figcaption text + details, div strong + free text),
+        # then recurse into block/container children.
+        run_start: int | None = None
+        run_end = 0
+        run_has_direct_text = False
+        run_children: list[Node] = []
+
+        def flush() -> None:
+            nonlocal run_start, run_has_direct_text, run_children
+            if run_start is not None and run_has_direct_text and eligible(normalize(source[run_start:run_end])):
+                selected.append((run_start, run_end, node.tag))
+            else:
+                for child in run_children:
+                    if not child.is_text:
+                        visit(child)
+            run_start = None
+            run_has_direct_text = False
+            run_children = []
+
         for child in node.children:
-            visit(child)
+            if child.is_text or (child.tag in INLINE_TAGS and not _skipped(child)):
+                start = child.inner_start if child.is_text else _element_start(source, child)
+                end = child.inner_end if child.is_text else _element_end(source, child)
+                if run_start is None:
+                    run_start = start
+                run_end = end
+                run_children.append(child)
+                if child.is_text and eligible(source[child.inner_start:child.inner_end]):
+                    run_has_direct_text = True
+            else:
+                flush()
+                visit(child)
+        flush()
 
     visit(parser.root)
     segments = [
-        Segment(
-            normalize(source[node.inner_start:node.inner_end]),
-            f"website:{page}:{node.tag}", page, node.inner_start, node.inner_end, "html",
-        )
-        for node in selected
+        Segment(normalize(source[start:end]), f"website:{page}:{tag}", page, start, end, "html")
+        for start, end, tag in selected
     ]
     segments.extend(parser.attr_segments)
     return sorted(segments, key=lambda segment: (segment.start, segment.end))
@@ -224,6 +315,9 @@ def collect(dist: Path = DIST) -> dict[str, set[str]]:
         source = (dist / page).read_text(encoding="utf-8")
         for segment in extract_segments(source, page):
             catalog.setdefault(segment.msgid, set()).add(segment.context)
+    for script, strings in SCRIPT_STRINGS.items():
+        for msgid in strings:
+            catalog.setdefault(msgid, set()).add(f"website:{script}:script")
     return catalog
 
 
@@ -362,6 +456,19 @@ def _language_config_script() -> str:
     return f"<script>window.CURVEMOLE_LANGUAGES={json.dumps(config)};</script>"
 
 
+def _script_strings_script(translations: dict[str, str]) -> str:
+    strings = {
+        msgid: translations[msgid].strip()
+        for script_strings in SCRIPT_STRINGS.values()
+        for msgid in script_strings
+        if translations.get(msgid, "").strip()
+        # An unchanged string matters only for its localized {number}.
+        and (translations[msgid].strip() != msgid or "{number}" in msgid)
+    }
+    payload = json.dumps(strings, ensure_ascii=False, sort_keys=True).replace("</", "<\\/")
+    return f"<script>window.CURVEMOLE_STRINGS={payload};</script>"
+
+
 def _selector(page: str, current: str | None) -> str:
     options = [("en", "English", None)]
     options.extend(
@@ -440,7 +547,10 @@ def localize_page(source: str, page: str, language: str,
     else:
         source = source.replace("</body>", _selector(page, language) + "</body>", 1)
     return source.replace(
-        "</body>", _language_config_script() + '<script src="../language.js"></script></body>', 1
+        "</body>",
+        _language_config_script() + _script_strings_script(translations)
+        + '<script src="../language.js"></script></body>',
+        1,
     )
 
 

@@ -119,7 +119,7 @@
     </message>
     <message>
         <source>Slowly varying, curved</source>
-        <translation>缓慢变化且弯曲</translation>
+        <translation>缓慢变化、弯曲</translation>
     </message>
     <message>
         <source>Strong, broad hump (fluorescence, amorphous, scattering)</source>
@@ -127,7 +127,7 @@
     </message>
     <message>
         <source>Step under the peaks (inelastic losses)</source>
-        <translation>峰下的台阶（非弹性损失）</translation>
+        <translation>峰下台阶（非弹性损失）</translation>
     </message>
     <message>
         <source>Technique</source>
@@ -233,7 +233,7 @@
     </message>
     <message>
         <source>Asymmetry p</source>
-        <translation>不对称性 p</translation>
+        <translation>非对称性 p</translation>
     </message>
     <message>
         <source>Maximum iterations</source>
@@ -249,7 +249,7 @@
     </message>
     <message>
         <source>Clipping half width</source>
-        <translation>裁剪半宽</translation>
+        <translation>削波半宽</translation>
     </message>
     <message>
         <source>LLS transform</source>
@@ -273,19 +273,19 @@
     </message>
     <message>
         <source>Window start</source>
-        <translation>窗口起始</translation>
+        <translation>窗口起点</translation>
     </message>
     <message>
         <source>Window end</source>
-        <translation>窗口结束</translation>
+        <translation>窗口终点</translation>
     </message>
     <message>
         <source>Energy scale</source>
-        <translation>能量尺度</translation>
+        <translation>能量标度</translation>
     </message>
     <message>
         <source>End points averaged</source>
-        <translation>端点平均数</translation>
+        <translation>端点平均点数</translation>
     </message>
     <message>
         <source>Cross-section</source>
@@ -419,15 +419,15 @@
     </message>
     <message>
         <source>‘{name}’ ({method}) has been subtracted; a new background will be added next to it.</source>
-        <translation>‘{name}’（{method}）已被扣除；新本底将添加在其旁边。</translation>
+        <translation>“{name}”（{method}）已被扣除；新本底将添加在其旁边。</translation>
     </message>
     <message>
         <source>‘{name}’ ({method}) was estimated on different data; adding replaces it.</source>
-        <translation>‘{name}’（{method}）是在不同数据上估计的；添加将替换它。</translation>
+        <translation>“{name}”（{method}）是在不同数据上估计的；添加将替换它。</translation>
     </message>
     <message>
         <source>This spectrum already has ‘{name}’ ({method}).</source>
-        <translation>此光谱已有‘{name}’（{method}）。</translation>
+        <translation>此光谱已有“{name}”（{method}）。</translation>
     </message>
     <message>
         <source>{name}: {error}</source>
@@ -435,7 +435,7 @@
     </message>
     <message>
         <source>‘{name}’ in {spectrum} has been subtracted; revert it first.</source>
-        <translation>{spectrum} 中的‘{name}’已被扣除；请先将其还原。</translation>
+        <translation>{spectrum} 中的“{name}”已被扣除；请先将其还原。</translation>
     </message>
     <message>
         <source>Choose automation…</source>
@@ -727,7 +727,7 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
     </message>
     <message>
         <source>Global roles: Add and Subtract form the starting sum. Arrange Multiply, Divide and Convolve below in the order you want them applied, from top to bottom. This order is separate from the function list and is the same for every project.</source>
-        <translation>全局角色：“相加”和“相减”构成起始总和。在下方按您希望应用的顺序（从上到下）排列“相乘”、“相除”和“卷积”。此顺序与函数列表无关，且对每个项目都相同。</translation>
+        <translation>全局角色：“添加”和“扣除”构成起始总和。在下方按您希望应用的顺序（从上到下）排列“相乘”、“相除”和“卷积”。此顺序与函数列表无关，且对每个项目都相同。</translation>
     </message>
     <message>
         <source>Calculation order for {spectrum}</source>
@@ -1457,7 +1457,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Local least squares (automatic)</source>
-        <translation>局部最小二乘（自动）</translation>
+        <translation>局部最小二乘法（自动）</translation>
     </message>
     <message>
         <source>Default: fast local fit. Selects a suitable method for the model, constraints and loss.</source>
@@ -1473,7 +1473,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Multi-start local least squares</source>
-        <translation>多起点局部最小二乘</translation>
+        <translation>多起点局部最小二乘法</translation>
     </message>
     <message>
         <source>Local fits from many starting points; reports distinct minima and warns about ambiguous solutions. Runs in parallel with several CPU processes.</source>
@@ -1481,7 +1481,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Basin-hopping + local least squares</source>
-        <translation>盆地跳跃 + 局部最小二乘</translation>
+        <translation>盆地跳跃 + 局部最小二乘法</translation>
     </message>
     <message>
         <source>Random jumps between basins, each followed by a local least-squares fit.</source>
@@ -1489,7 +1489,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Dual annealing + local least squares</source>
-        <translation>双退火 + 局部最小二乘</translation>
+        <translation>双退火 + 局部最小二乘法</translation>
     </message>
     <message>
         <source>Generalised simulated annealing in a finite search box, with local least-squares searches.</source>
@@ -2401,7 +2401,7 @@ WARNING: {issues}</source>
     </message>
     <message>
         <source>Mark the added function as background. Background components support Add or Subtract only.</source>
-        <translation>将添加的函数标记为本底。本底组分仅支持“相加”或“相减”。</translation>
+        <translation>将添加的函数标记为本底。本底组分仅支持“添加”或“扣除”。</translation>
     </message>
     <message>
         <source>Set this function&apos;s role in the model. Use Calculation order in Model and parameters to choose precedence.</source>
@@ -3507,7 +3507,7 @@ Frame only unmasked experimental data.</source>
     </message>
     <message>
         <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
-        <translation>此项目被另一个实例锁定。使用“另存为”创建可编辑副本。</translation>
+        <translation>此项目被另一个实例锁定。使用“项目另存为”创建可编辑副本。</translation>
     </message>
     <message>
         <source>Automation running</source>
@@ -3757,11 +3757,11 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>{count}/{required} minimum points. Right-click or press Enter or Finish when done; Esc cancels.</source>
-        <translation>{count}/{required} 个最少点。完成后右键单击或按 Enter 或“完成”；Esc 取消。</translation>
+        <translation>点数 {count}/{required}（最少）。完成后右键单击或按 Enter 或“完成”；Esc 取消。</translation>
     </message>
     <message>
         <source>{count}/{required} minimum points. Press Finish when done; Esc cancels. Right-click removes the nearest point.</source>
-        <translation>{count}/{required} 个最少点。完成后按“完成”；Esc 取消。右键单击可移除最近的点。</translation>
+        <translation>点数 {count}/{required}（最少）。完成后按“完成”；Esc 取消。右键单击可移除最近的点。</translation>
     </message>
     <message>
         <source>Manual-point initialization</source>
@@ -3813,11 +3813,11 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Avoid when</source>
-        <translation>避免用于</translation>
+        <translation>避免使用的情形</translation>
     </message>
     <message>
         <source>Notes</source>
-        <translation>注释</translation>
+        <translation>备注</translation>
     </message>
     <message>
         <source>References</source>
@@ -3826,16 +3826,16 @@ Click the coloured square to choose the spectrum colour without changing visibil
     <message numerus="yes">
         <source>Delete %n model candidate(s)</source>
         <translation>
-            <numerusform>删除 %n 个模型候选</numerusform>
+            <numerusform>删除 %n 个候选模型</numerusform>
         </translation>
     </message>
     <message>
         <source>Save model as candidate…</source>
-        <translation>将模型另存为候选…</translation>
+        <translation>将模型另存为候选模型…</translation>
     </message>
     <message>
         <source>Save the fitted model of the active spectrum as a named candidate for model comparison.</source>
-        <translation>将活动光谱的拟合模型另存为命名候选，以进行模型比较。</translation>
+        <translation>将活动光谱的拟合模型另存为命名候选模型，以进行模型比较。</translation>
     </message>
     <message>
         <source>Model comparison</source>
@@ -3847,27 +3847,27 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Save model candidate</source>
-        <translation>保存模型候选</translation>
+        <translation>保存候选模型</translation>
     </message>
     <message>
         <source>Rename model candidate</source>
-        <translation>重命名模型候选</translation>
+        <translation>重命名候选模型</translation>
     </message>
     <message>
         <source>Functions were added or removed after the last fit. Save the fitted model as a candidate to compare it with the new one?</source>
-        <translation>上次拟合后添加或移除了函数。将拟合模型另存为候选以与新模型比较？</translation>
+        <translation>上次拟合后添加或移除了函数。将拟合模型另存为候选模型以与新模型比较？</translation>
     </message>
     <message>
         <source>The latest fit of this spectrum is a global fit. Fit the spectrum on its own to save it as a candidate.</source>
-        <translation>此光谱的最新拟合是全局拟合。单独拟合该光谱以将其另存为候选。</translation>
+        <translation>此光谱的最新拟合是全局拟合。单独拟合该光谱以将其另存为候选模型。</translation>
     </message>
     <message>
         <source>Fit this spectrum first, then save the fitted model as a candidate.</source>
-        <translation>先拟合此光谱，然后将拟合模型另存为候选。</translation>
+        <translation>先拟合此光谱，然后将拟合模型另存为候选模型。</translation>
     </message>
     <message>
         <source>Save model as candidate</source>
-        <translation>将模型另存为候选</translation>
+        <translation>将模型另存为候选模型</translation>
     </message>
     <message>
         <source>Give the candidate model a name.</source>
@@ -3875,7 +3875,7 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Rename candidate</source>
-        <translation>重命名候选</translation>
+        <translation>重命名候选模型</translation>
     </message>
     <message>
         <source>Candidate name:</source>
@@ -3887,7 +3887,7 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Independent: every spectrum starts from this candidate</source>
-        <translation>独立：每个光谱都从此候选开始</translation>
+        <translation>独立：每个光谱都从此候选模型开始</translation>
     </message>
     <message>
         <source>Sequential: each spectrum starts from the previous fitted one</source>
@@ -3895,7 +3895,7 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Fit candidate on series</source>
-        <translation>在系列上拟合候选</translation>
+        <translation>在系列上拟合候选模型</translation>
     </message>
     <message numerus="yes">
         <source>Fitted “{name}” on {done} of %n spectra.</source>
@@ -3917,16 +3917,16 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>The data changed after the fit: the candidate describes the data at the time of the fit and cannot be compared with new fits.</source>
-        <translation>数据在拟合后发生了变化：候选描述拟合时的数据，无法与新拟合比较。</translation>
+        <translation>数据在拟合后发生了变化：候选模型描述拟合时的数据，无法与新拟合比较。</translation>
     </message>
     <message>
         <source>Restored candidate “{name}”. Refit the spectrum to make it the current fit result.</source>
-        <translation>已恢复候选“{name}”。重新拟合光谱以使其成为当前拟合结果。</translation>
+        <translation>已恢复候选模型“{name}”。重新拟合光谱以使其成为当前拟合结果。</translation>
     </message>
     <message numerus="yes">
         <source>Fit “{name}” on %n other spectrum/spectra of “{series}”. The fits are saved as candidates named “{name}”; current models and fit results are not changed.</source>
         <translation>
-            <numerusform>在“{series}”的其他 %n 个光谱上拟合“{name}”。拟合将另存为名为“{name}”的候选；当前模型和拟合结果不变。</numerusform>
+            <numerusform>在“{series}”的其他 %n 个光谱上拟合“{name}”。拟合将另存为名为“{name}”的候选模型；当前模型和拟合结果不变。</numerusform>
         </translation>
     </message>
     <message>
@@ -3947,7 +3947,7 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Fit candidate “{name}” on series</source>
-        <translation>在系列上拟合候选“{name}”</translation>
+        <translation>在系列上拟合候选模型“{name}”</translation>
     </message>
     <message>
         <source>Duplicate components</source>
@@ -4141,7 +4141,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Selected spectra (0)</source>
-        <translation>所选光谱 (0)</translation>
+        <translation>所选光谱（0）</translation>
     </message>
     <message>
         <source>2. Operation</source>
@@ -4319,7 +4319,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Open Automatic background…</source>
-        <translation>打开自动背景…</translation>
+        <translation>打开自动本底…</translation>
     </message>
     <message>
         <source>Restore original data for this scope. Undo remains available.</source>
@@ -4445,7 +4445,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Opens the Automatic background dialog; nothing changes until you add a background there.</source>
-        <translation>打开“自动背景”对话框；在其中添加背景之前不会发生任何更改。</translation>
+        <translation>打开“自动本底”对话框；在其中添加本底之前不会发生任何更改。</translation>
     </message>
     <message numerus="yes">
         <source>Create a resampled series from %n spectrum(s)</source>
@@ -5067,7 +5067,7 @@ Saved: {created}</source>
     </message>
     <message>
         <source>Applies to all currently selected functions. Marks them as background without subtracting them or changing whether they are enabled.</source>
-        <translation>适用于所有当前选定的函数。将它们标记为背景，但不减去它们，也不改变其启用状态。</translation>
+        <translation>适用于所有当前选定的函数。将它们标记为本底，但不扣除它们，也不改变其启用状态。</translation>
     </message>
     <message>
         <source>No active curve</source>
@@ -5099,7 +5099,7 @@ Saved: {created}</source>
     </message>
     <message>
         <source>Mark selected functions as background</source>
-        <translation>将所选函数标记为背景</translation>
+        <translation>将所选函数标记为本底</translation>
     </message>
     <message>
         <source>Lock all</source>
@@ -5111,11 +5111,11 @@ Saved: {created}</source>
     </message>
     <message>
         <source>Fix every parameter in the selected component during fitting.</source>
-        <translation>在拟合期间固定所选分量中的每个参数。</translation>
+        <translation>在拟合期间固定所选组分中的每个参数。</translation>
     </message>
     <message>
         <source>Allow every parameter in the selected component to vary during fitting.</source>
-        <translation>允许所选分量中的每个参数在拟合期间变化。</translation>
+        <translation>允许所选组分中的每个参数在拟合期间变化。</translation>
     </message>
     <message>
         <source>Several curves are selected. Use Fit, Copy fit, mask targets, or the Data Calculator for multi-curve actions. Activate one curve to edit its model.</source>
@@ -5131,7 +5131,7 @@ Saved: {created}</source>
     </message>
     <message>
         <source>Select all except backgrounds</source>
-        <translation>选择除背景外的全部</translation>
+        <translation>选择除本底外的全部</translation>
     </message>
     <message>
         <source>Save as candidate…</source>
@@ -5195,11 +5195,11 @@ Saved: {created}</source>
     </message>
     <message>
         <source>Move component up</source>
-        <translation>上移分量</translation>
+        <translation>上移组分</translation>
     </message>
     <message>
         <source>Move component down</source>
-        <translation>下移分量</translation>
+        <translation>下移组分</translation>
     </message>
     <message>
         <source>±1σ</source>
@@ -5254,7 +5254,7 @@ Saved: {created}</source>
     <message numerus="yes">
         <source>%n functions selected. Delete, duplicate, move, enable/disable, background, Lock all and Unlock all apply to the complete selection.</source>
         <translation>
-            <numerusform>已选择 %n 个函数。删除、复制、移动、启用/禁用、背景、全部锁定和全部解锁适用于整个选择。</numerusform>
+            <numerusform>已选择 %n 个函数。删除、复制、移动、启用/禁用、本底、全部锁定和全部解锁适用于整个选择。</numerusform>
         </translation>
     </message>
     <message>
@@ -5283,11 +5283,11 @@ Saved: {created}</source>
     </message>
     <message>
         <source>Mixed selection: click to mark all selected functions as background; click again to remove the mark from all of them.</source>
-        <translation>混合选择：点击可将所有所选函数标记为背景；再次点击可移除所有函数的标记。</translation>
+        <translation>混合选择：点击可将所有所选函数标记为本底；再次点击可移除所有函数的标记。</translation>
     </message>
     <message>
         <source>Select one or more functions to change their background role.</source>
-        <translation>选择一个或多个函数以更改其背景角色。</translation>
+        <translation>选择一个或多个函数以更改其本底角色。</translation>
     </message>
     <message>
         <source>Linked (advanced)…</source>
@@ -5327,7 +5327,7 @@ Row highlighting selects functions for editing. Changing a selected checkbox app
     </message>
     <message>
         <source>Background status: subtracted from this spectrum. The subtraction keeps the values used at that time; editing or copying parameter values does not subtract the function again.</source>
-        <translation>背景状态：已从此光谱中减去。减法保留当时使用的值；编辑或复制参数值不会再次减去该函数。</translation>
+        <translation>本底状态：已从此光谱中扣除。扣除保留当时使用的值；编辑或复制参数值不会再次扣除该函数。</translation>
     </message>
     <message>
         <source>Spectrum: {spectrum}
@@ -5338,7 +5338,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation>光谱：{spectrum}
 函数：{function}
 类型：{type}
-组成：{composition}
+构成：{composition}
 复选框：将此函数包含在模型和拟合中。取消选中可排除它而不删除。高亮行以选择要编辑的函数；选择多个函数时，更改一个已选中的复选框会适用于所有函数。</translation>
     </message>
     <message>
@@ -5371,15 +5371,15 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>A background subtraction is recorded for this spectrum, but the saved history cannot identify this function unambiguously. Revert background uses the stored subtraction array; the data have not been changed.</source>
-        <translation>此光谱记录了背景减法，但保存的历史记录无法明确标识此函数。“恢复背景”使用存储的减法数组；数据未更改。</translation>
+        <translation>此光谱记录了本底扣除，但保存的历史记录无法明确标识此函数。“还原扣除本底”使用存储的扣除数组；数据未更改。</translation>
     </message>
     <message>
         <source>Background status: present in the model and not subtracted from this spectrum.</source>
-        <translation>背景状态：存在于模型中，且未从此光谱中减去。</translation>
+        <translation>本底状态：存在于模型中，且未从此光谱中扣除。</translation>
     </message>
     <message>
         <source>Copy &apos;{parameter}&apos; from {function}…</source>
-        <translation>从 {function} 复制 &apos;{parameter}&apos;…</translation>
+        <translation>从 {function} 复制“{parameter}”…</translation>
     </message>
     <message>
         <source>Copy parameter from {function}…</source>
@@ -5403,7 +5403,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>{function}  ·  Background  ·  Subtracted</source>
-        <translation>{function}  ·  背景  ·  已减去</translation>
+        <translation>{function}  ·  本底  ·  已扣除</translation>
     </message>
     <message>
         <source>Calculated with {method}. Negative and positive errors are distances from the fitted value to the confidence limits.</source>
@@ -5419,11 +5419,11 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>{function}  ·  Background  ·  Subtraction recorded — function uncertain</source>
-        <translation>{function}  ·  背景  ·  已记录减法 — 函数不确定</translation>
+        <translation>{function}  ·  本底  ·  已记录扣除 — 函数不确定</translation>
     </message>
     <message>
         <source>{function}  ·  Background  ·  Not subtracted</source>
-        <translation>{function}  ·  背景  ·  未减去</translation>
+        <translation>{function}  ·  本底  ·  未扣除</translation>
     </message>
     <message>
         <source>0 represents strict positivity (&gt; 0); the numerical lower limit used internally is {value}.</source>
@@ -5435,7 +5435,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Parametric Monte Carlo</source>
-        <translation>参数蒙特卡罗</translation>
+        <translation>参数蒙特卡洛</translation>
     </message>
     <message>
         <source>Residual bootstrap</source>
@@ -5463,7 +5463,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Maximum duration of one replica, starting when its calculation begins. If any replica exceeds this limit, the entire analysis stops and is marked as failed.</source>
-        <translation>单个副本的最大持续时间，从其计算开始时计。如果任何副本超过此限制，整个分析将停止并标记为失败。</translation>
+        <translation>单个重复样本的最大持续时间，从其计算开始时计。如果任何重复样本超过此限制，整个分析将停止并标记为失败。</translation>
     </message>
     <message>
         <source>Fixed count</source>
@@ -5491,7 +5491,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Search for alternative minima in each replica</source>
-        <translation>在每个副本中搜索备选极小值</translation>
+        <translation>在每个重复样本中搜索备选极小值</translation>
     </message>
     <message>
         <source>Runs Differential Evolution before each local refit. Set physical bounds to cover all plausible minima. This can substantially increase computation time.</source>
@@ -5527,7 +5527,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Replica timeout (seconds)</source>
-        <translation>副本超时（秒）</translation>
+        <translation>单个重复样本超时（秒）</translation>
     </message>
     <message>
         <source>Initial successful replicates</source>
@@ -5680,7 +5680,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     <message numerus="yes">
         <source>Copied parameter &apos;{parameter}&apos; to %n selected function(s).</source>
         <translation>
-            <numerusform>已将参数 &apos;{parameter}&apos; 复制到 %n 个所选函数。</numerusform>
+            <numerusform>已将参数“{parameter}”复制到 %n 个所选函数。</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -5771,12 +5771,12 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Parameter &apos;{parameter}&apos; of function &apos;{function}&apos; ({value}) can be copied to:</source>
-        <translation>函数 &apos;{function}&apos; 的参数 &apos;{parameter}&apos;（{value}）可复制到：</translation>
+        <translation>函数“{function}”的参数“{parameter}”（{value}）可复制到：</translation>
     </message>
     <message numerus="yes">
         <source>All parameters of function &apos;{function}&apos; (%n) can be copied to:</source>
         <translation>
-            <numerusform>函数 &apos;{function}&apos; 的所有参数（%n 个）可复制到：</numerusform>
+            <numerusform>函数“{function}”的所有参数（%n 个）可复制到：</numerusform>
         </translation>
     </message>
     <message>
@@ -5901,7 +5901,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Unknown function or parameter &apos;{name}&apos; in the selected source spectrum. Check its exact name or use Add.</source>
-        <translation>所选源光谱中存在未知函数或参数 &apos;{name}&apos;。检查其确切名称或使用“添加”。</translation>
+        <translation>所选源光谱中存在未知函数或参数“{name}”。检查其确切名称或使用“添加”。</translation>
     </message>
     <message>
         <source>Choose a source parameter, write an expression, or use Remove link / constraint.</source>
@@ -5913,7 +5913,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Ambiguous parameter name &apos;{name}&apos;. Use Add to select the exact function and spectrum.</source>
-        <translation>参数名称 &apos;{name}&apos; 有歧义。使用“添加”选择确切的函数和光谱。</translation>
+        <translation>参数名称“{name}”有歧义。使用“添加”选择确切的函数和光谱。</translation>
     </message>
     <message>
         <source>Optional — only for peak functions. Assigning a meaning to parameters helps CurveMole place the peak correctly, initialise automatic peak searches, and interpret the function. Leave a role as Not specified when it is not applicable.</source>
@@ -5934,12 +5934,12 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     <message>
         <source>Function added and saved in the reusable library:
 {path}</source>
-        <translation>函数已添加并保存在可重用库中：
+        <translation>函数已添加并保存在可复用库中：
 {path}</translation>
     </message>
     <message>
         <source>The role &apos;{role}&apos; is assigned to more than one parameter: {first}, {second}.</source>
-        <translation>角色 &apos;{role}&apos; 被分配给多个参数：{first}、{second}。</translation>
+        <translation>角色“{role}”被分配给多个参数：{first}、{second}。</translation>
     </message>
     <message>
         <source>All series</source>
@@ -5975,7 +5975,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>All points includes masked points; Unmasked points fits only non-masked points.</source>
-        <translation>“所有点”包括已掩蔽点；“未掩蔽点”仅根据未掩蔽点调整视图。</translation>
+        <translation>“所有点”包括已掩膜的点；“未掩膜点”仅根据未掩膜的点调整视图。</translation>
     </message>
     <message>
         <source>Lines</source>
@@ -5995,7 +5995,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Mask mode: right-drag to mask, left-drag to unmask. Use the mouse wheel to zoom. Click again to leave mask mode.</source>
-        <translation>掩膜模式：右键拖动进行掩蔽，左键拖动取消掩蔽。使用鼠标滚轮缩放。再次点击退出掩膜模式。</translation>
+        <translation>掩膜模式：右键拖动添加掩膜，左键拖动取消掩膜。使用鼠标滚轮缩放。再次点击退出掩膜模式。</translation>
     </message>
     <message>
         <source>Residuals</source>
@@ -6027,7 +6027,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Show component labels</source>
-        <translation>显示分量标签</translation>
+        <translation>显示组分标签</translation>
     </message>
     <message>
         <source>Display:</source>
@@ -6047,7 +6047,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Unmasked points</source>
-        <translation>未掩蔽点</translation>
+        <translation>未掩膜点</translation>
     </message>
     <message>
         <source>Functions:</source>
@@ -6187,11 +6187,11 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Component width:</source>
-        <translation>分量线宽：</translation>
+        <translation>组分线宽：</translation>
     </message>
     <message>
         <source>Selected component width:</source>
-        <translation>所选分量线宽：</translation>
+        <translation>所选组分线宽：</translation>
     </message>
     <message>
         <source>Model-sum line style:</source>
@@ -6199,7 +6199,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Component line style:</source>
-        <translation>分量线型：</translation>
+        <translation>组分线型：</translation>
     </message>
     <message>
         <source>Model-sum colour:</source>
@@ -6207,15 +6207,15 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Component colour:</source>
-        <translation>分量颜色：</translation>
+        <translation>组分颜色：</translation>
     </message>
     <message>
         <source>Selected component colour:</source>
-        <translation>所选分量颜色：</translation>
+        <translation>所选组分颜色：</translation>
     </message>
     <message>
         <source>Residuals and masked data</source>
-        <translation>残差和已掩蔽数据</translation>
+        <translation>残差和已掩膜数据</translation>
     </message>
     <message>
         <source>Residuals as:</source>
@@ -6239,11 +6239,11 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Masked point size:</source>
-        <translation>已掩蔽点大小：</translation>
+        <translation>已掩膜点大小：</translation>
     </message>
     <message>
         <source>Masked opacity:</source>
-        <translation>已掩蔽点不透明度：</translation>
+        <translation>已掩膜点不透明度：</translation>
     </message>
     <message>
         <source>Show plot grid</source>
@@ -6271,11 +6271,11 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Place spline nodes: {instruction}The mouse wheel zooms. The curve updates live. {count}/2 minimum points. Right-click, press Enter or Finish when done; Esc cancels.</source>
-        <translation>放置样条节点：{instruction}鼠标滚轮用于缩放。曲线实时更新。{count}/2 个最少点。完成后右键点击、按 Enter 或“完成”；Esc 取消。</translation>
+        <translation>放置样条节点：{instruction}鼠标滚轮用于缩放。曲线实时更新。点数 {count}/2（最少）。完成后右键点击、按 Enter 或“完成”；Esc 取消。</translation>
     </message>
     <message>
         <source>Place spline nodes: {instruction}The mouse wheel zooms. The curve updates live. {count}/2 minimum points. Press Finish when done; Esc cancels. Right-click removes the nearest point.</source>
-        <translation>放置样条节点：{instruction}鼠标滚轮用于缩放。曲线实时更新。{count}/2 个最少点。完成后按“完成”；Esc 取消。右键点击移除最近的点。</translation>
+        <translation>放置样条节点：{instruction}鼠标滚轮用于缩放。曲线实时更新。点数 {count}/2（最少）。完成后按“完成”；Esc 取消。右键点击移除最近的点。</translation>
     </message>
     <message>
         <source>Place {function}: click the peak centre, drag horizontally to either half-height edge, and release. Esc cancels.</source>
@@ -6853,7 +6853,7 @@ Try opening it anyway? File integrity and structural validation will remain enab
     </message>
     <message>
         <source>Project changed on disk (possibly through synchronization). Saving over that version was blocked. Use Save As to preserve your changes.</source>
-        <translation>项目在磁盘上已更改（可能是通过同步）。覆盖该版本已被阻止。使用“另存为”保留您的更改。</translation>
+        <translation>项目在磁盘上已更改（可能是通过同步）。覆盖该版本已被阻止。使用“项目另存为”保留您的更改。</translation>
     </message>
     <message>
         <source>Project lock changed before save completed; write was cancelled.</source>
@@ -6899,7 +6899,7 @@ Try opening it anyway? File integrity and structural validation will remain enab
     </message>
     <message>
         <source>Project control was transferred. Save As to keep your work.</source>
-        <translation>项目控制权已转移。使用“另存为”保留您的工作。</translation>
+        <translation>项目控制权已转移。使用“项目另存为”保留您的工作。</translation>
     </message>
     <message>
         <source>Project open on another computer</source>
@@ -6919,7 +6919,7 @@ Try opening it anyway? File integrity and structural validation will remain enab
     </message>
     <message>
         <source>Cannot save &apos;{name}&apos;: another session holds its lock.</source>
-        <translation>无法保存 &apos;{name}&apos;：另一个会话持有其锁。</translation>
+        <translation>无法保存“{name}”：另一个会话持有其锁。</translation>
     </message>
     <message>
         <source>Project control released to another computer.</source>
@@ -6927,7 +6927,7 @@ Try opening it anyway? File integrity and structural validation will remain enab
     </message>
     <message>
         <source>No response from the other computer yet. You may keep waiting, or use Save As to save a separate copy.</source>
-        <translation>另一台计算机尚无响应。您可以继续等待，或使用“另存为”保存单独副本。</translation>
+        <translation>另一台计算机尚无响应。您可以继续等待，或使用“项目另存为”保存单独副本。</translation>
     </message>
     <message>
         <source>Project control request expired; reopen to request again.</source>
@@ -7019,7 +7019,7 @@ Try opening it anyway? File integrity and structural validation will remain enab
     </message>
     <message>
         <source>Reusable functions are stored in a dedicated my_curvemole_functions folder. Create one where you want, or open an existing one.</source>
-        <translation>可重用函数存储在专用的 my_curvemole_functions 文件夹中。在您想要的位置创建一个，或打开现有的一个。</translation>
+        <translation>可复用函数存储在专用的 my_curvemole_functions 文件夹中。在您想要的位置创建一个，或打开现有的一个。</translation>
     </message>
     <message>
         <source>Create my_curvemole_functions…</source>
@@ -7057,7 +7057,7 @@ Try opening it anyway? File integrity and structural validation will remain enab
         <source>Add function
 Add the function selected in the Functions group, using its Background and Initialize with points options.</source>
         <translation>添加函数
-添加“函数”组中所选的函数，并使用其“背景”和“用点初始化”选项。</translation>
+添加“函数”组中所选的函数，并使用其“本底”和“用点初始化”选项。</translation>
     </message>
     <message>
         <source>Function details…</source>
@@ -7073,7 +7073,7 @@ Add the function selected in the Functions group, using its Background and Initi
     </message>
     <message>
         <source>Mark the added function as background.</source>
-        <translation>将添加的函数标记为背景。</translation>
+        <translation>将添加的函数标记为本底。</translation>
     </message>
     <message>
         <source>Initialize with points</source>
@@ -7217,11 +7217,11 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Masked / excluded region boundary</source>
-        <translation>已掩蔽 / 排除区域边界</translation>
+        <translation>已掩膜 / 排除区域边界</translation>
     </message>
     <message>
         <source>{spectrum}: model/background evaluation failed: {error}</source>
-        <translation>{spectrum}：模型/背景评估失败：{error}</translation>
+        <translation>{spectrum}：模型/本底评估失败：{error}</translation>
     </message>
     <message>
         <source>Choose the parameter used to sort the list and number each function type, from lowest to highest. Custom function names, fit values and calculation order are never changed.</source>
@@ -7329,11 +7329,11 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Preserve background tags</source>
-        <translation>保留背景标记</translation>
+        <translation>保留本底标记</translation>
     </message>
     <message>
         <source>Keep functions marked as background in the propagated model.</source>
-        <translation>在传播的模型中保持标记为背景的函数。</translation>
+        <translation>在传播的模型中保持标记为本底的函数。</translation>
     </message>
     <message>
         <source>Preserve enabled / disabled state</source>
@@ -7345,15 +7345,15 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Preserve composition and grouping</source>
-        <translation>保留组成和分组</translation>
+        <translation>保留构成和分组</translation>
     </message>
     <message>
         <source>Keep add/subtract/multiply/divide/convolve composition and group state.</source>
-        <translation>保留加/减/乘/除/卷积组成和组状态。</translation>
+        <translation>保留相加/相减/相乘/相除/卷积构成和组状态。</translation>
     </message>
     <message>
         <source>Checked: do not copy this function to subsequent spectra. Background functions are excluded by default; uncheck to include one. Functions already present on each target are retained.</source>
-        <translation>选中：不要将此函数复制到后续光谱。背景函数默认排除；取消选中可包含一个。每个目标上已有的函数会保留。</translation>
+        <translation>选中：不要将此函数复制到后续光谱。本底函数默认排除；取消选中可包含一个。每个目标上已有的函数会保留。</translation>
     </message>
     <message>
         <source>Sequential propagation needs an initial source spectrum and at least one subsequent spectrum.</source>
@@ -7469,7 +7469,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Open selected function&apos;s composition menu</source>
-        <translation>打开所选函数的组成菜单</translation>
+        <translation>打开所选函数的构成菜单</translation>
     </message>
     <message>
         <source>Function list</source>
@@ -7765,11 +7765,11 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Export spectrum with fitted background subtracted</source>
-        <translation>导出已减去拟合背景的光谱</translation>
+        <translation>导出已扣除拟合本底的光谱</translation>
     </message>
     <message>
         <source>Export only non-masked points</source>
-        <translation>仅导出未掩蔽点</translation>
+        <translation>仅导出未掩膜点</translation>
     </message>
     <message>
         <source>Additional fitted traces</source>
@@ -7777,7 +7777,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Individual fit functions/components</source>
-        <translation>单个拟合函数/分量</translation>
+        <translation>单个拟合函数/组分</translation>
     </message>
     <message>
         <source>Total fit (sum/model result)</source>
@@ -7789,7 +7789,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Combined fitted background</source>
-        <translation>组合拟合背景</translation>
+        <translation>合并的拟合本底</translation>
     </message>
     <message>
         <source>Same as the imported text file</source>
@@ -7851,7 +7851,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Task retired after cancellation grace period; late callbacks are ignored.</source>
-        <translation>取消宽限期后任务已退役；忽略迟到的回调。</translation>
+        <translation>超过取消宽限期后任务已终止；迟到的回调将被忽略。</translation>
     </message>
     <message numerus="yes">
         <source>{method}: {count}/%n spectra</source>
@@ -7877,7 +7877,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Keep the corrected data and report intervals conditional on the subtracted background, or fit the signal and background together on the data before subtraction. For a spline, the joint fit can adjust node heights while keeping their X positions fixed. Both choices create a separate analysis without changing the workspace fit.</source>
-        <translation>保留校正后的数据并报告以已减背景为条件的区间，或在减法前的数据上一起拟合信号和背景。对于样条，联合拟合可以调整节点高度，同时保持其 X 位置固定。两种选择都会创建单独的分析，而不改变工作区拟合。</translation>
+        <translation>保留校正后的数据并报告以已扣除本底为条件的区间，或在扣除前的数据上一起拟合信号和本底。对于样条，联合拟合可以调整节点高度，同时保持其 X 位置固定。两种选择都会创建单独的分析，而不改变工作区拟合。</translation>
     </message>
     <message>
         <source>Delete uncertainty analysis</source>
@@ -7885,15 +7885,15 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Background uncertainty</source>
-        <translation>背景不确定度</translation>
+        <translation>本底不确定度</translation>
     </message>
     <message>
         <source>Ignore background uncertainty</source>
-        <translation>忽略背景不确定度</translation>
+        <translation>忽略本底不确定度</translation>
     </message>
     <message>
         <source>Refit with background</source>
-        <translation>带背景重新拟合</translation>
+        <translation>带本底重新拟合</translation>
     </message>
     <message>
         <source>Profile likelihood requires one active spectrum and parameter.</source>
@@ -7906,7 +7906,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     <message numerus="yes">
         <source>Skipped %n spectra without a usable baseline or required noise data.</source>
         <translation>
-            <numerusform>跳过了 %n 个没有可用基线或所需噪声数据的光谱。</numerusform>
+            <numerusform>跳过了 %n 个没有可用基准拟合或所需噪声数据的光谱。</numerusform>
         </translation>
     </message>
     <message>
@@ -7931,7 +7931,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>An estimated background was subtracted from {spectra}.</source>
-        <translation>已从 {spectra} 中减去估计的背景。</translation>
+        <translation>已从 {spectra} 中扣除估计的本底。</translation>
     </message>
     <message>
         <source>Adaptive uncertainty settings</source>
@@ -8017,7 +8017,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>Baseline timestamp: {timestamp}</source>
-        <translation>基线时间戳：{timestamp}</translation>
+        <translation>基准拟合时间戳：{timestamp}</translation>
     </message>
     <message>
         <source>Seed: {seed}</source>
@@ -8061,7 +8061,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>Replica timeout: {seconds:g} seconds</source>
-        <translation>副本超时：{seconds:g} 秒</translation>
+        <translation>单个重复样本超时：{seconds:g} 秒</translation>
     </message>
     <message>
         <source>Adaptive: initial {initial} successful, batch {batch}, tolerance {tolerance:.2%} of current interval width; {stable}/{consecutive} consecutive stable checks.</source>
@@ -8249,7 +8249,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>CurveMole {version} is available (beta).</source>
-        <translation>CurveMole {version} 可用（beta）。</translation>
+        <translation>CurveMole {version} 可用（Beta 版）。</translation>
     </message>
     <message>
         <source>Update now</source>
@@ -8353,7 +8353,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>Background subtraction</source>
-        <translation>背景减法</translation>
+        <translation>本底扣除</translation>
     </message>
     <message>
         <source>Custom formula</source>
@@ -8389,7 +8389,7 @@ Changes only what is shown on the graph. Data are not modified and operations ar
 Preview original data, include or exclude recorded operations in the preview, or change background display for the current spectrum or all spectra.</source>
         <translation>视图选项（仅显示）
 仅更改图中显示的内容。数据不会修改，操作不会撤销。
-预览原始数据，在预览中包含或排除已记录操作，或更改当前光谱或所有光谱的背景显示。</translation>
+预览原始数据，在预览中包含或排除已记录操作，或更改当前光谱或所有光谱的本底显示。</translation>
     </message>
     <message>
         <source>Close all previews</source>
@@ -8409,7 +8409,7 @@ Preview original data, include or exclude recorded operations in the preview, or
     </message>
     <message>
         <source>Fitted background hidden</source>
-        <translation>已隐藏拟合背景</translation>
+        <translation>已隐藏拟合本底</translation>
     </message>
     <message>
         <source>Display only: {summary} · {shown}/{total} visible spectra. Data unchanged; no operations undone. · Models and residuals hidden for reconstructed data. Editing or fitting uses stored data.</source>
@@ -8465,11 +8465,11 @@ These options change only what is shown on the graph.</source>
     </message>
     <message>
         <source>Remove fitted background in this view</source>
-        <translation>在此视图中移除拟合背景</translation>
+        <translation>在此视图中移除拟合本底</translation>
     </message>
     <message>
         <source>Show data before background subtraction</source>
-        <translation>显示背景减法之前的数据</translation>
+        <translation>显示本底扣除之前的数据</translation>
     </message>
     <message>
         <source>Operations included in preview — by type</source>
@@ -8527,7 +8527,7 @@ These options change only what is shown on the graph.</source>
     </message>
     <message>
         <source>masked</source>
-        <translation>已掩蔽</translation>
+        <translation>已掩膜</translation>
     </message>
     <message>
         <source>Ignore</source>

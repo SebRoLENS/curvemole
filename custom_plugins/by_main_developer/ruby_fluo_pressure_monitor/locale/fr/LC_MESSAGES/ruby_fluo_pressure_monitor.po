@@ -16,13 +16,13 @@ msgstr ""
 
 msgid "Pressure uncertainty excludes the instrument's wavelength calibration uncertainty."
 msgstr ""
-"L’incertitude de pression exclut l’incertitude de calibration en longueur "
+"L’incertitude de pression exclut l’incertitude d’étalonnage en longueur "
 "d’onde de l’instrument."
 
 msgid "1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
 msgstr ""
 "Incertitude d’ajustement 1σ uniquement ; exclut les incertitudes de "
-"température, de calibration en longueur d’onde et d’échelle de pression. Un "
+"température, d’étalonnage en longueur d’onde et d’échelle de pression. Un "
 "fond fixe est traité comme exact."
 
 msgid "Mao–Xu–Bell (1986) — up to 80 GPa"
@@ -44,7 +44,7 @@ msgid "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit
 msgstr ""
 "Incertitude d’ajustement indisponible (R1 fixe ou covariance indisponible). "
 "Incertitude d’ajustement 1σ uniquement ; exclut les incertitudes de "
-"température, de calibration en longueur d’onde et d’échelle de pression. Un "
+"température, d’étalonnage en longueur d’onde et d’échelle de pression. Un "
 "fond fixe est traité comme exact."
 
 msgid "Contiguous blocks of background residuals were resampled. Peak intensities were held fixed during each replica to avoid counting peak-fit noise twice."
@@ -59,14 +59,10 @@ msgstr ""
 "coefficients d’échelle publiés."
 
 msgid "A current fit with an available R1 covariance is required. Check that R1 is free, refit the spectrum and press Recalculate."
-msgstr ""
-"Un ajustement actuel avec une covariance R1 disponible est requis. Vérifiez "
-"que R1 est libre, réajustez le spectre et appuyez sur Recalculer."
+msgstr "Un ajustement à jour avec une covariance R1 disponible est requis. Vérifiez que R1 est libre, réajustez le spectre et appuyez sur Recalculer."
 
 msgid "Full uncertainty requires the linear least-squares loss for the background refit."
-msgstr ""
-"L’incertitude complète requiert la perte des moindres carrés linéaire pour "
-"le réajustement du fond."
+msgstr "L’incertitude complète requiert la fonction de perte linéaire (moindres carrés) pour le réajustement du fond."
 
 msgid "Fit, background and pressure-scale standard uncertainties combined in quadrature assuming independent contributions. Temperature and reference wavelength uncertainties are excluded."
 msgstr ""
@@ -108,14 +104,10 @@ msgid ""
 "Both temperatures must be within the selected model range. λ₀ = 694.281 nm at 296 K\n"
 "is the Datchi (2007) reference; it is not derived from any imported spectrum."
 msgstr ""
-"η = 0 : gaussienne ; η = 1 : lorentzienne. Valeur par défaut 0.5, fixe "
-"pendant l’ajustement.\n"
-"Ragan : 15–600 K. Datchi par morceaux : 15–50 K plateau, 50–296 K cubique, "
-"296–600 K linéaire.\n"
-"Cubique Datchi haute température : 296–600 K (la source s’étend jusqu’à 900 "
-"K). Pas d’extrapolation thermique.\n"
-"Les deux températures doivent être dans la plage du modèle sélectionné. λ₀ = "
-"694.281 nm à 296 K\n"
+"η = 0 : gaussienne ; η = 1 : lorentzienne. Valeur par défaut 0,5, fixe pendant l’ajustement.\n"
+"Ragan : 15–600 K. Datchi par morceaux : 15–50 K plateau, 50–296 K cubique, 296–600 K linéaire.\n"
+"Cubique Datchi haute température : 296–600 K (la source s’étend jusqu’à 900 K). Pas d’extrapolation thermique.\n"
+"Les deux températures doivent être dans la plage du modèle sélectionné. λ₀ = 694,281 nm à 296 K\n"
 "est la référence Datchi (2007) ; elle n’est dérivée d’aucun spectre importé."
 
 msgid "All coefficients (JSON)"
@@ -196,9 +188,7 @@ msgid "Negative pressure: check the reference and temperature."
 msgstr "Pression négative : vérifiez la référence et la température."
 
 msgid "Above 20 GPa: pressure/temperature shift separability is not guaranteed; cross terms may matter."
-msgstr ""
-"Au-dessus de 20 GPa : la séparabilité des décalages pression/température "
-"n’est pas garantie ; les termes croisés peuvent compter."
+msgstr "Au-dessus de 20 GPa : la séparabilité des décalages pression/température n’est pas garantie ; les termes croisés peuvent ne pas être négligeables."
 
 msgid "Background bootstrap requires the additive ruby model with a single linear background."
 msgstr ""
@@ -216,9 +206,7 @@ msgstr ""
 "dans la covariance de l’ajustement."
 
 msgid "Background bootstrap requires working data without unknown preprocessing correlations and symmetric Y errors if weighted."
-msgstr ""
-"Le bootstrap du fond requiert des données de travail sans corrélations de "
-"prétraitement inconnues et des erreurs Y symétriques si pondérées."
+msgstr "Le bootstrap du fond requiert des données de travail sans corrélations de prétraitement inconnues et, si l’ajustement est pondéré, des erreurs Y symétriques."
 
 msgid "This acquisition has no recorded background region."
 msgstr "Cette acquisition n’a pas de région de fond enregistrée."
@@ -297,7 +285,7 @@ msgid "Maximum FWHM [nm]"
 msgstr "FWHM maximale [nm]"
 
 msgid "Search from [nm]"
-msgstr "Recherche de [nm]"
+msgstr "Recherche à partir de [nm]"
 
 msgid "Search to [nm]"
 msgstr "Recherche jusqu’à [nm]"
@@ -318,7 +306,7 @@ msgid "Bootstrap replicas"
 msgstr "Répliques bootstrap"
 
 msgid "Block length (samples)"
-msgstr "Longueur de bloc (échantillons)"
+msgstr "Longueur de bloc (points)"
 
 msgid "Automatic"
 msgstr "Automatique"
@@ -327,10 +315,10 @@ msgid "Random seed"
 msgstr "Graine aléatoire"
 
 msgid "Minimum successful replicas (%)"
-msgstr "Répliques réussies minimales (%)"
+msgstr "Minimum de répliques réussies (%)"
 
 msgid "Maximum evaluations per refit"
-msgstr "Évaluations maximales par réajustement"
+msgstr "Nombre maximal d’évaluations par réajustement"
 
 msgid "Use original fit limit"
 msgstr "Utiliser la limite d’ajustement d’origine"
@@ -341,9 +329,7 @@ msgstr ""
 "plugins."
 
 msgid "Requires CurveMole with File > Automatic folder import. See the plugin README."
-msgstr ""
-"Requiert CurveMole avec Fichier > Importation automatique de dossier. Voir "
-"le README du plugin."
+msgstr "Requiert CurveMole avec Fichier > Import automatique depuis un dossier. Voir le README du plugin."
 
 msgid "Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."
 msgstr ""
@@ -354,9 +340,7 @@ msgid "Nonpositive thermal wavenumber."
 msgstr "Nombre d’onde thermique non positif."
 
 msgid "Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% from 0 to 150 GPa; this is not a 1σ fit uncertainty."
-msgstr ""
-"Ruby2020 rapporte une incertitude maximale d’échelle de pression de ±2.5% de "
-"0 à 150 GPa ; ce n’est pas une incertitude d’ajustement 1σ."
+msgstr "Ruby2020 rapporte une incertitude maximale d’échelle de pression de ±2,5 % de 0 à 150 GPa ; ce n’est pas une incertitude d’ajustement 1σ."
 
 #, python-brace-format
 msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to estimate a standard uncertainty."
@@ -393,10 +377,10 @@ msgid "Recalculate"
 msgstr "Recalculer"
 
 msgid "Calibration and fit settings…"
-msgstr "Paramètres de calibration et d’ajustement…"
+msgstr "Paramètres d’étalonnage et d’ajustement…"
 
 msgid "Choose folder…"
-msgstr "Choisir un dossier…"
+msgstr "Choisir le dossier…"
 
 msgid "Acquisition folder"
 msgstr "Dossier d’acquisition"
@@ -494,9 +478,7 @@ msgstr "Appliquer au rubis sélectionné et aux nouvelles acquisitions. {note}"
 
 #, python-brace-format
 msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues. {note}"
-msgstr ""
-"Modifiez ce spectre, lancez l’ajustement si nécessaire, puis Recalculer. La "
-"surveillance continue. {note}"
+msgstr "Modifiez ce spectre, lancez l’ajustement si nécessaire, puis cliquez sur Recalculer. La surveillance continue. {note}"
 
 msgid "Ruby fluorescence monitor"
 msgstr "Moniteur de fluorescence du rubis"
@@ -539,7 +521,7 @@ msgid "{spectrum}: analysis failed — {reason}"
 msgstr "{spectrum} : échec de l’analyse — {reason}"
 
 msgid "Another automatic import is running"
-msgstr "Une autre importation automatique est en cours"
+msgstr "Un autre import automatique est en cours"
 
 #, python-brace-format
 msgid "Last calculation: T = {temperature} K; R1 = {r1} nm."

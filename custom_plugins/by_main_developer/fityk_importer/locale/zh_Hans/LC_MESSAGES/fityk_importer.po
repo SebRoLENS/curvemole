@@ -30,7 +30,7 @@ msgid "Missing data path"
 msgstr "缺少数据路径"
 
 msgid "Negative data column"
-msgstr "数据列为负数"
+msgstr "数据列索引为负"
 
 msgid "At least two points are required"
 msgstr "至少需要两个数据点"
@@ -45,7 +45,7 @@ msgid "Error bars hidden; uncertainties retained."
 msgstr "误差棒已隐藏；不确定度已保留。"
 
 msgid "Spectra, active masks and supported peak/background models"
-msgstr "光谱、当前掩膜以及受支持的峰/背景模型"
+msgstr "光谱、当前掩膜以及受支持的峰/本底模型"
 
 msgid "Spline requires at least two X/Y nodes"
 msgstr "样条至少需要两个 X/Y 节点"
@@ -58,7 +58,7 @@ msgstr[0] "已导入 {count} 条 Fityk 光谱。"
 #, python-brace-format
 msgid "{count} component imported."
 msgid_plural "{count} components imported."
-msgstr[0] "已导入 {count} 个分量。"
+msgstr[0] "已导入 {count} 个组分。"
 
 #, python-brace-format
 msgid "Unsupported function {name}"

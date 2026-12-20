@@ -119,9 +119,7 @@ msgid "Remove manually"
 msgstr "手动去除"
 
 msgid "Review candidates in CurveMole's main graph: coloured markers show confidence, and teal segments preview accepted corrections. Select a table row or a marker to highlight its interval. Detection changes nothing until Accept modifications."
-msgstr ""
-"在 CurveMole 主图中检查候选事件：彩色标记表示置信度，蓝绿色线段预览已接受的校"
-"正。选择表格行或标记可高亮其区间。在接受修改之前，检测不会改变任何内容。"
+msgstr "在 CurveMole 主图中检查候选事件：彩色标记表示置信度，蓝绿色线段预览已接受的校正。选择表格行或标记可高亮其区间。在点击“接受修改”之前，检测不会改变任何内容。"
 
 msgid "Select safe only"
 msgstr "仅选择安全项"
@@ -169,9 +167,7 @@ msgid "{name}: x range does not cover the selected spectrum."
 msgstr "{name}：x 范围未覆盖所选光谱。"
 
 msgid "Open CurveMole's data-point editor in the main graph. Drag points in Y or delete selected points; each change supports Undo/Redo and is applied immediately, without Accept modifications."
-msgstr ""
-"在主图中打开 CurveMole 的数据点编辑器。沿 Y 方向拖动数据点或删除所选数据点；"
-"每项更改都支持撤销/重做并立即应用，无需接受修改。"
+msgstr "在主图中打开 CurveMole 的数据点编辑器。沿 Y 方向拖动数据点或删除所选数据点；每项更改都支持撤销/重做并立即应用，无需点击“接受修改”。"
 
 msgid "Requires an updated CurveMole host with the native point-editing plugin service."
 msgstr "需要更新后的 CurveMole 宿主程序，并支持原生数据点编辑插件服务。"
@@ -198,7 +194,7 @@ msgid "Source"
 msgstr "来源"
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
-msgstr "在主图中单击宇宙射线样本，然后检查并接受候选事件。"
+msgstr "在主图中单击宇宙射线数据点，然后检查并接受候选事件。"
 
 msgid "Select a spectrum first."
 msgstr "请先选择一条光谱。"
