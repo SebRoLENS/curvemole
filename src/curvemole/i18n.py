@@ -288,7 +288,9 @@ def format_po(entries: Sequence[POEntry]) -> str:
         lines.append("msgid " + _quote(entry.msgid))
         if entry.msgid_plural:
             lines.append("msgid_plural " + _quote(entry.msgid_plural))
-            count = max([*entry.msgstr_plural.keys(), 1]) + 1
+            # Exactly the forms given (nplurals=1 for Chinese or Japanese); a
+            # template without translations keeps the usual two empty forms.
+            count = max(entry.msgstr_plural) + 1 if entry.msgstr_plural else 2
             for index in range(count):
                 lines.append(f"msgstr[{index}] " + _quote(entry.msgstr_plural.get(index, "")))
         else:

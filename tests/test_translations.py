@@ -117,6 +117,28 @@ def test_po_files_round_trip_and_compile_with_plurals():
     assert catalog.gettext("Fuzzy") == "Fuzzy"
 
 
+def test_single_plural_form_languages_keep_one_msgstr(tmp_path):
+    """Chinese has nplurals=1: Weblate writes only msgstr[0], and so must we."""
+    path = tmp_path / "plugin.po"
+    path.write_text(i18n.format_po([
+        i18n.POEntry("", "Language: zh_Hans\nContent-Type: text/plain; charset=UTF-8\n"
+                         "Plural-Forms: nplurals=1; plural=0;\n"),
+        i18n.POEntry("{n} file", msgid_plural="{n} files", msgstr_plural={0: "{n} 个文件"},
+                     flags=["python-brace-format"]),
+    ]), encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
+    assert "msgstr[0]" in text and "msgstr[1]" not in text
+    regenerated = update_translations.updated_po(
+        path, "zh_Hans", [update_translations.Message("{n} file", plural="{n} files")])
+    assert "msgstr[1]" not in regenerated
+    assert update_translations.catalog_equivalent(path, regenerated)
+    catalog = gettext.GNUTranslations(io.BytesIO(i18n.compile_po(text)))
+    assert catalog.ngettext("{n} file", "{n} files", 5) == "{n} 个文件"
+    # Templates (no language) keep the two empty forms gettext tools expect.
+    template = update_translations.updated_po(None, None, [update_translations.Message("a", plural="b")])
+    assert 'msgstr[0] ""\nmsgstr[1] ""' in template
+
+
 def test_catalog_equivalence_allows_weblate_po_formatting(tmp_path):
     expected = i18n.format_po([
         i18n.POEntry("", "Language: it\nPlural-Forms: nplurals=2; plural=(n != 1);\n"),
