@@ -323,7 +323,10 @@ def update_catalogs(dist: Path = DIST, locale: Path = LOCALE, check: bool = Fals
         write_catalog(temporary, catalog, translations, language)
         rendered = temporary.read_text(encoding="utf-8")
         temporary.unlink()
-        if not path.exists() or path.read_text(encoding="utf-8") != rendered:
+        # Weblate may reformat PO files and update headers; catalogs are
+        # current when they carry exactly the extracted source strings.
+        current = path.exists() and set(read_catalog(path)) == set(catalog)
+        if not current:
             stale.append(str(path))
             if not check:
                 path.parent.mkdir(parents=True, exist_ok=True)
