@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CurveMole plugin fityk_importer\n"
+"Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+
+msgid "Fityk project (.fit)"
+msgstr ""
+
+msgid "Unsupported Fityk expression"
+msgstr ""
+
+msgid "Nonfinite Fityk parameter"
+msgstr ""
+
+msgid "Peak width must be positive"
+msgstr ""
+
+msgid "Missing data path"
+msgstr ""
+
+msgid "Negative data column"
+msgstr ""
+
+msgid "At least two points are required"
+msgstr ""
+
+msgid "Choose a Fityk .fit project"
+msgstr ""
+
+msgid "This is not a Fityk project (.fit saved state or script)"
+msgstr ""
+
+msgid "Error bars hidden; uncertainties retained."
+msgstr ""
+
+msgid "Spectra, active masks and supported peak/background models"
+msgstr ""
+
+msgid "Spline requires at least two X/Y nodes"
+msgstr ""
+
+#, python-brace-format
+msgid "Imported {count} Fityk spectrum."
+msgid_plural "Imported {count} Fityk spectra."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{count} component imported."
+msgid_plural "{count} components imported."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Unsupported function {name}"
+msgstr ""
+
+#, python-brace-format
+msgid "No readable Fityk spectra found. {details}"
+msgstr ""
+
+#, python-brace-format
+msgid "Skipped: {warnings}"
+msgstr ""
+
+#, python-brace-format
+msgid "Transformation or zero-shift was not applied: {command}"
+msgstr ""
+
+#, python-brace-format
+msgid "@{index}: fewer than two points"
+msgstr ""
+
+#, python-brace-format
+msgid "Unresolved Fityk variable: {name}"
+msgstr ""
+
+#, python-brace-format
+msgid "@{index}: inline model functions were not imported"
+msgstr ""
+
+#, python-brace-format
+msgid "Dataset @{index} has missing point indices"
+msgstr ""
+
+msgid "PseudoVoigt shape must be within [0, 1]"
+msgstr ""
+
+msgid "PseudoVoigtA shape must be within [0, 1]"
+msgstr ""
+
+#, python-brace-format
+msgid "@{index}: data file unavailable or unsupported ({error})"
+msgstr ""
