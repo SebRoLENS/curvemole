@@ -6,291 +6,309 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"PO-Revision-Date: 2026-12-20 11:26+0000\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/plugin-"
+"spe-manager/it/>\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
 msgstr ""
+"Richiede una versione di CurveMole più recente della 1.4.3 (API plugin 1.3)."
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
 msgstr ""
+"Inserisci la lunghezza d'onda del laser (nm) per convertire in shift Raman."
 
 msgid "Raman shift"
-msgstr ""
+msgstr "Shift Raman"
 
 msgid "Displayed unit"
-msgstr ""
+msgstr "Unità visualizzata"
 
 msgid "All units"
-msgstr ""
+msgstr "Tutte le unità"
 
 msgid "One file, all columns"
-msgstr ""
+msgstr "Un file, tutte le colonne"
 
 msgid "Files named by unit"
-msgstr ""
+msgstr "File denominati per unità"
 
 msgid "Unit sub-folders"
-msgstr ""
+msgstr "Sottocartelle per unità"
 
 msgid "SPE Manager: skipped a file that is not a supported SPE."
-msgstr ""
+msgstr "SPE Manager: saltato un file che non è un SPE supportato."
 
 msgid "SPE Manager"
-msgstr ""
+msgstr "SPE Manager"
 
 msgid "SPE Manager: automatic SPE import"
-msgstr ""
+msgstr "SPE Manager: importazione automatica SPE"
 
 msgid "Choose at least one unit to export."
-msgstr ""
+msgstr "Scegli almeno un'unità da esportare."
 
 #, python-brace-format
 msgid "SPE Manager: {count} spectrum in {unit}."
 msgid_plural "SPE Manager: {count} spectra in {unit}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "SPE Manager: {count} spettro in {unit}."
+msgstr[1] "SPE Manager: {count} spettri in {unit}."
 
 msgid "Destination folder"
-msgstr ""
+msgstr "Cartella di destinazione"
 
 msgid "Browse…"
-msgstr ""
+msgstr "Sfoglia…"
 
 msgid "Unit"
-msgstr ""
+msgstr "Unità"
 
 msgid "Layout"
-msgstr ""
+msgstr "Disposizione"
 
 msgid "Format"
-msgstr ""
+msgstr "Formato"
 
 msgid "Display"
-msgstr ""
+msgstr "Visualizzazione"
 
 msgid "not available"
-msgstr ""
+msgstr "non disponibile"
 
 msgid "Laser wavelength of the selected spectrum, in nm."
-msgstr ""
+msgstr "Lunghezza d'onda del laser dello spettro selezionato, in nm."
 
 msgid "Laser λ (nm)"
-msgstr ""
+msgstr "Laser λ (nm)"
 
 msgid "Load into CurveMole"
-msgstr ""
+msgstr "Carica in CurveMole"
 
 msgid "Export loaded spectra"
-msgstr ""
+msgstr "Esporta gli spettri caricati"
 
 msgid "Spectra"
-msgstr ""
+msgstr "Spettri"
 
 msgid "Convert files without loading"
-msgstr ""
+msgstr "Converti i file senza caricarli"
 
 msgid "Include subfolders"
-msgstr ""
+msgstr "Includi le sottocartelle"
 
 msgid "Automatic importer"
-msgstr ""
+msgstr "Importatore automatico"
 
 msgid "Folder to watch"
-msgstr ""
+msgstr "Cartella da monitorare"
 
 msgid "empty: all files"
-msgstr ""
+msgstr "vuoto: tutti i file"
 
 msgid "Name contains"
-msgstr ""
+msgstr "Il nome contiene"
 
 msgid "Also import existing files"
-msgstr ""
+msgstr "Importa anche i file esistenti"
 
 msgid "Start"
-msgstr ""
+msgstr "Avvia"
 
 msgid "Stop"
-msgstr ""
+msgstr "Ferma"
 
 msgid "Stopped"
-msgstr ""
+msgstr "Arrestato"
 
 msgid "Automatic exporter"
-msgstr ""
+msgstr "Esportatore automatico"
 
 msgid "Also export spectra already loaded"
-msgstr ""
+msgstr "Esporta anche gli spettri già caricati"
 
 msgid "Export new spectra automatically"
-msgstr ""
+msgstr "Esporta automaticamente i nuovi spettri"
 
 msgid "Load SPE files"
-msgstr ""
+msgstr "Carica file SPE"
 
 msgid "SPE files (*.spe *.SPE)"
-msgstr ""
+msgstr "File SPE (*.spe *.SPE)"
 
 msgid "Load all SPE files in folder"
-msgstr ""
+msgstr "Carica tutti i file SPE nella cartella"
 
 msgid "Folder with SPE files"
-msgstr ""
+msgstr "Cartella con file SPE"
 
 msgid "SPE files to convert"
-msgstr ""
+msgstr "File SPE da convertire"
 
 msgid "Automatic import started."
-msgstr ""
+msgstr "Importazione automatica avviata."
 
 msgid "Load, convert and export SPE spectra in nm, cm-1 or Raman shift."
-msgstr ""
+msgstr "Carica, converti ed esporta spettri SPE in nm, cm-1 o shift Raman."
 
 msgid "Convert X to the SPE Manager unit and group spectra into series."
-msgstr ""
+msgstr "Converti X nell'unità di SPE Manager e raggruppa gli spettri in serie."
 
 msgid "not an SPE file supported by CurveMole"
-msgstr ""
+msgstr "non è un file SPE supportato da CurveMole"
 
 #, python-brace-format
 msgid "SPE Manager: {count} spectrum shown in nm (no laser wavelength in the file)."
 msgid_plural "SPE Manager: {count} spectra shown in nm (no laser wavelength in the file)."
 msgstr[0] ""
+"SPE Manager: {count} spettro mostrato in nm (nessuna lunghezza d'onda del "
+"laser nel file)."
 msgstr[1] ""
+"SPE Manager: {count} spettri mostrati in nm (nessuna lunghezza d'onda del "
+"laser nel file)."
 
 msgid "Files…"
-msgstr ""
+msgstr "File…"
 
 msgid "Folder…"
-msgstr ""
+msgstr "Cartella…"
 
 msgid "Selected spectrum"
-msgstr ""
+msgstr "Spettro selezionato"
 
 msgid "Selected series"
-msgstr ""
+msgstr "Serie selezionata"
 
 msgid "All in project"
-msgstr ""
+msgstr "Tutti nel progetto"
 
 msgid "Export"
-msgstr ""
+msgstr "Esporta"
 
 msgid "Convert folder…"
-msgstr ""
+msgstr "Converti cartella…"
 
 msgid "Convert files…"
-msgstr ""
+msgstr "Converti file…"
 
 msgid "Update CurveMole: this version cannot import files for plugins."
 msgstr ""
+"Aggiorna CurveMole: questa versione non può importare file per i plugin."
 
 msgid "No supported SPE files to load."
-msgstr ""
+msgstr "Nessun file SPE supportato da caricare."
 
 msgid "Update CurveMole: this version cannot convert loaded spectra."
 msgstr ""
+"Aggiorna CurveMole: questa versione non può convertire gli spettri caricati."
 
 msgid "The laser wavelength must be between 100 and 20000 nm."
-msgstr ""
+msgstr "La lunghezza d'onda del laser deve essere compresa tra 100 e 20000 nm."
 
 msgid "select an SPE spectrum"
-msgstr ""
+msgstr "seleziona uno spettro SPE"
 
 msgid "Nothing to export: select SPE spectra first."
-msgstr ""
+msgstr "Niente da esportare: seleziona prima gli spettri SPE."
 
 msgid "Automatic export stopped."
-msgstr ""
+msgstr "Esportazione automatica interrotta."
 
 msgid "Automatic export stopped: choose a destination folder."
 msgstr ""
+"Esportazione automatica interrotta: scegli una cartella di destinazione."
 
 msgid "No SPE files found."
-msgstr ""
+msgstr "Nessun file SPE trovato."
 
 #, python-brace-format
 msgid "Not a folder: {folder}"
-msgstr ""
+msgstr "Non è una cartella: {folder}"
 
 msgid "no laser wavelength, Raman shift not written"
-msgstr ""
+msgstr "nessuna lunghezza d'onda del laser, shift Raman non scritto"
 
 #, python-brace-format
 msgid "Loaded {count} spectrum in {series} series ({unit})."
 msgid_plural "Loaded {count} spectra in {series} series ({unit})."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Caricato {count} spettro in {series} serie ({unit})."
+msgstr[1] "Caricati {count} spettri in {series} serie ({unit})."
 
 #, python-brace-format
 msgid "Exported {count} file ({units}) to {folder}."
 msgid_plural "Exported {count} files ({units}) to {folder}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Esportato {count} file ({units}) in {folder}."
+msgstr[1] "Esportati {count} file ({units}) in {folder}."
 
 #, python-brace-format
 msgid "Automatic export started: new spectra go to {folder}."
-msgstr ""
+msgstr "Esportazione automatica avviata: i nuovi spettri vanno in {folder}."
 
 #, python-brace-format
 msgid "Converted {count} file to {folder}."
 msgid_plural "Converted {count} files to {folder}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Convertito {count} file in {folder}."
+msgstr[1] "Convertiti {count} file in {folder}."
 
 #, python-brace-format
 msgid "{name}: no laser wavelength, Raman shift not written"
-msgstr ""
+msgstr "{name}: nessuna lunghezza d'onda del laser, shift Raman non scritto"
 
 #, python-brace-format
 msgid "Spectra already loaded are not converted when you change the unit: {reason}"
 msgstr ""
+"Gli spettri già caricati non vengono convertiti quando cambi unità: {reason}"
 
 #, python-brace-format
 msgid "Skipped {name}: {reason}"
-msgstr ""
+msgstr "Saltato {name}: {reason}"
 
 #, python-brace-format
 msgid "Showing {count} spectrum in {unit}."
 msgid_plural "Showing {count} spectra in {unit}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Visualizzazione di {count} spettro in {unit}."
+msgstr[1] "Visualizzazione di {count} spettri in {unit}."
 
 #, python-brace-format
 msgid "{count} spectrum has no laser wavelength and stays in nm."
 msgid_plural "{count} spectra have no laser wavelength and stay in nm."
-msgstr[0] ""
+msgstr[0] "{count} spettro non ha una lunghezza d'onda del laser e resta in nm."
 msgstr[1] ""
+"{count} spettri non hanno una lunghezza d'onda del laser e restano in nm."
 
 #, python-brace-format
 msgid "Laser wavelength set to {value} nm for {count} spectrum."
 msgid_plural "Laser wavelength set to {value} nm for {count} spectra."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Lunghezza d'onda del laser impostata a {value} nm per {count} spettro."
+msgstr[1] "Lunghezza d'onda del laser impostata a {value} nm per {count} spettri."
 
 #, python-brace-format
 msgid "Laser wavelength cleared for {count} spectrum."
 msgid_plural "Laser wavelength cleared for {count} spectra."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Lunghezza d'onda del laser cancellata per {count} spettro."
+msgstr[1] "Lunghezza d'onda del laser cancellata per {count} spettri."
 
 msgid "not an SPE spectrum"
-msgstr ""
+msgstr "non è uno spettro SPE"
 
 #, python-brace-format
 msgid "Watching {folder}"
-msgstr ""
+msgstr "Monitoraggio di {folder}"
 
 #, python-brace-format
 msgid "Error: {error}"
-msgstr ""
+msgstr "Errore: {error}"
 
 #, python-brace-format
 msgid "SPE Manager: X axis to {unit}"
-msgstr ""
+msgstr "SPE Manager: asse X in {unit}"
 
 #, python-brace-format
 msgid "{count} file has no laser wavelength and is shown in nm."
 msgid_plural "{count} files have no laser wavelength and are shown in nm."
-msgstr[0] ""
+msgstr[0] "{count} file non ha una lunghezza d'onda del laser ed è mostrato in nm."
 msgstr[1] ""
+"{count} file non hanno una lunghezza d'onda del laser e sono mostrati in nm."
