@@ -7,71 +7,85 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
+"projects/curvemole/plugin-ruby-fluorescence-pressure-monitor/zh_Hans/>\n"
+"PO-Revision-Date: 2026-12-20 14:39+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Pressure uncertainty excludes the instrument's wavelength calibration uncertainty."
-msgstr ""
+msgstr "压力不确定度不包括仪器的波长校准不确定度。"
 
 msgid "1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
 msgstr ""
+"仅包含 1σ 拟合不确定度；不包括温度、波长校准和压力标尺不确定度。固定背景被视"
+"为精确值。"
 
 msgid "Mao–Xu–Bell (1986) — up to 80 GPa"
-msgstr ""
+msgstr "Mao–Xu–Bell (1986) — 最高 80 GPa"
 
 msgid "IPPS Ruby2020 — room temperature, up to 150 GPa"
-msgstr ""
+msgstr "IPPS Ruby2020 — 室温，最高 150 GPa"
 
 msgid "Ragan et al. (1992) — cubic, 15–600 K"
-msgstr ""
+msgstr "Ragan 等人 (1992) — 三次式，15–600 K"
 
 msgid "Datchi et al. (2007) — piecewise, 15–600 K"
-msgstr ""
+msgstr "Datchi 等人 (2007) — 分段式，15–600 K"
 
 msgid "Datchi et al. (2007) — high-temperature cubic, 296–600 K"
-msgstr ""
+msgstr "Datchi 等人 (2007) — 高温三次式，296–600 K"
 
 msgid "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
 msgstr ""
+"拟合不确定度不可用（R1 已固定或协方差不可用）。仅包含 1σ 拟合不确定度；不包括"
+"温度、波长校准和压力标尺不确定度。固定背景被视为精确值。"
 
 msgid "Contiguous blocks of background residuals were resampled. Peak intensities were held fixed during each replica to avoid counting peak-fit noise twice."
 msgstr ""
+"对背景残差的连续块进行了重采样。每个副本中峰强度保持固定，以避免重复计算峰拟"
+"合噪声。"
 
 msgid "Published accuracy applies within the pressure range and with the published scale coefficients."
-msgstr ""
+msgstr "已发表的准确度适用于其压力范围内，并采用已发表的标尺系数。"
 
 msgid "A current fit with an available R1 covariance is required. Check that R1 is free, refit the spectrum and press Recalculate."
 msgstr ""
+"需要当前拟合且 R1 协方差可用。请确认 R1 为自由参数，重新拟合光谱，然后按“重新"
+"计算”。"
 
 msgid "Full uncertainty requires the linear least-squares loss for the background refit."
-msgstr ""
+msgstr "完整不确定度要求背景重新拟合采用线性最小二乘损失。"
 
 msgid "Fit, background and pressure-scale standard uncertainties combined in quadrature assuming independent contributions. Temperature and reference wavelength uncertainties are excluded."
 msgstr ""
+"在假设各贡献相互独立的情况下，拟合、背景和压力标尺的标准不确定度按平方和开方"
+"合并。不包括温度和参考波长不确定度。"
 
 msgid "Combined uncertainty unavailable because a pressure-scale contribution is missing."
-msgstr ""
+msgstr "由于缺少压力标尺贡献，合并后的不确定度不可用。"
 
 msgid "Ruby fluorescence pressure monitor — settings"
-msgstr ""
+msgstr "红宝石荧光压力监测 — 设置"
 
 msgid "Measurement and fit"
-msgstr ""
+msgstr "测量与拟合"
 
 msgid "Filename contains"
-msgstr ""
+msgstr "文件名包含"
 
 msgid "Temperature correction"
-msgstr ""
+msgstr "温度校正"
 
 msgid "Pressure scale"
-msgstr ""
+msgstr "压力标尺"
 
 msgid "Fix the background after its initial fit (otherwise refine with the peaks)"
-msgstr ""
+msgstr "初始拟合后固定背景（否则与峰一起精修）"
 
 msgid "Calculate full pressure uncertainty"
-msgstr ""
+msgstr "计算完整的压力不确定度"
 
 msgid ""
 "η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
@@ -80,395 +94,407 @@ msgid ""
 "Both temperatures must be within the selected model range. λ₀ = 694.281 nm at 296 K\n"
 "is the Datchi (2007) reference; it is not derived from any imported spectrum."
 msgstr ""
+"η = 0：高斯型；η = 1：洛伦兹型。默认值为 0.5，拟合期间固定。\n"
+"Ragan：15–600 K。分段 Datchi：15–50 K 平台区，50–296 K 三次式，296–600 K 线性"
+"。\n"
+"高温 Datchi 三次式：296–600 K（来源延伸至 900 K）。不进行热外推。\n"
+"两个温度都必须在所选模型范围内。λ₀ = 694.281 nm（296 K 时）\n"
+"是 Datchi (2007) 的参考值；它并非源自任何导入的光谱。"
 
 msgid "All coefficients (JSON)"
-msgstr ""
+msgstr "全部系数 (JSON)"
 
 msgid "Wait for the fit to finish."
-msgstr ""
+msgstr "请等待拟合完成。"
 
 msgid "The current model must contain exactly two enabled pseudo-Voigt peaks."
-msgstr ""
+msgstr "当前模型必须恰好包含两个启用的伪 Voigt 峰。"
 
 msgid "Ruby pressure uncertainty"
-msgstr ""
+msgstr "红宝石压力不确定度"
 
 msgid "No ruby analysis is available."
-msgstr ""
+msgstr "没有可用的红宝石分析。"
 
 msgid "Ruby fluorescence: monitor — temperature / Start / Stop"
-msgstr ""
+msgstr "红宝石荧光：监测 — 温度 / 开始 / 停止"
 
 msgid "Ruby fluorescence: temperature and settings"
-msgstr ""
+msgstr "红宝石荧光：温度与设置"
 
 msgid "Ruby fluorescence: results and references"
-msgstr ""
+msgstr "红宝石荧光：结果与参考文献"
 
 msgid "Ruby fluorescence: export pressures as CSV"
-msgstr ""
+msgstr "红宝石荧光：将压力导出为 CSV"
 
 msgid "Ruby fluorescence: doublet → pressure"
-msgstr ""
+msgstr "红宝石荧光：双峰 → 压力"
 
 msgid "Uncertainty settings must be a mapping."
-msgstr ""
+msgstr "不确定度设置必须是映射。"
 
 msgid "Invalid Ruby uncertainty settings."
-msgstr ""
+msgstr "红宝石不确定度设置无效。"
 
 msgid "Parameters must be finite numbers."
-msgstr ""
+msgstr "参数必须是有限数值。"
 
 msgid "Unknown temperature correction."
-msgstr ""
+msgstr "未知的温度校正。"
 
 msgid "Unknown pressure scale."
-msgstr ""
+msgstr "未知的压力标尺。"
 
 msgid "Full pressure uncertainty must be on or off."
-msgstr ""
+msgstr "完整压力不确定度必须开启或关闭。"
 
 msgid "Require 0 ≤ eta ≤ 1 and positive, ordered width limits."
-msgstr ""
+msgstr "要求 0 ≤ eta ≤ 1，且宽度限值为正数并按顺序排列。"
 
 msgid "Invalid search or peak-separation range."
-msgstr ""
+msgstr "搜索或峰间隔范围无效。"
 
 msgid "Pressure-scale coefficients and reference wavelengths must be positive."
-msgstr ""
+msgstr "压力标尺系数和参考波长必须为正数。"
 
 msgid "Invalid peak-detection/background parameters."
-msgstr ""
+msgstr "峰检测/背景参数无效。"
 
 msgid "Sample and reference temperatures must be between 15 and 600 K."
-msgstr ""
+msgstr "样品温度和参考温度必须在 15 至 600 K 之间。"
 
 msgid "Invalid temperature-corrected peak center."
-msgstr ""
+msgstr "经温度校正的峰中心无效。"
 
 msgid "Combined uncertainty unavailable"
-msgstr ""
+msgstr "合并后的不确定度不可用"
 
 msgid "Negative pressure: check the reference and temperature."
-msgstr ""
+msgstr "压力为负：请检查参考值和温度。"
 
 msgid "Above 20 GPa: pressure/temperature shift separability is not guaranteed; cross terms may matter."
-msgstr ""
+msgstr "高于 20 GPa：不保证压力/温度位移可分离；交叉项可能很重要。"
 
 msgid "Background bootstrap requires the additive ruby model with a single linear background."
-msgstr ""
+msgstr "背景自助法要求采用加性红宝石模型，并使用单一线性背景。"
 
 msgid "Background bootstrap requires a fit without links to other spectra."
-msgstr ""
+msgstr "背景自助法要求拟合未与其他光谱关联。"
 
 msgid "The line is fitted with the peaks, so its uncertainty is already included in fit covariance."
-msgstr ""
+msgstr "该直线与峰一起拟合，因此其不确定度已包含在拟合协方差中。"
 
 msgid "Background bootstrap requires working data without unknown preprocessing correlations and symmetric Y errors if weighted."
 msgstr ""
+"背景自助法要求工作数据不存在未知的预处理相关性；如采用加权，还要求 Y 误差对称"
+"。"
 
 msgid "This acquisition has no recorded background region."
-msgstr ""
+msgstr "此采集没有记录的背景区域。"
 
 msgid "Fewer than eight usable background points outside the current peak fit."
-msgstr ""
+msgstr "当前峰拟合之外可用的背景点少于八个。"
 
 msgid "There are too few contiguous background points for block resampling."
-msgstr ""
+msgstr "用于分块重采样的连续背景点太少。"
 
 msgid "The background line cannot be identified from its available points."
-msgstr ""
+msgstr "无法根据可用数据点确定背景直线。"
 
 msgid "The wavelength axis must be increasing and expressed in nm."
-msgstr ""
+msgstr "波长轴必须递增，并以 nm 表示。"
 
 msgid "Fewer than 30 valid points in the wavelength search range."
-msgstr ""
+msgstr "波长搜索范围内有效数据点少于 30 个。"
 
 msgid "Doublet unresolved or not detected: check the search range, separation limits and spectrum."
-msgstr ""
+msgstr "双峰未分辨或未检测到：请检查搜索范围、间隔限值和光谱。"
 
 msgid "Insufficient background points: increase the region margin or reduce peak exclusion."
-msgstr ""
+msgstr "背景点不足：请增大区域边距或减小峰排除范围。"
 
 msgid "Invalid R2/R1 peak order."
-msgstr ""
+msgstr "R2/R1 峰顺序无效。"
 
 msgid "Peaks strongly overlap: verify their identification and the R1 center."
-msgstr ""
+msgstr "峰严重重叠：请核实峰的识别和 R1 中心。"
 
 msgid "Sample temperature [K]"
-msgstr ""
+msgstr "样品温度 [K]"
 
 msgid "Reference temperature [K]"
-msgstr ""
+msgstr "参考温度 [K]"
 
 msgid "R1 at ambient pressure [nm]"
-msgstr ""
+msgstr "常压下 R1 [nm]"
 
 msgid "Mao–Xu–Bell: A [GPa]"
-msgstr ""
+msgstr "Mao–Xu–Bell：A [GPa]"
 
 msgid "Mao–Xu–Bell: B"
-msgstr ""
+msgstr "Mao–Xu–Bell：B"
 
 msgid "Ruby2020: R1 at ambient pressure [nm]"
-msgstr ""
+msgstr "Ruby2020：常压下 R1 [nm]"
 
 msgid "Ruby2020: A [GPa]"
-msgstr ""
+msgstr "Ruby2020：A [GPa]"
 
 msgid "Ruby2020: B"
-msgstr ""
+msgstr "Ruby2020：B"
 
 msgid "FIXED shape η (0 = Gaussian; 1 = Lorentzian)"
-msgstr ""
+msgstr "固定形状 η（0 = 高斯型；1 = 洛伦兹型）"
 
 msgid "Minimum FWHM [nm] — FREE width"
-msgstr ""
+msgstr "最小 FWHM [nm] — 自由宽度"
 
 msgid "Maximum FWHM [nm]"
-msgstr ""
+msgstr "最大 FWHM [nm]"
 
 msgid "Search from [nm]"
-msgstr ""
+msgstr "搜索起始 [nm]"
 
 msgid "Search to [nm]"
-msgstr ""
+msgstr "搜索结束 [nm]"
 
 msgid "Minimum R1−R2 separation [nm]"
-msgstr ""
+msgstr "R1−R2 最小间隔 [nm]"
 
 msgid "Maximum R1−R2 separation [nm]"
-msgstr ""
+msgstr "R1−R2 最大间隔 [nm]"
 
 msgid "Background exclusion: ± N × FWHM"
-msgstr ""
+msgstr "背景排除：± N × FWHM"
 
 msgid "Outer doublet margin [nm]"
-msgstr ""
+msgstr "双峰外侧边距 [nm]"
 
 msgid "Bootstrap replicas"
-msgstr ""
+msgstr "自助法副本数"
 
 msgid "Block length (samples)"
-msgstr ""
+msgstr "块长度（样本数）"
 
 msgid "Automatic"
-msgstr ""
+msgstr "自动"
 
 msgid "Random seed"
-msgstr ""
+msgstr "随机种子"
 
 msgid "Minimum successful replicas (%)"
-msgstr ""
+msgstr "最低成功副本比例 (%)"
 
 msgid "Maximum evaluations per refit"
-msgstr ""
+msgstr "每次重新拟合的最大评估次数"
 
 msgid "Use original fit limit"
-msgstr ""
+msgstr "使用原始拟合限值"
 
 msgid "Update CurveMole to a version with plugin panel services."
-msgstr ""
+msgstr "请将 CurveMole 更新到支持插件面板服务的版本。"
 
 msgid "Requires CurveMole with File > Automatic folder import. See the plugin README."
-msgstr ""
+msgstr "需要支持“文件 > 自动导入文件夹”的 CurveMole。请参阅插件 README。"
 
 msgid "Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."
 msgstr ""
+"两个 FWHM 自由、eta 固定的伪 Voigt 峰；背景以及可选择的经温度校正的红宝石压力"
+"标尺。"
 
 msgid "Nonpositive thermal wavenumber."
-msgstr ""
+msgstr "热波数非正。"
 
 msgid "Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% from 0 to 150 GPa; this is not a 1σ fit uncertainty."
 msgstr ""
+"Ruby2020 报告在 0 至 150 GPa 范围内压力标尺不确定度最大为 ±2.5%；这不是 1σ 拟"
+"合不确定度。"
 
 #, python-brace-format
 msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to estimate a standard uncertainty."
-msgstr ""
+msgstr "将已发表的 ±{percent} 准确度视为矩形 B 类界限，以估计标准不确定度。"
 
 msgid "Background fit did not converge."
-msgstr ""
+msgstr "背景拟合未收敛。"
 
 #, python-brace-format
 msgid "Combine fit, background and pressure-scale uncertainties. {note}"
-msgstr ""
+msgstr "合并拟合、背景和压力标尺不确定度。{note}"
 
 msgid "Peaks strongly overlap: review their identification."
-msgstr ""
+msgstr "峰严重重叠：请检查峰的识别。"
 
 #, python-brace-format
 msgid "Block length is capped within each uninterrupted background region. The combined 1σ uses the fit, background and published pressure-scale uncertainties. {note}"
 msgstr ""
+"块长度在每个不间断的背景区域内受限。合并后的 1σ 使用拟合、背景和已发表的压力"
+"标尺不确定度。{note}"
 
 msgid "Sample temperature"
-msgstr ""
+msgstr "样品温度"
 
 msgid "Configure uncertainty"
-msgstr ""
+msgstr "配置不确定度"
 
 msgid "Recalculate"
-msgstr ""
+msgstr "重新计算"
 
 msgid "Calibration and fit settings…"
-msgstr ""
+msgstr "校准与拟合设置…"
 
 msgid "Choose folder…"
-msgstr ""
+msgstr "选择文件夹…"
 
 msgid "Acquisition folder"
-msgstr ""
+msgstr "采集文件夹"
 
 msgid "Also import existing matching files"
-msgstr ""
+msgstr "同时导入现有的匹配文件"
 
 msgid "Show new spectra automatically"
-msgstr ""
+msgstr "自动显示新光谱"
 
 msgid "Start"
-msgstr ""
+msgstr "开始"
 
 msgid "Stop"
-msgstr ""
+msgstr "停止"
 
 #, python-brace-format
 msgid "{model}: {temperature} K is outside the supported range; extrapolation is disabled."
-msgstr ""
+msgstr "{model}：{temperature} K 超出支持范围；已禁用外推。"
 
 #, python-brace-format
 msgid "Pressure: {value} ± ? GPa (calculating uncertainty…)"
-msgstr ""
+msgstr "压力：{value} ± ? GPa（正在计算不确定度…）"
 
 #, python-brace-format
 msgid "Scale: ±{percent} maximum"
-msgstr ""
+msgstr "标尺：最大 ±{percent}"
 
 #, python-brace-format
 msgid "Above {limit} GPa: extrapolating the {scale} pressure scale."
-msgstr ""
+msgstr "高于 {limit} GPa：正在外推 {scale} 压力标尺。"
 
 #, python-brace-format
 msgid "Only {completed} of {requested} background bootstrap fit succeeded ({required} required)."
 msgid_plural "Only {completed} of {requested} background bootstrap fits succeeded ({required} required)."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{requested} 次背景自助法拟合中仅 {completed} 次成功（要求 {required} 次）。"
 
 #, python-brace-format
 msgid "Background bootstrap unavailable. {reason}"
-msgstr ""
+msgstr "背景自助法不可用。{reason}"
 
 #, python-brace-format
 msgid "Doublet fit did not converge: {message}"
-msgstr ""
+msgstr "双峰拟合未收敛：{message}"
 
 msgid "Configuration"
-msgstr ""
+msgstr "配置"
 
 msgid "Invalid configuration"
-msgstr ""
+msgstr "配置无效"
 
 msgid "Current model has not been refitted; fit uncertainty unavailable."
-msgstr ""
+msgstr "当前模型尚未重新拟合；拟合不确定度不可用。"
 
 msgid "No ruby pressure is available."
-msgstr ""
+msgstr "没有可用的红宝石压力。"
 
 msgid "Choose acquisition folder"
-msgstr ""
+msgstr "选择采集文件夹"
 
 msgid "Select a ruby spectrum first."
-msgstr ""
+msgstr "请先选择一条红宝石光谱。"
 
 #, python-brace-format
 msgid "{key}: require four finite coefficients, from constant to cubic."
-msgstr ""
+msgstr "{key}：需要四个有限系数，从常数项到三次项。"
 
 #, python-brace-format
 msgid "Pressure: {value} ± {uncertainty} GPa (combined 1σ)"
-msgstr ""
+msgstr "压力：{value} ± {uncertainty} GPa（合并 1σ）"
 
 #, python-brace-format
 msgid "File ignored: filename does not contain {text}. Set the same filename filter in the File menu."
-msgstr ""
+msgstr "文件已忽略：文件名不包含 {text}。请在“文件”菜单中设置相同的文件名筛选器。"
 
 #, python-brace-format
 msgid "{spectrum}: R1 = {r1} nm | {result}"
-msgstr ""
+msgstr "{spectrum}：R1 = {r1} nm | {result}"
 
 #, python-brace-format
 msgid "Apply to the selected ruby and to new acquisitions. {note}"
-msgstr ""
+msgstr "应用于所选红宝石和新的采集。{note}"
 
 #, python-brace-format
 msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues. {note}"
-msgstr ""
+msgstr "编辑此光谱，如有需要运行拟合，然后重新计算。监测将继续。{note}"
 
 msgid "Ruby fluorescence monitor"
-msgstr ""
+msgstr "红宝石荧光监测器"
 
 msgid "Running — new spectra are fitted automatically"
-msgstr ""
+msgstr "运行中 — 新光谱将自动拟合"
 
 msgid "Calculating uncertainty…"
-msgstr ""
+msgstr "正在计算不确定度…"
 
 msgid "No ruby spectrum selected"
-msgstr ""
+msgstr "未选择红宝石光谱"
 
 msgid "⚠ Settings, fit or masks changed. Saved pressure needs recalculation."
-msgstr ""
+msgstr "⚠ 设置、拟合或掩膜已更改。已保存的压力需要重新计算。"
 
 msgid "Pressure unavailable"
-msgstr ""
+msgstr "压力不可用"
 
 #, python-brace-format
 msgid "Fit only: {uncertainty} GPa (1σ)"
-msgstr ""
+msgstr "仅拟合：{uncertainty} GPa (1σ)"
 
 #, python-brace-format
 msgid "Pressure: {value} GPa (fit uncertainty unavailable)"
-msgstr ""
+msgstr "压力：{value} GPa（拟合不确定度不可用）"
 
 #, python-brace-format
 msgid "Pressure: {value} ± {uncertainty} GPa (1σ, fit only)"
-msgstr ""
+msgstr "压力：{value} ± {uncertainty} GPa（1σ，仅拟合）"
 
 #, python-brace-format
 msgid "{peak}: {parameter} is at its bound; review the fit."
-msgstr ""
+msgstr "{peak}：{parameter} 已达到其界限；请检查拟合。"
 
 #, python-brace-format
 msgid "{spectrum}: analysis failed — {reason}"
-msgstr ""
+msgstr "{spectrum}：分析失败 — {reason}"
 
 msgid "Another automatic import is running"
-msgstr ""
+msgstr "另一个自动导入正在运行"
 
 #, python-brace-format
 msgid "Last calculation: T = {temperature} K; R1 = {r1} nm."
-msgstr ""
+msgstr "上次计算：T = {temperature} K；R1 = {r1} nm。"
 
 msgid "Stopping — waiting for the worker"
-msgstr ""
+msgstr "正在停止 — 等待工作进程"
 
 msgid "Stopped"
-msgstr ""
+msgstr "已停止"
 
 msgid "Select an imported ruby spectrum."
-msgstr ""
+msgstr "选择一条已导入的红宝石光谱。"
 
 #, python-brace-format
 msgid "Background block bootstrap: {completed}/{requested} replica completed"
 msgid_plural "Background block bootstrap: {completed}/{requested} replicas completed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "背景分块自助法：已完成 {completed}/{requested} 个副本"
 
 #, python-brace-format
 msgid "Background 1σ = {uncertainty} GPa"
-msgstr ""
+msgstr "背景 1σ = {uncertainty} GPa"
 
 #, python-brace-format
 msgid "Pressure scale 1σ = {uncertainty} GPa"
-msgstr ""
+msgstr "压力标尺 1σ = {uncertainty} GPa"
