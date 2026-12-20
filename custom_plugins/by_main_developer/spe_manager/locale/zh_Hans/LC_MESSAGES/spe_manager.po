@@ -7,292 +7,286 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
+"projects/curvemole/plugin-spe-manager/zh_Hans/>\n"
+"PO-Revision-Date: 2026-12-20 14:40+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
-msgstr ""
+msgstr "需要高于 1.4.3 的 CurveMole 版本（插件 API 1.3）。"
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
-msgstr ""
+msgstr "输入激光波长 (nm)，以转换为拉曼位移。"
 
 msgid "Raman shift"
-msgstr ""
+msgstr "拉曼位移"
 
 msgid "Displayed unit"
-msgstr ""
+msgstr "显示单位"
 
 msgid "All units"
-msgstr ""
+msgstr "全部单位"
 
 msgid "One file, all columns"
-msgstr ""
+msgstr "单个文件，全部列"
 
 msgid "Files named by unit"
-msgstr ""
+msgstr "按单位命名文件"
 
 msgid "Unit sub-folders"
-msgstr ""
+msgstr "按单位分子文件夹"
 
 msgid "SPE Manager: skipped a file that is not a supported SPE."
-msgstr ""
+msgstr "SPE Manager：已跳过一个不受支持的 SPE 文件。"
 
 msgid "SPE Manager"
-msgstr ""
+msgstr "SPE Manager"
 
 msgid "SPE Manager: automatic SPE import"
-msgstr ""
+msgstr "SPE Manager：自动导入 SPE"
 
 msgid "Choose at least one unit to export."
-msgstr ""
+msgstr "请至少选择一个要导出的单位。"
 
 #, python-brace-format
 msgid "SPE Manager: {count} spectrum in {unit}."
 msgid_plural "SPE Manager: {count} spectra in {unit}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "SPE Manager：{count} 条光谱，单位为 {unit}。"
 
 msgid "Destination folder"
-msgstr ""
+msgstr "目标文件夹"
 
 msgid "Browse…"
-msgstr ""
+msgstr "浏览…"
 
 msgid "Unit"
-msgstr ""
+msgstr "单位"
 
 msgid "Layout"
-msgstr ""
+msgstr "布局"
 
 msgid "Format"
-msgstr ""
+msgstr "格式"
 
 msgid "Display"
-msgstr ""
+msgstr "显示"
 
 msgid "not available"
-msgstr ""
+msgstr "不可用"
 
 msgid "Laser wavelength of the selected spectrum, in nm."
-msgstr ""
+msgstr "所选光谱的激光波长，单位为 nm。"
 
 msgid "Laser λ (nm)"
-msgstr ""
+msgstr "激光 λ (nm)"
 
 msgid "Load into CurveMole"
-msgstr ""
+msgstr "载入 CurveMole"
 
 msgid "Export loaded spectra"
-msgstr ""
+msgstr "导出已载入的光谱"
 
 msgid "Spectra"
-msgstr ""
+msgstr "光谱"
 
 msgid "Convert files without loading"
-msgstr ""
+msgstr "不载入而转换文件"
 
 msgid "Include subfolders"
-msgstr ""
+msgstr "包括子文件夹"
 
 msgid "Automatic importer"
-msgstr ""
+msgstr "自动导入器"
 
 msgid "Folder to watch"
-msgstr ""
+msgstr "要监视的文件夹"
 
 msgid "empty: all files"
-msgstr ""
+msgstr "留空：全部文件"
 
 msgid "Name contains"
-msgstr ""
+msgstr "名称包含"
 
 msgid "Also import existing files"
-msgstr ""
+msgstr "同时导入现有文件"
 
 msgid "Start"
-msgstr ""
+msgstr "开始"
 
 msgid "Stop"
-msgstr ""
+msgstr "停止"
 
 msgid "Stopped"
-msgstr ""
+msgstr "已停止"
 
 msgid "Automatic exporter"
-msgstr ""
+msgstr "自动导出器"
 
 msgid "Also export spectra already loaded"
-msgstr ""
+msgstr "同时导出已载入的光谱"
 
 msgid "Export new spectra automatically"
-msgstr ""
+msgstr "自动导出新光谱"
 
 msgid "Load SPE files"
-msgstr ""
+msgstr "载入 SPE 文件"
 
 msgid "SPE files (*.spe *.SPE)"
-msgstr ""
+msgstr "SPE 文件 (*.spe *.SPE)"
 
 msgid "Load all SPE files in folder"
-msgstr ""
+msgstr "载入文件夹中的全部 SPE 文件"
 
 msgid "Folder with SPE files"
-msgstr ""
+msgstr "含 SPE 文件的文件夹"
 
 msgid "SPE files to convert"
-msgstr ""
+msgstr "要转换的 SPE 文件"
 
 msgid "Automatic import started."
-msgstr ""
+msgstr "自动导入已开始。"
 
 msgid "Load, convert and export SPE spectra in nm, cm-1 or Raman shift."
-msgstr ""
+msgstr "以 nm、cm-1 或拉曼位移为单位载入、转换和导出 SPE 光谱。"
 
 msgid "Convert X to the SPE Manager unit and group spectra into series."
-msgstr ""
+msgstr "将 X 转换为 SPE Manager 的单位，并将光谱分组为系列。"
 
 msgid "not an SPE file supported by CurveMole"
-msgstr ""
+msgstr "不是 CurveMole 支持的 SPE 文件"
 
 #, python-brace-format
 msgid "SPE Manager: {count} spectrum shown in nm (no laser wavelength in the file)."
 msgid_plural "SPE Manager: {count} spectra shown in nm (no laser wavelength in the file)."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "SPE Manager：{count} 条光谱以 nm 显示（文件中没有激光波长）。"
 
 msgid "Files…"
-msgstr ""
+msgstr "文件…"
 
 msgid "Folder…"
-msgstr ""
+msgstr "文件夹…"
 
 msgid "Selected spectrum"
-msgstr ""
+msgstr "所选光谱"
 
 msgid "Selected series"
-msgstr ""
+msgstr "所选系列"
 
 msgid "All in project"
-msgstr ""
+msgstr "项目中的全部"
 
 msgid "Export"
-msgstr ""
+msgstr "导出"
 
 msgid "Convert folder…"
-msgstr ""
+msgstr "转换文件夹…"
 
 msgid "Convert files…"
-msgstr ""
+msgstr "转换文件…"
 
 msgid "Update CurveMole: this version cannot import files for plugins."
-msgstr ""
+msgstr "请更新 CurveMole：此版本无法为插件导入文件。"
 
 msgid "No supported SPE files to load."
-msgstr ""
+msgstr "没有受支持的 SPE 文件可载入。"
 
 msgid "Update CurveMole: this version cannot convert loaded spectra."
-msgstr ""
+msgstr "请更新 CurveMole：此版本无法转换已载入的光谱。"
 
 msgid "The laser wavelength must be between 100 and 20000 nm."
-msgstr ""
+msgstr "激光波长必须在 100 至 20000 nm 之间。"
 
 msgid "select an SPE spectrum"
-msgstr ""
+msgstr "选择一条 SPE 光谱"
 
 msgid "Nothing to export: select SPE spectra first."
-msgstr ""
+msgstr "无可导出内容：请先选择 SPE 光谱。"
 
 msgid "Automatic export stopped."
-msgstr ""
+msgstr "自动导出已停止。"
 
 msgid "Automatic export stopped: choose a destination folder."
-msgstr ""
+msgstr "自动导出已停止：请选择目标文件夹。"
 
 msgid "No SPE files found."
-msgstr ""
+msgstr "未找到 SPE 文件。"
 
 #, python-brace-format
 msgid "Not a folder: {folder}"
-msgstr ""
+msgstr "不是文件夹：{folder}"
 
 msgid "no laser wavelength, Raman shift not written"
-msgstr ""
+msgstr "没有激光波长，未写入拉曼位移"
 
 #, python-brace-format
 msgid "Loaded {count} spectrum in {series} series ({unit})."
 msgid_plural "Loaded {count} spectra in {series} series ({unit})."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已载入 {count} 条光谱，分布于 {series} 个系列（{unit}）。"
 
 #, python-brace-format
 msgid "Exported {count} file ({units}) to {folder}."
 msgid_plural "Exported {count} files ({units}) to {folder}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已将 {count} 个文件（{units}）导出到 {folder}。"
 
 #, python-brace-format
 msgid "Automatic export started: new spectra go to {folder}."
-msgstr ""
+msgstr "自动导出已开始：新光谱将存入 {folder}。"
 
 #, python-brace-format
 msgid "Converted {count} file to {folder}."
 msgid_plural "Converted {count} files to {folder}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已将 {count} 个文件转换到 {folder}。"
 
 #, python-brace-format
 msgid "{name}: no laser wavelength, Raman shift not written"
-msgstr ""
+msgstr "{name}：没有激光波长，未写入拉曼位移"
 
 #, python-brace-format
 msgid "Spectra already loaded are not converted when you change the unit: {reason}"
-msgstr ""
+msgstr "更改单位时，不会转换已载入的光谱：{reason}"
 
 #, python-brace-format
 msgid "Skipped {name}: {reason}"
-msgstr ""
+msgstr "已跳过 {name}：{reason}"
 
 #, python-brace-format
 msgid "Showing {count} spectrum in {unit}."
 msgid_plural "Showing {count} spectra in {unit}."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "正在以 {unit} 显示 {count} 条光谱。"
 
 #, python-brace-format
 msgid "{count} spectrum has no laser wavelength and stays in nm."
 msgid_plural "{count} spectra have no laser wavelength and stay in nm."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} 条光谱没有激光波长，仍以 nm 显示。"
 
 #, python-brace-format
 msgid "Laser wavelength set to {value} nm for {count} spectrum."
 msgid_plural "Laser wavelength set to {value} nm for {count} spectra."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已为 {count} 条光谱将激光波长设置为 {value} nm。"
 
 #, python-brace-format
 msgid "Laser wavelength cleared for {count} spectrum."
 msgid_plural "Laser wavelength cleared for {count} spectra."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "已清除 {count} 条光谱的激光波长。"
 
 msgid "not an SPE spectrum"
-msgstr ""
+msgstr "不是 SPE 光谱"
 
 #, python-brace-format
 msgid "Watching {folder}"
-msgstr ""
+msgstr "正在监视 {folder}"
 
 #, python-brace-format
 msgid "Error: {error}"
-msgstr ""
+msgstr "错误：{error}"
 
 #, python-brace-format
 msgid "SPE Manager: X axis to {unit}"
-msgstr ""
+msgstr "SPE Manager：X 轴转换为 {unit}"
 
 #, python-brace-format
 msgid "{count} file has no laser wavelength and is shown in nm."
 msgid_plural "{count} files have no laser wavelength and are shown in nm."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "{count} 个文件没有激光波长，以 nm 显示。"
