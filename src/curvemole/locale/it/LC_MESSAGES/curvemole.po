@@ -6,7 +6,13 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"PO-Revision-Date: 2026-12-20 09:24+0000\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/"
+"messages-gettext/it/>\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Fit covariance"
 msgstr "Covarianza del fit"
@@ -2681,7 +2687,7 @@ msgid "The OLE2 directory has no root entry."
 msgstr "La directory OLE2 non ha una voce radice."
 
 msgid "An OLE2 sector lies past the end of the file (truncated file)."
-msgstr "Un settore OLE2 si trova oltre la fine del file (file troncato)."
+msgstr "Un settore OLE2 si trova oltre la fine del file (troncato)."
 
 msgid "An OLE2 mini sector lies past the end of the mini stream."
 msgstr "Un mini-settore OLE2 si trova oltre la fine del mini-stream."
@@ -2706,7 +2712,7 @@ msgid "title, acquisition date, scans, background scans, history, X/Y unit codes
 msgstr "titolo, data di acquisizione, scansioni, scansioni del fondo, cronologia, codici delle unità X/Y"
 
 msgid "An OMNIC directory entry points past the end of the file (truncated file)."
-msgstr "Una voce della directory OMNIC punta oltre la fine del file (file troncato)."
+msgstr "Una voce della directory OMNIC punta oltre la fine del file (troncato)."
 
 #, python-brace-format
 msgid "OMNIC header declares {count} points but the data block holds {available}."
@@ -2731,7 +2737,7 @@ msgid "Processed spectra (AB), single-channel and interferogram blocks; first = 
 msgstr "Spettri elaborati (AB), blocchi a canale singolo e interferogrammi; il primo = spettro elaborato."
 
 msgid "An OPUS data block extends past the end of the file (truncated file)."
-msgstr "Un blocco di dati OPUS si estende oltre la fine del file (file troncato)."
+msgstr "Un blocco di dati OPUS si estende oltre la fine del file (troncato)."
 
 msgid "An OPUS parameter block is truncated."
 msgstr "Un blocco di parametri OPUS è troncato."
@@ -2756,7 +2762,7 @@ msgid "description, name/alias, axis labels"
 msgstr "descrizione, nome/alias, etichette degli assi"
 
 msgid "A PerkinElmer block extends past the end of the file (truncated file)."
-msgstr "Un blocco PerkinElmer si estende oltre la fine del file (file troncato)."
+msgstr "Un blocco PerkinElmer si estende oltre la fine del file (troncato)."
 
 msgid "The PerkinElmer file has no abscissa range."
 msgstr "Il file PerkinElmer non ha un intervallo di ascisse."
