@@ -72,7 +72,9 @@ The [quick start](docs/quick-start.md) walks through a first analysis. For an il
 
 CurveMole grew out of experimental research. [Report an issue or suggest a feature](https://github.com/SebRoLENS/curvemole/issues), or [share a plugin](custom_plugins/README.md#submit-a-plugin).
 
-**Help translate CurveMole.** The interface is translated by volunteers on [Weblate](https://hosted.weblate.org/engage/curvemole/): no programming or Git knowledge is needed, just a free account. Pick your language, or start a new one; see the [translation guide](docs/translations.md) for conventions.
+**Support CurveMole by helping translate it into your language.** The interface is translated by volunteers on [Weblate](https://hosted.weblate.org/engage/curvemole/): no programming or Git knowledge is needed, just a free account. Pick your language, or start a new one; see the [translation guide](docs/translations.md) for conventions.
+
+[![CurveMole translation status by language on Weblate](https://hosted.weblate.org/widget/curvemole/multi-auto.svg)](https://hosted.weblate.org/engage/curvemole/)
 
 Developed by **Sebastiano Romi**, LENS — University of Florence, with extensive use of AI tools under human direction. Development includes manual and automated testing.
 
