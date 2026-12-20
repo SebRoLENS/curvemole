@@ -1,0 +1,214 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CurveMole plugin x_axis_calibration\n"
+"Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+
+msgid "X-axis calibration"
+msgstr ""
+
+msgid "Provide matching finite measured and reference positions."
+msgstr ""
+
+msgid "Not enough references for the selected degree."
+msgstr ""
+
+msgid "Use a name and distinct measured positions."
+msgstr ""
+
+msgid "Reference positions must increase with measured positions."
+msgstr ""
+
+msgid "The X axis must contain finite values."
+msgstr ""
+
+msgid "Invalid calibration scale."
+msgstr ""
+
+msgid "Calibration is not strictly increasing over this spectrum."
+msgstr ""
+
+msgid "Calibration produced non-finite positions."
+msgstr ""
+
+msgid "Invalid calibration record."
+msgstr ""
+
+msgid "Calibration file exceeds 1 MB."
+msgstr ""
+
+msgid "Unsupported calibration file format/version."
+msgstr ""
+
+msgid "Calibration extrapolation"
+msgstr ""
+
+msgid "Wait for the fit to finish and use an editable project with the plugin enabled."
+msgstr ""
+
+msgid "Select at least one spectrum."
+msgstr ""
+
+msgid "Apply X calibration"
+msgstr ""
+
+msgid "Restore uncalibrated X"
+msgstr ""
+
+msgid "Calibrant peak references, multiple project profiles and explicit application to selected spectra."
+msgstr ""
+
+msgid "Existing fits"
+msgstr ""
+
+msgid "Changing X invalidates existing fits. Models retain their old initial parameters: review peak positions, bounds and backgrounds before refitting. Continue?"
+msgstr ""
+
+msgid "Load a calibrant, fit its peaks in CurveMole, then read their centres here. Enter the known positions and save a calibration."
+msgstr ""
+
+msgid "Calibrant spectrum"
+msgstr ""
+
+msgid "Calibration 1"
+msgstr ""
+
+msgid "Profile name"
+msgstr ""
+
+msgid "Output X unit"
+msgstr ""
+
+msgid "Correction"
+msgstr ""
+
+msgid "Load calibrant spectrum…"
+msgstr ""
+
+msgid "Read fitted peak centres"
+msgstr ""
+
+msgid "Add reference"
+msgstr ""
+
+msgid "Remove selected references"
+msgstr ""
+
+msgid "Calculate and save calibration"
+msgstr ""
+
+msgid "Use references spanning the spectrum. Residuals use output X units."
+msgstr ""
+
+msgid "Apply to ALL project spectra"
+msgstr ""
+
+msgid "Apply to selected spectra"
+msgstr ""
+
+msgid "Apply to active spectrum's series"
+msgstr ""
+
+msgid "Restore original X of selected spectra"
+msgstr ""
+
+msgid "Export calibration…"
+msgstr ""
+
+msgid "Import calibration…"
+msgstr ""
+
+msgid "Export calibration"
+msgstr ""
+
+msgid "Calibration (*.json)"
+msgstr ""
+
+msgid "Import calibration"
+msgstr ""
+
+#, python-brace-format
+msgid "{name}: X positions must be distinct."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"{count} spectrum extends beyond the reference range.\n"
+"Calibration outside that range is extrapolated and may be inaccurate. Continue?"
+msgid_plural ""
+"{count} spectra extend beyond the reference range.\n"
+"Calibration outside that range is extrapolated and may be inaccurate. Continue?"
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "Offset only"
+msgstr ""
+
+msgid "Linear"
+msgstr ""
+
+msgid "Quadratic"
+msgstr ""
+
+msgid "Cubic"
+msgstr ""
+
+msgid "Measured centre"
+msgstr ""
+
+msgid "Known position"
+msgstr ""
+
+msgid "Residual"
+msgstr ""
+
+msgid "Use references spanning the spectrum."
+msgstr ""
+
+msgid "Original X"
+msgstr ""
+
+msgid "Load a calibrant first."
+msgstr ""
+
+msgid "Use an uncalibrated reference spectrum (restore its X first)."
+msgstr ""
+
+msgid "Fit the calibrant peaks in CurveMole, then read their centres."
+msgstr ""
+
+msgid "The calibrant needs an up-to-date successful fit before reading centres."
+msgstr ""
+
+msgid "Create or import a calibration first."
+msgstr ""
+
+#, python-brace-format
+msgid "{name}: RMS residual {rms} {unit}; {count} reference; range {low} – {high}."
+msgid_plural "{name}: RMS residual {rms} {unit}; {count} references; range {low} – {high}."
+msgstr[0] ""
+msgstr[1] ""
+
+msgid "No redundant references: zero residual does not validate accuracy."
+msgstr ""
+
+#, python-brace-format
+msgid "{name}: undo transformations made after calibration first."
+msgstr ""
+
+#, python-brace-format
+msgid "Project spectra: {counts}"
+msgstr ""
+
+msgid "Select a spectrum first."
+msgstr ""
+
+#, python-brace-format
+msgid "Reference row {row}: enter both numeric positions."
+msgstr ""
