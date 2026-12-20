@@ -85,6 +85,9 @@ def test_available_languages_are_discovered_from_translation_files(tmp_path):
 def test_qt_language_choice_uses_the_system_list(monkeypatch):
     from curvemole.gui import translations
 
+    # Pin the shipped languages: Weblate adds catalogs (French among them), and the
+    # test is about walking the system list, not about which catalogs exist today.
+    monkeypatch.setattr(i18n, "available_languages", lambda *args, **kwargs: ["en", "it"])
     monkeypatch.setattr(translations, "system_languages", lambda: ["fr-FR", "it-CH", "en-US"])
     assert translations.chosen_language(i18n.SYSTEM_LANGUAGE) == "it"
     assert translations.chosen_language("en") == "en"
