@@ -2414,6 +2414,10 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The active curve has no usable points.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Parameter</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2434,7 +2438,15 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The function produced non-finite values during estimation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Configure function — {function}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Initial estimation did not converge: {reason}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2451,6 +2463,26 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>{parameter}: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Global composition: Add/Subtract form the starting sum; Multiply, Divide and Convolve act on the whole model. Use Calculation order in Model and parameters to choose their precedence. Global roles do not depend on insertion order and apply to every project.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Defaults above describe the function definition; data-based estimates can differ. Background marks the added component as background. Use Add function to add this function with advanced options, or Model → Add component (Ctrl++).&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;One y_i parameter per x node. Automatic insertion uses the data minimum, median and maximum x; point placement uses your selected nodes.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Initialize with points checked:&lt;/b&gt; click the centre and drag horizontally to set the initial FWHM. Parameters remain free for fitting.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Unchecked:&lt;/b&gt; insert one initial estimate per click. Add/Subtract use the data residual; Multiply/Divide use signal ratios. Convolve starts with a centred kernel estimate; built-in peaks use unit area. Estimates remain editable.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;&lt;b&gt;Initialize with points checked:&lt;/b&gt; select graph points and press Finish. Point-initialized parameters start fixed.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Unchecked:&lt;/b&gt; insert the normal initial parameters; spline nodes are estimated from the data.&lt;/p&gt;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2483,6 +2515,50 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Function details: {function}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Formula</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Initial parameters and bounds</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Initialization</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The function provider has not supplied a formula.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When to use</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&lt;p&gt;Parameters depend on the configuration selected in Add function.&lt;/p&gt;</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Category: {category}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Derived quantities: {names}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unit</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3469,10 +3545,6 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The active curve has no usable points.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Place peak</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3512,6 +3584,10 @@ Frame only unmasked experimental data.</source>
         <source>CurveMole could not open this item automatically. Copy it into your browser or file manager:
 
 {item}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Evaluation {count}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4179,10 +4255,6 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Write result to</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Formula</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

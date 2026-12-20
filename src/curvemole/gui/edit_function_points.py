@@ -22,6 +22,7 @@ from curvemole.gui.point_initialisation import (
     minimum_manual_points,
     preview_component_from_points,
 )
+from curvemole.i18n import _, ngettext
 
 
 def can_edit_points(component, registry):
@@ -60,7 +61,7 @@ def editable_points(component, registry, *, values=None, curve_id=None):
     x = np.linspace(center-width, center+width, max(5, len(values)))
     y = definition.evaluate(x, values, component.metadata)
     if not np.all(np.isfinite(y)):
-        raise ValueError("The current function cannot provide finite control points.")
+        raise ValueError(_("The current function cannot provide finite control points."))
     return list(zip(map(float, x), map(float, y), strict=True))
 
 
@@ -174,16 +175,18 @@ class FunctionPointEditor(QObject):
         selected = _normalise_points(points)
         try:
             if window.project is not self.project or window.active_curve_id != self.curve_id:
-                raise ValueError("The spectrum changed while editing points.")
+                raise ValueError(_("The spectrum changed while editing points."))
             model = self.project.model_for(self.curve_id)
             if model.component(self.draft.id).to_dict() != self.original:
-                raise ValueError("The function changed while editing points. Cancel and reopen Edit points.")
+                raise ValueError(_("The function changed while editing points. Cancel and reopen Edit points."))
             if selected == self.initial_points:
                 self._close()
                 return
             required = minimum_manual_points(self.draft, registry=window.registry)
             if len(selected) < required:
-                raise ValueError(f"This function needs at least {required} manual points.")
+                raise ValueError(ngettext("This function needs at least {count} manual point.",
+                                           "This function needs at least {count} manual points.",
+                                           required).format(count=required))
             definition = window.registry.get(self.draft.function_id)
             if definition.kind == "peak" and not definition.has_point_configuration and definition.point_initializer is None:
                 candidate = self.preview(selected)

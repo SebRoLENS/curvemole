@@ -121,13 +121,42 @@ def is_tr_call(node: ast.AST) -> bool:
         isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "tr")
 
 
+_QT_APPLICATIONS = {"QCoreApplication", "QApplication", "QGuiApplication"}
+
+
+def translation_wrappers(tree: ast.AST) -> set[str]:
+    """Names of helpers like ``def _tr(text): return QCoreApplication.translate(ctx, text)``.
+
+    Their literal arguments are Qt messages exactly as if ``tr()`` was called.
+    """
+    names = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or not node.args.args:
+            continue
+        parameter = node.args.args[0].arg
+        for statement in ast.walk(node):
+            value = statement.value if isinstance(statement, ast.Return) else None
+            if (isinstance(value, ast.Call) and _func_name(value) == "translate"
+                    and _receiver_name(value) in _QT_APPLICATIONS and len(value.args) >= 2
+                    and isinstance(value.args[1], ast.Name) and value.args[1].id == parameter):
+                names.add(node.name)
+    return names
+
+
 def _qt_messages_in(tree: ast.AST, path: Path) -> Iterator[Message]:
+    wrappers = translation_wrappers(tree) - {"tr"}
     for node in ast.walk(tree):
         if not isinstance(node, ast.Call):
             continue
         name = _func_name(node)
         args = node.args
-        if name == "tr" and args:
+        if name in wrappers and isinstance(node.func, ast.Name) and args:
+            if isinstance(args[0], ast.JoinedStr):
+                raise ExtractionError(f"{_relative(path)}:{node.lineno}: f-string passed to "
+                                      f"{name}(); use {name}('… {{name}} …').format(name=…)")
+            for source in _strings(args[0]):
+                yield Message(source)
+        elif name == "tr" and args:
             if isinstance(args[0], ast.JoinedStr):
                 raise ExtractionError(f"{_relative(path)}:{node.lineno}: f-string passed to tr(); "
                                       "use tr('… {name} …').format(name=…)")
@@ -138,8 +167,7 @@ def _qt_messages_in(tree: ast.AST, path: Path) -> Iterator[Message]:
             numerus = len(args) > 2 or any(keyword.arg == "n" for keyword in node.keywords)
             for source in _strings(args[0]):
                 yield Message(source, comment or "", numerus)
-        elif name == "translate" and _receiver_name(node) in {
-                "QCoreApplication", "QApplication", "QGuiApplication"} and len(args) >= 2:
+        elif name == "translate" and _receiver_name(node) in _QT_APPLICATIONS and len(args) >= 2:
             source = _string(args[1])
             if source is not None:
                 comment = _string(args[2]) if len(args) > 2 else None

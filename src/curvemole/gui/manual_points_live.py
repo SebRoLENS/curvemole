@@ -180,7 +180,7 @@ def _fit_after_spline_point_drag(
         records.append((point[0], point[1], copy.deepcopy(parameter)))
 
     x_value, y_value = new_point
-    _, _, moved_parameter = records[point_index]
+    _x, _y, moved_parameter = records[point_index]
     records[point_index] = (float(x_value), float(y_value), moved_parameter)
     records.sort(key=lambda item: item[0])
     if any(
@@ -190,10 +190,10 @@ def _fit_after_spline_point_drag(
         return Component.from_dict(copy.deepcopy(component.to_dict())), old_points
 
     fitted = Component.from_dict(copy.deepcopy(component.to_dict()))
-    ordered = [(x_point, y_point) for x_point, y_point, _ in records]
+    ordered = [(x_point, y_point) for x_point, y_point, _parameter in records]
     fitted.metadata["x_nodes"] = [point[0] for point in ordered]
     new_parameters: dict[str, Parameter] = {}
-    for index, (_, y_point, old_parameter) in enumerate(records):
+    for index, (_x, y_point, old_parameter) in enumerate(records):
         if old_parameter is None:
             continue
         old_parameter.name = f"y{index}"
@@ -213,8 +213,8 @@ def _fit_after_spline_point_drag(
     fitted.parameters = new_parameters
     if parameter_context is not None:
         if not curve_id:
-            raise ConstraintError("A spectrum is required to resolve manual control point links.")
-        moved_index = next(index for index, (_, _, parameter) in enumerate(records)
+            raise ConstraintError(_("A spectrum is required to resolve manual control point links."))
+        moved_index = next(index for index, (_x, _y, parameter) in enumerate(records)
                            if parameter is moved_parameter)
         moved_name = f"y{moved_index}"
         context = _fitting_parameter_context(fitted, parameter_context, curve_id)
@@ -231,9 +231,9 @@ def _fit_after_spline_point_drag(
         resolved = resolve_parameter_values(context)
         for name, parameter in fitted.parameters.items():
             parameter.value = resolved[f"{prefix}{name}"]
-        ordered = [(x, fitted.parameters[f"y{index}"].value) for index, (x, _) in enumerate(ordered)]
+        ordered = [(x, fitted.parameters[f"y{index}"].value) for index, (x, _y) in enumerate(ordered)]
     elif any(parameter.link and parameter.link_relation != "equal" for parameter in fitted.parameters.values()):
-        raise ConstraintError("Linked manual control points require the spectrum parameter context.")
+        raise ConstraintError(_("Linked manual control points require the spectrum parameter context."))
     _set_stored_points(fitted, ordered)
     return fitted, ordered
 

@@ -1229,9 +1229,11 @@ class UncertaintyAnalyzer:
         def report(_count: int = 0) -> None:
             if progress:
                 progress(attempts / adaptive.maximum_attempts,
-                         f"{method}: {len(collected)} successful, {attempts}/"
-                         f"{adaptive.maximum_attempts} attempts; stable checks "
-                         f"{stable_checks}/{adaptive.consecutive_checks}")
+                         _("{method}: {successful} successful, {attempts}/{maximum} attempts; "
+                           "stable checks {checks}/{required}").format(
+                             method=method, successful=len(collected), attempts=attempts,
+                             maximum=adaptive.maximum_attempts, checks=stable_checks,
+                             required=adaptive.consecutive_checks))
 
         with ExitStack() as stack:
             pool = stop = activity = None
@@ -1272,7 +1274,8 @@ class UncertaintyAnalyzer:
                         _resample_in_process, trial_seeds, workers, context, token,
                         lambda count, batch_size=batch_size: progress(
                             (attempts + count) / adaptive.maximum_attempts,
-                            f"{method}: fitting batch, {count}/{batch_size} attempts complete",
+                            _("{method}: fitting batch, {count}/{total} attempts complete").format(
+                                method=method, count=count, total=batch_size),
                         ) if progress else None,
                         pool=pool, stop=stop, activity=activity,
                         replica_timeout_seconds=self.replica_timeout_seconds,
@@ -1320,8 +1323,10 @@ class UncertaintyAnalyzer:
             },
         }
         if progress:
-            progress(1.0, f"{method}: {'stable intervals' if converged else 'maximum attempts reached'}; "
-                     f"{len(samples)} successful, {len(failures)} failed")
+            summary = (_("{method}: stable intervals; {successful} successful, {failed} failed")
+                       if converged else
+                       _("{method}: maximum attempts reached; {successful} successful, {failed} failed"))
+            progress(1.0, summary.format(method=method, successful=len(samples), failed=len(failures)))
         return ResamplingResult(
             method, adaptive.maximum_attempts, len(samples), len(failures), seed,
             paths, samples, intervals, plan.settings.confidence_level, configuration,

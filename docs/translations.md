@@ -158,3 +158,21 @@ Weblate picks the change up from `testing`.
 
 Plugins can ship their own translations; see the *Translations* section of
 [plugins.md](plugins.md).
+
+The main developer's plugins in `custom_plugins/by_main_developer/` each have a
+gettext catalog. On Weblate each plugin is one more component of the project
+(*From existing component* → `Interface`, so it shares the repository):
+
+| Field | Value (for plugin folder `<p>`) |
+| --- | --- |
+| Component name | `Plugin: <plugin name>` (slug `plugin-<p>` with `_` → `-`) |
+| File format | gettext PO file |
+| File mask | `custom_plugins/by_main_developer/<p>/locale/*/LC_MESSAGES/<p>.po` |
+| Template for new translations | `custom_plugins/by_main_developer/<p>/locale/<p>.pot` |
+| Adding new translation | Create new language file |
+
+The folders are `cosmic_ray_removal`, `fityk_importer`, `ruby_fluo_pressure_monitor`,
+`spe_manager` and `x_axis_calibration`. The templates are regenerated with
+`python scripts/update_plugin_translations.py`, like the application's own.
+A translation merged into a plugin changes its files, so increase the plugin's
+`version` before publishing it.

@@ -3929,6 +3929,11 @@ class MainWindow(QMainWindow):
             # 100% of replicas is not yet a completed task: finalization and
             # result delivery must finish before the busy state is released.
             self.progress.setValue(min(99, int(max(0.0, min(value, 1.0)) * 100)))
+        # The core reports solver steps as "Evaluation <n>" (matched by the fit
+        # controller), so the number is shown here in the interface language.
+        evaluation = re.fullmatch(r"Evaluation (\d+)", text)
+        if evaluation:
+            text = self.tr("Evaluation {count}").format(count=evaluation.group(1))
         self.statusBar().showMessage(text)
 
     def _task_failed(self, message: str, details: str) -> None:

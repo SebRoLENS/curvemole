@@ -28,18 +28,18 @@ from curvemole.gui.function_composition import (
     set_operator,
 )
 from curvemole.gui.function_picker import FunctionComboBox
-from curvemole.i18n import _
+from curvemole.i18n import N_, _
 
 _FORMULAS = {
     "gaussian": "f(x) = area / (sigma * sqrt(2*pi)) * exp(-(x-center)^2 / (2*sigma^2))",
     "lorentzian": "f(x) = area * gamma / (pi * ((x-center)^2 + gamma^2))",
-    "voigt": "f(x) = area * (G_sigma * L_gamma)(x-center)\nG_sigma and L_gamma are unit-area Gaussian and Lorentzian profiles; * denotes convolution.",
-    "pseudo_voigt": "f(x) = area * ((1-eta)*G_sigma(x-center) + eta*L_gamma(x-center))\nsigma = fwhm / (2*sqrt(2*ln(2))); gamma = fwhm / 2\nG_sigma and L_gamma have unit area.",
+    "voigt": N_("f(x) = area * (G_sigma * L_gamma)(x-center)\nG_sigma and L_gamma are unit-area Gaussian and Lorentzian profiles; * denotes convolution."),
+    "pseudo_voigt": N_("f(x) = area * ((1-eta)*G_sigma(x-center) + eta*L_gamma(x-center))\nsigma = fwhm / (2*sqrt(2*ln(2))); gamma = fwhm / 2\nG_sigma and L_gamma have unit area."),
     "constant": "f(x) = offset",
     "linear": "f(x) = intercept + slope*x",
     "polynomial": "f(x) = c0 + c1*x + ... + cN*x^N",
-    "cubic_spline": "f(x) = S(x), S(x_i) = y_i\nNatural cubic spline through the nodes (x_i, y_i); two nodes use linear interpolation.",
-    "tabulated_background": "f(x) = scale * b(x) + offset\nb(x) is the stored automatic background, linearly interpolated between its points.",
+    "cubic_spline": N_("f(x) = S(x), S(x_i) = y_i\nNatural cubic spline through the nodes (x_i, y_i); two nodes use linear interpolation."),
+    "tabulated_background": N_("f(x) = scale * b(x) + offset\nb(x) is the stored automatic background, linearly interpolated between its points."),
 }
 
 
@@ -51,7 +51,9 @@ def function_formula(definition: FunctionDefinition) -> str:
     # for a plugin implementation that has not supplied its own expression.
     if not definition.custom_metadata.get("plugin_owner"):
         from curvemole.core.function_docs import FORMULAS
-        return _FORMULAS.get(definition.identifier) or FORMULAS.get(definition.identifier, "")
+        # The prose lines under a formula are translated; ``f(x) = ...`` stays as written.
+        formula = _FORMULAS.get(definition.identifier) or FORMULAS.get(definition.identifier, "")
+        return _(formula) if formula else ""
     return ""
 
 

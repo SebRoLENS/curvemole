@@ -26,7 +26,7 @@ from curvemole.core.initialization import (
 from curvemole.core.models import Component
 from curvemole.core.parameters import Parameter, resolve_parameter_values
 from curvemole.core.registry import default_registry
-from curvemole.i18n import _
+from curvemole.i18n import _, ngettext
 
 
 def manual_points_default(definition: Any) -> bool:
@@ -61,14 +61,16 @@ def initialise_component_from_points(
     """Initialize any function from explicit graph points and lock its parameters."""
     selected = sorted((float(x), float(y)) for x, y in points)
     if not selected:
-        raise ValueError("At least one manual point is required.")
+        raise ValueError(_("At least one manual point is required."))
     if any(not math.isfinite(value) for point in selected for value in point):
-        raise ValueError("Manual points must be finite.")
+        raise ValueError(_("Manual points must be finite."))
 
     definition = registry.get(component.function_id)
     required = 1 if preview and definition.has_point_configuration else minimum_manual_points(component, registry=registry)
     if len(selected) < required:
-        raise ValueError(f"This function needs at least {required} manual points.")
+        raise ValueError(ngettext("This function needs at least {count} manual point.",
+                                   "This function needs at least {count} manual points.",
+                                   required).format(count=required))
 
     if component.function_id == "cubic_spline":
         initialise_spline_component(component, selected, registry=registry)
@@ -85,11 +87,11 @@ def initialise_component_from_points(
     if definition.point_initializer is not None:
         initial = definition.point_initializer(x, y, metadata)
         if set(initial) != set(parameters):
-            raise ValueError("Point initialization must supply all declared parameters.")
+            raise ValueError(_("Point initialization must supply all declared parameters."))
         for name, parameter in parameters.items():
             value = float(initial[name])
             if not math.isfinite(value):
-                raise ValueError("Point initialization produced a non-finite parameter.")
+                raise ValueError(_("Point initialization produced a non-finite parameter."))
             parameter.value = value
             parameter.fixed = True
             parameter.validate()
@@ -211,7 +213,7 @@ def _generic_fit_component(
     if not points:
         return fitted
     if free_only and any(parameter.link for parameter in fitted.parameters.values()) and parameter_context is None:
-        raise ConstraintError("Linked manual control points require the spectrum parameter context.")
+        raise ConstraintError(_("Linked manual control points require the spectrum parameter context."))
 
     x_values = np.asarray([point[0] for point in points], dtype=float)
     y_values = np.asarray([point[1] for point in points], dtype=float)
@@ -261,7 +263,7 @@ def _generic_fit_component(
     coordinates = None
     if parameter_context is not None:
         if not curve_id:
-            raise ConstraintError("A spectrum is required to resolve manual control point links.")
+            raise ConstraintError(_("A spectrum is required to resolve manual control point links."))
         context = _fitting_parameter_context(fitted, parameter_context, curve_id)
         paths = [f"{curve_id}.{fitted.id}.{name}" for name in names]
         coordinates = DynamicParameterCoordinates(context, paths)

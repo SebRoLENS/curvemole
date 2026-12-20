@@ -535,7 +535,24 @@ These functions exist since plugin API 1.2; declare `"api_compatibility": "1.2"`
 if you rely on them.
 Write whole sentences with named placeholders and translate them before
 formatting (`_("Removed {count} spikes").format(count=n)`). Generate the files
-with any gettext/Qt tool, or adapt `scripts/update_translations.py`.
+with any gettext/Qt tool.
+
+The plugins in `custom_plugins/` use gettext only (no `.ts` file), so each one is
+a single Weblate component. Each module defines `_()`, `N_()` and `ngettext()`
+helpers that load `locale/<folder>/…` through `load_catalog` when the host
+offers plugin API 1.2 and fall back to English otherwise, so `api_compatibility`
+can stay `"1"` (see `cosmic_ray_removal.py`). Their manifests list
+`"files": ["locale"]` so the catalogs are part of the plugin's fingerprint.
+Values stored in project metadata stay English: they are marked with `N_()`
+where defined and shown with `_()`. After changing a plugin's strings run
+
+```bash
+python scripts/update_plugin_translations.py          # all plugins with a locale/ folder
+python scripts/update_plugin_translations.py --language de   # start a language
+```
+
+which regenerates `locale/<folder>.pot` and merges every `.po` file;
+`tests/test_translations.py` fails when a plugin catalog is stale.
 
 ## Runnable examples and testing
 

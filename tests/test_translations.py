@@ -6,6 +6,7 @@ import ast
 import gettext
 import importlib.util
 import io
+import os
 import re
 import shutil
 import sys
@@ -327,6 +328,9 @@ def test_translations_keep_every_placeholder(language):
     assert not problems
 
 
+@pytest.mark.skipif(os.environ.get("CURVEMOLE_REQUIRE_COMPLETE_TRANSLATIONS") != "1",
+                    reason="translations are completed on Weblate after new strings land; set "
+                           "CURVEMOLE_REQUIRE_COMPLETE_TRANSLATIONS=1 to require a complete Italian catalog")
 def test_italian_is_complete():
     missing = [message.source for message in _ts_messages("it") if message.unfinished or not (
         all(message.numerus_forms) if message.numerus else message.translation)]
@@ -377,3 +381,22 @@ def test_extraction_rejects_f_strings(tmp_path):
     qt, core = update_translations.extract(tmp_path)
     assert [(message.source, message.numerus) for message in qt] == [("One", True), ("Two", True)]
     assert sorted(message.source for message in core) == ["Area", "Core {n}", "Summary text"]
+
+
+def test_plugin_catalogs_are_up_to_date():
+    """Translatable plugins (with a locale/ folder) keep their gettext template current."""
+    spec = importlib.util.spec_from_file_location(
+        "update_plugin_translations", ROOT / "scripts" / "update_plugin_translations.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.path.remove(str(ROOT / "scripts"))
+    stale = [str(path) for folder in module.plugin_folders()
+             for path, content in module.generated_files(folder).items()
+             if not path.is_file() or path.read_text(encoding="utf-8") != content]
+    problems = [problem for folder in module.plugin_folders() for path in module.source_files(folder)
+                for problem in module.shadowing_problems(ast.parse(path.read_text(encoding="utf-8")), path)]
+    assert not stale, "run python scripts/update_plugin_translations.py"
+    assert not problems
