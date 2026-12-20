@@ -589,6 +589,22 @@ def test_workflow_writers_share_resource_locks_and_release_jobs_do_not_duplicate
     for job in writers:
         assert job["concurrency"] == {
             "group": "curvemole-testing-write", "cancel-in-progress": "false", "queue": "max"}
+        # The "CI result" ruleset on testing is bypassed only by the testing-writer
+        # deploy key, whose secret lives in an environment limited to testing/main.
+        assert job["environment"] == "testing-writer"
+        assert job["permissions"] == {"contents": "read"}
+        checkout = next(step for step in job["steps"] if step.get("uses", "").startswith("actions/checkout@"))
+        assert checkout["with"]["ssh-key"] == "${{ secrets.TESTING_WRITE_KEY }}"
+    # Deploy-key pushes start workflows (GITHUB_TOKEN pushes did not): keep them inert.
+    changelog_script = workflows["testing"]["jobs"]["changelog"]["steps"][-1]["run"]
+    assert "[skip ci]" in changelog_script.split("git commit -m", 1)[1].splitlines()[0]
+    promote = (ROOT / ".github/scripts/promote_testing.py").read_text()
+    assert promote.count("[beta artifacts only] [skip ci]") == 2
+    jobs_with_key = sorted(
+        f"{name}:{job_name}" for name, workflow in workflows.items()
+        for job_name, job in workflow.get("jobs", {}).items() if "TESTING_WRITE_KEY" in str(job))
+    assert jobs_with_key == ["automatic-release:sync-testing", "sync-zenodo-doi:sync-testing",
+                             "testing:changelog"]
     assert "needs.plan.outputs.release != 'true'" in workflows["ci"]["jobs"]["plugins"]["if"]
     assert release["jobs"]["plugins"]["with"]["publish_stable"] == "true"
     assert set(release["jobs"]["plugins"]["needs"]) == {"commit", "packages"}

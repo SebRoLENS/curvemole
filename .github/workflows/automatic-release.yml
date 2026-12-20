@@ -18,6 +18,10 @@ on:
         required: false
       APPLE_TEAM_ID:
         required: false
+      # Callers need not pass it: the sync-testing job reads it from its
+      # testing-writer environment, which takes precedence over caller secrets.
+      TESTING_WRITE_KEY:
+        required: false
   workflow_dispatch:
     inputs:
       bump:
@@ -224,13 +228,17 @@ jobs:
       group: curvemole-testing-write
       cancel-in-progress: false
       queue: max
+    # testing requires the "CI result" check; only the testing-writer deploy key
+    # (environment limited to the testing and main branches) may bypass it.
+    environment: testing-writer
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ needs.commit.outputs.commit_sha }}
           fetch-depth: 0
+          ssh-key: ${{ secrets.TESTING_WRITE_KEY }}
       - name: Bring the released version back to testing while preserving new work
         env:
           PROMOTION_SOURCE: ${{ needs.commit.outputs.commit_sha }}

@@ -388,6 +388,30 @@ These writers use non-cancelling maximum queues; Git checks still reject stale
 or conflicting human pushes. PR CI cancels superseded runs as a whole; main CI
 keeps a non-cancelling maximum queue. Testing builds also preserve queued runs.
 
+### Automated writes to testing
+
+The **Require CI for testing pull requests** ruleset makes every push to `testing`
+carry a passing `CI result` check, so Weblate and other non-admin writers can only
+reach `testing` through a validated pull request. The three writer jobs above
+(`testing.yml` changelog, and the `sync-testing` jobs of `automatic-release.yml`
+and `sync-zenodo-doi.yml`) push commits that never carry that check. They push with
+the **testing-writer** deploy key, the only bypass actor besides repository
+admins. Its private key is the `TESTING_WRITE_KEY` secret of the `testing-writer`
+environment, whose deployment branches are limited to `testing` and `main`.
+Pull-request runs, including Weblate's, therefore cannot read it. The jobs keep a
+read-only `GITHUB_TOKEN`.
+
+Unlike `GITHUB_TOKEN` pushes, deploy-key pushes start workflows. The automated
+commits therefore carry `[skip ci]`, which keeps the earlier behavior: a changelog
+refresh or a stable sync does not start another testing build.
+
+To rotate the key, generate a new ed25519 key pair. Add the public key as a write
+deploy key and replace the environment secret
+(`gh secret set TESTING_WRITE_KEY --env testing-writer`). Then delete the old
+deploy key. Never give the bypass to the GitHub Actions app itself: any workflow
+with a write token, including one started by a same-repository pull request,
+could then push to `testing` without CI.
+
 Packaging resolves its source ref once to a commit SHA. Only an exact
 `vMAJOR.MINOR.PATCH` input enters stable asset publication; branch names beginning
 with `v` remain artifact builds. Untagged manual builds retain a Linux artifact
