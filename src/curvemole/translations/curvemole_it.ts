@@ -2465,7 +2465,7 @@ Con Inizializza con punti spuntato, posiziona i picchi facendo clic e trascinand
     </message>
     <message>
         <source>The function produced non-finite values during estimation.</source>
-        <translation type="unfinished"></translation>
+        <translation>La funzione ha prodotto valori non finiti durante la stima.</translation>
     </message>
     <message>
         <source>Configure function — {function}</source>
@@ -2473,7 +2473,7 @@ Con Inizializza con punti spuntato, posiziona i picchi facendo clic e trascinand
     </message>
     <message>
         <source>Initial estimation did not converge: {reason}</source>
-        <translation type="unfinished"></translation>
+        <translation>La stima iniziale non è convergente: {reason}</translation>
     </message>
     <message>
         <source>0 means strictly positive (&gt; 0); the smallest positive number is used internally.</source>
@@ -2493,23 +2493,23 @@ Con Inizializza con punti spuntato, posiziona i picchi facendo clic e trascinand
     </message>
     <message>
         <source>&lt;p&gt;Global composition: Add/Subtract form the starting sum; Multiply, Divide and Convolve act on the whole model. Use Calculation order in Model and parameters to choose their precedence. Global roles do not depend on insertion order and apply to every project.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Composizione globale: Aggiungi/Sottrai formano la somma iniziale; Moltiplica, Dividi e Convolvi agiscono sull&apos;intero modello. Usa Ordine di calcolo in Modello e parametri per sceglierne la precedenza. I ruoli globali non dipendono dall&apos;ordine di inserimento e si applicano a ogni progetto.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;Defaults above describe the function definition; data-based estimates can differ. Background marks the added component as background. Use Add function to add this function with advanced options, or Model → Add component (Ctrl++).&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;I valori predefiniti sopra descrivono la definizione della funzione; le stime basate sui dati possono differire. Fondo contrassegna la componente aggiunta come fondo. Usa Aggiungi funzione per aggiungere questa funzione con opzioni avanzate, oppure Modello → Aggiungi componente (Ctrl++).&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;One y_i parameter per x node. Automatic insertion uses the data minimum, median and maximum x; point placement uses your selected nodes.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;Un parametro y_i per ciascun nodo x. L&apos;inserimento automatico usa il minimo, la mediana e il massimo di x dei dati; il posizionamento con punti usa i nodi selezionati.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;&lt;b&gt;Initialize with points checked:&lt;/b&gt; click the centre and drag horizontally to set the initial FWHM. Parameters remain free for fitting.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Unchecked:&lt;/b&gt; insert one initial estimate per click. Add/Subtract use the data residual; Multiply/Divide use signal ratios. Convolve starts with a centred kernel estimate; built-in peaks use unit area. Estimates remain editable.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;&lt;b&gt;Inizializza con punti selezionato:&lt;/b&gt; fai clic sul centro e trascina orizzontalmente per impostare la FWHM iniziale. I parametri restano liberi per il fitting.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Deselezionato:&lt;/b&gt; inserisci una stima iniziale per clic. Aggiungi/Sottrai usano il residuo dei dati; Moltiplica/Dividi usano i rapporti del segnale. Convolvi parte da una stima del kernel centrata; i picchi integrati usano area unitaria. Le stime restano modificabili.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>&lt;p&gt;&lt;b&gt;Initialize with points checked:&lt;/b&gt; select graph points and press Finish. Point-initialized parameters start fixed.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Unchecked:&lt;/b&gt; insert the normal initial parameters; spline nodes are estimated from the data.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;&lt;b&gt;Inizializza con punti selezionato:&lt;/b&gt; seleziona i punti sul grafico e premi Fine. I parametri inizializzati con punti partono fissi.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Deselezionato:&lt;/b&gt; inserisci i parametri iniziali normali; i nodi della spline sono stimati dai dati.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Function details</source>
@@ -2549,43 +2549,43 @@ Con Inizializza con punti spuntato, posiziona i picchi facendo clic e trascinand
     </message>
     <message>
         <source>Initial parameters and bounds</source>
-        <translation type="unfinished"></translation>
+        <translation>Parametri iniziali e limiti</translation>
     </message>
     <message>
         <source>Initialization</source>
-        <translation type="unfinished"></translation>
+        <translation>Inizializzazione</translation>
     </message>
     <message>
         <source>The function provider has not supplied a formula.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il fornitore della funzione non ha fornito una formula.</translation>
     </message>
     <message>
         <source>When to use</source>
-        <translation type="unfinished"></translation>
+        <translation>Quando usarla</translation>
     </message>
     <message>
         <source>&lt;p&gt;Parameters depend on the configuration selected in Add function.&lt;/p&gt;</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;p&gt;I parametri dipendono dalla configurazione selezionata in Aggiungi funzione.&lt;/p&gt;</translation>
     </message>
     <message>
         <source>Category: {category}</source>
-        <translation type="unfinished"></translation>
+        <translation>Categoria: {category}</translation>
     </message>
     <message>
         <source>Derived quantities: {names}</source>
-        <translation type="unfinished"></translation>
+        <translation>Quantità derivate: {names}</translation>
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Nome</translation>
     </message>
     <message>
         <source>Default</source>
-        <translation type="unfinished"></translation>
+        <translation>Predefinito</translation>
     </message>
     <message>
         <source>Unit</source>
-        <translation type="unfinished"></translation>
+        <translation>Unità</translation>
     </message>
     <message>
         <source>Favourites</source>
@@ -3624,7 +3624,7 @@ Inquadra solo i dati sperimentali non mascherati.</translation>
     </message>
     <message>
         <source>Evaluation {count}</source>
-        <translation type="unfinished"></translation>
+        <translation>Valutazione {count}</translation>
     </message>
     <message>
         <source>Active spectrum: %1</source>
