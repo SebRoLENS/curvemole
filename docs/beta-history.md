@@ -2,6 +2,35 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.7.0-beta.233](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.233) — published 2026-12-20
+
+Changes since `v1.7.0-beta.217` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.0-beta.217...v1.7.0-beta.233)).
+
+### Changed
+
+- chore(l10n): update Italian translation. ([`d86fe1e1`](https://github.com/SebRoLENS/curvemole/commit/d86fe1e1a5192bf02b7e4ab51277b96f5b6821c9))
+- fix(ci): allow Weblate translation catalogs. ([`fc735559`](https://github.com/SebRoLENS/curvemole/commit/fc735559cf362bfa1132cb491ba0e7dcf2e530e9))
+- fix(i18n): accept Weblate catalog formatting. ([`d4b7df5d`](https://github.com/SebRoLENS/curvemole/commit/d4b7df5d23e692fd4e1aee66f7f4524b8a8fb97d))
+- test(i18n): pin shipped languages in system language choice test (#158). ([`9b3fcb4f`](https://github.com/SebRoLENS/curvemole/commit/9b3fcb4f44354c86b6d811e1e065e8a4b2f7c290))
+- fix(i18n): write only the plural forms a language has (#160). ([`1d0a628c`](https://github.com/SebRoLENS/curvemole/commit/1d0a628c23f0ea8ff960a099ffe3bd923682eb28))
+- chore(l10n): add Spanish translation. ([`efaea575`](https://github.com/SebRoLENS/curvemole/commit/efaea57559147f24b5f52e5e49f7a56d5f974224))
+- chore(l10n): add French translation. ([`a2148fe7`](https://github.com/SebRoLENS/curvemole/commit/a2148fe74af66bb8937f2b4dad0e34f854aa31d8))
+- chore(l10n): add Chinese (Simplified Han script) translation. ([`13f06067`](https://github.com/SebRoLENS/curvemole/commit/13f06067ed8910f2f9356d04f0dbb968b5818045))
+- chore(l10n): update Spanish translation. ([`6c5868c2`](https://github.com/SebRoLENS/curvemole/commit/6c5868c27ecec0b598c06182a391b7fdb7523438))
+- chore(l10n): update French translation. ([`a157a6a1`](https://github.com/SebRoLENS/curvemole/commit/a157a6a18a3f2a6876d035dd0a7ac64c5355db28))
+- chore(l10n): update Chinese (Simplified Han script) translation. ([`2b54e130`](https://github.com/SebRoLENS/curvemole/commit/2b54e1305573374e9cb38452b015bbd4545ce563))
+
+### Documentation
+
+- docs: add Weblate translation badge. ([`531f8495`](https://github.com/SebRoLENS/curvemole/commit/531f8495494bce378337feb19f1e8c754b3f217c))
+- feat(website): add Weblate translation setup. ([`9b46eb58`](https://github.com/SebRoLENS/curvemole/commit/9b46eb587c410f5055d9c18c13f3dc6542541bd9))
+- fix(website): satisfy lint for localization script. ([`0e54d1d7`](https://github.com/SebRoLENS/curvemole/commit/0e54d1d79397a0006e4c385decb31c08ecddfebf))
+- feat(website): auto-select visitor language. ([`49d86076`](https://github.com/SebRoLENS/curvemole/commit/49d86076bc45c716b9ab9c7a34240d1a63912863))
+- refactor(website): make language selection registry-driven. ([`6fc8e2c1`](https://github.com/SebRoLENS/curvemole/commit/6fc8e2c18f18680a5d2f6f8ef928b36d2c75acd1))
+- fix(i18n): allow translated website catalogs (#157). ([`f2429c9f`](https://github.com/SebRoLENS/curvemole/commit/f2429c9f3cd58d7d1f10c26a5ebb4c3a1c6b2487))
+- fix(website): ship the language script with release-news publication (#161). ([`d33c0f11`](https://github.com/SebRoLENS/curvemole/commit/d33c0f1160240fb8ea64cf17b711dda4d2af8aa3))
+- fix(l10n): review all translations, localize website script text (#165). ([`9723ddef`](https://github.com/SebRoLENS/curvemole/commit/9723ddef088698e3b33849f39ad13c5650b934f3))
+
 ## [1.7.0-beta.217](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.217) — published 2026-12-20
 
 Changes since `v1.7.0-beta.212` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.0-beta.212...v1.7.0-beta.217)).
