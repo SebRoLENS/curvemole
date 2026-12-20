@@ -67,8 +67,8 @@ class Node:
     attrs: dict[str, str | None]
     inner_start: int
     inner_end: int = 0
-    children: list["Node"] = field(default_factory=list)
-    parent: "Node | None" = None
+    children: list[Node] = field(default_factory=list)
+    parent: Node | None = None
 
 
 @dataclass(frozen=True)
@@ -196,11 +196,11 @@ def extract_segments(source: str, page: str) -> list[Segment]:
                 for child in _descendants(node)
             )
             container_only = node.tag == "div" and inline_descendants
-            if text and re.search(r"[A-Za-zÀ-ÿ]", text) and not block_descendants and not forbidden and not container_only:
-                # Pure numbers, symbols and one-letter UI marks need no catalog.
-                if len(text) > 1:
-                    selected.append(node)
-                    return
+            # Pure numbers, symbols and one-letter UI marks need no catalog.
+            if (len(text) > 1 and re.search(r"[A-Za-zÀ-ÿ]", text)
+                    and not block_descendants and not forbidden and not container_only):
+                selected.append(node)
+                return
         for child in node.children:
             visit(child)
 
