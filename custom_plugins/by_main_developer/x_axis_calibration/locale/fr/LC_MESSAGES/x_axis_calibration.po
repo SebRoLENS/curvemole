@@ -15,7 +15,7 @@ msgstr ""
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "X-axis calibration"
-msgstr "Calibration de l’axe X"
+msgstr "Étalonnage de l’axe X"
 
 msgid "Provide matching finite measured and reference positions."
 msgstr ""
@@ -34,25 +34,25 @@ msgid "The X axis must contain finite values."
 msgstr "L’axe X doit contenir des valeurs finies."
 
 msgid "Invalid calibration scale."
-msgstr "Échelle de calibration non valide."
+msgstr "Échelle d’étalonnage non valide."
 
 msgid "Calibration is not strictly increasing over this spectrum."
-msgstr "La calibration n’est pas strictement croissante sur ce spectre."
+msgstr "L’étalonnage n’est pas strictement croissant sur ce spectre."
 
 msgid "Calibration produced non-finite positions."
-msgstr "La calibration a produit des positions non finies."
+msgstr "L’étalonnage a produit des positions non finies."
 
 msgid "Invalid calibration record."
-msgstr "Enregistrement de calibration non valide."
+msgstr "Enregistrement d’étalonnage non valide."
 
 msgid "Calibration file exceeds 1 MB."
-msgstr "Le fichier de calibration dépasse 1 MB."
+msgstr "Le fichier d’étalonnage dépasse 1 Mo."
 
 msgid "Unsupported calibration file format/version."
-msgstr "Format/version de fichier de calibration non pris en charge."
+msgstr "Format/version de fichier d’étalonnage non pris en charge."
 
 msgid "Calibration extrapolation"
-msgstr "Extrapolation de la calibration"
+msgstr "Extrapolation de l’étalonnage"
 
 msgid "Wait for the fit to finish and use an editable project with the plugin enabled."
 msgstr ""
@@ -63,14 +63,14 @@ msgid "Select at least one spectrum."
 msgstr "Sélectionnez au moins un spectre."
 
 msgid "Apply X calibration"
-msgstr "Appliquer la calibration X"
+msgstr "Appliquer l’étalonnage X"
 
 msgid "Restore uncalibrated X"
-msgstr "Restaurer X non calibré"
+msgstr "Rétablir X non étalonné"
 
 msgid "Calibrant peak references, multiple project profiles and explicit application to selected spectra."
 msgstr ""
-"Références de pics du calibrant, profils de projet multiples et application "
+"Références de pics de l’étalon, profils de projet multiples et application "
 "explicite aux spectres sélectionnés."
 
 msgid "Existing fits"
@@ -84,14 +84,14 @@ msgstr ""
 
 msgid "Load a calibrant, fit its peaks in CurveMole, then read their centres here. Enter the known positions and save a calibration."
 msgstr ""
-"Chargez un calibrant, ajustez ses pics dans CurveMole, puis lisez leurs "
-"centres ici. Saisissez les positions connues et enregistrez une calibration."
+"Chargez un étalon, ajustez ses pics dans CurveMole, puis lisez leurs centres "
+"ici. Saisissez les positions connues et enregistrez un étalonnage."
 
 msgid "Calibrant spectrum"
-msgstr "Spectre du calibrant"
+msgstr "Spectre de l’étalon"
 
 msgid "Calibration 1"
-msgstr "Calibration 1"
+msgstr "Étalonnage 1"
 
 msgid "Profile name"
 msgstr "Nom du profil"
@@ -103,7 +103,7 @@ msgid "Correction"
 msgstr "Correction"
 
 msgid "Load calibrant spectrum…"
-msgstr "Charger le spectre du calibrant…"
+msgstr "Charger le spectre de l’étalon…"
 
 msgid "Read fitted peak centres"
 msgstr "Lire les centres des pics ajustés"
@@ -115,7 +115,7 @@ msgid "Remove selected references"
 msgstr "Supprimer les références sélectionnées"
 
 msgid "Calculate and save calibration"
-msgstr "Calculer et enregistrer la calibration"
+msgstr "Calculer et enregistrer l’étalonnage"
 
 msgid "Use references spanning the spectrum. Residuals use output X units."
 msgstr ""
@@ -132,22 +132,22 @@ msgid "Apply to active spectrum's series"
 msgstr "Appliquer à la série du spectre actif"
 
 msgid "Restore original X of selected spectra"
-msgstr "Restaurer le X d’origine des spectres sélectionnés"
+msgstr "Rétablir le X d’origine des spectres sélectionnés"
 
 msgid "Export calibration…"
-msgstr "Exporter la calibration…"
+msgstr "Exporter l’étalonnage…"
 
 msgid "Import calibration…"
-msgstr "Importer la calibration…"
+msgstr "Importer l’étalonnage…"
 
 msgid "Export calibration"
-msgstr "Exporter la calibration"
+msgstr "Exporter l’étalonnage"
 
 msgid "Calibration (*.json)"
-msgstr "Calibration (*.json)"
+msgstr "Étalonnage (*.json)"
 
 msgid "Import calibration"
-msgstr "Importer la calibration"
+msgstr "Importer l’étalonnage"
 
 #, python-brace-format
 msgid "{name}: X positions must be distinct."
@@ -162,11 +162,11 @@ msgid_plural ""
 "Calibration outside that range is extrapolated and may be inaccurate. Continue?"
 msgstr[0] ""
 "{count} spectre s’étend au-delà de la plage de référence.\n"
-"La calibration hors de cette plage est extrapolée et peut être inexacte. "
+"L’étalonnage hors de cette plage est extrapolé et peut être inexact. "
 "Continuer ?"
 msgstr[1] ""
 "{count} spectres s’étendent au-delà de la plage de référence.\n"
-"La calibration hors de cette plage est extrapolée et peut être inexacte. "
+"L’étalonnage hors de cette plage est extrapolé et peut être inexact. "
 "Continuer ?"
 
 msgid "Offset only"
@@ -197,21 +197,22 @@ msgid "Original X"
 msgstr "X d’origine"
 
 msgid "Load a calibrant first."
-msgstr "Chargez d’abord un calibrant."
+msgstr "Chargez d’abord un étalon."
 
 msgid "Use an uncalibrated reference spectrum (restore its X first)."
-msgstr "Utilisez un spectre de référence non calibré (restaurez d’abord son X)."
+msgstr ""
+"Utilisez un spectre de référence non étalonné (rétablissez d’abord son X)."
 
 msgid "Fit the calibrant peaks in CurveMole, then read their centres."
-msgstr "Ajustez les pics du calibrant dans CurveMole, puis lisez leurs centres."
+msgstr "Ajustez les pics de l’étalon dans CurveMole, puis lisez leurs centres."
 
 msgid "The calibrant needs an up-to-date successful fit before reading centres."
 msgstr ""
-"Le calibrant requiert un ajustement réussi et à jour avant la lecture des "
+"L’étalon requiert un ajustement réussi et à jour avant la lecture des "
 "centres."
 
 msgid "Create or import a calibration first."
-msgstr "Créez ou importez d’abord une calibration."
+msgstr "Créez ou importez d’abord un étalonnage."
 
 #, python-brace-format
 msgid "{name}: RMS residual {rms} {unit}; {count} reference; range {low} – {high}."
@@ -227,7 +228,7 @@ msgstr "Aucune référence redondante : un résidu nul ne valide pas l’exacti
 #, python-brace-format
 msgid "{name}: undo transformations made after calibration first."
 msgstr ""
-"{name} : annulez d’abord les transformations effectuées après la calibration."
+"{name} : annulez d’abord les transformations effectuées après l’étalonnage."
 
 #, python-brace-format
 msgid "Project spectra: {counts}"

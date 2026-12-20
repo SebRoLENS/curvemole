@@ -36,7 +36,7 @@ msgid "Files named by unit"
 msgstr "按单位命名文件"
 
 msgid "Unit sub-folders"
-msgstr "按单位分子文件夹"
+msgstr "按单位划分子文件夹"
 
 msgid "SPE Manager: skipped a file that is not a supported SPE."
 msgstr "SPE Manager：已跳过一个不受支持的 SPE 文件。"

@@ -15,7 +15,7 @@ msgstr ""
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
-msgstr "Requiert un CurveMole plus récent que 1.4.3 (API plugin 1.3)."
+msgstr "Nécessite une version de CurveMole postérieure à 1.4.3 (API des plugins 1.3)."
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
 msgstr ""
@@ -47,7 +47,7 @@ msgid "SPE Manager"
 msgstr "SPE Manager"
 
 msgid "SPE Manager: automatic SPE import"
-msgstr "SPE Manager : importation automatique SPE"
+msgstr "SPE Manager : import automatique SPE"
 
 msgid "Choose at least one unit to export."
 msgstr "Choisissez au moins une unité à exporter."
@@ -149,7 +149,7 @@ msgid "SPE files to convert"
 msgstr "Fichiers SPE à convertir"
 
 msgid "Automatic import started."
-msgstr "Importation automatique démarrée."
+msgstr "Import automatique démarré."
 
 msgid "Load, convert and export SPE spectra in nm, cm-1 or Raman shift."
 msgstr ""
@@ -211,7 +211,7 @@ msgstr ""
 "chargés."
 
 msgid "The laser wavelength must be between 100 and 20000 nm."
-msgstr "La longueur d’onde du laser doit être entre 100 et 20000 nm."
+msgstr "La longueur d’onde du laser doit être comprise entre 100 et 20000 nm."
 
 msgid "select an SPE spectrum"
 msgstr "sélectionner un spectre SPE"
@@ -220,10 +220,10 @@ msgid "Nothing to export: select SPE spectra first."
 msgstr "Rien à exporter : sélectionnez d’abord des spectres SPE."
 
 msgid "Automatic export stopped."
-msgstr "Exportation automatique arrêtée."
+msgstr "Export automatique arrêté."
 
 msgid "Automatic export stopped: choose a destination folder."
-msgstr "Exportation automatique arrêtée : choisissez un dossier de destination."
+msgstr "Export automatique arrêté : choisissez un dossier de destination."
 
 msgid "No SPE files found."
 msgstr "Aucun fichier SPE trouvé."
@@ -249,8 +249,7 @@ msgstr[1] "{count} fichiers exportés ({units}) vers {folder}."
 
 #, python-brace-format
 msgid "Automatic export started: new spectra go to {folder}."
-msgstr ""
-"Exportation automatique démarrée : les nouveaux spectres vont dans {folder}."
+msgstr "Export automatique démarré : les nouveaux spectres vont dans {folder}."
 
 #, python-brace-format
 msgid "Converted {count} file to {folder}."
@@ -270,7 +269,7 @@ msgstr ""
 
 #, python-brace-format
 msgid "Skipped {name}: {reason}"
-msgstr "Ignoré {name} : {reason}"
+msgstr "{name} ignoré : {reason}"
 
 #, python-brace-format
 msgid "Showing {count} spectrum in {unit}."

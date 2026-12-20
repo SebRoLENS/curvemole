@@ -326,7 +326,7 @@ msgid "Random seed"
 msgstr "Semilla aleatoria"
 
 msgid "Minimum successful replicas (%)"
-msgstr "Réplicas correctas mínimas (%)"
+msgstr "Mínimo de réplicas logradas (%)"
 
 msgid "Maximum evaluations per refit"
 msgstr "Evaluaciones máximas por reajuste"
@@ -335,13 +335,10 @@ msgid "Use original fit limit"
 msgstr "Usar el límite original del ajuste"
 
 msgid "Update CurveMole to a version with plugin panel services."
-msgstr ""
-"Actualiza CurveMole a una versión con servicios de panel para complementos."
+msgstr "Actualiza CurveMole a una versión con servicios de panel para plugins."
 
 msgid "Requires CurveMole with File > Automatic folder import. See the plugin README."
-msgstr ""
-"Requiere CurveMole con Archivo > Importación automática de carpeta. Consulta "
-"el README del complemento."
+msgstr "Requiere CurveMole con Archivo > Importación automática desde carpeta. Consulta el README del plugin."
 
 msgid "Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."
 msgstr ""
@@ -492,7 +489,7 @@ msgstr "Aplicar al rubí seleccionado y a las nuevas adquisiciones. {note}"
 #, python-brace-format
 msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues. {note}"
 msgstr ""
-"Edita este espectro, ejecuta Ajustar si es necesario y luego Recalcular. La "
+"Edita este espectro, ejecuta el ajuste si es necesario y luego pulsa Recalcular. La "
 "monitorización continúa. {note}"
 
 msgid "Ruby fluorescence monitor"
@@ -543,7 +540,7 @@ msgid "Last calculation: T = {temperature} K; R1 = {r1} nm."
 msgstr "Último cálculo: T = {temperature} K; R1 = {r1} nm."
 
 msgid "Stopping — waiting for the worker"
-msgstr "Deteniendo — esperando al trabajador"
+msgstr "Deteniendo — esperando al proceso en segundo plano"
 
 msgid "Stopped"
 msgstr "Detenido"

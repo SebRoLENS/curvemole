@@ -55,9 +55,7 @@ msgid "Calibration extrapolation"
 msgstr "Extrapolación de la calibración"
 
 msgid "Wait for the fit to finish and use an editable project with the plugin enabled."
-msgstr ""
-"Espera a que termine el ajuste y usa un proyecto editable con el complemento "
-"activado."
+msgstr "Espera a que termine el ajuste y usa un proyecto editable con el plugin activado."
 
 msgid "Select at least one spectrum."
 msgstr "Selecciona al menos un espectro."

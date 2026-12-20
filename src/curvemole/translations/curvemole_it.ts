@@ -230,7 +230,7 @@
     </message>
     <message>
         <source>Smoothness λ</source>
-        <translation>Levigatezza λ</translation>
+        <translation>Regolarità λ</translation>
     </message>
     <message>
         <source>Asymmetry p</source>
@@ -286,7 +286,7 @@
     </message>
     <message>
         <source>End points averaged</source>
-        <translation>Punti estremi mediati</translation>
+        <translation>Punti mediati agli estremi</translation>
     </message>
     <message>
         <source>Cross-section</source>
@@ -3069,7 +3069,7 @@ Sottrai le funzioni del modello selezionate contrassegnate come fondo.</translat
         <source>Automatic background…
 Estimate the background with ALS, arPLS, airPLS, SNIP, rolling ball, Shirley or Tougaard and add it as a model function marked as background.</source>
         <translation>Fondo automatico…
-Stima il fondo con ALS, arPLS, airPLS, SNIP, sfera rotolante, Shirley o Tougaard e aggiungilo come funzione del modello contrassegnata come fondo.</translation>
+Stima il fondo con ALS, arPLS, airPLS, SNIP, rolling ball, Shirley o Tougaard e aggiungilo come funzione del modello contrassegnata come fondo.</translation>
     </message>
     <message>
         <source>Fit…</source>
@@ -3179,7 +3179,7 @@ Inquadra solo i dati sperimentali non mascherati.</translation>
     </message>
     <message>
         <source>&amp;Model</source>
-        <translation>&amp;Modello</translation>
+        <translation>M&amp;odello</translation>
     </message>
     <message>
         <source>&amp;Fit</source>
@@ -3520,7 +3520,7 @@ Inquadra solo i dati sperimentali non mascherati.</translation>
     </message>
     <message>
         <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
-        <translation>Questo progetto è bloccato da un&apos;altra istanza. Usa Salva come per creare una copia modificabile.</translation>
+        <translation>Questo progetto è bloccato da un&apos;altra istanza. Usa Salva progetto come per creare una copia modificabile.</translation>
     </message>
     <message>
         <source>Automation running</source>
@@ -4062,7 +4062,7 @@ Fai clic sul quadrato colorato per scegliere il colore dello spettro senza modif
     </message>
     <message>
         <source>Series, spectra &amp; functions</source>
-        <translation>Serie, spettri &amp; funzioni</translation>
+        <translation>Serie, spettri e funzioni</translation>
     </message>
     <message>
         <source>Save notebook as text…</source>
@@ -4128,7 +4128,7 @@ Fai clic sul quadrato colorato per scegliere il colore dello spettro senza modif
         <source>Restore original data
 Restore the active spectrum, highlighted spectra or a chosen group to their imported data. Recorded operations are removed; Undo remains available.
 View options changes the display only.</source>
-        <translation>Ripristina i dati originali
+        <translation>Ripristina dati originali
 Ripristina lo spettro attivo, gli spettri evidenziati o un gruppo scelto ai dati importati. Le operazioni registrate vengono rimosse; Annulla resta disponibile.
 Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
     </message>
@@ -5141,7 +5141,7 @@ Salvato: {created}</translation>
     </message>
     <message>
         <source>Several curves are selected. Use Fit, Copy fit, mask targets, or the Data Calculator for multi-curve actions. Activate one curve to edit its model.</source>
-        <translation>Sono selezionate più curve. Usa Fit, Copia fit, destinazioni della maschera o il Calcolatore dati per le azioni su più curve. Attiva una sola curva per modificarne il modello.</translation>
+        <translation>Sono selezionate più curve. Usa Fit, Copia fit, destinazioni della maschera o la Calcolatrice dei dati per le azioni su più curve. Attiva una sola curva per modificarne il modello.</translation>
     </message>
     <message>
         <source>Show all functions</source>
@@ -5471,7 +5471,7 @@ Casella: includi questa funzione nel modello e nel fit. Deselezionala per esclud
     </message>
     <message>
         <source>Profile likelihood</source>
-        <translation>Verosimiglianza di profilo</translation>
+        <translation>Verosimiglianza profilata</translation>
     </message>
     <message>
         <source>Bayesian MCMC</source>
@@ -6528,7 +6528,7 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
     </message>
     <message>
         <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
-        <translation>Permessi: non indicati nel catalogo; visibili nel Gestore plugin dopo l&apos;installazione.</translation>
+        <translation>Permessi: non indicati nel catalogo; visibili in Gestione plugin dopo l&apos;installazione.</translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6889,7 +6889,7 @@ Provare comunque ad aprirlo? Il controllo di integrità del file e la convalida 
     </message>
     <message>
         <source>Project changed on disk (possibly through synchronization). Saving over that version was blocked. Use Save As to preserve your changes.</source>
-        <translation>Il progetto è cambiato sul disco (forse tramite sincronizzazione). La sovrascrittura di quella versione è stata bloccata. Usa Salva con nome per conservare le tue modifiche.</translation>
+        <translation>Il progetto è cambiato sul disco (forse tramite sincronizzazione). La sovrascrittura di quella versione è stata bloccata. Usa Salva progetto come per conservare le tue modifiche.</translation>
     </message>
     <message>
         <source>Project lock changed before save completed; write was cancelled.</source>
@@ -6936,7 +6936,7 @@ Provare comunque ad aprirlo? Il controllo di integrità del file e la convalida 
     </message>
     <message>
         <source>Project control was transferred. Save As to keep your work.</source>
-        <translation>Il controllo del progetto è stato trasferito. Usa Salva con nome per conservare il tuo lavoro.</translation>
+        <translation>Il controllo del progetto è stato trasferito. Usa Salva progetto come per conservare il tuo lavoro.</translation>
     </message>
     <message>
         <source>Project open on another computer</source>
@@ -6964,7 +6964,7 @@ Provare comunque ad aprirlo? Il controllo di integrità del file e la convalida 
     </message>
     <message>
         <source>No response from the other computer yet. You may keep waiting, or use Save As to save a separate copy.</source>
-        <translation>Nessuna risposta dall&apos;altro computer per ora. Puoi continuare ad attendere o usare Salva con nome per salvare una copia separata.</translation>
+        <translation>Nessuna risposta dall&apos;altro computer per ora. Puoi continuare ad attendere o usare Salva progetto come per salvare una copia separata.</translation>
     </message>
     <message>
         <source>Project control request expired; reopen to request again.</source>
@@ -7411,7 +7411,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>Choose spectra — Data Calculator</source>
-        <translation>Scegli gli spettri — Calcolatore dati</translation>
+        <translation>Scegli gli spettri — Calcolatrice dei dati</translation>
     </message>
     <message>
         <source>Select all shown</source>
@@ -7467,7 +7467,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>Activate previous checked spectrum</source>
-        <translation>Attiva lo spettro selezionato precedente</translation>
+        <translation>Attiva lo spettro spuntato precedente</translation>
     </message>
     <message>
         <source>Plot focus</source>
@@ -7475,7 +7475,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>Activate next checked spectrum</source>
-        <translation>Attiva lo spettro selezionato successivo</translation>
+        <translation>Attiva lo spettro spuntato successivo</translation>
     </message>
     <message>
         <source>Cancel placement or end data-point editing</source>
@@ -7937,7 +7937,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>Profile likelihood requires one active spectrum and parameter.</source>
-        <translation>La verosimiglianza di profilo richiede un solo spettro attivo e un parametro.</translation>
+        <translation>La verosimiglianza profilata richiede un solo spettro attivo e un parametro.</translation>
     </message>
     <message>
         <source>No usable saved fit for the requested spectra. Refit them first.</source>
@@ -7968,7 +7968,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>Profile likelihood requires an independent single-spectrum fit.</source>
-        <translation>La verosimiglianza di profilo richiede un fit indipendente di un singolo spettro.</translation>
+        <translation>La verosimiglianza profilata richiede un fit indipendente di un singolo spettro.</translation>
     </message>
     <message>
         <source>An estimated background was subtracted from {spectra}.</source>
@@ -8422,13 +8422,13 @@ Ultimo risultato completato mantenuto: {summary}</translation>
     </message>
     <message>
         <source>View options (display only)</source>
-        <translation>Opzioni di visualizzazione (solo display)</translation>
+        <translation>Opzioni di visualizzazione (solo a schermo)</translation>
     </message>
     <message>
         <source>View options (display only)
 Changes only what is shown on the graph. Data are not modified and operations are not undone.
 Preview original data, include or exclude recorded operations in the preview, or change background display for the current spectrum or all spectra.</source>
-        <translation>Opzioni di visualizzazione (solo display)
+        <translation>Opzioni di visualizzazione (solo a schermo)
 Modifica solo ciò che è mostrato nel grafico. I dati non vengono modificati e le operazioni non vengono annullate.
 Mostra un&apos;anteprima dei dati originali, includi o escludi le operazioni registrate nell&apos;anteprima, oppure cambia la visualizzazione del fondo per lo spettro corrente o per tutti gli spettri.</translation>
     </message>
@@ -8580,7 +8580,7 @@ Queste opzioni cambiano solo ciò che è mostrato nel grafico.</translation>
     </message>
     <message>
         <source>Full ODR</source>
-        <translation>ODR completo</translation>
+        <translation>ODR completa</translation>
     </message>
     <message>
         <source>Fit vertical residuals only; sigma_x is kept for plots and exports.</source>

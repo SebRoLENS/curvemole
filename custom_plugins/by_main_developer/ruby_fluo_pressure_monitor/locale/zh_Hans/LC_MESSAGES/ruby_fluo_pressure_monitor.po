@@ -18,9 +18,7 @@ msgid "Pressure uncertainty excludes the instrument's wavelength calibration unc
 msgstr "压力不确定度不包括仪器的波长校准不确定度。"
 
 msgid "1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
-msgstr ""
-"仅包含 1σ 拟合不确定度；不包括温度、波长校准和压力标尺不确定度。固定背景被视"
-"为精确值。"
+msgstr "仅包含 1σ 拟合不确定度；不包括温度、波长校准和压力标尺不确定度。固定本底被视为精确值。"
 
 msgid "Mao–Xu–Bell (1986) — up to 80 GPa"
 msgstr "Mao–Xu–Bell (1986) — 最高 80 GPa"
@@ -38,14 +36,10 @@ msgid "Datchi et al. (2007) — high-temperature cubic, 296–600 K"
 msgstr "Datchi 等人 (2007) — 高温三次式，296–600 K"
 
 msgid "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
-msgstr ""
-"拟合不确定度不可用（R1 已固定或协方差不可用）。仅包含 1σ 拟合不确定度；不包括"
-"温度、波长校准和压力标尺不确定度。固定背景被视为精确值。"
+msgstr "拟合不确定度不可用（R1 已固定或协方差不可用）。仅包含 1σ 拟合不确定度；不包括温度、波长校准和压力标尺不确定度。固定本底被视为精确值。"
 
 msgid "Contiguous blocks of background residuals were resampled. Peak intensities were held fixed during each replica to avoid counting peak-fit noise twice."
-msgstr ""
-"对背景残差的连续块进行了重采样。每个副本中峰强度保持固定，以避免重复计算峰拟"
-"合噪声。"
+msgstr "对本底残差的连续块进行了重采样。每个重复样本中峰强度保持固定，以避免重复计算峰拟合噪声。"
 
 msgid "Published accuracy applies within the pressure range and with the published scale coefficients."
 msgstr "已发表的准确度适用于其压力范围内，并采用已发表的标尺系数。"
@@ -56,12 +50,10 @@ msgstr ""
 "计算”。"
 
 msgid "Full uncertainty requires the linear least-squares loss for the background refit."
-msgstr "完整不确定度要求背景重新拟合采用线性最小二乘损失。"
+msgstr "完整不确定度要求本底重新拟合采用线性最小二乘损失。"
 
 msgid "Fit, background and pressure-scale standard uncertainties combined in quadrature assuming independent contributions. Temperature and reference wavelength uncertainties are excluded."
-msgstr ""
-"在假设各贡献相互独立的情况下，拟合、背景和压力标尺的标准不确定度按平方和开方"
-"合并。不包括温度和参考波长不确定度。"
+msgstr "在假设各贡献相互独立的情况下，拟合、本底和压力标尺的标准不确定度按平方和开方合并。不包括温度和参考波长不确定度。"
 
 msgid "Combined uncertainty unavailable because a pressure-scale contribution is missing."
 msgstr "由于缺少压力标尺贡献，合并后的不确定度不可用。"
@@ -82,7 +74,7 @@ msgid "Pressure scale"
 msgstr "压力标尺"
 
 msgid "Fix the background after its initial fit (otherwise refine with the peaks)"
-msgstr "初始拟合后固定背景（否则与峰一起精修）"
+msgstr "初始拟合后固定本底（否则与峰一起精修）"
 
 msgid "Calculate full pressure uncertainty"
 msgstr "计算完整的压力不确定度"
@@ -159,7 +151,7 @@ msgid "Pressure-scale coefficients and reference wavelengths must be positive."
 msgstr "压力标尺系数和参考波长必须为正数。"
 
 msgid "Invalid peak-detection/background parameters."
-msgstr "峰检测/背景参数无效。"
+msgstr "峰检测/本底参数无效。"
 
 msgid "Sample and reference temperatures must be between 15 and 600 K."
 msgstr "样品温度和参考温度必须在 15 至 600 K 之间。"
@@ -177,30 +169,28 @@ msgid "Above 20 GPa: pressure/temperature shift separability is not guaranteed; 
 msgstr "高于 20 GPa：不保证压力/温度位移可分离；交叉项可能很重要。"
 
 msgid "Background bootstrap requires the additive ruby model with a single linear background."
-msgstr "背景自助法要求采用加性红宝石模型，并使用单一线性背景。"
+msgstr "本底自助法要求采用加性红宝石模型，并使用单一线性本底。"
 
 msgid "Background bootstrap requires a fit without links to other spectra."
-msgstr "背景自助法要求拟合未与其他光谱关联。"
+msgstr "本底自助法要求拟合未与其他光谱关联。"
 
 msgid "The line is fitted with the peaks, so its uncertainty is already included in fit covariance."
 msgstr "该直线与峰一起拟合，因此其不确定度已包含在拟合协方差中。"
 
 msgid "Background bootstrap requires working data without unknown preprocessing correlations and symmetric Y errors if weighted."
-msgstr ""
-"背景自助法要求工作数据不存在未知的预处理相关性；如采用加权，还要求 Y 误差对称"
-"。"
+msgstr "本底自助法要求工作数据不存在未知的预处理相关性；如采用加权，还要求 Y 误差对称。"
 
 msgid "This acquisition has no recorded background region."
-msgstr "此采集没有记录的背景区域。"
+msgstr "此采集没有记录的本底区域。"
 
 msgid "Fewer than eight usable background points outside the current peak fit."
-msgstr "当前峰拟合之外可用的背景点少于八个。"
+msgstr "当前峰拟合之外可用的本底点少于八个。"
 
 msgid "There are too few contiguous background points for block resampling."
-msgstr "用于分块重采样的连续背景点太少。"
+msgstr "用于分块重采样的连续本底点太少。"
 
 msgid "The background line cannot be identified from its available points."
-msgstr "无法根据可用数据点确定背景直线。"
+msgstr "无法根据可用数据点确定本底直线。"
 
 msgid "The wavelength axis must be increasing and expressed in nm."
 msgstr "波长轴必须递增，并以 nm 表示。"
@@ -212,7 +202,7 @@ msgid "Doublet unresolved or not detected: check the search range, separation li
 msgstr "双峰未分辨或未检测到：请检查搜索范围、间隔限值和光谱。"
 
 msgid "Insufficient background points: increase the region margin or reduce peak exclusion."
-msgstr "背景点不足：请增大区域边距或减小峰排除范围。"
+msgstr "本底点不足：请增大区域边距或减小峰排除范围。"
 
 msgid "Invalid R2/R1 peak order."
 msgstr "R2/R1 峰顺序无效。"
@@ -266,13 +256,13 @@ msgid "Maximum R1−R2 separation [nm]"
 msgstr "R1−R2 最大间隔 [nm]"
 
 msgid "Background exclusion: ± N × FWHM"
-msgstr "背景排除：± N × FWHM"
+msgstr "本底排除：± N × FWHM"
 
 msgid "Outer doublet margin [nm]"
 msgstr "双峰外侧边距 [nm]"
 
 msgid "Bootstrap replicas"
-msgstr "自助法副本数"
+msgstr "自助法重复样本数"
 
 msgid "Block length (samples)"
 msgstr "块长度（样本数）"
@@ -284,7 +274,7 @@ msgid "Random seed"
 msgstr "随机种子"
 
 msgid "Minimum successful replicas (%)"
-msgstr "最低成功副本比例 (%)"
+msgstr "最低成功重复样本比例 (%)"
 
 msgid "Maximum evaluations per refit"
 msgstr "每次重新拟合的最大评估次数"
@@ -296,12 +286,10 @@ msgid "Update CurveMole to a version with plugin panel services."
 msgstr "请将 CurveMole 更新到支持插件面板服务的版本。"
 
 msgid "Requires CurveMole with File > Automatic folder import. See the plugin README."
-msgstr "需要支持“文件 > 自动导入文件夹”的 CurveMole。请参阅插件 README。"
+msgstr "需要支持“文件 > 自动文件夹导入”的 CurveMole。请参阅插件 README。"
 
 msgid "Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."
-msgstr ""
-"两个 FWHM 自由、eta 固定的伪 Voigt 峰；背景以及可选择的经温度校正的红宝石压力"
-"标尺。"
+msgstr "两个 FWHM 自由、eta 固定的伪 Voigt 峰；本底以及可选择的经温度校正的红宝石压力标尺。"
 
 msgid "Nonpositive thermal wavenumber."
 msgstr "热波数非正。"
@@ -316,20 +304,18 @@ msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to e
 msgstr "将已发表的 ±{percent} 准确度视为矩形 B 类界限，以估计标准不确定度。"
 
 msgid "Background fit did not converge."
-msgstr "背景拟合未收敛。"
+msgstr "本底拟合未收敛。"
 
 #, python-brace-format
 msgid "Combine fit, background and pressure-scale uncertainties. {note}"
-msgstr "合并拟合、背景和压力标尺不确定度。{note}"
+msgstr "合并拟合、本底和压力标尺不确定度。{note}"
 
 msgid "Peaks strongly overlap: review their identification."
 msgstr "峰严重重叠：请检查峰的识别。"
 
 #, python-brace-format
 msgid "Block length is capped within each uninterrupted background region. The combined 1σ uses the fit, background and published pressure-scale uncertainties. {note}"
-msgstr ""
-"块长度在每个不间断的背景区域内受限。合并后的 1σ 使用拟合、背景和已发表的压力"
-"标尺不确定度。{note}"
+msgstr "块长度在每个不间断的本底区域内受限。合并后的 1σ 使用拟合、本底和已发表的压力标尺不确定度。{note}"
 
 msgid "Sample temperature"
 msgstr "样品温度"
@@ -380,11 +366,11 @@ msgstr "高于 {limit} GPa：正在外推 {scale} 压力标尺。"
 #, python-brace-format
 msgid "Only {completed} of {requested} background bootstrap fit succeeded ({required} required)."
 msgid_plural "Only {completed} of {requested} background bootstrap fits succeeded ({required} required)."
-msgstr[0] "{requested} 次背景自助法拟合中仅 {completed} 次成功（要求 {required} 次）。"
+msgstr[0] "{requested} 次本底自助法拟合中仅 {completed} 次成功（要求 {required} 次）。"
 
 #, python-brace-format
 msgid "Background bootstrap unavailable. {reason}"
-msgstr "背景自助法不可用。{reason}"
+msgstr "本底自助法不可用。{reason}"
 
 #, python-brace-format
 msgid "Doublet fit did not converge: {message}"
@@ -489,11 +475,11 @@ msgstr "选择一条已导入的红宝石光谱。"
 #, python-brace-format
 msgid "Background block bootstrap: {completed}/{requested} replica completed"
 msgid_plural "Background block bootstrap: {completed}/{requested} replicas completed"
-msgstr[0] "背景分块自助法：已完成 {completed}/{requested} 个副本"
+msgstr[0] "本底分块自助法：已完成 {completed}/{requested} 个重复样本"
 
 #, python-brace-format
 msgid "Background 1σ = {uncertainty} GPa"
-msgstr "背景 1σ = {uncertainty} GPa"
+msgstr "本底 1σ = {uncertainty} GPa"
 
 #, python-brace-format
 msgid "Pressure scale 1σ = {uncertainty} GPa"

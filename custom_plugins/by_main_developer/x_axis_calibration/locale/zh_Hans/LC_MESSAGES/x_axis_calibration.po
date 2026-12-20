@@ -72,9 +72,7 @@ msgid "Existing fits"
 msgstr "现有拟合"
 
 msgid "Changing X invalidates existing fits. Models retain their old initial parameters: review peak positions, bounds and backgrounds before refitting. Continue?"
-msgstr ""
-"更改 X 会使现有拟合失效。模型会保留旧的初始参数：重新拟合前，请检查峰位置、界"
-"限和背景。是否继续？"
+msgstr "更改 X 会使现有拟合失效。模型会保留旧的初始参数：重新拟合前，请检查峰位置、界限和本底。是否继续？"
 
 msgid "Load a calibrant, fit its peaks in CurveMole, then read their centres here. Enter the known positions and save a calibration."
 msgstr ""
