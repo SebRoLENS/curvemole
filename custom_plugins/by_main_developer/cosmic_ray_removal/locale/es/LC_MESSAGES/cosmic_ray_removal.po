@@ -7,233 +7,296 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
+"\n"
+"Language-Team: Spanish <https://hosted.weblate.org/projects/curvemole/plugin-"
+"cosmic-ray-removal/es/>\n"
+"PO-Revision-Date: 2026-12-20 13:44+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Modified Z-score"
-msgstr ""
+msgstr "Puntuación Z modificada"
 
 msgid "Repeated-spectrum median"
-msgstr ""
+msgstr "Mediana de espectros repetidos"
 
 msgid "Manual"
-msgstr ""
+msgstr "Manual"
 
 msgid "Safe"
-msgstr ""
+msgstr "Seguro"
 
 msgid "Possible"
-msgstr ""
+msgstr "Posible"
 
 msgid "Uncertain"
-msgstr ""
+msgstr "Incierto"
 
 msgid "Single spectrum — modified Z-score"
-msgstr ""
+msgstr "Espectro único — puntuación Z modificada"
 
 msgid "Selected repeated spectra — robust median reference"
-msgstr ""
+msgstr "Espectros repetidos seleccionados — referencia de mediana robusta"
 
 msgid "Cosmic-ray removal: review and clean"
-msgstr ""
+msgstr "Eliminación de rayos cósmicos: revisar y limpiar"
 
 msgid "The spectrum needs at least 15 finite x/y points."
-msgstr ""
+msgstr "El espectro necesita al menos 15 puntos x/y finitos."
 
 msgid "The x axis must be strictly monotonic."
-msgstr ""
+msgstr "El eje x debe ser estrictamente monótono."
 
 msgid "Invalid candidate interval."
-msgstr ""
+msgstr "Intervalo candidato no válido."
 
 msgid "A correction needs unaffected points on both sides."
-msgstr ""
+msgstr "Una corrección necesita puntos no afectados a ambos lados."
 
 msgid "Not enough surrounding points to repair this interval."
-msgstr ""
+msgstr "No hay suficientes puntos circundantes para reparar este intervalo."
 
 msgid "Select at least three repeated spectra, including the active spectrum."
 msgstr ""
+"Selecciona al menos tres espectros repetidos, incluido el espectro activo."
 
 msgid "This plugin requires CurveMole 0.42.0 or later. Update CurveMole to use its main graph."
 msgstr ""
+"Este complemento requiere CurveMole 0.42.0 o posterior. Actualiza CurveMole "
+"para usar su gráfico principal."
 
 msgid "Select a spectrum, then detect or mark cosmic rays."
-msgstr ""
+msgstr "Selecciona un espectro y luego detecta o marca los rayos cósmicos."
 
 msgid "Choose whether to analyse one spectrum or compare the active spectrum with at least two selected repeat acquisitions. Repeated spectra give more reliable discrimination from real sample features."
 msgstr ""
+"Elige si analizar un espectro o comparar el espectro activo con al menos dos "
+"adquisiciones repetidas seleccionadas. Los espectros repetidos permiten "
+"discriminar con mayor fiabilidad las características reales de la muestra."
 
 msgid "Minimum robust modified Z-score required for a candidate. Higher values reduce false positives but may miss weaker cosmic rays."
 msgstr ""
+"Puntuación Z modificada robusta mínima requerida para un candidato. Los "
+"valores más altos reducen los falsos positivos, pero pueden pasar por alto "
+"rayos cósmicos más débiles."
 
 msgid "Odd number of neighbouring points used by the median filter to estimate the local spectral signal. It should be wider than a cosmic-ray spike."
 msgstr ""
+"Número impar de puntos vecinos utilizados por el filtro de mediana para "
+"estimar la señal espectral local. Debe ser más ancho que un pico de rayo "
+"cósmico."
 
 msgid "Maximum prominence-based peak width, in data points, accepted as a cosmic ray. Broader features are treated as experimental bands and rejected."
 msgstr ""
+"Anchura máxima del pico basada en la prominencia, en puntos de datos, "
+"aceptada como rayo cósmico. Las características más anchas se tratan como "
+"bandas experimentales y se rechazan."
 
 msgid "Number of neighbouring data points added on each side of a detected event when generating the repaired interval."
 msgstr ""
+"Número de puntos de datos vecinos añadidos a cada lado de un evento "
+"detectado al generar el intervalo reparado."
 
 msgid "Detection method"
-msgstr ""
+msgstr "Método de detección"
 
 msgid "Sensitivity threshold"
-msgstr ""
+msgstr "Umbral de sensibilidad"
 
 msgid "Median window (points)"
-msgstr ""
+msgstr "Ventana de mediana (puntos)"
 
 msgid "Maximum spike width (points)"
-msgstr ""
+msgstr "Anchura máxima del pico estrecho (puntos)"
 
 msgid "Grow candidate (points)"
-msgstr ""
+msgstr "Ampliar candidato (puntos)"
 
 msgid "Detect automatically"
-msgstr ""
+msgstr "Detectar automáticamente"
 
 msgid "Run detection with the current parameters. No spectrum data are changed."
 msgstr ""
+"Ejecuta la detección con los parámetros actuales. No se modifican los datos "
+"del espectro."
 
 msgid "Detect manually"
-msgstr ""
+msgstr "Detectar manualmente"
 
 msgid "Enable this mode, then click a measured point in the main graph to add a candidate."
 msgstr ""
+"Activa este modo y luego haz clic en un punto medido del gráfico principal "
+"para añadir un candidato."
 
 msgid "Remove manually"
-msgstr ""
+msgstr "Eliminar manualmente"
 
 msgid "Review candidates in CurveMole's main graph: coloured markers show confidence, and teal segments preview accepted corrections. Select a table row or a marker to highlight its interval. Detection changes nothing until Accept modifications."
 msgstr ""
+"Revisa los candidatos en el gráfico principal de CurveMole: los marcadores "
+"de colores muestran la confianza y los segmentos verde azulado previsualizan "
+"las correcciones aceptadas. Selecciona una fila de la tabla o un marcador "
+"para resaltar su intervalo. La detección no cambia nada hasta Aceptar "
+"modificaciones."
 
 msgid "Select safe only"
-msgstr ""
+msgstr "Seleccionar solo los seguros"
 
 msgid "Select all, including uncertain"
-msgstr ""
+msgstr "Seleccionar todos, incluidos los inciertos"
 
 msgid "Select none"
-msgstr ""
+msgstr "No seleccionar ninguno"
 
 msgid "Remove candidate"
-msgstr ""
+msgstr "Eliminar candidato"
 
 msgid "Select only green, high-confidence candidates for the cleaned preview."
 msgstr ""
+"Selecciona solo los candidatos verdes, de alta confianza, para la vista "
+"previa limpia."
 
 msgid "Select green, yellow and red candidates. Review uncertain events carefully."
 msgstr ""
+"Selecciona los candidatos verdes, amarillos y rojos. Revisa con cuidado los "
+"eventos inciertos."
 
 msgid "Clear every candidate selection without changing the spectrum."
-msgstr ""
+msgstr "Borra toda la selección de candidatos sin cambiar el espectro."
 
 msgid "Remove the highlighted candidate from this review list."
-msgstr ""
+msgstr "Elimina el candidato resaltado de esta lista de revisión."
 
 msgid "Accept modifications"
-msgstr ""
+msgstr "Aceptar modificaciones"
 
 msgid "Replace the selected intervals in the spectrum and create one undoable action."
 msgstr ""
+"Sustituye los intervalos seleccionados en el espectro y crea una acción que "
+"se puede deshacer."
 
 msgid "No analysis yet. Nothing is changed until you accept."
-msgstr ""
+msgstr "Aún no hay análisis. Nada cambia hasta que aceptes."
 
 msgid "Manual removal is active in the main graph. Drag a point in Y or select it and press Delete. The editor also offers X/XY movement. Changes are applied immediately with Undo/Redo; use Done or Esc to finish."
 msgstr ""
+"La eliminación manual está activa en el gráfico principal. Arrastra un punto "
+"en Y o selecciónalo y pulsa Supr. El editor también ofrece movimiento en X/"
+"XY. Los cambios se aplican de inmediato con Deshacer/Rehacer; usa Listo o "
+"Esc para terminar."
 
 msgid "Manual candidate added; review and accept it if appropriate."
-msgstr ""
+msgstr "Candidato manual añadido; revísalo y acéptalo si procede."
 
 #, python-brace-format
 msgid "{name}: x range does not cover the selected spectrum."
-msgstr ""
+msgstr "{name}: el intervalo x no cubre el espectro seleccionado."
 
 msgid "Open CurveMole's data-point editor in the main graph. Drag points in Y or delete selected points; each change supports Undo/Redo and is applied immediately, without Accept modifications."
 msgstr ""
+"Abre el editor de puntos de datos de CurveMole en el gráfico principal. "
+"Arrastra puntos en Y o elimina los puntos seleccionados; cada cambio admite "
+"Deshacer/Rehacer y se aplica de inmediato, sin Aceptar modificaciones."
 
 msgid "Requires an updated CurveMole host with the native point-editing plugin service."
 msgstr ""
+"Requiere un CurveMole actualizado con el servicio nativo de complemento para "
+"edición de puntos."
 
 msgid "Apply"
-msgstr ""
+msgstr "Aplicar"
 
 msgid "Confidence"
-msgstr ""
+msgstr "Confianza"
 
 msgid "x range"
-msgstr ""
+msgstr "Intervalo x"
 
 msgid "Points"
-msgstr ""
+msgstr "Puntos"
 
 msgid "Peak width"
-msgstr ""
+msgstr "Anchura del pico"
 
 msgid "Score"
-msgstr ""
+msgstr "Puntuación"
 
 msgid "Source"
-msgstr ""
+msgstr "Fuente"
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
 msgstr ""
+"Haz clic en las muestras de rayos cósmicos en el gráfico principal y luego "
+"revisa y acepta los candidatos."
 
 msgid "Select a spectrum first."
-msgstr ""
+msgstr "Selecciona primero un espectro."
 
 msgid "Update CurveMole to use native manual point removal."
-msgstr ""
+msgstr "Actualiza CurveMole para usar la eliminación manual nativa de puntos."
 
 #, python-brace-format
 msgid "{count} candidate: {safe} safe, {possible} possible, {uncertain} uncertain. Only safe candidates are selected by default; review the overlay before accepting."
 msgid_plural "{count} candidates: {safe} safe, {possible} possible, {uncertain} uncertain. Only safe candidates are selected by default; review the overlay before accepting."
 msgstr[0] ""
+"{count} candidato: {safe} seguros, {possible} posibles, {uncertain} "
+"inciertos. Solo los candidatos seguros están seleccionados por defecto; "
+"revisa la superposición antes de aceptar."
 msgstr[1] ""
+"{count} candidatos: {safe} seguros, {possible} posibles, {uncertain} "
+"inciertos. Solo los candidatos seguros están seleccionados por defecto; "
+"revisa la superposición antes de aceptar."
 
 msgid "The selected spectrum changed; run detection again."
-msgstr ""
+msgstr "El espectro seleccionado cambió; ejecuta la detección de nuevo."
 
 msgid "The spectrum data changed; run detection again."
-msgstr ""
+msgstr "Los datos del espectro cambiaron; ejecuta la detección de nuevo."
 
 msgid "Select at least one correction."
-msgstr ""
+msgstr "Selecciona al menos una corrección."
 
 msgid "This plugin requires a newer CurveMole version."
-msgstr ""
+msgstr "Este complemento requiere una versión más reciente de CurveMole."
 
 msgid "Accept cosmic-ray corrections"
-msgstr ""
+msgstr "Aceptar correcciones de rayos cósmicos"
 
 msgid "Cosmic-ray removal"
-msgstr ""
+msgstr "Eliminación de rayos cósmicos"
 
 msgid "Detect manually: click a measured point to mark a correction candidate. Right-drag pans; the wheel zooms. Done or Esc ends detection."
 msgstr ""
+"Detectar manualmente: haz clic en un punto medido para marcar un candidato a "
+"corrección. Arrastra con el botón derecho para desplazar la vista; la rueda "
+"amplía. Listo o Esc termina la detección."
 
 #, python-brace-format
 msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
 msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
 msgstr[0] ""
+"Se aceptó {count} corrección. Usa Deshacer para restaurar el espectro "
+"original."
 msgstr[1] ""
+"Se aceptaron {count} correcciones. Usa Deshacer para restaurar el espectro "
+"original."
 
 msgid "No spectrum selected"
-msgstr ""
+msgstr "Ningún espectro seleccionado"
 
 msgid "The spectrum changed; run detection again."
-msgstr ""
+msgstr "El espectro cambió; ejecuta la detección de nuevo."
 
 msgid "manual"
-msgstr ""
+msgstr "manual"
 
 #, python-brace-format
 msgid "{confidence} cosmic-ray candidate; measured peak width: not available"
 msgstr ""
+"Candidato a rayo cósmico {confidence}; anchura medida del pico: no disponible"
 
 #, python-brace-format
 msgid "{confidence} cosmic-ray candidate; measured peak width: {width} points"
 msgstr ""
+"Candidato a rayo cósmico {confidence}; anchura medida del pico: {width} "
+"puntos"
