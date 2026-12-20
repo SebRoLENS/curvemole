@@ -52,6 +52,43 @@ VOID_TAGS = {
 }
 TRANSLATABLE_ATTRS = ("alt", "aria-label", "placeholder", "title")
 URL_ATTRS = ("action", "href", "poster", "src")
+# Text that page scripts write at run time.  language.js translates it in the
+# localized pages; {name} marks a value filled in by the script ({number} is
+# also given the page language's decimal separator).
+SCRIPT_STRINGS = {
+    "app.js": (
+        "OVERLAY VIEW",
+        "Compare datasets<br>on shared axes.",
+        "Compare curve shapes, positions and amplitudes across selected datasets. "
+        "Control the display of complete series or individual datasets.",
+        "Original CurveMole Raman overlay example in dark mode",
+        "WATERFALL VIEW",
+        "Inspect trends<br>across a series.",
+        "Separate curves vertically to reveal patterns across a series. "
+        "Inspect changes in position, width and amplitude across the selected curves.",
+        "Original CurveMole Raman waterfall example in dark mode",
+        "INTERACTIVE FITTING",
+        "Inspect components<br>and fit residuals.",
+        "Inspect the fitted model alongside individual components and residuals. "
+        "Review parameter values and uncertainties before exporting results.",
+        "Original CurveMole Raman fit and residuals in dark mode",
+        "Play background ▷",
+        "Pause background Ⅱ",
+        "{percent}% dark",
+    ),
+    "citation.js": (
+        "Citation copied.",
+        "Methods sentence copied.",
+        "Select the text above to copy it.",
+    ),
+    "quick-start.js": (
+        "r = {number}",
+        "These captures and the recorded numerical result were generated with CurveMole {version}.",
+        "The capture manifest is available; inspect it for the software source and numerical result.",
+        "The capture metadata could not be loaded. "
+        "Open the capture record to check the version of the available screenshots.",
+    ),
+}
 
 
 def normalize(value: str) -> str:
@@ -278,6 +315,9 @@ def collect(dist: Path = DIST) -> dict[str, set[str]]:
         source = (dist / page).read_text(encoding="utf-8")
         for segment in extract_segments(source, page):
             catalog.setdefault(segment.msgid, set()).add(segment.context)
+    for script, strings in SCRIPT_STRINGS.items():
+        for msgid in strings:
+            catalog.setdefault(msgid, set()).add(f"website:{script}:script")
     return catalog
 
 
@@ -416,6 +456,19 @@ def _language_config_script() -> str:
     return f"<script>window.CURVEMOLE_LANGUAGES={json.dumps(config)};</script>"
 
 
+def _script_strings_script(translations: dict[str, str]) -> str:
+    strings = {
+        msgid: translations[msgid].strip()
+        for script_strings in SCRIPT_STRINGS.values()
+        for msgid in script_strings
+        if translations.get(msgid, "").strip()
+        # An unchanged string matters only for its localized {number}.
+        and (translations[msgid].strip() != msgid or "{number}" in msgid)
+    }
+    payload = json.dumps(strings, ensure_ascii=False, sort_keys=True).replace("</", "<\\/")
+    return f"<script>window.CURVEMOLE_STRINGS={payload};</script>"
+
+
 def _selector(page: str, current: str | None) -> str:
     options = [("en", "English", None)]
     options.extend(
@@ -494,7 +547,10 @@ def localize_page(source: str, page: str, language: str,
     else:
         source = source.replace("</body>", _selector(page, language) + "</body>", 1)
     return source.replace(
-        "</body>", _language_config_script() + '<script src="../language.js"></script></body>', 1
+        "</body>",
+        _language_config_script() + _script_strings_script(translations)
+        + '<script src="../language.js"></script></body>',
+        1,
     )
 
 

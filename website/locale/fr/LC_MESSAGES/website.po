@@ -471,6 +471,10 @@ msgstr "Choisissez <strong>Gaussienne</strong>, désactivez <strong>Fond</strong
 msgid "Choose <strong>Polynomial</strong> in the function selector. Enable <strong>Initialize with points</strong> and <strong>Background</strong>, then press <strong>Add</strong>."
 msgstr "Choisissez <strong>Polynôme</strong> dans le sélecteur de fonction. Activez <strong>Initialiser avec des points</strong> et <strong>Fond</strong>, puis cliquez sur <strong>Ajouter</strong>."
 
+#. website:citation.js:script
+msgid "Citation copied."
+msgstr "Citation copiée."
+
 #. website:contact.html:a
 #. website:documentation.html:a
 #. website:download.html:a
@@ -518,6 +522,14 @@ msgstr "Référence de l’interface en ligne de commande ↗"
 #. website:quick-start.html:a
 msgid "Community plugin catalog ↗"
 msgstr "Catalogue de plugins de la communauté ↗"
+
+#. website:app.js:script
+msgid "Compare curve shapes, positions and amplitudes across selected datasets. Control the display of complete series or individual datasets."
+msgstr "Comparez la forme, la position et l’amplitude des courbes des jeux de données sélectionnés, en affichant des séries complètes ou des jeux de données isolés."
+
+#. website:app.js:script
+msgid "Compare datasets<br>on shared axes."
+msgstr "Comparez les jeux de données<br>sur des axes communs."
 
 #. website:index.html:input@aria-label
 msgid "Compare light and dark mode"
@@ -1081,6 +1093,10 @@ msgstr "Hébergement et données techniques"
 msgid "INDEPENDENT"
 msgstr "INDÉPENDANT"
 
+#. website:app.js:script
+msgid "INTERACTIVE FITTING"
+msgstr "AJUSTEMENT INTERACTIF"
+
 #. website:documentation.html:span
 msgid "INTRODUCTORY GUIDE"
 msgstr "GUIDE D’INTRODUCTION"
@@ -1117,6 +1133,10 @@ msgstr "Incluez <strong>Fonctions/composantes d’ajustement individuelles</stro
 msgid "Initial FWHM / cm<sup>−1</sup>"
 msgstr "FWHM initiale / cm<sup>−1</sup>"
 
+#. website:app.js:script
+msgid "Inspect components<br>and fit residuals."
+msgstr "Examinez les composantes<br>et les résidus de l’ajustement."
+
 #. website:index.html:p
 msgid "Inspect fitted models and residuals, download the projects, or compare the interface themes."
 msgstr "Examinez les modèles ajustés et les résidus, téléchargez les projets ou comparez les thèmes de l’interface."
@@ -1144,6 +1164,14 @@ msgstr "Examinez les intervalles de covariance."
 #. website:index.html:h2
 msgid "Inspect the fit.<br/> Assess uncertainty."
 msgstr "Examinez l’ajustement.<br/> Évaluez l’incertitude."
+
+#. website:app.js:script
+msgid "Inspect the fitted model alongside individual components and residuals. Review parameter values and uncertainties before exporting results."
+msgstr "Examinez le modèle ajusté avec ses composantes et ses résidus, puis vérifiez les valeurs et les incertitudes des paramètres avant d’exporter les résultats."
+
+#. website:app.js:script
+msgid "Inspect trends<br>across a series."
+msgstr "Suivez les tendances<br>le long d’une série."
 
 #. website:index.html:p
 msgid "Install community extensions for additional analyses, fitting algorithms and exporters. Browse the catalog from <strong>File → Plugin Manager</strong>."
@@ -1270,6 +1298,10 @@ msgstr "Associez la troisième colonne, <strong>sigma_y</strong>, à un écart t
 msgid "Measured fluorescence data: five pseudo-Voigt profiles multiplied by filter transmittance. The saved project contains 14 series and 98 curves, with block-bootstrap intervals, residual structure and attention flags retained. Sample and measurement labels have been renamed. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">Project provenance ↗</a>"
 msgstr "Données de fluorescence mesurées : cinq profils pseudo-Voigt multipliés par la transmittance du filtre. Le projet enregistré contient 14 séries et 98 courbes, avec des intervalles bootstrap par blocs, la structure des résidus et les alertes conservées. Les étiquettes d’échantillons et de mesures ont été renommées. <a href=\"https://github.com/SebRoLENS/curvemole/blob/main/website/projects/README.md\">Provenance du projet ↗</a>"
 
+#. website:citation.js:script
+msgid "Methods sentence copied."
+msgstr "Phrase pour la section Méthodes copiée."
+
 #. website:index.html:dt
 msgid "Models and constraints"
 msgstr "Modèles et contraintes"
@@ -1297,6 +1329,10 @@ msgstr "À vous maintenant de refaire l’analyse sur vos propres données."
 #. website:quick-start.html:span
 msgid "OPTIONAL · A COMMUNITY EXTENSION"
 msgstr "FACULTATIF · UNE EXTENSION COMMUNAUTAIRE"
+
+#. website:app.js:script
+msgid "OVERLAY VIEW"
+msgstr "VUE SUPERPOSÉE"
 
 #. website:quick-start.html:th
 msgid "Observed intensity / a.u."
@@ -1379,6 +1415,18 @@ msgstr "L’analyse de données scientifiques, en open source."
 msgid "Optimization"
 msgstr "Optimisation"
 
+#. website:app.js:script
+msgid "Original CurveMole Raman fit and residuals in dark mode"
+msgstr "Exemple Raman original de CurveMole avec ajustement et résidus, en mode sombre"
+
+#. website:app.js:script
+msgid "Original CurveMole Raman overlay example in dark mode"
+msgstr "Exemple Raman original de CurveMole en vue superposée, en mode sombre"
+
+#. website:app.js:script
+msgid "Original CurveMole Raman waterfall example in dark mode"
+msgstr "Exemple Raman original de CurveMole en vue cascade, en mode sombre"
+
 #. website:quick-start.html:td
 msgid "Overlap A"
 msgstr "Chevauchement A"
@@ -1422,6 +1470,10 @@ msgstr "Placez trois bandes gaussiennes."
 #. website:quick-start.html:li
 msgid "Place three points in the peak-free regions listed below. Use the observed intensity near each coordinate; the green preview shows the polynomial being constructed."
 msgstr "Placez trois points dans les zones sans pics indiquées ci-dessous, à l’intensité observée au voisinage de chaque coordonnée ; l’aperçu vert montre le polynôme en cours de construction."
+
+#. website:app.js:script
+msgid "Play background ▷"
+msgstr "Relancer l’arrière-plan ▷"
 
 #. website:documentation.html:a
 msgid "Plugin author guide ↗"
@@ -1718,6 +1770,14 @@ msgstr "Sélectionnez chaque gaussienne à tour de rôle. Dans son tableau de pa
 msgid "Select the plugin and click <strong>Review and trust selected plugin…</strong>. Inspect its source and metadata; approve the <strong>Trust Python plugin</strong> dialog only after deciding to trust this code. Close the manager."
 msgstr "Sélectionnez le plugin et cliquez sur <strong>Examiner et approuver le plugin sélectionné…</strong>. Examinez son code source et ses métadonnées ; ne validez la fenêtre <strong>Approuver le plugin Python</strong> que si vous avez décidé de faire confiance à ce code. Fermez le gestionnaire."
 
+#. website:citation.js:script
+msgid "Select the text above to copy it."
+msgstr "Sélectionnez le texte ci-dessus pour le copier."
+
+#. website:app.js:script
+msgid "Separate curves vertically to reveal patterns across a series. Inspect changes in position, width and amplitude across the selected curves."
+msgstr "Décalez les courbes verticalement pour faire ressortir l’évolution le long d’une série, et suivez les variations de position, de largeur et d’amplitude des courbes sélectionnées."
+
 #. website:index.html:p
 msgid "Set bounds, fix values and define relationships within a curve or across several datasets."
 msgstr "Définissez des bornes, fixez des valeurs et établissez des relations au sein d’une courbe ou entre plusieurs jeux de données."
@@ -1811,9 +1871,17 @@ msgstr "Le gestionnaire de plugins après la détection, dans son dossier local 
 msgid "The actual Subtract background dialog with the polynomial background selected"
 msgstr "La fenêtre « Soustraire le fond », avec le fond polynomial sélectionné"
 
+#. website:quick-start.js:script
+msgid "The capture manifest is available; inspect it for the software source and numerical result."
+msgstr "Le journal de capture est disponible : consultez-le pour connaître la version du logiciel et le résultat numérique."
+
 #. website:quick-start.html:p
 msgid "The capture manifest records the version used for this screenshot set."
 msgstr "Le journal de capture consigne la version utilisée pour cet ensemble de captures."
+
+#. website:quick-start.js:script
+msgid "The capture metadata could not be loaded. Open the capture record to check the version of the available screenshots."
+msgstr "Impossible de charger les métadonnées des captures. Ouvrez le journal de capture pour vérifier la version des captures disponibles."
 
 #. website:quick-start.html:img@alt
 msgid "The committed polynomial background and fixed c0, c1 and c2 coefficients in CurveMole's model panel"
@@ -1902,6 +1970,10 @@ msgstr "L’ajustement rapide à trois gaussiennes dans CurveMole : composantes
 #. website:quick-start.html:p
 msgid "The table contains Gaussian <strong>area, center and sigma</strong> values and their errors, plus the polynomial coefficients retained in the project. Fixed background coefficients have no fitted uncertainty. The original fit-error columns and the selected explicit-analysis error columns describe different estimates."
 msgstr "Le tableau contient les valeurs <strong>area, center et sigma</strong> des gaussiennes et leurs erreurs, plus les coefficients polynomiaux conservés dans le projet. Les coefficients du fond, étant fixes, n’ont pas d’incertitude issue de l’ajustement. Les colonnes d’erreurs de l’ajustement initial et celles de l’analyse explicite sélectionnée correspondent à des estimations différentes."
+
+#. website:quick-start.js:script
+msgid "These captures and the recorded numerical result were generated with CurveMole {version}."
+msgstr "Ces captures et le résultat numérique enregistré ont été produits avec CurveMole {version}."
 
 #. website:quick-start.html:p
 msgid "These confidence intervals use a local covariance approximation around the fitted solution. The next step uses Monte Carlo samples to examine uncertainty and the coupling between overlapping-band areas."
@@ -2149,6 +2221,10 @@ msgstr "macOS"
 msgid "macOS release downloads ↗"
 msgstr "Télécharger la version macOS ↗"
 
+#. website:quick-start.js:script
+msgid "r = {number}"
+msgstr "r = {number}"
+
 #. website:contact.html:a
 msgid "romi@lens.unifi.it ↗"
 msgstr "romi@lens.unifi.it ↗"
@@ -2156,3 +2232,7 @@ msgstr "romi@lens.unifi.it ↗"
 #. website:index.html:p
 msgid "samplot opens a CurveMole project (<code>.fitproj</code>) or an analysis bundle directly, with every spectrum nested with its fit, model components, confidence band and residuals, and exports the figure at its real printed size in PDF, SVG, EPS or PNG. After a new fit, samplot can reload the CurveMole analysis and update the values while keeping the styles you chose."
 msgstr "samplot ouvre directement un projet CurveMole (<code>.fitproj</code>) ou un lot d’analyse, chaque spectre étant regroupé avec son ajustement, ses composantes de modèle, sa bande de confiance et ses résidus, et exporte la figure à sa taille d’impression réelle en PDF, SVG, EPS ou PNG. Après un nouvel ajustement, samplot peut recharger l’analyse CurveMole et mettre à jour les valeurs tout en conservant les styles que vous avez choisis."
+
+#. website:app.js:script
+msgid "{percent}% dark"
+msgstr "{percent} % sombre"
