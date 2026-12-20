@@ -15,6 +15,9 @@ import website_release as website
 
 ROOT = Path(__file__).resolve().parents[2]
 OVERLAY = ('news.html', 'news-archive.html', 'style.css')
+# Assets referenced by the localized pages and language selector, which the
+# stable snapshot may predate.
+LOCALIZATION_OVERLAY = ('language.js',)
 LEDGER = {'CHANGELOG.md', 'docs/beta-history.md'}
 BOT = '41898282+github-actions[bot]@users.noreply.github.com'
 
@@ -54,6 +57,8 @@ def assemble(destination, *, refresh_quick_start=False):
             script = snapshot / 'website/scripts/localize_website.py'
             script.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / 'website/scripts/localize_website.py', script)
+            for name in LOCALIZATION_OVERLAY:
+                shutil.copyfile(ROOT / 'website/dist' / name, snapshot / 'website/dist' / name)
         if refresh_quick_start:
             shutil.copyfile(ROOT / 'website/dist/quick-start.html', snapshot / 'website/dist/quick-start.html')
         original = website.ROOT

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -183,6 +184,24 @@ def test_news_pipeline_requires_validation_and_keeps_stable_release_separate():
     assert 'pytest -q tests/test_website_publication.py' in commands
     assert 'promote_testing' not in commands and 'git push' not in commands
     assert website['concurrency']['group'] == 'github-pages'
+
+
+def test_news_overlay_ships_every_local_asset_the_localizer_references(scripts, monkeypatch):
+    """The stable snapshot may predate localization: its scripts must be overlaid."""
+    import re
+    _, _, publisher = scripts
+    spec = importlib.util.spec_from_file_location('localize_news_check', ROOT / 'website/scripts/localize_website.py')
+    localizer = importlib.util.module_from_spec(spec)
+    monkeypatch.setitem(sys.modules, spec.name, localizer)
+    spec.loader.exec_module(localizer)
+    page = '<html lang="en"><head></head><body><footer></footer></body></html>'
+    generated = localizer.add_english_language_links(page, 'index.html')
+    generated += localizer.localize_page(page, 'index.html', next(iter(localizer.LANGUAGES)), {})
+    assets = {Path(src).name for src in re.findall(r'<script\b[^>]*\bsrc="([^":]+)"', generated)}
+    assert assets
+    assert assets <= set(publisher.OVERLAY) | set(publisher.LOCALIZATION_OVERLAY)
+    for name in publisher.LOCALIZATION_OVERLAY:
+        assert (ROOT / 'website/dist' / name).is_file()
 
 
 def test_sitemap_is_generated_from_the_complete_snapshot_including_archives(scripts, tmp_path):
