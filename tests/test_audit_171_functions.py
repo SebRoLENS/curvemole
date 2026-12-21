@@ -140,3 +140,36 @@ def test_x_multiply_by_zero_is_refused():
     apply_scalar(curve, "x_multiply", -2.0)
     errors = validate_preprocessing([{"transformations": [{"operation": "x_multiply", "value": 0}]}])
     assert any("x_multiply" in error for error in errors)
+
+
+@pytest.mark.parametrize(("function", "parameters"), [
+    ("_pearson_vii", {"area": 1.0, "center": 0.0, "fwhm": 1e-160, "m": 1.5}),
+    ("_emg", {"area": 1.0, "center": 0.0, "sigma": 1.0, "tau": 1e-160}),
+    ("_tch_pseudo_voigt", {"area": 1.0, "center": 0.0, "fwhm_g": 1e-160, "fwhm_l": 0.0}),
+    ("_breit_wigner_fano", {"height": 1.0, "center": 0.0, "gamma": 1e-160, "q": 3.0}),
+    ("_fano", {"amplitude": 1.0, "center": 0.0, "gamma": 1e-160, "q": 3.0}),
+])
+def test_tiny_widths_do_not_raise_or_give_nan(function, parameters):
+    """FUN-10: ZeroDivisionError/OverflowError/NaN for widths near float.tiny."""
+    from curvemole.core import functions_extra as fe
+
+    with np.errstate(all="ignore"):
+        values = getattr(fe, function)(np.linspace(-5, 5, 11), parameters, {})
+    assert not np.any(np.isnan(values))
+
+
+def test_bwf_and_fano_far_form_matches_the_direct_form():
+    from curvemole.core import functions_extra as fe
+
+    x = np.linspace(-20, 20, 401)
+    e = (x - 0.3) / 1.3
+    np.testing.assert_allclose(
+        fe._breit_wigner_fano(x, {"height": 2.0, "center": 0.3, "gamma": 1.3, "q": -2.5}, {}),
+        2 * (1 + e / -2.5) ** 2 / (1 + e * e), rtol=1e-13)
+    np.testing.assert_allclose(fe._fano(x, {"amplitude": 2.0, "center": 0.3, "gamma": 1.3, "q": -2.5}, {}),
+                               2 * (-2.5 + e) ** 2 / (1 + e * e), rtol=1e-13)
+    total, eta = fe._tch_total(0.7, 0.4)
+    g, lo = 0.7, 0.4
+    expected = (g**5 + 2.69269 * g**4 * lo + 2.42843 * g**3 * lo**2 + 4.47163 * g**2 * lo**3
+                + 0.07842 * g * lo**4 + lo**5) ** 0.2
+    assert total == pytest.approx(expected, rel=1e-14)
