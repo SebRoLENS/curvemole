@@ -2069,7 +2069,7 @@ msgid "Using CurveMole in your research?"
 msgstr "¿Utilizas CurveMole en tu investigación?"
 
 #. website:contact.html:a
-msgid "Version record (GitHub) ↗"
+msgid "Version DOI: 10.5281/zenodo.25506141 ↗"
 msgstr ""
 
 #. website:index.html:a
