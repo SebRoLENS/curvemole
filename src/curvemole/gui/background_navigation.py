@@ -130,10 +130,10 @@ def _restore_component_states(
     model: Any,
     states: dict[str, tuple[bool, bool]],
 ) -> None:
-    for component_id, (marked, enabled) in states.items():
-        component = model.component(component_id)
-        component.is_background = marked
-        component.enabled = enabled
+    """Compatibility alias: components removed since the snapshot are skipped, as in the controller."""
+    from curvemole.gui.background_controller import _restore_component_states as restore
+
+    restore(model, states)
 
 
 def _subtract_all_backgrounds(window: MainWindow) -> None:

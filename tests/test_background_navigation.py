@@ -295,3 +295,15 @@ def test_unchecked_spectrum_names_are_muted_and_restore_on_check(dark: bool) -> 
     assert item.flags() & Qt.ItemFlag.ItemIsEnabled
     tree.close()
     app.processEvents()
+
+
+def test_restoring_component_states_skips_removed_components():
+    """Audit DAT-14: the navigation copy raised KeyError where the controller's skipped."""
+    from curvemole import Component, Model
+    from curvemole.gui.background_navigation import _restore_component_states
+
+    model = Model()
+    component = Component.create("constant", name="Baseline")
+    model.add(component)
+    _restore_component_states(model, {"gone": (True, False), component.id: (True, False)})
+    assert component.is_background and not component.enabled
