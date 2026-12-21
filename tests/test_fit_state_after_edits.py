@@ -53,11 +53,15 @@ def test_manual_value_edit_clears_its_error_and_undo_restores_fit(fitted):
     assert curve.state == CurveState.MODIFIED
     assert centre.value == 0.9
     assert (centre.standard_error, centre.ci_low, centre.ci_high) == (None, None, None)
-    # Errors of the parameters that were not edited are shown as historical.
+    # The errors of the other parameters belong to the old fit and are hidden.
     window.model_panel.refresh_parameters()
     texts = [window.model_panel.parameters.item(row, 2).text()
              for row in range(window.model_panel.parameters.rowCount())]
-    assert "—" in texts and any(text.startswith("Recorded") for text in texts)
+    assert texts == ["—"] * len(texts)
+    window.undo_stack.undo()
+    window.model_panel.refresh_parameters()
+    assert window.model_panel.parameters.item(0, 2).text() != "—"
+    window.undo_stack.redo()
     window.undo_stack.undo()
     assert (centre.value, centre.standard_error, centre.ci_low, centre.ci_high) == before
     assert curve.state == CurveState.FITTED

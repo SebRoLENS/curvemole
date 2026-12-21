@@ -879,7 +879,12 @@ class ModelPanel(QWidget):
                 baseline = baseline.to_dict(arrays=False)
             background_note = background_uncertainty_note(baseline)
             treatment = background_uncertainty_record(baseline)
-            stale_fit = self.project.dataset.curve(self.curve_id).state != CurveState.FITTED
+            from curvemole.core.export.records import parameter_uncertainty_is_current
+
+            curve = self.project.dataset.curve(self.curve_id)
+            stale_fit = curve.state != CurveState.FITTED
+            # Stored errors describe the current values only while the fit is current.
+            errors_current = parameter_uncertainty_is_current(self.project, curve)
             outdated = (not background_uncertainty_is_current(self.project, treatment) if treatment
                         else stale_fit)
             provenance = _(DISPLAY_METHODS[chosen]) if chosen else self.tr("No analysis selected")
@@ -894,12 +899,11 @@ class ModelPanel(QWidget):
                 value.setData(Qt.ItemDataRole.UserRole, (component.id, name, "value"))
                 self.parameters.setItem(row, 1, value)
                 error = QTableWidgetItem(
-                    "—" if parameter.standard_error is None else f"{parameter.standard_error:.5g}"
+                    "—" if parameter.standard_error is None or not errors_current
+                    else f"{parameter.standard_error:.5g}"
                 )
-                if parameter.standard_error is not None and stale_fit:
+                if parameter.standard_error is not None and not errors_current:
                     # The data or model changed after the fit that produced this error.
-                    error.setText(self.tr("Recorded: {interval}").format(interval=error.text()))
-                    error.setForeground(QColor("#9b6500"))
                     error.setToolTip(self.tr(
                         "Historical result. The spectrum or model has changed since this analysis."))
                 error.setFlags(error.flags() & ~Qt.ItemFlag.ItemIsEditable)

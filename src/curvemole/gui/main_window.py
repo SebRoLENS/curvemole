@@ -3423,15 +3423,17 @@ class MainWindow(QMainWindow):
 
     def _refuse_read_only_display_change(self) -> bool:
         """Explain a refused change and redraw the tree that already shows it."""
-        if not self.project.read_only:
-            return False
-        QMessageBox.information(
-            self,
-            self.tr("Read-only project"),
-            self.tr("This project is locked by another instance. Use Save As to create an editable copy."),
-        )
-        self.refresh_all()
-        return True
+        try:
+            self.project.ensure_editable()  # raises before anything is changed
+        except PermissionError:
+            QMessageBox.information(
+                self,
+                self.tr("Read-only project"),
+                self.tr("This project is locked by another instance. Use Save As to create an editable copy."),
+            )
+            self.refresh_all()
+            return True
+        return False
 
     def _set_curve_colour(self, curve_id: str, colour: str) -> None:
         if self._refuse_read_only_display_change():
