@@ -374,7 +374,7 @@ def parametric_noise_scale(baseline, plan, curves):
             for cid in sums}
 
 
-def _x_error_resampling(plan, curve, model, values, registry, indices, scales):
+def _x_error_resampling(plan, curve, model, values, registry, indices, scales, x_factor=1.0):
     """Resample sigma_x when the fit used it.
 
     Returns ``(standardising_sides, noise_sides, x_noise)``. Residuals are
@@ -382,6 +382,8 @@ def _x_error_resampling(plan, curve, model, values, registry, indices, scales):
     get Y noise from sigma_y and Gaussian X noise from sigma_x, which together
     reproduce sigma_eff without counting the X scatter twice. Convolution models
     need their regular grid, so their X scatter is simulated in Y as f' sigma_x.
+    ``x_factor`` rescales sigma_x in the noise sides (the parametric noise scale),
+    never in the standardising sides.
     """
     from curvemole.core.x_uncertainty import fit_sigma_x, has_convolution, model_slope
     sigma = None if scales is None else fit_sigma_x(curve, indices, plan.settings)
@@ -392,9 +394,12 @@ def _x_error_resampling(plan, curve, model, values, registry, indices, scales):
     spread[indices] = np.abs(slope) * sigma
     effective = tuple(np.hypot(np.asarray(side, dtype=float), spread) for side in scales)
     if has_convolution(model):
-        return effective, effective, None
+        if x_factor == 1.0:
+            return effective, effective, None
+        return effective, tuple(np.hypot(np.asarray(side, dtype=float), spread * x_factor)
+                                for side in scales), None
     x_noise = np.zeros(len(curve.x))
-    x_noise[indices] = sigma
+    x_noise[indices] = sigma * x_factor
     return effective, scales, x_noise
 
 
@@ -435,9 +440,8 @@ def _prepare_resampling(baseline, plan, curves, models, fitter, *, method="resid
                                               (side[output.indices] <= 0)) for side in scales):
             raise FitError(_("Resampling requires finite positive Y errors on fitted rows for '{name}'.").format(name=curve.name))
         standardising, scales, x_noise = _x_error_resampling(
-            plan, curve, models[cid], resolved, fitter.registry, output.indices, scales)
-        if x_noise is not None and cid in noise_scale:
-            x_noise = x_noise * noise_scale[cid]
+            plan, curve, models[cid], resolved, fitter.registry, output.indices, scales,
+            x_factor=noise_scale.get(cid, 1.0))
         residual = np.asarray(output.residual)
         if scales is not None and method != "parametric_monte_carlo":
             minus, plus = standardising
@@ -448,6 +452,11 @@ def _prepare_resampling(baseline, plan, curves, models, fitter, *, method="resid
         detector_grid = isinstance(rows, DetectorPixelRows)
         segments = contiguous_residual_segments(rows, output.x)
         centred = (residual - np.mean(residual)) * inflation.get(cid, 1.0)
+        if x_noise is not None and scales is not None and method != "parametric_monte_carlo":
+            # The resampled standardised residuals carry the empirical noise
+            # level into Y (scaled by sigma_y); scale the X perturbation the
+            # same way, or understated errors shrink only the Y part.
+            x_noise = x_noise * math.sqrt(float(np.mean(centred ** 2)))
         prepared[cid] = (full_fit, scales, centred, ImmutableColumns(curve.columns),
                          segments, detector_grid, x_noise)
     return prepared
@@ -617,6 +626,10 @@ def _profile_noise_baseline(baseline: FitResult, curve: Curve, local_chi: float)
     return local_chi, len(baseline.curve_outputs[curve.id].residual)
 
 
+# Relative chi-square undercut of the baseline treated as solver noise in profiles.
+_PROFILE_NOISE = 1e-6
+
+
 def _profile_trial(
     value: float, curve: Curve, model: Model, parameter_path: str,
     baseline: FitResult, baseline_chi: float, spectrum_weight: float,
@@ -653,6 +666,11 @@ def _profile_trial(
             chi = float(np.dot(residual, residual))
         difference = chi - baseline_chi
         if math.isclose(chi, baseline_chi, rel_tol=1e-8, abs_tol=np.finfo(float).tiny):
+            difference = 0.0
+        elif 0 > difference >= -_PROFILE_NOISE * baseline_chi:
+            # Solvers stop near, not at, the minimum: a trial next to the
+            # optimum can undercut the baseline by numerical noise. Only a
+            # real improvement means the baseline is not the best fit.
             difference = 0.0
         if _profile_scale_known(baseline, curve):
             return difference
@@ -1170,8 +1188,14 @@ class UncertaintyAnalyzer:
                     trial_seed, method, baseline, trial_plan, curves, base_models,
                     lengths, self.fitter, token, self.replica_timeout_seconds))
                 report(replicate + 1)
-        collected = [sample for sample, _unused in outcomes if sample is not None]
-        failures = [message for _unused, message in outcomes if message is not None]
+        collected, failures = [], []
+        for sample, message in outcomes:
+            # As in the adaptive path: a non-finite sample would turn every
+            # quantile of its parameter into NaN.
+            if sample is not None and np.all(np.isfinite(sample)):
+                collected.append(sample)
+            else:
+                failures.append(message or _("Replica returned no finite parameter sample."))
         samples = np.asarray(collected, dtype=float)
         if samples.size == 0:
             samples = np.empty((0, len(paths)), dtype=float)
@@ -1357,3 +1381,43 @@ def _chi2_one(confidence_level: float) -> float:
     from scipy.stats import chi2
 
     return float(chi2.ppf(confidence_level, 1))
+
+
+def covariance_at_confidence_level(result: FitResult, confidence_level: float) -> FitResult:
+    """A copy of ``result`` whose covariance intervals use ``confidence_level``.
+
+    The fit stores intervals at the level in its settings; the covariance
+    analysis must honour the level chosen for the analysis instead. Each
+    interval is ``value -/+ critical * SE`` (Student t with the residual
+    degrees of freedom when the noise scale is estimated, normal otherwise),
+    clipped to the parameter domain as in the fit.
+    """
+    old_level = result.settings.confidence_level
+    if confidence_level == old_level:
+        return result
+    from scipy.special import ndtri
+    from scipy.stats import t
+
+    def critical(level):
+        probability = 0.5 + level / 2
+        dof = result.statistics.get("degrees_of_freedom") or 0
+        known = all(output.statistics.get("noise_scale_known", 0) for output in result.curve_outputs.values())
+        if result.settings.loss == "linear" and not known and dof > 0:
+            return float(t.ppf(probability, dof))
+        return float(ndtri(probability))
+
+    factor = critical(confidence_level)
+    rescaled = copy.copy(result)
+    rescaled.settings = copy.deepcopy(result.settings)
+    rescaled.settings.confidence_level = confidence_level
+    rescaled.parameters = {}
+    for path, estimate in result.parameters.items():
+        error = estimate.standard_error
+        if error is not None and estimate.ci_low is not None and estimate.ci_high is not None:
+            low = estimate.global_minimum if estimate.global_minimum is not None else estimate.minimum
+            high = estimate.global_maximum if estimate.global_maximum is not None else estimate.maximum
+            estimate = copy.copy(estimate)
+            estimate.ci_low = max(low, estimate.value - factor * error)
+            estimate.ci_high = min(high, estimate.value + factor * error)
+        rescaled.parameters[path] = estimate
+    return rescaled

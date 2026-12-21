@@ -33,7 +33,11 @@ from curvemole.core.fitting import (
     Fitter,
 )
 from curvemole.core.results_store import ResultKey
-from curvemole.core.uncertainty import AdaptiveReplicateSettings, UncertaintyAnalyzer
+from curvemole.core.uncertainty import (
+    AdaptiveReplicateSettings,
+    UncertaintyAnalyzer,
+    covariance_at_confidence_level,
+)
 from curvemole.core.uncertainty_status import uncertainty_warning
 from curvemole.gui.windowing import transient_widget
 
@@ -208,8 +212,10 @@ class UncertaintyController(QObject):
         if background_ids and treatment is None:
             return
         if method == "covariance" and not background_ids:
-            window._uncertainty_finished([(curve_id, baseline, baseline)
-                                        for curve_id, baseline, _ in jobs])
+            # The fit stored its intervals at its own level: use the chosen one.
+            rescaled = [(curve_id, covariance_at_confidence_level(baseline, plan.settings.confidence_level))
+                        for curve_id, baseline, plan in jobs]
+            window._uncertainty_finished([(curve_id, result, result) for curve_id, result in rescaled])
             return
         profile_points = window.uncertainty_panel.profile_points.value()
         try:

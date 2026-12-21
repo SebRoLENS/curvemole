@@ -89,6 +89,8 @@ class UncertaintyResults(QWidget):
     def refresh(self):
         if self.project is None:
             return
+        if self.curve_id and all(curve.id != self.curve_id for curve in self.project.curves):
+            self.curve_id = None  # The spectrum was removed since the panel was bound to it.
         failure = self.project.results.get(ResultKey.UNCERTAINTY_FAILURES_BY_CURVE, {}).get(
             self.curve_id, {}).get(self.method)
         record = self.project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {}).get(self.curve_id, {}).get(self.method)
