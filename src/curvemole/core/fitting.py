@@ -458,6 +458,10 @@ class _Problem:
         self._data: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray | None, np.ndarray]] = {}
         self.evaluations = 0
         self._jacobian_base: tuple[np.ndarray, np.ndarray] | None = None
+        # The built-in solvers treat a non-finite trial point as a rejected step
+        # (and the Jacobian falls back to one-sided probes), so while they run
+        # the residual returns NaN/inf instead of raising.
+        self.allow_nonfinite = False
 
         for curve in self.curves:
             if curve.id not in models:
@@ -581,7 +585,7 @@ class _Problem:
             fitted = self.models[curve.id].evaluate_for_curve(
                 curve, indices, values=values, registry=self.registry, component_cache=component_cache
             )
-            if not np.all(np.isfinite(fitted)):
+            if not np.all(np.isfinite(fitted)) and not self.allow_nonfinite:
                 raise FitError(_("Model for curve '{name}' returned non-finite values.").format(
                     name=curve.name))
             point_scale = self._point_scale(curve, fitted, indices, point_scale)
@@ -611,16 +615,48 @@ class _Problem:
         # probes reuse every component whose parameters they did not change.
         f0 = self.residual(vector, report=False, component_cache=cache)
         cache.filling = False
+        steps = derivative_steps(vector, self.scales)
+
+        def probe(point):
+            return self.residual(point, report=False, component_cache=cache)
+
         try:
             result = approx_derivative(
-                lambda point: self.residual(point, report=False, component_cache=cache),
-                vector, method="3-point", bounds=self.bounds, f0=f0,
-                abs_step=derivative_steps(vector, self.scales),
-                sparsity=self._jacobian_sparsity,
+                probe, vector, method="3-point", bounds=self.bounds, f0=f0,
+                abs_step=steps, sparsity=self._jacobian_sparsity,
             )
+            if np.all(np.isfinite(f0)) and not np.all(np.isfinite(
+                    result.data if hasattr(result, "toarray") else result)):
+                result = self._one_sided_columns(result, vector, f0, steps, probe)
             return result.toarray() if dense and hasattr(result, "toarray") else result
         finally:
             self.values(vector)
+
+    def _one_sided_columns(self, result, vector, f0, steps, probe):
+        """Replace Jacobian columns spoiled by a non-finite probe.
+
+        Near the edge of the model's domain (``sqrt(x - c)`` with ``c`` just
+        below ``min(x)``) one side of the central difference is undefined;
+        the other side still gives a valid forward or backward difference.
+        A column with no finite side is set to zero (no usable sensitivity).
+        """
+        sparse = hasattr(result, "toarray")
+        matrix = result.toarray() if sparse else np.array(result, dtype=float)
+        lower, upper = self.bounds
+        for column in np.flatnonzero(~np.all(np.isfinite(matrix), axis=0)):
+            derivative = np.zeros(len(f0))
+            for sign in (1.0, -1.0):
+                point = np.array(vector, dtype=float)
+                point[column] += sign * steps[column]
+                step = point[column] - vector[column]
+                if step == 0 or not lower[column] <= point[column] <= upper[column]:
+                    continue
+                values = probe(point)
+                if np.all(np.isfinite(values)):
+                    derivative = (values - f0) / step
+                    break
+            matrix[:, column] = derivative
+        return type(result)(matrix) if sparse else matrix
 
     def _effective_point_scale(self, curve, indices, values, point_scale, component_cache=None):
         """1/sigma_eff with the slope of the current model (effective variance)."""
@@ -984,8 +1020,11 @@ class Fitter:
             execution['residual_unit'] = residual_unit
             if problem._sigma_x:
                 execution['x_uncertainty'] = settings.x_uncertainty
-            least_squares, covariance_jacobian = self._solve(
-                problem, settings, initial, scales, residual_unit, execution, cancellation, progress)
+            try:
+                least_squares, covariance_jacobian = self._solve(
+                    problem, settings, initial, scales, residual_unit, execution, cancellation, progress)
+            finally:
+                problem.allow_nonfinite = False
         except FitCancelled:
             _restore_parameters(problem.parameters if "problem" in locals() else {}, original_parameter_state)
             for curve in curves:
@@ -1016,6 +1055,7 @@ class Fitter:
         from scipy import optimize
 
         lower, upper = problem.bounds
+        problem.allow_nonfinite = True
         solver_settings = copy.copy(settings)
         solver_settings.f_scale /= residual_unit
 
@@ -1064,6 +1104,11 @@ class Fitter:
             raise FitError(_("Full ODR requires a least-squares solver (automatic, TRF, Dogbox, LM or "
                            "a global search such as Differential Evolution or multi-start); use effective variance "
                            "with this algorithm."))
+        # The starting point of the local solve must be valid: report a model
+        # that is already undefined there with the usual message.
+        problem.allow_nonfinite = False
+        problem.residual(initial, report=False)
+        problem.allow_nonfinite = custom is None
         if custom is not None:
             from types import SimpleNamespace
             request = SimpleNamespace(residual=problem.residual,
@@ -1145,6 +1190,13 @@ class Fitter:
             least_squares.x = least_squares.x * scales
             least_squares.jac = scale_jacobian(least_squares.jac, residual_unit / scales)
             least_squares.fun = least_squares.fun * residual_unit
+        if not np.all(np.isfinite(least_squares.fun)):
+            # Raises the usual "returned non-finite values" error for the curve.
+            problem.allow_nonfinite = False
+            problem.residual(least_squares.x, report=False)
+            raise FitError(_("Model for curve '{name}' returned non-finite values.").format(
+                name=problem.curves[0].name))
+        problem.allow_nonfinite = False
         execution['resolved_method'] = (settings.solver if custom is not None else method)
         if progress:
             progress(
@@ -1284,6 +1336,10 @@ def _sum_of_squares(residual: np.ndarray) -> float:
 
 def _objective(residual: np.ndarray, settings: FitSettings) -> float:
     """The same robust loss used by least_squares, including f_scale."""
+    if not np.all(np.isfinite(residual)):
+        # A model undefined at a trial point: derivative-free and evolutionary
+        # solvers reject it like any worse point.
+        return math.inf
     if settings.loss == "linear":
         return _sum_of_squares(residual)
     z = (residual / settings.f_scale) ** 2

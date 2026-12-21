@@ -242,6 +242,10 @@ def resolve_parameter_values(
             source_value = float(expression.evaluate(references=references))
         except (ExpressionError, TypeError, ValueError) as exc:
             raise ConstraintError(_("Cannot resolve linked parameter '{path}': {exc}").format(path=path, exc=exc)) from exc
+        if not math.isfinite(source_value):
+            # Expressions follow NumPy (1/0 -> inf); a link value must stay finite.
+            raise ConstraintError(_("Cannot resolve linked parameter '{path}': {exc}").format(
+                path=path, exc=source_value))
         visiting.pop()
         if parameter.link_relation != "equal":
             lower, upper = parameter.link_bounds(source_value)
@@ -316,6 +320,9 @@ class EqualityParameterResolver:
                 value = float(expression.evaluate(references=values))
             except (ExpressionError, TypeError, ValueError) as exc:
                 raise ConstraintError(_("Cannot resolve linked parameter '{path}': {exc}").format(path=path, exc=exc)) from exc
+            if not math.isfinite(value):
+                raise ConstraintError(_("Cannot resolve linked parameter '{path}': {exc}").format(
+                    path=path, exc=value))
             if not parameter.minimum <= value <= parameter.maximum:
                 raise ConstraintError(_("Linked value {value} for '{path}' violates [{minimum}, {maximum}].").format(value=value, path=path, minimum=parameter.minimum, maximum=parameter.maximum))
             values[path] = value
