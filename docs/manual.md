@@ -1320,7 +1320,10 @@ around every point, using the actual X values, so they are correct for
 non-uniform and unsorted X (on a uniform grid they equal SciPy's
 `savgol_filter` with `mode="interp"`, including the edges). The moving average
 shrinks its window symmetrically at the edges; the Gaussian filter uses a sigma
-in X units, truncated at 4 sigma and renormalised at the edges. Rows with a
+in X units, truncated at 4 sigma and renormalised at the edges. Its weights are
+per point, not per unit of X, so on a non-uniform grid the denser side of the
+window counts more; the moving average and Savitzky-Golay windows count points,
+so their X extent varies with the spacing. Rows with a
 non-finite X or Y are left out. Masks do not apply: masked points are filtered
 like the others, so a masked spike still spreads into its neighbours (and a masked
 spike can set the scale of a normalisation). Delete such points, or replace them,
@@ -1351,6 +1354,10 @@ spacing or a custom step, or the X values of a reference spectrum (points outsid
 spectrum's own range stay empty). There is no X crop: use masks or fit ranges to
 restrict fits. The new spectra record their origin (operation, parameters, source
 spectra, time and CurveMole version) in their metadata.
+
+Interpolation (here and in curve-to-curve arithmetic) needs one Y per X: when a
+spectrum repeats an X value, only the first of those points is used. Average or
+delete repeated points first if they are replicate measurements.
 
 ##### Savitzky-Golay smoothing
 
