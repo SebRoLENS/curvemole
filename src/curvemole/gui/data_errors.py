@@ -28,7 +28,7 @@ def error_bar_item(curve, x, y, valid, colour):
     cap = float(np.median(spacing)) * .2 if len(spacing) else .01
     if widths is not None:
         minus, plus = widths
-        keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus > 0) & (plus > 0)
+        keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus >= 0) & (plus >= 0) & ((minus > 0) | (plus > 0))
         xx, yy, low, high = x[keep], y[keep], y[keep] - minus[keep], y[keep] + plus[keep]
         gap = np.full(len(xx), np.nan)
         segments_x.append(np.column_stack((xx, xx, gap, xx-cap, xx+cap, gap, xx-cap, xx+cap, gap)).ravel())

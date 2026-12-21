@@ -160,7 +160,7 @@ class ViewState(QObject):
                 widths = y_error_widths(curve)
                 if widths is not None:
                     minus, plus = widths
-                    keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus > 0) & (plus > 0)
+                    keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus >= 0) & (plus >= 0) & ((minus > 0) | (plus > 0))
                     range_y.extend((y[keep]-minus[keep], y[keep]+plus[keep]))
                 if curve.current_sigma_x is not None:
                     sx = curve.current_sigma_x
