@@ -156,7 +156,7 @@
 
 \clearpairofpagestyles
 \ihead{\textcolor{CurveMoleTeal}{CurveMole User Manual}}
-\ohead{Version 1.7.0}
+\ohead{Version 1.7.1}
 \cfoot{\pagemark}
 \renewcommand*{\chapterpagestyle}{scrheadings}
 
@@ -175,7 +175,7 @@
     \vspace{1.5cm}
     {\sffamily\bfseries\fontsize{30}{35}\selectfont\color{CurveMoleTeal}\@title\par}
     \vspace{0.45cm}
-    {\sffamily\Large\color{CurveMoleGrey}Version 1.7.0\par}
+    {\sffamily\Large\color{CurveMoleGrey}Version 1.7.1\par}
     \vspace{0.55cm}
     {\color{CurveMoleGold}\rule{0.58\textwidth}{1.5pt}\par}
     \vfill
@@ -200,9 +200,9 @@
   \apptocmd{\@title}{\par {\large #1 \par}}{}{}
 }
 \makeatother
-\subtitle{Version 1.7.0}
+\subtitle{Version 1.7.1}
 \author{Sebastiano Romi}
-\date{Updated for CurveMole 1.7.0}
+\date{Updated for CurveMole 1.7.1}
 
 \begin{document}
 \maketitle
@@ -215,12 +215,12 @@
 }
 CurveMole is a desktop-first, scriptable application for fitting
 one-dimensional scientific curves. The stable API baseline is CurveMole
-1.7.0 Stable. This release edition documents the released scientific
+1.7.1 Stable. This release edition documents the released scientific
 engine and application. The Markdown file is the authoritative source.
 The LaTeX source and PDF edition are generated automatically from it and
 must carry the same version number.
 
-\textbf{Stable edition for CurveMole 1.7.0.} This release includes the
+\textbf{Stable edition for CurveMole 1.7.1.} This release includes the
 workflow features documented in Appendices F/G and the scientific and
 data-integrity corrections summarized in Appendices I/J. Earlier
 executables can differ; keep the matching manual and automation
@@ -570,8 +570,8 @@ In a terminal opened in the download directory:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.7.0{-}linux{-}x86\_64.AppImage}
-\ExtensionTok{./CurveMole{-}1.7.0{-}linux{-}x86\_64.AppImage}
+\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.7.1{-}linux{-}x86\_64.AppImage}
+\ExtensionTok{./CurveMole{-}1.7.1{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -579,7 +579,7 @@ If the system cannot mount AppImages through FUSE, use extraction mode:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.7.0{-}linux{-}x86\_64.AppImage}
+\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.7.1{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -623,7 +623,7 @@ On macOS:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.7.0{-}macos{-}arm64.dmg}
+\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.7.1{-}macos{-}arm64.dmg}
 \end{Highlighting}
 \end{Shaded}
 
@@ -631,7 +631,7 @@ On Windows PowerShell:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{0}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
+\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{1}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
 \end{Highlighting}
 \end{Shaded}
 
@@ -648,7 +648,7 @@ Use an isolated environment. From a downloaded wheel:
 \begin{Highlighting}[]
 \ExtensionTok{python3}\NormalTok{ {-}m venv \textasciitilde{}/.venv/curvemole}
 \BuiltInTok{source}\NormalTok{ \textasciitilde{}/.venv/curvemole/bin/activate}
-\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.7.0{-}py3{-}none{-}any.whl}
+\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.7.1{-}py3{-}none{-}any.whl}
 \ExtensionTok{curvemole}\NormalTok{ gui}
 \end{Highlighting}
 \end{Shaded}
@@ -659,7 +659,7 @@ On Windows PowerShell, activation is:
 \begin{Highlighting}[]
 \NormalTok{py {-}m venv }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole}
 \NormalTok{\& }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole\textbackslash{}Scripts\textbackslash{}Activate.}\FunctionTok{ps1}
-\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{0}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
+\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{1}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
 \NormalTok{curvemole gui}
 \end{Highlighting}
 \end{Shaded}
@@ -1557,11 +1557,18 @@ What happens after detection:
   \texttt{sigma\_y}). For generic HDF5 files every numeric 2-D dataset,
   and every group of equally long 1-D datasets, is a table whose columns
   you map like a text file. Excel sheets use exactly the same header and
-  ignored-rows controls as text files.
+  ignored-rows controls as text files. HDF5 values kept in other files
+  (virtual datasets, external raw storage, external links) are read only
+  when those files are in the folder of the opened file or below it;
+  others are refused.
 \item
   \textbf{Text-based instrument exports} (JCAMP-DX, LabSpec, WITec,
   Ocean Optics, Cary, FLS, RAS, GSAS, XYE, CHI, VAMAS) can still be
   parsed as an ordinary table with \textbf{Read as plain text table}.
+  Their readers keep rows with empty or \texttt{-\/-} cells as missing
+  values, skip text lines inside the data, ignore a text footer and,
+  when X starts again after a text line (a second scan), import only the
+  first block; each case is reported in the import message.
 \item
   \textbf{Corrupted, truncated or unsupported files} stop with a message
   naming the file and the problem (for example \emph{the file appears to
@@ -2682,13 +2689,19 @@ correct for non-uniform and unsorted X (on a uniform grid they equal
 SciPy's \texttt{savgol\_filter} with \texttt{mode="interp"}, including
 the edges). The moving average shrinks its window symmetrically at the
 edges; the Gaussian filter uses a sigma in X units, truncated at 4 sigma
-and renormalised at the edges. Rows with a non-finite X or Y are left
-out. All are linear filters: Y uncertainties (symmetric, asymmetric or
-inverse-variance weights) are propagated exactly, and the results are
-marked as having \textbf{correlated} Y errors, because neighbouring
-points now share the same measurements. Fits of such data report point
-estimates, but covariance-based uncertainties and information criteria
-are not offered.
+and renormalised at the edges. Its weights are per point, not per unit
+of X, so on a non-uniform grid the denser side of the window counts
+more; the moving average and Savitzky-Golay windows count points, so
+their X extent varies with the spacing. Rows with a non-finite X or Y
+are left out. Masks do not apply: masked points are filtered like the
+others, so a masked spike still spreads into its neighbours (and a
+masked spike can set the scale of a normalisation). Delete such points,
+or replace them, before smoothing or normalising. All are linear
+filters: Y uncertainties (symmetric, asymmetric or inverse-variance
+weights) are propagated exactly, and the results are marked as having
+\textbf{correlated} Y errors, because neighbouring points now share the
+same measurements. Fits of such data report point estimates, but
+covariance-based uncertainties and information criteria are not offered.
 
 \begin{quote}
 \textbf{Fit raw data.} Smoothing broadens peaks and biases fitted
@@ -2720,6 +2733,11 @@ spectrum (points outside a spectrum's own range stay empty). There is no
 X crop: use masks or fit ranges to restrict fits. The new spectra record
 their origin (operation, parameters, source spectra, time and CurveMole
 version) in their metadata.
+
+Interpolation (here and in curve-to-curve arithmetic) needs one Y per X:
+when a spectrum repeats an X value, only the first of those points is
+used. Average or delete repeated points first if they are replicate
+measurements.
 
 \hypertarget{savitzky-golay-smoothing}{%
 \subsubsection{Savitzky-Golay
@@ -3205,7 +3223,12 @@ The operand is aligned to the target x grid by:
   cubic spline interpolation.
 \end{itemize}
 
-The operand uses its unmasked valid points. Without extrapolation,
+The operand uses its unmasked points with finite X and Y. A point whose
+Y error is zero, negative or missing (or whose inverse-variance weight
+is zero) keeps its measured value; its propagated error becomes unknown
+(missing), so that row is not used by fits that rely on data errors. The
+same rule applies to Combine spectra (except the weighted mean, which
+leaves such points out) and to resampling. Without extrapolation,
 out-of-range values become missing and are excluded from later fits.
 With extrapolation, linear interpolation extends the first or last
 segment. Nearest neighbor uses the closest endpoint. Cubic interpolation
@@ -3576,9 +3599,12 @@ Calculator when scientifically appropriate.
 
 Spline x nodes are metadata, rather than optimizer parameters. Their y
 values (\texttt{y0}, \texttt{y1}, and so on) are normal parameters that
-may be fitted, fixed, bounded, or linked. Two nodes produce linear
-interpolation. Three or more nodes produce a natural cubic spline, with
-extrapolation outside the node range.
+may be fitted, fixed, bounded, or linked. Two nodes produce a straight
+line. Three or more nodes produce a natural cubic spline. Outside the
+node range the spline continues as a straight line with the slope at the
+end node, as a natural spline does (its curvature is zero there), in
+both cases. Versions before 1.7.1 extended the end cubic (three or more
+nodes) or held the end value (two nodes).
 
 New graphically placed spline y nodes are fixed by default so an
 intentionally drawn baseline does not move when fitting begins. Uncheck
@@ -5984,7 +6010,6 @@ starting parameters, explaining the choice and naming alternatives.
 Options:
 
 \begin{itemize}
-\tightlist
 \item
   \textbf{Ignore masked points and points outside the fit ranges} (on by
   default). Excluded points and missing values never drive the estimate.
@@ -5992,6 +6017,13 @@ Options:
   interpolated smoothly across them; SNIP, rolling ball, Shirley and
   Tougaard first replace them by linear interpolation of the
   neighbouring used points.
+
+  ALS, arPLS and airPLS penalise divided differences on the actual X
+  values. On very irregular grids, for example near-duplicate X values
+  next to wide gaps, that penalty becomes badly conditioned and the
+  baseline can miss the data by far more than the noise. Resample such
+  spectra to a uniform grid (see \emph{Combining spectra and
+  resampling}) before estimating the background.
 \item
   \textbf{Let fits adjust a scale factor} and \textbf{Let fits adjust an
   offset}. The background shape stays frozen; these make the
@@ -6984,8 +7016,12 @@ copying; the fit still respects their fixed/free state. A function with
 the same internal identity is kept rather than duplicated. Distinct
 functions remain distinct even if their names match. Target-local
 functions are not carried into later spectra. The selection is also
-preserved when resuming a paused sequence. This is independent of
-ignoring functions in the parameter-change pause monitor.
+preserved when resuming a paused sequence. Running a sequential fit
+again over spectra that already received the copied functions therefore
+refits each spectrum from its own values, not from the previous
+spectrum; CurveMole says so when the fit completes. Remove the functions
+from the targets to propagate the source values again. This is
+independent of ignoring functions in the parameter-change pause monitor.
 
 For newly copied functions, parameter values and structure are
 propagated. The dialog separately controls whether to preserve bounds,
@@ -7008,7 +7044,10 @@ Two optional safeguards can pause a sequence:
   percent;
 \item
   a free parameter changes by more than a selected normalized amount;
-  the default is 75 percent.
+  the default is 75 percent. The change is divided by the larger of the
+  two magnitudes (or a parameter-specific scale near zero), so it is at
+  most 200 percent (reached when the sign flips); the limit can be set
+  up to that value.
 \end{itemize}
 
 Specific source functions can be excluded from the parameter-change
@@ -8568,10 +8607,15 @@ streamed fit history; schema 4 also preserves independent-fit covariance
 and correlation as block matrices. This reduces memory while preserving
 recorded fits and sample values. Schemas 1 through 3 remain readable.
 Newly saved projects require a reader supporting schema 4 block
-matrices; keep a backup when sharing with older installations. Model
-files remain at schema 2. The stable workflow format is schema 2; 1.2.0
-adds workflow schema 3 for batch imports and preprocessing while
-retaining support for legacy schema 1/2 recipes.
+matrices; keep a backup when sharing with older installations. Infinite
+values in recorded results (open bounds, for example) are stored as the
+strings \texttt{"Infinity"}/\texttt{"-Infinity"} and read back as
+numbers; NaN is stored as \texttt{null}. A result text that is literally
+\texttt{Infinity} is stored escaped, so CurveMole 1.7.0 and earlier show
+it as a small dictionary instead of the text. Model files remain at
+schema 2. The stable workflow format is schema 2; 1.2.0 adds workflow
+schema 3 for batch imports and preprocessing while retaining support for
+legacy schema 1/2 recipes.
 
 NumPy arrays are loaded with \texttt{allow\_pickle=False}. CurveMole
 projects never require executing a Python pickle. The format is
@@ -9621,6 +9665,12 @@ argument for each plugin whose Python source may run:
 \end{Highlighting}
 \end{Shaded}
 
+Append \texttt{=FINGERPRINT} to pin the reviewed source
+(\texttt{-\/-trust-plugin\ org.example.lineshape=\textless{}sha256\textgreater{}}):
+a plugin whose source changed is then refused. Trusting the bare
+identifier runs any source with that identifier, so \texttt{run} warns
+and reports the fingerprint to pin.
+
 Trust is never inferred merely because a manifest is present. Trusted
 plugins run under the permissions declared in their manifests, as in the
 desktop application (Section 18.4); an undeclared operation stops the
@@ -10400,12 +10450,15 @@ code.
 CurveMole}\label{research-using-curvemole}}
 
 Cite the exact software version used in your bibliography. This manual
-describes \textbf{CurveMole 1.7.0}, whose reference is:
+describes \textbf{CurveMole 1.7.1}, whose reference is:
+
+Zenodo archival is pending; use this version's GitHub release until its
+DOI is available.
 
 \begin{quote}
 Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version
-1.7.0) {[}Computer software{]}. Zenodo.
-https://doi.org/10.5281/zenodo.25482764
+1.7.1) {[}Computer software{]}. GitHub.
+https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.1
 \end{quote}
 
 If you used another release, including a beta, use that release's own
@@ -10420,7 +10473,7 @@ Use the software name, exact version and version-independent SciCrunch
 RRID:
 
 \begin{quote}
-Data were analysed with CurveMole version 1.7.0 (RRID:SCR\_029214).
+Data were analysed with CurveMole version 1.7.1 (RRID:SCR\_029214).
 \end{quote}
 
 \href{https://scicrunch.org/resolver/RRID:SCR_029214}{RRID:SCR\_029214}
@@ -10815,9 +10868,9 @@ macOS disk image\strut
 \bottomrule
 \end{longtable}
 
-\hypertarget{appendix-d.-version-1.7.0-limitations}{%
-\chapter{Appendix D. Version 1.7.0
-limitations}\label{appendix-d.-version-1.7.0-limitations}}
+\hypertarget{appendix-d.-version-1.7.1-limitations}{%
+\chapter{Appendix D. Version 1.7.1
+limitations}\label{appendix-d.-version-1.7.1-limitations}}
 
 The following boundaries apply to this release:
 
@@ -10890,7 +10943,7 @@ contracts.
 \chapter{Appendix F. Python scripting
 reference}\label{appendix-f.-python-scripting-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.7.0.} \textbf{Current release
+\textbf{Stable API baseline: CurveMole 1.7.1.} \textbf{Current release
 behavior.} This edition includes the November 2026 scientific and
 data-integrity corrections. Use the documents matching your installed
 release; these corrections are not implied for older executables.
@@ -10915,7 +10968,7 @@ executables.
 \hypertarget{installation-and-imports}{%
 \section{1. Installation and imports}\label{installation-and-imports}}
 
-Install the 1.7.0 wheel in a Python environment, or run
+Install the 1.7.1 wheel in a Python environment, or run
 \texttt{python\ -m\ pip\ install\ -e\ .} from a source checkout. A
 desktop executable is not a general Python interpreter. Run scripts with
 \texttt{python\ analysis.py}; no Qt event loop or open CurveMole window
@@ -12698,14 +12751,17 @@ spectrum uses its most specific recorded fit. Statistics come from the
 spectrum's own residuals, so an independent-batch row equals a fit of
 that spectrum alone, \texttt{k} counts its own free parameters and, with
 known noise scales, the batch's joint AIC is the sum of the rows.
-Spectra of a global fit have empty \texttt{k},
-\texttt{degrees\_of\_freedom}, \texttt{reduced\_chi\_square} and
-information criteria (parameters are shared); the global-fit row holds
-the joint values. \texttt{chi\_square} falls back to the weighted
-residual sum when no likelihood is defined. \texttt{fit\_current} is
-False when data, model or values changed after fitting; the recorded
-statistics are kept. A spectrum without a fit keeps its row with missing
-values. Dtypes: \texttt{boolean} for
+\texttt{converged} and \texttt{evaluations} are likewise the spectrum's
+own (missing for batches recorded by releases before 1.7.1, where only
+the batch total is known), and a spectrum that converged in a partly
+failed batch keeps its chi-square and information criteria. Spectra of a
+global fit have empty \texttt{k}, \texttt{degrees\_of\_freedom},
+\texttt{reduced\_chi\_square} and information criteria (parameters are
+shared); the global-fit row holds the joint values. \texttt{chi\_square}
+falls back to the weighted residual sum when no likelihood is defined.
+\texttt{fit\_current} is False when data, model or values changed after
+fitting; the recorded statistics are kept. A spectrum without a fit
+keeps its row with missing values. Dtypes: \texttt{boolean} for
 \texttt{fit\_current}/\texttt{converged}, \texttt{Int64} for
 \texttt{spectra}, \texttt{evaluations}, \texttt{N}, \texttt{k},
 \texttt{degrees\_of\_freedom}, \texttt{Float64} for the other
@@ -12965,10 +13021,10 @@ Return/behavior\strut
 \midrule
 \endhead
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
-\texttt{save\_project(project,\ path,\ *,\ include\_uncertainty\_samples=True,\ portable=False,\ update\_project\_path=True,\ pre\_commit\_check=None)}\strut
+\texttt{save\_project(project,\ path,\ *,\ include\_uncertainty\_samples=True,\ portable=False,\ update\_project\_path=True,\ pre\_commit\_check=None,\ strip\_source\_paths=False)}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-\texttt{Path}; atomic \texttt{.fitproj}, creates parent and normalizes
-suffix\strut
+\texttt{Path}; atomic, durable (fsync) \texttt{.fitproj}, creates parent
+and normalizes suffix\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{load\_project(path,\ *,\ partial\_recovery=False,\ limits=None,\ cancellation=None)}\strut
@@ -13036,7 +13092,9 @@ memory or making the application unresponsive. CLI and Python calls
 retain their default limits unless explicitly overridden through the
 Python API.
 
-\texttt{portable=True} strips local paths. Detached snapshots require
+\texttt{portable=True} strips local paths;
+\texttt{strip\_source\_paths=True} keeps only the source file names (the
+export bundle's project copy uses it). Detached snapshots require
 \texttt{update\_project\_path=False} when saving. Project schema is
 \textbf{4} and model schema is \textbf{2}. Workflow schema is \textbf{2}
 in 1.1.0 and \textbf{3} from 1.2.0 additions; legacy workflow schemas
@@ -13495,7 +13553,7 @@ command. Supply a few non-sensitive representative rows when needed;
 repository source is unnecessary for this documented surface.
 
 \begin{quote}
-Using the attached CurveMole 1.7.0 Python audit, write
+Using the attached CurveMole 1.7.1 Python audit, write
 \texttt{analysis.py} for Python 3.12+. CSV has named columns \texttt{x},
 \texttt{signal}, \texttt{sigma}. Fit constant background plus an
 area-normalized Gaussian near 520 with positive sigma, mask 530-532,
@@ -13514,9 +13572,9 @@ analysis.
 \chapter{Appendix G. YAML workflow
 reference}\label{appendix-g.-yaml-workflow-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.7.0.} \textbf{Workflow schema:
+\textbf{Stable API baseline: CurveMole 1.7.1.} \textbf{Workflow schema:
 3; legacy schemas 1 and 2 remain accepted. Checked on 2026-11-02.} This
-reference documents CurveMole 1.7.0, including folder/pattern imports,
+reference documents CurveMole 1.7.1, including folder/pattern imports,
 templates, shared selectors, preprocessing, validation and output
 controls. Use \texttt{schema\_version:\ 3} for these workflow fields.
 Schemas 1 and 2 retain their legacy fields; older executables can reject
@@ -13597,7 +13655,7 @@ existing import options for batch imports.
 inspect}\label{w2.-run-validate-and-inspect}}
 
 Install the exact downloaded CurveMole wheel in a Python 3.12+
-environment. For the current operations install the \texttt{1.7.0}
+environment. For the current operations install the \texttt{1.7.1}
 wheel; older wheels may support only a subset of this interface. Then
 run:
 
@@ -13614,9 +13672,10 @@ run:
 \texttt{python\ -m\ curvemole} is an alternative to the
 \texttt{curvemole} executable. The global \texttt{-\/-json} option may
 also appear before the subcommand. \texttt{run} accepts only the
-workflow path, repeated \texttt{-\/-trust-plugin\ IDENTIFIER} options,
-and \texttt{-\/-json} beyond the global options; it does not accept fit
-or export overrides.
+workflow path, repeated
+\texttt{-\/-trust-plugin\ IDENTIFIER{[}=FINGERPRINT{]}} options, and
+\texttt{-\/-json} beyond the global options; it does not accept fit or
+export overrides.
 
 In 1.1.0, validation checks only the outer schema and container types.
 In 1.2.0, validation also checks supported keys and nested shapes in
@@ -16031,12 +16090,16 @@ not a filename:
 \end{Shaded}
 
 The identifier above is a placeholder; replace it with the identifier
-declared inside your actual manifest. For the desktop runner, first
-review and enable the same local plugin through \textbf{File
-\textgreater{} Plugin Manager}. The worker verifies that the approved
-manifest/source fingerprint still matches at launch. Merely placing a
-path in \texttt{plugins} does not authorise execution. Plugins run
-Python with the user's permissions. Safe formula functions are a
+declared inside your actual manifest. Trusting an identifier runs
+whatever source carries it; \texttt{run} then warns and reports the
+source fingerprint. Pass
+\texttt{-\/-trust-plugin\ IDENTIFIER=FINGERPRINT} to run only that
+reviewed source: a changed plugin is refused (exit code 6). For the
+desktop runner, first review and enable the same local plugin through
+\textbf{File \textgreater{} Plugin Manager}. The worker verifies that
+the approved manifest/source fingerprint still matches at launch. Merely
+placing a path in \texttt{plugins} does not authorise execution. Plugins
+run Python with the user's permissions. Safe formula functions are a
 different mechanism.
 
 The workflow does not export plugin source. Keep manifest/source
@@ -16118,7 +16181,7 @@ Example prompt:
 
 \begin{quote}
 Use the attached CurveMole YAML audit as the API contract. I am running
-CurveMole 1.7.0. Create one schema-3 workflow for the attached column
+CurveMole 1.7.1. Create one schema-3 workflow for the attached column
 layout. Use only documented fields and function names. Ask for missing
 scientific assumptions. Return the complete YAML, the validate/run
 commands, the expected outputs, and any limitations. If the task needs
@@ -16219,10 +16282,10 @@ editions are available here:
 \begin{itemize}
 \tightlist
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.0/docs/ai-python-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.1/docs/ai-python-audit.md}{Download
   Python audit}
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.0/docs/ai-yaml-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.1/docs/ai-yaml-audit.md}{Download
   YAML audit}
 \end{itemize}
 
@@ -16289,7 +16352,7 @@ cannot describe every user-installed extension.
 A YAML request can be written as:
 
 \begin{verbatim}
-Use the attached audit for CurveMole 1.7.0. Generate a complete schema-3
+Use the attached audit for CurveMole 1.7.1. Generate a complete schema-3
 workflow and the CLI commands to validate and run it. Import *.csv from data/
 in natural filename order. Files have a comma separator, a header and x, y, sigma_y
 columns; sigma_y means one standard deviation. Apply a constant background and
@@ -16304,7 +16367,7 @@ A Python request can be written as:
 
 \begin{verbatim}
 Use the attached Python automation audit as the interface reference for CurveMole
-1.7.0. Write a complete runnable script, including imports, for the input layout
+1.7.1. Write a complete runnable script, including imports, for the input layout
 and model I describe below. Use the documented core API and exact argument names.
 Check fit success and warnings, keep input files unchanged, and save a new project
 and an analysis bundle. Include installation and execution commands. Ask for

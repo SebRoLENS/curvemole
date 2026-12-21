@@ -1,6 +1,6 @@
 # CurveMole Python API audit for AI-assisted scripting
 
-**Stable API baseline: CurveMole 1.7.0.**
+**Stable API baseline: CurveMole 1.7.1.**
 **Audit date: 2026-11-02.**
 
 Download this Markdown file and attach it directly to an AI conversation. It is
@@ -40,7 +40,7 @@ Suggested user prompt:
 
 ## Complete scripting contract
 
-**Stable API baseline: CurveMole 1.7.0.**
+**Stable API baseline: CurveMole 1.7.1.**
 **Current release behavior.** This edition includes the November 2026 scientific
 and data-integrity corrections. Use the documents matching your installed release;
 these corrections are not implied for older executables.
@@ -61,7 +61,7 @@ these corrections do not apply retroactively to earlier executables.
 
 ## 1. Installation and imports
 
-Install the 1.7.0 wheel in a Python environment, or run
+Install the 1.7.1 wheel in a Python environment, or run
 `python -m pip install -e .` from a source checkout. A desktop executable is not
 a general Python interpreter. Run scripts with `python analysis.py`; no Qt event
 loop or open CurveMole window is needed. A script creates its own objects and does
@@ -901,7 +901,10 @@ spectra of the fit on a global-fit row, missing without a fit.
 most specific recorded fit. Statistics come from the spectrum's own residuals, so
 an independent-batch row equals a fit of that spectrum alone, `k` counts its own
 free parameters and, with known noise scales, the batch's joint AIC is the sum of
-the rows. Spectra of a global fit have empty `k`, `degrees_of_freedom`,
+the rows. `converged` and `evaluations` are likewise the spectrum's own (missing
+for batches recorded by releases before 1.7.1, where only the batch total is
+known), and a spectrum that converged in a partly failed batch keeps its
+chi-square and information criteria. Spectra of a global fit have empty `k`, `degrees_of_freedom`,
 `reduced_chi_square` and information criteria (parameters are shared); the
 global-fit row holds the joint values. `chi_square` falls back to the weighted
 residual sum when no likelihood is defined. `fit_current` is False when data,
@@ -1409,7 +1412,7 @@ documented APIs, state assumptions, check success, retain warnings, preserve
 input files, and provide a run command. Supply a few non-sensitive representative
 rows when needed; repository source is unnecessary for this documented surface.
 
-> Using the attached CurveMole 1.7.0 Python audit, write `analysis.py` for Python
+> Using the attached CurveMole 1.7.1 Python audit, write `analysis.py` for Python
 > 3.12+. CSV has named columns `x`, `signal`, `sigma`. Fit constant background
 > plus an area-normalized Gaussian near 520 with positive sigma, mask 530-532,
 > report fitted values/errors/warnings, and save a new `.fitproj` plus numeric

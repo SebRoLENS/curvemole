@@ -5,7 +5,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
-<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+## [1.7.1] - 2026-12-21
+
 ### Added
 
 - Add direct tests for editing subtracted backgrounds. ([`526c2cdc`](https://github.com/SebRoLENS/curvemole/commit/526c2cdcc0aa675b9a78fc260f068fceb832a388))
@@ -140,7 +141,6 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Explain why MCMC with X uncertainties can differ from the fit. ([`de0dfaf1`](https://github.com/SebRoLENS/curvemole/commit/de0dfaf11ca65b8938281cf7ab8425f512d87402))
 - Document how project files store infinite result values. ([`a78f71e7`](https://github.com/SebRoLENS/curvemole/commit/a78f71e797ee954804491ea331247a35b5e04fc2))
 - Document how instrument text tables and HDF5 data in other files are imported. ([`44db7a19`](https://github.com/SebRoLENS/curvemole/commit/44db7a19aca545194c4e241e861d9a7699a8059a))
-<!-- END AUTOMATED CHANGES -->
 
 ## [1.7.0] - 2026-12-20
 
