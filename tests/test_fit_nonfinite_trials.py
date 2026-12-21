@@ -57,7 +57,7 @@ def test_jacobian_uses_the_defined_side_near_the_domain_edge():
     registry = FunctionRegistry()
     registry.extend(builtin_definitions())
     registry.register(formula_definition("edge_sqrt", "edge_sqrt", "a*sqrt(x - c)",
-                                         defaults={"a": 2.0, "c": -1e-9}), replace=True)
+                                         defaults={"a": 2.0, "c": 0.0}), replace=True)
     x = np.linspace(0, 1, 11)
     curve = Curve("k", x, 2 * np.sqrt(x + 1))
     model = Model(components=[Component.create("edge_sqrt", registry=registry)])
@@ -68,7 +68,10 @@ def test_jacobian_uses_the_defined_side_near_the_domain_edge():
     assert np.all(np.isfinite(jacobian))
     # d/da a*sqrt(x - c) = sqrt(x - c) at x > 0 (the column of a is unaffected).
     a_column = problem.free_paths.index(next(p for p in problem.free_paths if p.endswith(".a")))
-    np.testing.assert_allclose(jacobian[1:, a_column], np.sqrt(x[1:] + 1e-9), rtol=1e-6)
+    np.testing.assert_allclose(jacobian[:, a_column], np.sqrt(x), rtol=1e-6)
+    # At x = 0 the probe c + h leaves the domain; the backward difference is used.
+    c_column = 1 - a_column
+    assert jacobian[0, c_column] != 0
 
 
 def test_scalar_expression_operations_follow_numpy():

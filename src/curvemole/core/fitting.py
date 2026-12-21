@@ -946,24 +946,23 @@ class Fitter:
             ):
                 curve = curves[index]
                 results[curve.id] = result
+                # Match the serial path: commit state and parameters before the
+                # callback; failed fits leave the original model intact.
+                curve.state = CurveState.FITTED if result.success else CurveState.FAILED
+                if result.success:
+                    for path, parameter in models[curve.id].parameter_map(curve.id).items():
+                        estimate = result.parameters.get(path)
+                        if estimate is not None:
+                            parameter.value = estimate.value
+                            parameter.standard_error = estimate.standard_error
+                            parameter.ci_low = estimate.ci_low
+                            parameter.ci_high = estimate.ci_high
                 if on_curve_result:
                     on_curve_result(curve.id, result)
                 if progress:
                     progress(len(results) / len(curves), _("Completed {name}").format(name=curve.name))
-
-        # Match the serial path: failed fits leave the original model intact.
-        for curve in curves:
-            result = results[curve.id]
-            curve.state = CurveState.FITTED if result.success else CurveState.FAILED
-            if result.success:
-                for path, parameter in models[curve.id].parameter_map(curve.id).items():
-                    estimate = result.parameters.get(path)
-                    if estimate is not None:
-                        parameter.value = estimate.value
-                        parameter.standard_error = estimate.standard_error
-                        parameter.ci_low = estimate.ci_low
-                        parameter.ci_high = estimate.ci_high
-        return _merge_results([results[curve.id] for curve in curves], plan.mode, plan.settings)
+        return _merge_results([results[curve.id] for curve in curves], plan.mode, plan.settings,
+                              infer=self._compute_inference)
 
     def _fit_sequential(
         self,
@@ -1034,6 +1033,10 @@ class Fitter:
                     problem, settings, initial, scales, residual_unit, execution, cancellation, progress)
             finally:
                 problem.allow_nonfinite = False
+            # Inside the try: an error while building the statistics must not
+            # leave the curves RUNNING with half-committed parameters.
+            return self._fit_result(problem, plan, curves, least_squares, covariance_jacobian, scales,
+                                    execution, original_parameter_state)
         except FitCancelled:
             _restore_parameters(problem.parameters if "problem" in locals() else {}, original_parameter_state)
             for curve in curves:
@@ -1051,8 +1054,6 @@ class Fitter:
             if isinstance(exc, (FitError, ConstraintError)):
                 raise
             raise FitError(_("Least-squares solver failed: {error}").format(error=exc)) from exc
-        return self._fit_result(problem, plan, curves, least_squares, covariance_jacobian, scales,
-                                execution, original_parameter_state)
 
     def _solve(self, problem, settings, initial, scales, residual_unit, execution, cancellation, progress):
         """Run the global search (if any) and the selected solver on the scaled problem.
@@ -1373,11 +1374,14 @@ def _automatic_de_bounds(problem: _Problem, settings: FitSettings) -> tuple[np.n
         if not math.isfinite(value):
             raise FitError(_("Differential Evolution needs a finite initial value for {path}.").format(
                 path=path))
+        # Centre the search on the start the solver actually uses (clipped
+        # into the bounds), so a finite bound cannot end up on the wrong side.
+        value = min(max(value, float(lower[index])), float(upper[index]))
         if value:
             scale = abs(value)
         else:
             name = problem.parameters[path].name.lower()
-            if name in {"center", "position"}:
+            if name in {"center", "centre", "position", "x0", "mu"}:
                 scale = x_span
             elif name == "area":
                 scale = y_span * x_span
