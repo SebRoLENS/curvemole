@@ -81,14 +81,29 @@ class UndoService(QObject):
             return False
         modified = None if modified_curve_ids is None else set(modified_curve_ids)
         preserved = None if preserve_curve_ids is None else set(preserve_curve_ids)
+        # Fit states before and after the change: Undo returns a fitted curve to
+        # "Fitted" instead of leaving it "Modified/outdated" by the edit it reverts,
+        # unless something else changed that curve's state in between.
+        before: dict[str, Any] = {}
+        after: dict[str, Any] = {}
 
-        def wrapped(operation: Callable[[], None]) -> None:
+        def states() -> dict[str, Any]:
+            return {curve.id: curve.state for curve in window.project.curves}
+
+        def wrapped(operation: Callable[[], None], undoing: bool) -> None:
+            if not undoing:
+                before.clear()
+                before.update(states())
             operation()
             if refresh:
-                window._after_edit(modified, preserved)
+                window._after_edit(modified, preserved,
+                                   curve_states=(before, after) if undoing else None)
+            if not undoing:
+                after.clear()
+                after.update(states())
 
-        self.stack.push(CallbackCommand(text, self.guarded(lambda: wrapped(redo)),
-                                        self.guarded(lambda: wrapped(undo))))
+        self.stack.push(CallbackCommand(text, self.guarded(lambda: wrapped(redo, False)),
+                                        self.guarded(lambda: wrapped(undo, True))))
         return True
 
     def push_model_edit(self, edit: ModelEdit, text: str) -> bool:
@@ -113,6 +128,13 @@ class UndoService(QObject):
         """Forget the history, e.g. for a new or newly opened project."""
         self.stack.clear()
         self.mark_saved()
+
+    def discard_revisions_since(self, revision: int | None) -> None:
+        """Forget revisions after ``revision`` made by an operation that was reverted."""
+        if revision is None or self._accounted_revision != revision:
+            # Untracked changes predate the reverted operation: keep counting them.
+            self._outside_changes = True
+        self._accounted_revision = self.window.project.revision
 
     def project_replaced(self, _project: Any = None) -> None:
         # Plugin snapshots and fit Undo may swap the Project object; their

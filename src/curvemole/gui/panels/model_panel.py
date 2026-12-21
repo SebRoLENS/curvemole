@@ -879,8 +879,9 @@ class ModelPanel(QWidget):
                 baseline = baseline.to_dict(arrays=False)
             background_note = background_uncertainty_note(baseline)
             treatment = background_uncertainty_record(baseline)
+            stale_fit = self.project.dataset.curve(self.curve_id).state != CurveState.FITTED
             outdated = (not background_uncertainty_is_current(self.project, treatment) if treatment
-                        else self.project.dataset.curve(self.curve_id).state != CurveState.FITTED)
+                        else stale_fit)
             provenance = _(DISPLAY_METHODS[chosen]) if chosen else self.tr("No analysis selected")
             if confidence is not None:
                 provenance = self.tr("{method} ({confidence} confidence)").format(
@@ -895,6 +896,12 @@ class ModelPanel(QWidget):
                 error = QTableWidgetItem(
                     "—" if parameter.standard_error is None else f"{parameter.standard_error:.5g}"
                 )
+                if parameter.standard_error is not None and stale_fit:
+                    # The data or model changed after the fit that produced this error.
+                    error.setText(self.tr("Recorded: {interval}").format(interval=error.text()))
+                    error.setForeground(QColor("#9b6500"))
+                    error.setToolTip(self.tr(
+                        "Historical result. The spectrum or model has changed since this analysis."))
                 error.setFlags(error.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.parameters.setItem(row, 2, error)
                 path = model.parameter_path(self.curve_id, component.id, name)
@@ -1096,6 +1103,8 @@ class ModelPanel(QWidget):
                 value = float(item.text()) if item.text().strip() else math.inf
             else:
                 value = float(item.text())
+                if not math.isfinite(value):
+                    raise ValueError(item.text())
         except ValueError:
             QMessageBox.warning(self, self.tr("Parameter"), self.tr("Enter a valid number."))
             self.refresh_parameters()

@@ -2465,6 +2465,8 @@ class MainWindow(QMainWindow):
         parameter = self.project.model_for(curve_id).component(component_id).parameters[name]
         old = getattr(parameter, field)
         try:
+            if field == "value" and not math.isfinite(float(value)):
+                raise ValueError(self.tr("Use a finite initial value and valid limits."))
             setattr(parameter, field, value)
             parameter.validate()
             self._validate_all_links()
@@ -2474,13 +2476,18 @@ class MainWindow(QMainWindow):
             self._show_error(self.tr("Parameter constraint"), exc)
             self.model_panel.refresh_parameters()
             return
-        def assign(value):
+        # A new value invalidates the fit's error and interval for it (Undo restores them).
+        old_errors = (parameter.standard_error, parameter.ci_low, parameter.ci_high)
+        new_errors = (None, None, None) if field == "value" and value != old else old_errors
+
+        def assign(value, errors):
             target = self.project.model_for(curve_id).component(component_id).parameters[name]
             setattr(target, field, value)
+            target.standard_error, target.ci_low, target.ci_high = errors
         self._push_change(
             self.tr("Edit parameter"),
-            lambda: assign(value),
-            lambda: assign(old),
+            lambda: assign(value, new_errors),
+            lambda: assign(old, old_errors),
             modified_curve_ids={curve_id},
         )
 
@@ -2981,13 +2988,18 @@ class MainWindow(QMainWindow):
         # A plugin or model Undo can reconstruct parameters between executions.
         # Keep stable paths in the command, rather than retaining old instances.
         paths = {id(parameter): path for path, parameter in self.project.parameter_map().items()}
-        edits = [(paths[id(parameter)].split(".", 2), old, new)
+        # A dragged value invalidates the fit's error and interval for it (Undo restores them).
+        edits = [(paths[id(parameter)].split(".", 2), old, new,
+                  (parameter.standard_error, parameter.ci_low, parameter.ci_high))
                  for parameter, old, new in changes]
 
         def assign(position):
-            for (curve_id, component_id, name), old, new in edits:
+            for (curve_id, component_id, name), old, new, errors in edits:
                 parameter = self.project.model_for(curve_id).component(component_id).parameters[name]
                 parameter.value = (old, new)[position]
+                if new != old:
+                    parameter.standard_error, parameter.ci_low, parameter.ci_high = (
+                        errors if position == 0 else (None, None, None))
 
         try:
             assign(1)
@@ -2999,7 +3011,7 @@ class MainWindow(QMainWindow):
             return
         assign(0)
         self._push_change(text, lambda: assign(1), lambda: assign(0),
-                          modified_curve_ids={key[0] for key, _old, _new in edits})
+                          modified_curve_ids={key[0] for key, *_ in edits})
 
     def _set_data_point_edit_mode(self, enabled: bool) -> None:
         editor = self.plot_workspace.point_editor
@@ -3849,11 +3861,23 @@ class MainWindow(QMainWindow):
         self,
         modified_curve_ids: set[str] | None = None,
         preserve_curve_ids: set[str] | None = None,
+        *,
+        curve_states: tuple[dict[str, CurveState], dict[str, CurveState]] | None = None,
     ) -> None:
         try:
             self.project.touch()
         except PermissionError as exc:
             self._show_error(self.tr("Read-only project"), exc)
+        if curve_states is not None:
+            # Undo: a curve whose state is still the one the change left behind
+            # returns to its state before the change; others are invalidated.
+            before, after = curve_states
+            restored = set()
+            for curve in self.project.curves:
+                if curve.id in before and curve.id in after and curve.state == after[curve.id]:
+                    curve.state = before[curve.id]
+                    restored.add(curve.id)
+            preserve_curve_ids = set(preserve_curve_ids or ()) | restored
         if modified_curve_ids is None:
             modified_curve_ids = self.curve_tree.selected_curve_ids() or (
                 {self.active_curve_id} if self.active_curve_id else set()
