@@ -480,6 +480,9 @@ class FitController(QObject):
             window._run_background(operation, finished, window.tr("Fitting…"), partial=partial)
         except Exception:
             window.fit_lifecycle.abort()
+            if not window.task_running:
+                # Nothing started: drop the token and the "fit running" flags set above.
+                window._reset_task_state()
             window.fit_lifecycle.done()
             raise
 

@@ -148,11 +148,15 @@ class FitLifecycleController:
     def complete(self, result):
         window = self.window
         before = getattr(window, "_fit_undo_before", None)
-        window._fit_undo_before = None
         if before is not None:
             if result.success or result.curve_outputs or result.paused_curve_id:
-                window.undo_service.push_applied(FitUndoCommand(window, before, _capture(window, before["scope"])))
+                command = FitUndoCommand(window, before, _capture(window, before["scope"]))
+                # Keep the snapshot until the command is recorded: if this step
+                # fails, abort() can still restore the state before the fit.
+                window._fit_undo_before = None
+                window.undo_service.push_applied(command)
             else:
+                window._fit_undo_before = None
                 _restore(window, before, discard=True)
 
     def abort(self):

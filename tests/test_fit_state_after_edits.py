@@ -212,3 +212,36 @@ def test_hidden_spectra_are_left_out_of_fit_plans(fitted, monkeypatch):
     monkeypatch.setattr(window.curve_tree, "selected_curve_ids", lambda: {hidden.id})
     window.quick_fit()
     assert runs[-1].curve_ids == [hidden.id]
+
+
+def test_failed_task_start_leaves_no_running_fit_state(fitted, monkeypatch):
+    _, window, curve, _, _ = fitted
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("thread could not start")
+
+    monkeypatch.setattr(window, "_run_background", broken)
+    with pytest.raises(RuntimeError):
+        window._run_fit(FitPlan([curve.id], FitMode.INDEPENDENT))
+    assert not window._fit_task_active
+    assert window.task_runner.cancellation is None
+
+
+def test_fit_completion_failure_can_still_be_aborted(fitted, monkeypatch):
+    _, window, curve, component, _ = fitted
+    centre = component.parameters["center"]
+    value = centre.value
+    from curvemole.gui import fit_undo
+
+    def capture_then_fail(*args, **kwargs):
+        raise RuntimeError("snapshot failed")
+
+    window.fit_lifecycle.begin(FitPlan([curve.id]))
+    centre.value = 2.0
+    original = fit_undo._capture
+    monkeypatch.setattr(fit_undo, "_capture", capture_then_fail)
+    with pytest.raises(RuntimeError):
+        window.fit_lifecycle.complete(window.project.results["last_fit"])
+    monkeypatch.setattr(fit_undo, "_capture", original)
+    window.fit_lifecycle.abort()
+    assert centre.value == value
