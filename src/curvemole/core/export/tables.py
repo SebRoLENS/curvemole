@@ -156,8 +156,8 @@ def analysis_dataframes(
     import pandas as pd
 
     from curvemole.core.export.records import (
+        FitCurrency,
         fit_inclusion,
-        fit_is_current,
         model_band,
         recorded_fit,
         standardized_residuals,
@@ -168,6 +168,7 @@ def analysis_dataframes(
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
     values = project.resolved_parameter_values()
+    currency = FitCurrency(project, values)
     observations: list[pd.DataFrame] = []
     components: list[pd.DataFrame] = []
     metadata: list[dict[str, Any]] = []
@@ -184,7 +185,7 @@ def analysis_dataframes(
             band_high = np.full(n, np.nan)
             evaluated: dict[str, np.ndarray] = {}
             fit = recorded_fit(project, curve.id, result)
-            current = fit_is_current(project, curve, fit, values)
+            current = currency.is_current(curve, fit)
             if model is not None and model.components:
                 total, evaluated = model.evaluate(
                     curve.x, curve_id=curve.id, values=values, registry=registry, components=True,
@@ -194,7 +195,7 @@ def analysis_dataframes(
                     evaluated_components=evaluated,
                 )
                 if current:
-                    band = model_band(project, curve, model, fit, values, registry)
+                    band = model_band(project, curve, model, fit, values, registry, currency=currency)
                     if band is not None:
                         band_error, critical = band
                         band_low, band_high = total - critical * band_error, total + critical * band_error
@@ -304,13 +305,14 @@ def model_grid_dataframes(
     """
     import pandas as pd
 
-    from curvemole.core.export.records import fit_is_current, model_band, recorded_fit
+    from curvemole.core.export.records import FitCurrency, model_band, recorded_fit
     from curvemole.core.figure_export import _component_trace
 
     registry = registry or _registry_for_project(project)
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
     values = project.resolved_parameter_values()
+    currency = FitCurrency(project, values)
     totals: list[pd.DataFrame] = []
     parts: list[pd.DataFrame] = []
     for curve in project.curves:
@@ -330,8 +332,8 @@ def model_grid_dataframes(
                                       evaluated_components=evaluated)
         error = low = high = np.full(len(grid), np.nan)
         fit = recorded_fit(project, curve.id, result)
-        if fit_is_current(project, curve, fit, values):
-            band = model_band(project, curve, model, fit, values, registry, x=grid)
+        if currency.is_current(curve, fit):
+            band = model_band(project, curve, model, fit, values, registry, x=grid, currency=currency)
             if band is not None:
                 error, critical = band
                 low, high = total - critical * error, total + critical * error
@@ -364,12 +366,13 @@ def peaks_dataframe(
     """Derived component quantities (area, FWHM, ...) with delta-method standard errors."""
     import pandas as pd
 
-    from curvemole.core.export.records import derived_uncertainties, fit_is_current, recorded_fit
+    from curvemole.core.export.records import FitCurrency, derived_uncertainties, recorded_fit
 
     registry = registry or _registry_for_project(project)
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
     values = project.resolved_parameter_values()
+    currency = FitCurrency(project, values)
     rows = []
     for series in project.dataset.series:
         for curve in series.curves:
@@ -378,8 +381,8 @@ def peaks_dataframe(
                 continue
             derived = model.derived_quantities(curve_id=curve.id, values=values, registry=registry)
             fit = recorded_fit(project, curve.id, result)
-            errors = (derived_uncertainties(project, curve, model, fit, values, registry)
-                      if fit_is_current(project, curve, fit, values) else {})
+            errors = (derived_uncertainties(project, curve, model, fit, values, registry, currency=currency)
+                      if currency.is_current(curve, fit) else {})
             for component in model.display_components:
                 for quantity, value in derived.get(component.id, {}).items():
                     rows.append({
@@ -455,11 +458,11 @@ def parameter_dataframe(
     rows: list[dict[str, Any]] = []
     estimates: Mapping[str, Any] = result.parameters if isinstance(result, FitResult) else {}
     parameter_values = project.resolved_parameter_values()
-    incompatible: set[str] = set()
-    if isinstance(result, FitResult):
-        from curvemole.core.export.records import incompatible_curves
+    from curvemole.core.export.records import FitCurrency, parameter_uncertainty_is_current
 
-        incompatible = incompatible_curves(project, result, parameter_values)
+    currency = FitCurrency(project, parameter_values)
+    fit = result if isinstance(result, FitResult) else None
+    incompatible: set[str] = currency.incompatible(fit) if fit is not None else set()
     for series in project.dataset.series:
         for curve in series.curves:
             model = project.models.get(curve.id)
@@ -469,6 +472,9 @@ def parameter_dataframe(
                 curve_id=curve.id, values=parameter_values, registry=registry
             )
             compatible_data = curve.id not in incompatible
+            # Uncertainties stored on the parameters belong to the fit that set
+            # them; after an edit they no longer describe the current values.
+            stored_current = parameter_uncertainty_is_current(project, curve, result=fit, currency=currency)
             for component in model.display_components:
                 definition = registry.get(component.function_id)
                 component_derived = derived.get(component.id, {})
@@ -479,9 +485,12 @@ def parameter_dataframe(
                     compatible = compatible_data and (estimate is None or value == estimate.value)
                     if not compatible:
                         estimate = None
-                    error = getattr(estimate, "standard_error", parameter.standard_error) if compatible else None
-                    ci_low = getattr(estimate, "ci_low", parameter.ci_low) if compatible else None
-                    ci_high = getattr(estimate, "ci_high", parameter.ci_high) if compatible else None
+                    if estimate is not None:
+                        error, ci_low, ci_high = estimate.standard_error, estimate.ci_low, estimate.ci_high
+                    elif compatible and stored_current:
+                        error, ci_low, ci_high = parameter.standard_error, parameter.ci_low, parameter.ci_high
+                    else:
+                        error = ci_low = ci_high = None
                     effective_minimum, effective_maximum = parameter.minimum, parameter.maximum
                     if parameter.link and parameter.link_relation != "equal":
                         from curvemole.core.expressions import SafeExpression

@@ -77,10 +77,17 @@ def _shared_output(output):
     return shared
 
 
-def fit_model_matches(result: FitResult, curve_id: str, model, values) -> bool:
-    """Check the current scientific model against fitted values and saved structure."""
-    if any(values.get(path) != estimate.value for path, estimate in result.parameters.items()
-           if path.startswith(curve_id + ".")):
+def fit_model_matches(result: FitResult, curve_id: str, model, values, *, estimates=None) -> bool:
+    """Check the current scientific model against fitted values and saved structure.
+
+    ``estimates`` optionally gives the ``(path, estimate)`` pairs of ``curve_id``
+    already selected from ``result.parameters``, so callers checking every curve
+    of a large fit need not scan all of its parameters once per curve.
+    """
+    if estimates is None:
+        estimates = ((path, estimate) for path, estimate in result.parameters.items()
+                     if path.startswith(curve_id + "."))
+    if any(values.get(path) != estimate.value for path, estimate in estimates):
         return False
     initial = next(
         (item["initial_models"][curve_id] for item in result.provenance.get("executions", [])

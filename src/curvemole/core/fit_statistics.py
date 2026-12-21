@@ -86,10 +86,11 @@ def _joint_statistics(fit: FitResult) -> dict[str, Any]:
 
 def fit_statistics_rows(project: Project, result: FitResult | None = None) -> list[dict[str, Any]]:
     """Rows of :func:`fit_statistics_table` as dictionaries keyed by :data:`COLUMNS`."""
-    from curvemole.core.export.records import fit_is_current, recorded_fit
+    from curvemole.core.export.records import FitCurrency, recorded_fit
     from curvemole.core.fitting import FitMode
 
     values: Mapping[str, float] = project.resolved_parameter_values()
+    currency = FitCurrency(project, values)
     rows: list[dict[str, Any]] = []
     global_fits: dict[int, tuple[FitResult, str]] = {}
     for series in project.dataset.series:
@@ -99,7 +100,7 @@ def fit_statistics_rows(project: Project, result: FitResult | None = None) -> li
             row.update(series=series.name, spectrum=curve.name, curve_id=curve.id, scope="spectrum",
                        state=str(curve.state))
             if fit is not None and curve.id in fit.curve_outputs:
-                row.update(spectra=1, fit_current=fit_is_current(project, curve, fit, values),
+                row.update(spectra=1, fit_current=currency.is_current(curve, fit),
                            fit_mode=fit.mode.value, fit_timestamp=fit.timestamp,
                            converged=bool(fit.success), evaluations=int(fit.evaluations))
                 row.update(_spectrum_statistics(fit, curve.id))
