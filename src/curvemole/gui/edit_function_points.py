@@ -56,7 +56,10 @@ def editable_points(component, registry, *, values=None, curve_id=None):
             return points
     center = values["center"]
     derived = definition.derived_values(values, component.metadata)
-    width = derived.get("FWHM") or values.get("fwhm") or values.get("sigma", values.get("gamma", 1.0))*2.354820045
+    # Fallbacks: sigma is a Gaussian standard deviation, gamma a half width (HWHM).
+    width = (derived.get("FWHM") or values.get("fwhm")
+             or (values["sigma"]*2.354820045 if "sigma" in values
+                 else 2*values["gamma"] if "gamma" in values else 2.354820045))
     width = max(abs(float(width)), abs(center)*1e-12, 1e-12)
     x = np.linspace(center-width, center+width, max(5, len(values)))
     y = definition.evaluate(x, values, component.metadata)
