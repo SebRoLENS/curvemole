@@ -56,7 +56,7 @@ def _number(value: Any) -> float | None:
 
 def _spectrum_statistics(fit: FitResult, curve_id: str) -> dict[str, Any]:
     """Statistics of one spectrum of ``fit``, as if it had been fitted alone."""
-    from curvemole.core.fit_records import curve_outcome
+    from curvemole.core.fit_records import curve_outcome, has_own_statistics
     from curvemole.core.fitting import FitMode, _global_statistics
 
     output = fit.curve_outputs.get(curve_id)
@@ -65,7 +65,7 @@ def _spectrum_statistics(fit: FitResult, curve_id: str) -> dict[str, Any]:
     prefix = curve_id + "."
     k = sum(1 for path in fit.free_parameter_paths if path.startswith(prefix))
     shared = fit.mode == FitMode.GLOBAL and len(fit.curve_outputs) > 1
-    if len(fit.curve_outputs) == 1:
+    if has_own_statistics(fit, curve_id):
         # The record of this spectrum alone: the engine's own statistics.
         statistics = dict(fit.statistics)
     else:

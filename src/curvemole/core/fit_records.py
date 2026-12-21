@@ -33,14 +33,32 @@ def curve_outcome(result: FitResult, curve_id: str) -> tuple[bool | None, int | 
     these were stored give ``None`` where the batch value cannot stand for the
     spectrum.
     """
-    if result.mode == FitMode.GLOBAL or len(result.curve_outputs) <= 1:
+    if result.mode == FitMode.GLOBAL:
         return bool(result.success), int(result.evaluations)
+    # Checked before the one-output shortcut: a batch in which every other
+    # spectrum raised keeps one output but still carries the batch's flag.
     executions = [item for item in result.provenance.get("executions", [])
                   if isinstance(item, dict) and item.get("curve_ids") == [curve_id]]
     if len(executions) == 1 and "evaluations" in executions[0] and "success" in executions[0]:
         return bool(executions[0]["success"]), int(executions[0]["evaluations"])
+    if len(result.curve_outputs) <= 1:
+        return bool(result.success), int(result.evaluations)
     # Every spectrum of a fully successful batch converged; the count is unknown.
     return (True if result.success else None), None
+
+
+def has_own_statistics(result: FitResult, curve_id: str) -> bool:
+    """Whether ``result.statistics`` are those of ``curve_id``'s own solver run.
+
+    True for a result of one spectrum. A batch whose other spectra all raised
+    also keeps one output, but its statistics were computed for the batch (with
+    no inference when the batch failed), so they are not the spectrum's own when
+    the spectrum's convergence differs from the batch flag.
+    """
+    if len(result.curve_outputs) != 1 or curve_id not in result.curve_outputs:
+        return False
+    converged = curve_outcome(result, curve_id)[0]
+    return converged is None or converged == bool(result.success)
 
 
 def baseline_for_curve(result: FitResult, curve_id: str) -> FitResult:
@@ -61,7 +79,7 @@ def baseline_for_curve(result: FitResult, curve_id: str) -> FitResult:
     from curvemole.core.provenance import select_fit_record
     output = _shared_output(result.curve_outputs[curve_id])
     evaluations = curve_outcome(result, curve_id)[1]
-    single = len(result.curve_outputs) == 1
+    single = has_own_statistics(result, curve_id)
     return replace(
         result,
         mode=FitMode.INDEPENDENT,

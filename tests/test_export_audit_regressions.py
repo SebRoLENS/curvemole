@@ -274,6 +274,23 @@ def test_converged_spectrum_of_a_partly_failed_batch_keeps_its_statistics():
     assert table.loc[curves[-1].id, "state"] == str(CurveState.FAILED)
 
 
+def test_only_surviving_spectrum_of_a_failed_batch_keeps_its_own_outcome():
+    # With two spectra and one raising, the merged batch keeps a single output
+    # while its success flag and statistics describe the failed batch.
+    from curvemole.core.fit_records import baseline_for_curve, curve_outcome
+
+    project, curves, result = _mixed_batch(2)
+    assert not result.success and list(result.curve_outputs) == [curves[0].id]
+    converged, evaluations = curve_outcome(result, curves[0].id)
+    assert converged is True
+    assert evaluations == result.provenance["executions"][0]["evaluations"]
+    row = fit_statistics_table(project).set_index("curve_id").loc[curves[0].id]
+    assert bool(row["converged"])
+    for column in ("chi_square", "AIC", "AICc", "BIC"):
+        assert row[column] is not pd.NA and np.isfinite(float(row[column])), column
+    assert baseline_for_curve(result, curves[0].id).statistics["AIC"] == pytest.approx(float(row["AIC"]))
+
+
 def test_legacy_batch_records_do_not_present_the_batch_total_as_per_spectrum():
     from curvemole.core.fit_records import curve_outcome
 
