@@ -603,6 +603,30 @@ def test_excel_sheets_header_detection_and_mapping(tmp_path):
         inspect_file(path, ImportConfig(table="Missing"))
 
 
+def test_hdf5_external_and_virtual_storage_is_refused(tmp_path):
+    """Audit IMP-8: external storage made the reader copy arbitrary local files into the project."""
+    import h5py
+
+    secret = tmp_path / "secret.bin"
+    secret.write_bytes(np.arange(16, dtype="<f8").tobytes())
+    path = tmp_path / "external.h5"
+    with h5py.File(path, "w") as handle:
+        handle.create_dataset("x", shape=(16,), dtype="<f8", external=[(str(secret), 0, 128)])
+        handle.create_dataset("y", data=np.arange(16.))
+    with pytest.raises(DataValidationError, match="other files"):
+        curves(path)
+    source = tmp_path / "source.h5"
+    with h5py.File(source, "w") as handle:
+        handle["data"] = np.vstack([X, Y])
+    layout = h5py.VirtualLayout(shape=(2, len(X)), dtype="f8")
+    layout[:] = h5py.VirtualSource(str(source), "data", shape=(2, len(X)))
+    virtual = tmp_path / "virtual.h5"
+    with h5py.File(virtual, "w") as handle:
+        handle.create_virtual_dataset("table", layout)
+    with pytest.raises(DataValidationError, match="other files"):
+        curves(virtual)
+
+
 def test_hdf5_nexus_and_generic(tmp_path):
     import h5py
 
