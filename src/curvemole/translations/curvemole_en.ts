@@ -2429,6 +2429,10 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The function produced non-finite values during estimation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Parameter</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2446,10 +2450,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Fixed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The function produced non-finite values during estimation.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5334,6 +5334,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Historical result. The spectrum or model has changed since this analysis.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>This column shows the separate fit value and its interval. Open Uncertainty for the full report.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5371,10 +5375,6 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Recorded: {interval}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Historical result. The spectrum or model has changed since this analysis.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

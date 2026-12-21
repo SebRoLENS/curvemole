@@ -2455,6 +2455,10 @@ Avec Initialiser avec des points coché, placez les pics par clic et glisser ;
         <translation>La courbe active n’a aucun point utilisable.</translation>
     </message>
     <message>
+        <source>The function produced non-finite values during estimation.</source>
+        <translation>La fonction a produit des valeurs non finies pendant l’estimation.</translation>
+    </message>
+    <message>
         <source>Parameter</source>
         <translation>Paramètre</translation>
     </message>
@@ -2473,10 +2477,6 @@ Avec Initialiser avec des points coché, placez les pics par clic et glisser ;
     <message>
         <source>Fixed</source>
         <translation>Fixé</translation>
-    </message>
-    <message>
-        <source>The function produced non-finite values during estimation.</source>
-        <translation>La fonction a produit des valeurs non finies pendant l’estimation.</translation>
     </message>
     <message>
         <source>Configure function — {function}</source>
@@ -5389,6 +5389,10 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
         <translation>{method} (confiance {confidence})</translation>
     </message>
     <message>
+        <source>Historical result. The spectrum or model has changed since this analysis.</source>
+        <translation>Résultat historique. Le spectre ou le modèle a changé depuis cette analyse.</translation>
+    </message>
+    <message>
         <source>This column shows the separate fit value and its interval. Open Uncertainty for the full report.</source>
         <translation>Cette colonne affiche la valeur d’ajustement séparée et son intervalle. Ouvrez Incertitude pour le rapport complet.</translation>
     </message>
@@ -5427,10 +5431,6 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
     <message>
         <source>Recorded: {interval}</source>
         <translation>Enregistré : {interval}</translation>
-    </message>
-    <message>
-        <source>Historical result. The spectrum or model has changed since this analysis.</source>
-        <translation>Résultat historique. Le spectre ou le modèle a changé depuis cette analyse.</translation>
     </message>
     <message>
         <source>{parameter} must be greater than zero. Enter 0, or leave this bound blank, to use its automatic positive numerical limit. This is a lower bound, not a fixed parameter value.</source>
@@ -6424,14 +6424,14 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
         <translation>Avertissement : ce plugin ne déclare aucune autorisation, il s’exécute donc sans restriction avec un accès complet à vos fichiers, au réseau et à d’autres programmes.</translation>
     </message>
     <message>
-        <source>Permissions: none. This plugin needs no system access.</source>
-        <translation>Autorisations : aucune. Ce plugin ne nécessite aucun accès au système.</translation>
+        <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Permissions requested:
-{permissions}</source>
-        <translation>Autorisations demandées :
-{permissions}</translation>
+{permissions}
+CurveMole enforces this list as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The plugin plot session is no longer current.</source>
@@ -6542,8 +6542,8 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
         <translation>Sélectionnez au moins une mise à jour de plugin compatible.</translation>
     </message>
     <message>
-        <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
-        <translation>Autorisations : non répertoriées dans le catalogue ; affichées dans le Gestionnaire de plugins après l’installation.</translation>
+        <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6711,6 +6711,22 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
         <translation>Description</translation>
     </message>
     <message>
+        <source>Community plugins</source>
+        <translation>Plugins de la communauté</translation>
+    </message>
+    <message>
+        <source>Selected plugins installed and loaded.</source>
+        <translation>Plugins sélectionnés installés et chargés.</translation>
+    </message>
+    <message>
+        <source>Could not check plugin updates: {error}</source>
+        <translation>Impossible de vérifier les mises à jour des plugins : {error}</translation>
+    </message>
+    <message>
+        <source>No automatic update source: {plugins}</source>
+        <translation>Aucune source de mise à jour automatique : {plugins}</translation>
+    </message>
+    <message>
         <source>The new version of {plugin} asks for more access than the version you approved.
 
 Before:
@@ -6731,20 +6747,20 @@ Nouvelle version :
 Installer cette mise à jour et faire confiance à ses autorisations ?</translation>
     </message>
     <message>
-        <source>Community plugins</source>
-        <translation>Plugins de la communauté</translation>
+        <source>The catalog does not list the permissions of {plugin}. Its manifest declares:
+
+{requested}
+
+Install this plugin and trust its permissions?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Selected plugins installed and loaded.</source>
-        <translation>Plugins sélectionnés installés et chargés.</translation>
+        <source>Could not load the catalog: {error}</source>
+        <translation>Impossible de charger le catalogue : {error}</translation>
     </message>
     <message>
-        <source>Could not check plugin updates: {error}</source>
-        <translation>Impossible de vérifier les mises à jour des plugins : {error}</translation>
-    </message>
-    <message>
-        <source>No automatic update source: {plugins}</source>
-        <translation>Aucune source de mise à jour automatique : {plugins}</translation>
+        <source>Installed {version}</source>
+        <translation>Installée {version}</translation>
     </message>
     <message>
         <source>Loading the selected community plugins executes Python code. Download and load the selection now?
@@ -6755,12 +6771,8 @@ Installer cette mise à jour et faire confiance à ses autorisations ?</transl
 {plugins}</translation>
     </message>
     <message>
-        <source>Could not load the catalog: {error}</source>
-        <translation>Impossible de charger le catalogue : {error}</translation>
-    </message>
-    <message>
-        <source>Installed {version}</source>
-        <translation>Installée {version}</translation>
+        <source>Installation cancelled: its permissions were not approved.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>
@@ -8280,6 +8292,10 @@ Résultat terminé précédent conservé : {summary}</translation>
         <translation>CurveMole ne peut pas écrire dans son dossier d’application actuel.</translation>
     </message>
     <message>
+        <source>The release download is not a trusted GitHub release file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The running CurveMole executable could not be identified.</source>
         <translation>L’exécutable CurveMole en cours d’exécution n’a pas pu être identifié.</translation>
     </message>
@@ -8324,12 +8340,24 @@ Résultat terminé précédent conservé : {summary}</translation>
         <translation>Téléchargement de CurveMole {version}…</translation>
     </message>
     <message>
+        <source>The downloaded update is larger than the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The downloaded update could not be located.</source>
         <translation>La mise à jour téléchargée n’a pas pu être localisée.</translation>
     </message>
     <message>
         <source>The release has no supported SHA-256 digest. Download it manually from the release page instead.</source>
         <translation>La publication n’a pas de condensat SHA-256 pris en charge. Téléchargez-la manuellement depuis la page de publication à la place.</translation>
+    </message>
+    <message>
+        <source>The downloaded update does not have the size the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The update was redirected away from GitHub&apos;s release servers.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Could not check for CurveMole updates: {error}</source>

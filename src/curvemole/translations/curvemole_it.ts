@@ -2455,6 +2455,10 @@ Con Inizializza con punti spuntato, posiziona i picchi facendo clic e trascinand
         <translation>La curva attiva non ha punti utilizzabili.</translation>
     </message>
     <message>
+        <source>The function produced non-finite values during estimation.</source>
+        <translation>La funzione ha prodotto valori non finiti durante la stima.</translation>
+    </message>
+    <message>
         <source>Parameter</source>
         <translation>Parametro</translation>
     </message>
@@ -2473,10 +2477,6 @@ Con Inizializza con punti spuntato, posiziona i picchi facendo clic e trascinand
     <message>
         <source>Fixed</source>
         <translation>Fisso</translation>
-    </message>
-    <message>
-        <source>The function produced non-finite values during estimation.</source>
-        <translation>La funzione ha prodotto valori non finiti durante la stima.</translation>
     </message>
     <message>
         <source>Configure function — {function}</source>
@@ -5389,6 +5389,10 @@ Casella: includi questa funzione nel modello e nel fit. Deselezionala per esclud
         <translation>{method} (confidenza {confidence})</translation>
     </message>
     <message>
+        <source>Historical result. The spectrum or model has changed since this analysis.</source>
+        <translation>Risultato storico. Lo spettro o il modello è cambiato dopo questa analisi.</translation>
+    </message>
+    <message>
         <source>This column shows the separate fit value and its interval. Open Uncertainty for the full report.</source>
         <translation>Questa colonna mostra il valore del fit separato e il suo intervallo. Apri Incertezza per il rapporto completo.</translation>
     </message>
@@ -5427,10 +5431,6 @@ Casella: includi questa funzione nel modello e nel fit. Deselezionala per esclud
     <message>
         <source>Recorded: {interval}</source>
         <translation>Registrato: {interval}</translation>
-    </message>
-    <message>
-        <source>Historical result. The spectrum or model has changed since this analysis.</source>
-        <translation>Risultato storico. Lo spettro o il modello è cambiato dopo questa analisi.</translation>
     </message>
     <message>
         <source>{parameter} must be greater than zero. Enter 0, or leave this bound blank, to use its automatic positive numerical limit. This is a lower bound, not a fixed parameter value.</source>

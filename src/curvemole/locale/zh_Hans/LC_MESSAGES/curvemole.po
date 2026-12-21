@@ -83,6 +83,10 @@ msgstr "曲线元数据无效：{identity}"
 msgid "Mismatched curve identifier: {identity}"
 msgstr "曲线标识符不匹配：{identity}"
 
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr ""
+
 msgid "model must be an object"
 msgstr "model 必须为对象"
 
@@ -463,6 +467,9 @@ msgstr "ALS 能很好地处理缓慢变化的基线。减小 p 可将基线压�
 
 msgid "The background window must contain at least three data points."
 msgstr "本底窗口必须至少包含三个数据点。"
+
+msgid "The three-parameter Tougaard cross-section needs D greater than 0."
+msgstr ""
 
 msgid "Window start"
 msgstr "窗口起点"
@@ -2313,6 +2320,10 @@ msgid "Initial simplex must be a numeric matrix."
 msgstr "初始单纯形必须为数值矩阵。"
 
 #, python-brace-format
+msgid "Model for curve '{name}' returned non-finite values."
+msgstr "曲线“{name}”的模型返回了非有限值。"
+
+#, python-brace-format
 msgid "Solver did not converge: {message}"
 msgstr "求解器未收敛：{message}"
 
@@ -2343,10 +2354,6 @@ msgstr "“{curve_id}”的光谱权重必须为有限正值。"
 #, python-brace-format
 msgid "Curve '{name}' has no model."
 msgstr "曲线“{name}”没有模型。"
-
-#, python-brace-format
-msgid "Model for curve '{name}' returned non-finite values."
-msgstr "曲线“{name}”的模型返回了非有限值。"
 
 #, python-brace-format
 msgid "Fit plan references unknown curve: {curve}"
@@ -2475,6 +2482,14 @@ msgstr "NetCDF 文件没有变量表“{selected}”。"
 msgid "Unsupported or corrupted MATLAB file: {exc}"
 msgstr "不支持或已损坏的 MATLAB 文件：{exc}"
 
+#, python-brace-format
+msgid "The NumPy array header is corrupted: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported or corrupted NumPy file: {exc}"
+msgstr ""
+
 msgid "Worksheet, dataset, NeXus group or data block to import when the file holds several."
 msgstr "当文件包含多个工作表、数据集、NeXus 组或数据块时，要导入的那一个。"
 
@@ -2483,6 +2498,9 @@ msgstr "忽略识别出的格式，将文件作为普通文本表解析。"
 
 msgid "Recognised from the file contents, not from the extension."
 msgstr "根据文件内容识别，而非扩展名。"
+
+msgid "XML entity declarations are refused for safety."
+msgstr "出于安全原因，拒绝 XML 实体声明。"
 
 msgid "The file declares no data points."
 msgstr "文件未声明任何数据点。"
@@ -2496,6 +2514,10 @@ msgstr "不存在公开规范：读取器遵循对布局的独立描述，并已
 #, python-brace-format
 msgid "The file declares {count:,} {what}, above the import limit of {limit:,}."
 msgstr "文件声明了 {count:,} 个 {what}，超过导入限制 {limit:,}。"
+
+#, python-brace-format
+msgid "Archive member {name} exceeds the size limit."
+msgstr "归档成员 {name} 超过大小限制。"
 
 #, python-brace-format
 msgid "The file contains {count:,} spectra; CurveMole imports at most {limit:,} at once."
@@ -2577,6 +2599,10 @@ msgstr "NXentry 标题/开始时间、仪器、光源、样品、温度、波长
 
 msgid "Reading HDF5/NeXus files requires the 'h5py' package."
 msgstr "读取 HDF5/NeXus 文件需要“h5py”包。"
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' stores its values in other files; CurveMole only reads data stored inside the opened file."
+msgstr ""
 
 #, python-brace-format
 msgid "NeXus group {group_path} declares no signal dataset."
@@ -2681,6 +2707,9 @@ msgstr "不是 OLE2 复合文件。"
 msgid "Unsupported OLE2 compound file header."
 msgstr "不支持的 OLE2 复合文件头。"
 
+msgid "The OLE2 sector chain is corrupted."
+msgstr "OLE2 扇区链已损坏。"
+
 msgid "The OLE2 directory has no root entry."
 msgstr "OLE2 目录没有根条目。"
 
@@ -2689,9 +2718,6 @@ msgstr "OLE2 扇区位于文件末尾之后（文件已截断）。"
 
 msgid "An OLE2 mini sector lies past the end of the mini stream."
 msgstr "OLE2 小扇区位于小流末尾之后。"
-
-msgid "The OLE2 sector chain is corrupted."
-msgstr "OLE2 扇区链已损坏。"
 
 #, python-brace-format
 msgid "The compound file has no stream named '{name}'."
@@ -2861,6 +2887,21 @@ msgstr "不支持的 SPC 版本字节 0x{version:02X}。"
 msgid "No numeric data rows were found."
 msgstr "未找到数值数据行。"
 
+#, python-brace-format
+msgid "Skipped {count} non-numeric row inside the data table (first: '{line}')."
+msgid_plural "Skipped {count} non-numeric rows inside the data table (first: '{line}')."
+msgstr[0] ""
+
+#, python-brace-format
+msgid "{count} data row has empty or non-numeric values, imported as missing (first: '{line}')."
+msgid_plural "{count} data rows have empty or non-numeric values, imported as missing (first: '{line}')."
+msgstr[0] ""
+
+#, python-brace-format
+msgid "{count} data row has more values than the first data row; the extra values were ignored (first: '{line}')."
+msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
+msgstr[0] ""
+
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr "未找到 '>>>>>Begin Spectral Data<<<<<' 标记。"
 
@@ -2900,9 +2941,6 @@ msgstr "标签、扫描类型、起点/终点/步长、固定/偏移、重复次
 msgid "The .ProcSpec archive contains no ps_N.xml spectrum."
 msgstr ".ProcSpec 归档不包含 ps_N.xml 光谱。"
 
-msgid "A .ProcSpec spectrum exceeds the size limit."
-msgstr ".ProcSpec 光谱超过大小限制。"
-
 #, python-brace-format
 msgid "{name} has no pixelValues or channelWavelengths."
 msgstr "{name} 没有 pixelValues 或 channelWavelengths。"
@@ -2939,9 +2977,6 @@ msgstr "WDF {name} 块已截断。"
 
 msgid "VAMAS ordinate count does not match the number of corresponding variables."
 msgstr "VAMAS 纵坐标计数与相应变量数不匹配。"
-
-msgid "XML entity declarations are refused for safety."
-msgstr "出于安全原因，拒绝 XML 实体声明。"
 
 msgid "The SPECS XML file contains no region with counts."
 msgstr "SPECS XML 文件不包含带计数的区域。"
@@ -3087,10 +3122,6 @@ msgstr "缺少 Bruker RAW v1 签名。"
 
 msgid "Unknown Bruker RAW signature."
 msgstr "未知 Bruker RAW 签名。"
-
-#, python-brace-format
-msgid "Archive member {name} exceeds the size limit."
-msgstr "归档成员 {name} 超过大小限制。"
 
 #, python-brace-format
 msgid "The .chi header declares {points} points but the file holds {count}."
@@ -4528,6 +4559,9 @@ msgstr "MCMC 链尚未收敛：{steps} 步短于自相关时间的 {factor:g} �
 msgid "The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times the autocorrelation time (undetermined). Increase the maximum number of steps before interpreting the intervals."
 msgstr "MCMC 链尚未收敛：{steps} 步短于自相关时间的 {factor:g} 倍（自相关时间未确定）。在解释区间之前，请增加最大步数。"
 
+msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
+msgstr ""
+
 msgid "No posterior samples remained after burn-in and thinning."
 msgstr "预烧和稀疏化后没有剩余的后验样本。"
 
@@ -5037,12 +5071,12 @@ msgid "Cannot copy a This spectrum link: its source function is missing from the
 msgstr "无法复制“此光谱”关联：其源函数不在目标光谱中。请同时复制所需的函数。"
 
 #, python-brace-format
-msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
-msgstr "“{path}”的关联值 {value} 违反 [{minimum}, {maximum}]。"
-
-#, python-brace-format
 msgid "Cannot resolve linked parameter '{path}': {exc}"
 msgstr "无法解析关联参数“{path}”：{exc}"
+
+#, python-brace-format
+msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
+msgstr "“{path}”的关联值 {value} 违反 [{minimum}, {maximum}]。"
 
 #, python-brace-format
 msgid "Parameter '{path}' value {value} violates its dynamic source bounds [{lower}, {upper}]."
@@ -5192,6 +5226,9 @@ msgstr "目标已存在：{final}"
 msgid "Invalid community plugin catalog entry: {error}"
 msgstr "社区插件目录条目无效：{error}"
 
+msgid "Plugin module escapes its source folder."
+msgstr ""
+
 msgid "Only formula-based custom functions can be exported as JSON."
 msgstr "只有基于公式的自定义函数才能导出为 JSON。"
 
@@ -5260,6 +5297,10 @@ msgstr "插件源不存在或不是 Python 文件：{source}"
 #, python-brace-format
 msgid "Cannot create loader for plugin source: {source}"
 msgstr "无法为插件源创建加载器：{source}"
+
+#, python-brace-format
+msgid "Plugin module {name} has no Python source."
+msgstr ""
 
 #, python-brace-format
 msgid "Cannot read custom function '{source}': {exc}"
@@ -5942,6 +5983,9 @@ msgstr "某个置信区域到达扫描边界或失败的网格点。"
 msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
 msgstr "分块自助法要求大多数拟合样本在规则 X 或探测器网格上相邻；所选数据被间隙或不规则 X 步长分割。"
 
+msgid "Replica returned no finite parameter sample."
+msgstr "重复样本未返回有限的参数样本。"
+
 #, python-brace-format
 msgid "Profile point {count}/{points}"
 msgstr "剖面点 {count}/{points}"
@@ -5953,9 +5997,6 @@ msgstr "对“{name}”重采样需要一个模型来描述预处理引入的相
 #, python-brace-format
 msgid "{method}: {successful} successful, {attempts}/{maximum} attempts; stable checks {checks}/{required}"
 msgstr "{method}：{successful} 个成功，尝试 {attempts}/{maximum} 次；稳定性检查 {checks}/{required}"
-
-msgid "Replica returned no finite parameter sample."
-msgstr "重复样本未返回有限的参数样本。"
 
 #, python-brace-format
 msgid "{method}: fitting batch, {count}/{total} attempts complete"
@@ -6098,6 +6139,10 @@ msgstr "项目输出已存在（project_overwrite 为 false）：{project_output
 #, python-brace-format
 msgid "Plugin manifest was not discovered: {manifest}"
 msgstr "未发现插件清单：{manifest}"
+
+#, python-brace-format
+msgid "Plugin {identifier} was trusted by identifier, so any source with this identifier would run. Pin the reviewed source instead: --trust-plugin {identifier}={fingerprint}"
+msgstr ""
 
 #, python-brace-format
 msgid "imports[{item_index}] matched no files; allow_empty is true"
@@ -6624,6 +6669,10 @@ msgid "{location}.{key} must be numeric (infinite bounds are allowed)"
 msgstr "{location}.{key} 必须是数值（允许无穷界限）"
 
 #, python-brace-format
+msgid "{prefix}.config.encoding '{encoding}' is not a known text encoding"
+msgstr ""
+
+#, python-brace-format
 msgid "{prefix}.x_scale must be jac or a positive number"
 msgstr "{prefix}.x_scale 必须是 jac 或正数"
 
@@ -6818,10 +6867,3 @@ msgstr "点初始化产生了非有限参数。"
 #, python-brace-format
 msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."
 msgstr "插件 API 版本 {value!r} 无效；预期为 MAJOR 或 MAJOR.MINOR。"
-
-#, python-brace-format
-msgid "Invalid curve identifier: {identity}"
-msgstr ""
-
-msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
-msgstr ""

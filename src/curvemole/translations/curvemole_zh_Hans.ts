@@ -2442,6 +2442,10 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
         <translation>活动曲线没有可用点。</translation>
     </message>
     <message>
+        <source>The function produced non-finite values during estimation.</source>
+        <translation>该函数在估计期间产生了非有限值。</translation>
+    </message>
+    <message>
         <source>Parameter</source>
         <translation>参数</translation>
     </message>
@@ -2460,10 +2464,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     <message>
         <source>Fixed</source>
         <translation>固定</translation>
-    </message>
-    <message>
-        <source>The function produced non-finite values during estimation.</source>
-        <translation>该函数在估计期间产生了非有限值。</translation>
     </message>
     <message>
         <source>Configure function — {function}</source>
@@ -5364,6 +5364,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation>{method}（置信度 {confidence}）</translation>
     </message>
     <message>
+        <source>Historical result. The spectrum or model has changed since this analysis.</source>
+        <translation>历史结果。自此分析以来，光谱或模型已更改。</translation>
+    </message>
+    <message>
         <source>This column shows the separate fit value and its interval. Open Uncertainty for the full report.</source>
         <translation>此列显示单独的拟合值及其区间。打开“不确定度”查看完整报告。</translation>
     </message>
@@ -5402,10 +5406,6 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     <message>
         <source>Recorded: {interval}</source>
         <translation>已记录：{interval}</translation>
-    </message>
-    <message>
-        <source>Historical result. The spectrum or model has changed since this analysis.</source>
-        <translation>历史结果。自此分析以来，光谱或模型已更改。</translation>
     </message>
     <message>
         <source>{parameter} must be greater than zero. Enter 0, or leave this bound blank, to use its automatic positive numerical limit. This is a lower bound, not a fixed parameter value.</source>
