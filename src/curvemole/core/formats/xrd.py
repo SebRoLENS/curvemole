@@ -282,7 +282,7 @@ def read_brml(path: Path, config: Any = None) -> FormatResult:
             if not rows:
                 continue
             check_size(len(rows) * len(rows[0]))
-            table = np.array([[to_float(value) if to_float(value) is not None else np.nan for value in row]
+            table = np.array([[np.nan if (number := to_float(value)) is None else number for value in row]
                               for row in rows if len(row) == len(rows[0])], dtype=float)
             columns: dict[str, int] = {}
             for view in _children(root, "RawDataView"):
