@@ -516,3 +516,37 @@ def test_handoff_rejects_replacement_during_read_and_keeps_ui_responsive(window_
     assert progressed and window_second_audit_gui.project is original
     assert window_second_audit_gui.project.read_only and window_second_audit_gui._project_lock is None
     assert not window_second_audit_gui._project_loading
+
+
+def test_error_bar_with_one_side_zero_is_drawn():
+    """RES-3: an interval clipped at a physical limit (one side 0) keeps its bar."""
+    from types import SimpleNamespace
+
+    from PySide6.QtWidgets import QApplication
+
+    from curvemole.gui.data_errors import drawable_widths, error_bar_item
+    QApplication.instance() or QApplication([])
+    minus = np.array([0.0, 1.0, 0.0, -1.0, np.nan])
+    plus = np.array([2.0, 0.0, 0.0, 1.0, 1.0])
+    assert drawable_widths(minus, plus).tolist() == [True, True, False, False, False]
+    curve = SimpleNamespace(current_error_y_minus=minus, current_error_y_plus=plus,
+                            current_sigma_y=None, current_sigma_x=None)
+    x = np.arange(5.0)
+    item = error_bar_item(curve, x, np.zeros(5), np.ones(5, dtype=bool), '#000000')
+    xx, yy = item.getOriginalDataset()
+    assert set(np.unique(xx[np.isfinite(xx) & (np.abs(xx - np.round(xx)) < 1e-9)])) == {0.0, 1.0}
+    assert np.nanmax(yy) == 2.0 and np.nanmin(yy) == -1.0
+
+
+def test_worksheet_tolerates_arrays_shrinking_before_the_next_refresh():
+    """RES-4: a stale row count must not raise IndexError inside a Qt callback."""
+    from PySide6.QtWidgets import QApplication
+
+    from curvemole.gui.worksheet import WorksheetModel
+    QApplication.instance() or QApplication([])
+    curve = Curve('sheet', np.arange(5.0), np.arange(5.0))
+    model = WorksheetModel()
+    model.set_curve(curve)
+    model._columns[0] = model._columns[0][:2]  # Replaced without set_curve().
+    assert model.data(model.index(4, 0)) == ""
+    assert model.data(model.index(1, 0)) == "1.0"

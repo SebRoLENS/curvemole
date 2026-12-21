@@ -53,8 +53,13 @@ class WorksheetModel(QAbstractTableModel):
         column = self._columns[index.column()]
         if column is None:
             return ""
-        value = column if isinstance(column, (int, float)) else column[index.row()]
-        return str(value)
+        if isinstance(column, (int, float)):
+            return str(column)
+        # The arrays are referenced, not copied: if the curve shrank before the
+        # next set_curve(), show an empty cell instead of raising inside Qt.
+        if index.row() >= len(column):
+            return ""
+        return str(column[index.row()])
 
     def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
         if role != Qt.ItemDataRole.DisplayRole:

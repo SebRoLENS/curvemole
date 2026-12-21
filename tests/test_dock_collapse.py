@@ -102,3 +102,15 @@ def test_collapsed_area_can_be_reopened_after_restoring_window_layout():
     assert not reopened.function_dock.visibleRegion().isEmpty()
     assert not reopened.model_dock.isHidden()
     reopened.close()
+
+
+def test_malformed_saved_collapse_state_is_ignored():
+    """RES-5: an old or damaged settings value must not stop the window from opening."""
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow(Project())
+    for value in ({"RightDockWidgetArea": {"names": "x"}}, {"RightDockWidgetArea": ["x"]},
+                  {"RightDockWidgetArea": {"active": []}}, {"RightDockWidgetArea": {"names": [1], "active": [None]}}):
+        window.dock_collapse.restore(value)
+        assert not window.dock_collapse.collapsed
+    window.close()
+    app.processEvents()

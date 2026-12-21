@@ -150,13 +150,17 @@ class DockCollapseControls(QWidget):
         self.collapsed.clear()
         for area in self._buttons:
             state = data.get(area.name)
-            if not state:
+            # Saved settings may be malformed or from another version: ignore them.
+            if not isinstance(state, dict):
+                continue
+            saved, active = state.get("names"), state.get("active")
+            if not isinstance(saved, list) or not isinstance(active, list):
                 continue
             docks = self._docks(area)
             hidden = {dock.objectName() for dock in docks if dock.isHidden()}
-            names = [name for name in state["names"] if name in hidden]
+            names = [name for name in saved if isinstance(name, str) and name in hidden]
             if names and all(dock.isHidden() for dock in docks):
-                self.collapsed[area] = CollapsedDocks(names, state["active"])
+                self.collapsed[area] = CollapsedDocks(names, [name for name in active if isinstance(name, str)])
         self._sync()
 
     def changeEvent(self, event) -> None:
