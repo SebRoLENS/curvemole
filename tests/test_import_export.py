@@ -280,6 +280,14 @@ def test_non_numeric_cells_are_reported_but_explicit_missing_values_are_not(tmp_
     # Audit IMP-10: an empty first column with ';' is data, not comments.
     ("empty_first.csv", ";1;2\n;2;3\n;3;4\n;4;5\n", "utf-8", [1, 2, 3, 4], [2, 3, 4, 5]),
     ("empty_first_header.csv", ";x;y\n;1;2\n;2;3\n;3;4\n", "utf-8", [1, 2, 3], [2, 3, 4]),
+    # A ';' comment holding only numbers stays a comment before the header or the data.
+    ("numeric_comment.csv", "; 532; 1200\nX;Y\n1,5;2,0\n2,5;3,0\n3,5;4,0\n", "utf-8",
+     [1.5, 2.5, 3.5], [2, 3, 4]),
+    ("numeric_comment_no_header.csv", "; 532; 1200\n1,5;2,0\n2,5;3,0\n3,5;4,0\n", "utf-8",
+     [1.5, 2.5, 3.5], [2, 3, 4]),
+    # A named first column with a few missing values stays the X column.
+    ("missing_first_x.csv", "a;b;c\n;1;2\n;3;4\n5;6;7\n8;9;10\n", "utf-8",
+     [np.nan, np.nan, 5, 8], [1, 3, 6, 9]),
     # Audit IMP-10: thousands separators with a decimal point, and Fortran D exponents.
     ("thousands.tsv", "x\ty\n1,000.5\t2\n1,001.5\t3\n1,002.5\t4\n1,003.5\t5\n", "utf-8",
      [1000.5, 1001.5, 1002.5, 1003.5], [2, 3, 4, 5]),

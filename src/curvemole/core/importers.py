@@ -219,14 +219,26 @@ def default_mapping(path: str | Path, config: ImportConfig | None = None) -> tup
         return inspection.default_mapping, inspection.config
     if inspection.format_key == "spe":
         return ColumnMapping(x=0, y=list(range(1, len(inspection.columns)))), inspection.config
-    # Skip leading columns left empty (";1.5;2.0" rows): the first two with numbers.
-    preview = inspection.preview
-    filled = [index for index in range(preview.shape[1])
-              if np.isfinite(_numeric(preview.iloc[:, index], inspection.config.decimal)).any()]
-    first_empty = preview.shape[1] > 0 and not preview.iloc[:, 0].astype(str).str.strip().any()
-    if first_empty and len(filled) >= 2:
-        return ColumnMapping(x=filled[0], y=[filled[1]]), inspection.config
+    # Skip a leading column left empty (";1.5;2.0" rows): use the first two with
+    # numbers. Only when the column has no name either and stays empty over a
+    # longer preview, so a column with a few missing values keeps its place.
+    if _first_column_empty(inspection, unnamed=True):
+        inspection = inspect_file(path, inspection.config, rows=200)
+        preview = inspection.preview
+        filled = [index for index in range(preview.shape[1])
+                  if np.isfinite(_numeric(preview.iloc[:, index], inspection.config.decimal)).any()]
+        if _first_column_empty(inspection, unnamed=False) and len(filled) >= 2:
+            return ColumnMapping(x=filled[0], y=[filled[1]]), inspection.config
     return ColumnMapping(x=0, y=[1]), inspection.config
+
+
+def _first_column_empty(inspection: FileInspection, *, unnamed: bool) -> bool:
+    preview = inspection.preview
+    if preview.shape[1] == 0 or preview.iloc[:, 0].astype(str).str.strip().any():
+        return False
+    # Headerless tables get "Column 1"; pandas names an empty header cell "Unnamed: 0".
+    name = inspection.columns[0]
+    return not unnamed or not inspection.config.header or name == "Column 1" or name.startswith("Unnamed: ")
 
 
 def detect_config(path: str | Path, *, table: str | None = None, format: str | None = None) -> ImportConfig:
@@ -262,22 +274,34 @@ def _detect_text_config(source: Path) -> ImportConfig:
     indexed_lines = []
     comments: dict[int, str] = {}
     numeric_count = 0
+    #: (line index, text, kind): "comment", "data", or "semicolon" for a ';'-led numeric row.
+    entries: list[tuple[int, str, str]] = []
     try:
         with source.open(encoding=encoding, errors="replace") as stream:
             for index, line in enumerate(stream):
                 line = line.rstrip("\r\n")
                 if not line.strip():
                     continue
-                if line.lstrip().startswith(("#", ";", "%", "!")) and not _semicolon_data_row(line):
-                    if not indexed_lines:
-                        comments = {index: line}  # Only the last comment before the data is used.
-                    continue
-                indexed_lines.append((index, line))
-                numeric_count += _looks_like_numeric_row(line)
+                if line.lstrip().startswith(("#", ";", "%", "!")):
+                    kind = "semicolon" if _semicolon_data_row(line) else "comment"
+                else:
+                    kind = "data"
+                entries.append((index, line, kind))
+                if kind != "comment":
+                    numeric_count += _looks_like_numeric_row(line)
                 if numeric_count >= 20:
                     break
     except OSError as exc:
         raise DataValidationError(_("Cannot read '{source}': {exc}").format(source=source, exc=exc)) from exc
+    # ";1.5;2.0" is a data row with an empty first column, unless it comes before
+    # the file's first ordinary line: then it is a ';' comment ("; 532; 1200").
+    first_plain = next((position for position, entry in enumerate(entries) if entry[2] == "data"), len(entries))
+    for position, (index, line, kind) in enumerate(entries):
+        if kind == "comment" or (kind == "semicolon" and position < first_plain < len(entries)):
+            if not indexed_lines:
+                comments = {index: line}  # Only the last comment before the data is used.
+            continue
+        indexed_lines.append((index, line))
 
     if not indexed_lines:
         raise DataValidationError(_("'{source}' contains no data rows.").format(source=source))
