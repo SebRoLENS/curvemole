@@ -8,6 +8,7 @@ import Qt and never return raw tracebacks: corrupt or unsupported files raise
 
 from __future__ import annotations
 
+import contextlib
 import datetime as _dt
 import math
 import re
@@ -282,6 +283,26 @@ def read_archive_member(archive: Any, name: str) -> bytes:
     _ARCHIVE_USAGE[archive] = used
     # zipfile stops at the declared size, so the budget also bounds the real output.
     return archive.read(name)
+
+
+def safe_xml(raw: bytes) -> Any:
+    """Parse XML after refusing any entity declaration anywhere in the document.
+
+    A first expat pass stops at the declaration itself, before any expansion,
+    whatever padding, comments or encoding (UTF-16) precede it.
+    """
+    from xml.etree import ElementTree as ET
+    from xml.parsers import expat
+
+    def refuse(*_arguments: Any) -> None:
+        raise FormatError(_("XML entity declarations are refused for safety."))
+
+    scanner = expat.ParserCreate()
+    scanner.EntityDeclHandler = refuse
+    scanner.UnparsedEntityDeclHandler = refuse
+    with contextlib.suppress(expat.ExpatError):  # ElementTree reports malformed documents below.
+        scanner.Parse(raw, True)
+    return ET.fromstring(raw)
 
 
 def check_spectra(count: int) -> None:

@@ -774,3 +774,16 @@ def test_spectra_of_different_lengths_share_the_padded_table():
     first, last = result[0].original_columns, result[-1].original_columns
     key = next(iter(first))
     assert np.shares_memory(first[key], last[key])
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_xml_entity_declarations_are_refused_anywhere_in_the_document(tmp_path, encoding):
+    """Audit IMP-13: the guard only looked at the first raw kilobytes."""
+    from curvemole.core.formats.base import safe_xml
+
+    padding = "<!-- " + "x" * 20000 + " -->"
+    text = (f'<?xml version="1.0" encoding="{encoding}"?>\n<!DOCTYPE r [{padding}<!ENTITY a "aaaa">]>'
+            "<r>&a;</r>")
+    with pytest.raises(DataValidationError, match="entity declarations"):
+        safe_xml(text.encode(encoding))
+    assert safe_xml(f'<?xml version="1.0" encoding="{encoding}"?><r><v>1</v></r>'.encode(encoding)).tag == "r"

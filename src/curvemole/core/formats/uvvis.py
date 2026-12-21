@@ -25,6 +25,7 @@ from curvemole.core.formats.base import (
     head_text,
     read_archive_member,
     read_text,
+    safe_xml,
     standard_metadata,
 )
 from curvemole.core.formats.registry import register
@@ -126,7 +127,7 @@ def read_procspec(path: Path, config: Any = None) -> FormatResult:
     spectra = []
     metadata: dict[str, Any] = {}
     for name, raw in documents:
-        root = ET.fromstring(raw)
+        root = safe_xml(raw)
         top = {child.tag.rsplit("}", 1)[-1]: child for child in root}
         y = _doubles(top.get("pixelValues"))
         x = _doubles(top.get("channelWavelengths"))
