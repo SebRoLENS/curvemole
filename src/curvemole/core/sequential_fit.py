@@ -192,6 +192,20 @@ def _parameter_floor(name: str, curve: Curve, parameter: Parameter) -> float:
     return np.finfo(float).eps
 
 
+#: Largest possible normalized parameter change, |after - before| / max(|before|, |after|, …).
+MAX_PARAMETER_CHANGE = 2.0
+
+
+def _parameter_jump_exceeds(jump: float, limit: float) -> bool:
+    """Whether ``jump`` should pause the sequence for a change ``limit`` (a fraction).
+
+    A limit at or above the largest possible change (200 %) never pauses: the
+    dialog caps its limit there, and saved limits above 200 % (allowed up to
+    1.7.0, where they could never trigger) must keep not pausing once capped.
+    """
+    return limit < MAX_PARAMETER_CHANGE and jump >= limit
+
+
 def _largest_parameter_jump(
     seed: Model,
     fitted: Model,
@@ -437,7 +451,7 @@ def _fit_sequential_propagating(
                 curve,
                 ignored_component_ids,
             )
-            if label is not None and jump >= parameter_change_limit:
+            if label is not None and _parameter_jump_exceeds(jump, parameter_change_limit):
                 reasons.append(
                     _("A fitted parameter moved more than allowed from its starting value.\n"
                       "Function and parameter: {label}\n"

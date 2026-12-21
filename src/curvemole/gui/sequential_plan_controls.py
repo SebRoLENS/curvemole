@@ -194,8 +194,11 @@ def build_sequential_controls(dialog: Any) -> None:
     )
     dialog.sequential_parameter_change = QDoubleSpinBox()
     # The change is |after - before| / max(|before|, |after|, scale): it cannot
-    # exceed 200 %, so a larger limit would silently never pause.
+    # exceed 200 %. A limit of 200 % never pauses, also for saved limits above
+    # 200 % (allowed up to 1.7.0), which the box caps there.
     dialog.sequential_parameter_change.setRange(1.0, 200.0)
+    dialog.sequential_parameter_change.setToolTip(dialog.tr(
+        "The normalized change cannot exceed 200 %; at 200 % this monitor never pauses."))
     dialog.sequential_parameter_change.setDecimals(1)
     dialog.sequential_parameter_change.setSuffix(" %")
     dialog.sequential_parameter_change.setValue(
