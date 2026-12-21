@@ -251,19 +251,50 @@ def _stancik_lorentzian_shape(t: np.ndarray, asymmetry: float) -> np.ndarray:
     return width * width / (width * width + 4 * t * t)
 
 
+@functools.lru_cache(maxsize=2)
+def _stancik_quadrature(lorentzian: bool) -> tuple[np.ndarray, np.ndarray]:
+    """Fixed composite Gauss-Legendre rule for :func:`_stancik_unit_area`.
+
+    The Gaussian shape is below exp(-ln2 t²) (width ≤ 2), negligible beyond
+    |t| = 12. The Lorentzian is integrated in θ with t = tan(θ)/2, which maps its
+    1/t² tails to a bounded integrand on (-π/2, π/2). Panels are graded
+    geometrically towards 0 (and, for θ, towards ±π/2) so the asymmetric width
+    transition is resolved for any asymmetry.
+    """
+    nodes, weights = np.polynomial.legendre.leggauss(24)
+    steps = 2.0 ** -np.arange(16, 0, -1)
+    if lorentzian:
+        edges = (math.pi / 2) * np.unique(np.concatenate(([0.0, 1.0], steps, 1 - steps)))
+    else:
+        edges = 12.0 * np.concatenate(([0.0], steps, [1.0]))
+    low, high = edges[:-1, None], edges[1:, None]
+    half = (high - low) / 2
+    points = ((low + high) / 2 + half * nodes).ravel()
+    point_weights = (half * weights).ravel()
+    points, point_weights = np.concatenate((-points, points)), np.concatenate((point_weights, point_weights))
+    points.setflags(write=False)
+    point_weights.setflags(write=False)
+    return points, point_weights
+
+
 @functools.lru_cache(maxsize=512)
 def _stancik_unit_area(asymmetry: float, lorentzian: bool) -> float:
-    """Area of the unit-height, unit-FWHM Stancik-Brauns shape (depends on asymmetry only)."""
-    from scipy.integrate import quad
+    """Area of the unit-height, unit-FWHM Stancik-Brauns shape (depends on asymmetry only).
 
-    shape = _stancik_lorentzian_shape if lorentzian else _stancik_gaussian_shape
+    A fixed vectorised quadrature (relative error below 1e-8) replaces two adaptive
+    ``quad`` calls, which cost milliseconds at every new asymmetry during a fit.
+    """
+    from scipy.special import expit
 
-    def integrand(t: float) -> float:
-        return float(shape(np.asarray([t]), asymmetry)[0])
-
-    left = quad(integrand, -np.inf, 0.0, limit=200, epsabs=0.0, epsrel=1e-11)[0]
-    right = quad(integrand, 0.0, np.inf, limit=200, epsabs=0.0, epsrel=1e-11)[0]
-    return left + right
+    points, weights = _stancik_quadrature(lorentzian)
+    with np.errstate(over="ignore", under="ignore", invalid="ignore", divide="ignore"):
+        if lorentzian:
+            width = 2 * expit(-asymmetry * np.tan(points) / 2)
+            sine, cosine = np.sin(points), np.cos(points)
+            values = width * width / (2 * (width * width * cosine * cosine + sine * sine))
+        else:
+            values = _stancik_gaussian_shape(points, asymmetry)
+    return float(np.dot(weights, values))
 
 
 def _stancik(x: np.ndarray, p: Mapping[str, float], lorentzian: bool) -> np.ndarray:

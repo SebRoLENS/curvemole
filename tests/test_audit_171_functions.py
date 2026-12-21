@@ -60,3 +60,21 @@ def test_derived_formulas_with_unknown_symbols_or_zero_division_give_no_value():
     good = formula_definition("good_derived", "Good", "a*exp(-x**2/w)",
                               derived_formulas={"area": "a*sqrt(pi*w)"}, validate_derived=True)
     assert good.derived_values({"a": 2.0, "w": 1.0})["area"] == pytest.approx(2 * math.sqrt(math.pi))
+
+
+@pytest.mark.parametrize("lorentzian", [False, True])
+def test_stancik_unit_area_matches_adaptive_quadrature(lorentzian):
+    """FUN-5: the fixed quadrature replaces two slow ``quad`` calls without losing accuracy."""
+    from scipy.integrate import quad
+
+    from curvemole.core import functions_extra as fe
+
+    shape = fe._stancik_lorentzian_shape if lorentzian else fe._stancik_gaussian_shape
+    for asymmetry in (-20.0, -3.0, -0.4, 0.0, 1e-3, 0.7, 5.0, 20.0):
+        def integrand(t, a=asymmetry):
+            return float(shape(np.asarray([t]), a)[0])
+        expected = sum(quad(integrand, *limits, limit=200, epsabs=0.0, epsrel=1e-11)[0]
+                       for limits in ((-np.inf, 0.0), (0.0, np.inf)))
+        assert fe._stancik_unit_area.__wrapped__(asymmetry, lorentzian) == pytest.approx(expected, rel=1e-9)
+    if lorentzian:
+        assert fe._stancik_unit_area.__wrapped__(0.0, True) == pytest.approx(math.pi / 2, rel=1e-13)
