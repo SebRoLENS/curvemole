@@ -678,6 +678,9 @@ msgstr ""
 msgid "Background contains invalid values at usable data points."
 msgstr ""
 
+msgid "Cannot multiply x by zero: every point would get the same X."
+msgstr ""
+
 #, python-brace-format
 msgid "Unknown calculator operation: {operation}"
 msgstr ""
@@ -4214,6 +4217,9 @@ msgstr ""
 msgid "Polynomial points must have distinct x coordinates."
 msgstr ""
 
+msgid "A polynomial through points has degree = points − 1, at most 50: use at most 51 points, or fit a polynomial of lower degree."
+msgstr ""
+
 msgid "These points cannot define a numerically reliable polynomial. Remove points or spread their x coordinates farther apart."
 msgstr ""
 
@@ -4238,6 +4244,14 @@ msgid "{label} is outside its allowed range."
 msgstr ""
 
 msgid "Polynomial degree"
+msgstr ""
+
+#, python-brace-format
+msgid "'{name}' is a mathematical function, not a parameter: call it as {name}(…) or choose another parameter name."
+msgstr ""
+
+#, python-brace-format
+msgid "Derived formula '{quantity}' uses unknown symbol(s): {symbols}. It may use only the function's parameters."
 msgstr ""
 
 #, python-brace-format
@@ -4722,7 +4736,16 @@ msgstr ""
 msgid "< 0.05 commonly taken as significant"
 msgstr ""
 
-msgid "CurveMole detects nesting heuristically: the larger model must contain every function of the simpler model plus at least one more. It cannot check that parameters correspond, so review the models yourself."
+msgid "CurveMole detects nesting heuristically: the larger model must contain every function of the simpler model plus at least one more, and a parameter fixed or linked in the larger model must be fixed to the same value or carry the same link in the simpler one. It cannot check everything (bounds, for example), so review the models yourself."
+msgstr ""
+
+msgid "A larger model with a higher χ² (negative F) is reported as not applicable: refit it."
+msgstr ""
+
+msgid "Adding a peak (or another nonlinear function) is not a regular nested problem: the added peak's position and width are undefined when its area is zero. The p-value is then too small (in simulations, 13–60 % rejections at α = 0.05 instead of 5 %); it is flagged as approximate. Prefer AIC/BIC, or a parametric bootstrap, for the number of peaks."
+msgstr ""
+
+msgid "The F form is used even with known absolute uncertainties; it is slightly more conservative than the corresponding χ² (likelihood-ratio) test."
 msgstr ""
 
 msgid "Which candidates can be compared"
@@ -4764,6 +4787,9 @@ msgstr ""
 msgid "strong evidence against"
 msgstr ""
 
+msgid "Approximate: the larger model adds a peak or another nonlinear function whose position and shape are undefined when it vanishes, so the F distribution does not apply and this p-value is too small (anticonservative). Treat it as indicative and prefer AIC/BIC."
+msgstr ""
+
 msgid "Give the candidate model a name."
 msgstr ""
 
@@ -4780,6 +4806,9 @@ msgid "The fitted model cannot be reconstructed from this fit record. Refit the 
 msgstr ""
 
 msgid "The latest fit of this spectrum is a global fit. Candidates need a fit of this spectrum on its own, because global parameters are shared between spectra."
+msgstr ""
+
+msgid "AICc undefined (N ≤ k + 1); not ranked"
 msgstr ""
 
 msgid "different use of data uncertainties"
@@ -4803,6 +4832,9 @@ msgstr ""
 msgid "Not nested: the larger model does not contain every function of the simpler one."
 msgstr ""
 
+msgid "Not nested: a parameter that is fixed or linked in the larger model is free, fixed to another value or linked differently in the simpler one."
+msgstr ""
+
 msgid "The larger model has no extra free parameters."
 msgstr ""
 
@@ -4810,6 +4842,9 @@ msgid "Too few data points for the larger model."
 msgstr ""
 
 msgid "χ² is not available for both models."
+msgstr ""
+
+msgid "The larger model fits worse than the simpler one (higher χ²): its fit did not reach the best solution, or the models are not nested. Refit it, for example starting from the simpler model."
 msgstr ""
 
 msgid "information criteria are unavailable (robust loss, arbitrary weights or correlated uncertainties)"
@@ -5345,6 +5380,12 @@ msgstr ""
 
 msgid "Sequential sequence is complete; there are no subsequent spectra to fit."
 msgstr ""
+
+#, python-brace-format
+msgid "On {count} spectrum the copied functions already existed: they kept their own values and constraints, and their fit started from them rather than from the previous spectrum. Remove those functions from the targets to propagate the source values."
+msgid_plural "On {count} spectra the copied functions already existed: they kept their own values and constraints, and their fit started from them rather than from the previous spectrum. Remove those functions from the targets to propagate the source values."
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid "Sequential fit needs a prepared source model on '{name}'. Add and adjust the source functions manually, then continue explicitly."
@@ -6211,6 +6252,9 @@ msgstr ""
 
 #, python-brace-format
 msgid "Invalid preprocessing: {errors}"
+msgstr ""
+
+msgid "x_multiply requires a nonzero value"
 msgstr ""
 
 #, python-brace-format

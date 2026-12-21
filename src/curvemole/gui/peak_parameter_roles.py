@@ -178,6 +178,7 @@ def _definition_from_builder(panel: FunctionBuilderPanel, identifier: str) -> An
         panel.formula.toPlainText(),
         kind=kind,
         derived_formulas=_derived_formulas(panel, roles),
+        strict=True,
     )
     if kind == "peak":
         # Store the key even when empty. Its presence means the user explicitly
@@ -238,6 +239,10 @@ def _builder_add(panel: FunctionBuilderPanel) -> None:
         return
     destination = directory / f"{identifier}{quick_library._FUNCTION_SUFFIX}"
     try:
+        # Validate the registration first: a definition that clashes with a
+        # built-in must not be written to the library (it would be skipped,
+        # with a log entry, at every start).
+        panel.registry.copy().register_custom(definition, replace=True)
         export_custom_function(definition, destination)
         panel.registry.register_custom(definition, replace=True)
         _store_in_project(panel, definition)

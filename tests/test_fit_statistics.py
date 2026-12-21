@@ -233,3 +233,40 @@ def test_cli_only_fit_statistics(global_fit, tmp_path, capsys):
     assert cli_main(["export", str(global_fit), str(output), "--only", "fit-statistics"]) == 0
     assert sorted(path.name for path in output.iterdir()) == [
         "datapackage.json", "fit_statistics_by_spectrum.csv", "manifest.json"]
+
+
+def _batch_project(count=3):
+    import copy as _copy
+
+    from curvemole import Component, Fitter, Project
+    from curvemole.core.fitting import FitMode, FitPlan
+
+    project = Project()
+    x = np.linspace(-5, 5, 201)
+    for index in range(count):
+        y = (index + 1) * np.exp(-0.5 * ((x - 0.3 * index) / 0.8) ** 2)
+        curve = Curve(f"c{index}", x, y)
+        project.add_curve(curve)
+        project.model_for(curve.id).add(Component.create("gaussian", initial={"area": 1.0, "center": 1.0,
+                                                                                 "sigma": 1.5}))
+    plan = FitPlan([curve.id for curve in project.curves], FitMode.INDEPENDENT)
+    result = Fitter().fit(plan, project.curves, project.models)
+    project.results[ResultKey.LAST_FIT] = result
+    return project, result, _copy
+
+
+def test_batch_rows_report_each_spectrum_own_evaluations_and_convergence():
+    """Audit CMP-4/CMP-5: per-spectrum columns showed the whole batch."""
+    project, result, _copy = _batch_project()
+    table = fit_statistics_table(project)
+    evaluations = [int(value) for value in table["evaluations"]]
+    assert sum(evaluations) == result.evaluations and len(set(evaluations)) >= 1
+    assert all(value < result.evaluations for value in evaluations)
+    # One failed spectrum must not hide the statistics of the converged ones.
+    failed = _copy.deepcopy(result)
+    failed.success = False
+    failed.provenance["executions"][0]["success"] = False
+    project.results[ResultKey.LAST_FIT] = failed
+    table = fit_statistics_table(project)
+    assert list(table["converged"]) == [False, True, True]
+    assert pd.isna(table["AIC"][0]) and not pd.isna(table["AIC"][1])

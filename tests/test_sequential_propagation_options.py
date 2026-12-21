@@ -117,3 +117,15 @@ def test_ignored_function_does_not_trigger_parameter_jump_monitor() -> None:
     )
     assert ignored_jump == 0.0
     assert ignored_label is None
+
+
+def test_parameter_change_limit_cannot_exceed_the_largest_possible_change() -> None:
+    """Audit CMP-9: the normalized change is at most 200 %, so the dialog must not offer more."""
+    from curvemole.core.sequential_fit import _largest_parameter_jump
+
+    source = Model(components=[Component.create("gaussian", initial={"center": 1.0})])
+    fitted = Model.from_dict(source.to_dict())
+    fitted.components[0].parameters["center"].value = -1.0e6
+    curve = Curve("c", np.linspace(0, 1, 5), np.ones(5))
+    jump, *_rest = _largest_parameter_jump(source, fitted, curve)
+    assert jump <= 2.0 + 1e-12 and math.isfinite(jump)

@@ -1614,7 +1614,11 @@ is aligned to the target x grid by:
 - nearest-neighbor interpolation;
 - cubic spline interpolation.
 
-The operand uses its unmasked valid points. Without extrapolation, out-of-range
+The operand uses its unmasked points with finite X and Y. A point whose Y error is
+zero, negative or missing (or whose inverse-variance weight is zero) keeps its
+measured value; its error is filled in by linear interpolation of the neighbouring
+errors. The same rule applies to Combine spectra (except the weighted mean, which
+leaves such points out) and to resampling. Without extrapolation, out-of-range
 values become missing and are excluded from later fits. With extrapolation,
 linear interpolation extends the first or last segment. Nearest neighbor uses
 the closest endpoint. Cubic interpolation requires four distinct usable X values.
@@ -1893,9 +1897,11 @@ appropriate.
 #### Cubic spline
 
 Spline x nodes are metadata, rather than optimizer parameters. Their y values (`y0`, `y1`, and so on) are normal
-parameters that may be fitted, fixed, bounded, or linked. Two nodes produce linear
-interpolation. Three or more nodes produce a natural cubic spline, with extrapolation
-outside the node range.
+parameters that may be fitted, fixed, bounded, or linked. Two nodes produce a straight
+line. Three or more nodes produce a natural cubic spline. Outside the node range the
+spline continues as a straight line with the slope at the end node, as a natural spline
+does (its curvature is zero there), in both cases. Versions before 1.7.1 extended the end
+cubic (three or more nodes) or held the end value (two nodes).
 
 New graphically placed spline y nodes are fixed by default so an intentionally drawn
 baseline does not move when fitting begins. Uncheck **Fixed** for individual nodes, or
@@ -3737,6 +3743,10 @@ and order during copying; the fit still respects their fixed/free state. A funct
 with the same internal identity is kept rather than duplicated. Distinct functions
 remain distinct even if their names match. Target-local functions are not carried
 into later spectra. The selection is also preserved when resuming a paused sequence.
+Running a sequential fit again over spectra that already received the copied functions
+therefore refits each spectrum from its own values, not from the previous spectrum;
+CurveMole says so when the fit completes. Remove the functions from the targets to
+propagate the source values again.
 This is independent of ignoring functions in the parameter-change pause monitor.
 
 For newly copied functions, parameter values and structure are propagated. The dialog
@@ -3753,7 +3763,9 @@ Two optional safeguards can pause a sequence:
 - normalized residual RMSE worsens by both a selected factor and a minimum fraction of
   the signal scale; defaults are 2.5 times and 2 percent;
 - a free parameter changes by more than a selected normalized amount; the default is
-  75 percent.
+  75 percent. The change is divided by the larger of the two magnitudes (or a
+  parameter-specific scale near zero), so it is at most 200 percent (reached when the
+  sign flips); the limit can be set up to that value.
 
 Specific source functions can be excluded from the parameter-change trigger while
 remaining fully copied, fitted, and included in the residual. If fitting or a safeguard

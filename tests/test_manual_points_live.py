@@ -138,7 +138,7 @@ def test_invalid_polynomial_points_fail_without_corrupting_component():
     original = component.to_dict()
     with pytest.raises(DataValidationError, match="distinct"):
         initialise_component_from_points(component, [(1., 2.), (1., 3.)], registry=registry)
-    with pytest.raises(DataValidationError, match="range"):
+    with pytest.raises(DataValidationError, match="at most 51 points"):
         initialise_component_from_points(component, [(float(i), float(i)) for i in range(52)], registry=registry)
     assert component.to_dict() == original
 

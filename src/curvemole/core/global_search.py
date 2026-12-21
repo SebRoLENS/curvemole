@@ -22,6 +22,7 @@ from __future__ import annotations
 import inspect
 import math
 import multiprocessing
+import numbers
 import os
 from collections.abc import Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
@@ -46,12 +47,14 @@ _START_ERRORS = (FitError, ConstraintError, DataValidationError, ExpressionError
 def validate_global_search_settings(settings: Any) -> None:
     for name, minimum in (("ms_starts", 2), ("bh_iterations", 1), ("da_maxiter", 1), ("da_maxfun", 1)):
         value = getattr(settings, name)
-        if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        # numbers.Integral also accepts NumPy integers (np.int64 from arrays or YAML tools).
+        if isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Integral) or value < minimum:
             raise FitError(_("{name} must be an integer of at least {minimum}.").format(
                 name=name, minimum=minimum))
     for name in ("ms_search_scale", "bh_temperature"):
         value = getattr(settings, name)
-        if not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0:
+        if (isinstance(value, (bool, np.bool_)) or not isinstance(value, numbers.Real)
+                or not math.isfinite(value) or value <= 0):
             raise FitError(_("{name} must be finite and positive.").format(name=name))
     if not 0 < settings.ms_cluster_tolerance < 1:
         raise FitError(_("Distinct-minimum tolerance must be between 0 and 1."))

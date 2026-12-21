@@ -2101,6 +2101,10 @@ Trust and execute this plugin now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Activate the paused spectrum, or a fitted spectrum earlier in this sequence, before continuing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sequential fit completed: no remaining spectra.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2158,6 +2162,13 @@ Trust and execute this plugin now?</source>
     <message>
         <source>Sequential fit is paused. Resume when the current spectrum is satisfactory.</source>
         <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own values and started from them, not from the previous spectrum. Remove them from the targets to propagate the source values.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>WARNING: {message}</source>
@@ -5027,6 +5038,10 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{verdict} {caveat}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -125,3 +125,25 @@ def test_peak_roles_round_trip_through_custom_function_json(tmp_path) -> None:
     loaded = plugins.import_custom_function(destination)
 
     assert loaded.custom_metadata["peak_roles"] == definition.custom_metadata["peak_roles"]
+
+
+def test_builder_does_not_write_a_library_file_for_a_builtin_clash(main_window, tmp_path, monkeypatch) -> None:
+    """Audit FUN-13: the file was written before the registry refused the identifier."""
+    from PySide6.QtWidgets import QMessageBox
+
+    import curvemole.gui.peak_parameter_roles as roles_module
+
+    window = main_window()
+    panel = FunctionBuilderPanel(window.registry, window)
+    panel.identifier.setText("gaussian")
+    panel.formula.setPlainText("A*exp(-(x-x0)**2/w)")
+    panel.kind.setCurrentIndex(panel.kind.findData("generic"))
+    monkeypatch.setattr(roles_module.quick_library, "_choose_library_directory", lambda _host: tmp_path)
+    warnings_shown = []
+    monkeypatch.setattr(QMessageBox, "warning", lambda *args: warnings_shown.append(args[-1]))
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: None)
+    monkeypatch.setattr(panel, "_validate", lambda: True)
+    assert isinstance(panel.window(), roles_module.MainWindow)
+    roles_module._builder_add(panel)
+    assert warnings_shown and "builtin" in warnings_shown[0]
+    assert not list(tmp_path.glob("gaussian*"))

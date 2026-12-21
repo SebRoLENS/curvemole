@@ -73,7 +73,8 @@ def _unit_emg(u: np.ndarray, sigma: float, tau: float) -> np.ndarray:
         stable = gaussian * erfcx(np.maximum(z, 0.0))
         # z < 0 lies in the exponential tail, where the direct form is safe:
         # its exponent is below -sigma^2/(2 tau^2).
-        direct = np.exp(np.minimum(0.5 * (sigma / tau) ** 2 - u / tau, _EXP_LIMIT)) * erfc(np.minimum(z, 0.0))
+        # np.square: a Python float power would raise OverflowError for tiny tau.
+        direct = np.exp(np.minimum(0.5 * np.square(sigma / tau) - u / tau, _EXP_LIMIT)) * erfc(np.minimum(z, 0.0))
     return np.where(z >= 0, stable, direct) / (2 * tau)
 
 
@@ -155,10 +156,11 @@ def _pearson_vii(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any]) ->
 
     m, fwhm = p["m"], p["fwhm"]
     k = math.expm1(_LN2 / m)  # 2**(1/m) - 1
-    curvature = 4 * k / fwhm ** 2
     norm = 2 * math.sqrt(k) / (fwhm * math.exp(betaln(0.5, m - 0.5)))
-    u = x - p["center"]
-    return p["area"] * norm * np.exp(-m * np.log1p(curvature * u * u))
+    # Reduced coordinate first: fwhm**2 underflows to zero for widths below ~1e-154.
+    z = (x - p["center"]) / fwhm
+    with np.errstate(over="ignore", under="ignore"):
+        return p["area"] * norm * np.exp(-m * np.log1p(4 * k * z * z))
 
 
 def _moffat(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any]) -> np.ndarray:
@@ -251,19 +253,50 @@ def _stancik_lorentzian_shape(t: np.ndarray, asymmetry: float) -> np.ndarray:
     return width * width / (width * width + 4 * t * t)
 
 
+@functools.lru_cache(maxsize=2)
+def _stancik_quadrature(lorentzian: bool) -> tuple[np.ndarray, np.ndarray]:
+    """Fixed composite Gauss-Legendre rule for :func:`_stancik_unit_area`.
+
+    The Gaussian shape is below exp(-ln2 t²) (width ≤ 2), negligible beyond
+    |t| = 12. The Lorentzian is integrated in θ with t = tan(θ)/2, which maps its
+    1/t² tails to a bounded integrand on (-π/2, π/2). Panels are graded
+    geometrically towards 0 (and, for θ, towards ±π/2) so the asymmetric width
+    transition is resolved for any asymmetry.
+    """
+    nodes, weights = np.polynomial.legendre.leggauss(24)
+    steps = 2.0 ** -np.arange(16, 0, -1)
+    if lorentzian:
+        edges = (math.pi / 2) * np.unique(np.concatenate(([0.0, 1.0], steps, 1 - steps)))
+    else:
+        edges = 12.0 * np.concatenate(([0.0], steps, [1.0]))
+    low, high = edges[:-1, None], edges[1:, None]
+    half = (high - low) / 2
+    points = ((low + high) / 2 + half * nodes).ravel()
+    point_weights = (half * weights).ravel()
+    points, point_weights = np.concatenate((-points, points)), np.concatenate((point_weights, point_weights))
+    points.setflags(write=False)
+    point_weights.setflags(write=False)
+    return points, point_weights
+
+
 @functools.lru_cache(maxsize=512)
 def _stancik_unit_area(asymmetry: float, lorentzian: bool) -> float:
-    """Area of the unit-height, unit-FWHM Stancik-Brauns shape (depends on asymmetry only)."""
-    from scipy.integrate import quad
+    """Area of the unit-height, unit-FWHM Stancik-Brauns shape (depends on asymmetry only).
 
-    shape = _stancik_lorentzian_shape if lorentzian else _stancik_gaussian_shape
+    A fixed vectorised quadrature (relative error below 1e-8) replaces two adaptive
+    ``quad`` calls, which cost milliseconds at every new asymmetry during a fit.
+    """
+    from scipy.special import expit
 
-    def integrand(t: float) -> float:
-        return float(shape(np.asarray([t]), asymmetry)[0])
-
-    left = quad(integrand, -np.inf, 0.0, limit=200, epsabs=0.0, epsrel=1e-11)[0]
-    right = quad(integrand, 0.0, np.inf, limit=200, epsabs=0.0, epsrel=1e-11)[0]
-    return left + right
+    points, weights = _stancik_quadrature(lorentzian)
+    with np.errstate(over="ignore", under="ignore", invalid="ignore", divide="ignore"):
+        if lorentzian:
+            width = 2 * expit(-asymmetry * np.tan(points) / 2)
+            sine, cosine = np.sin(points), np.cos(points)
+            values = width * width / (2 * (width * width * cosine * cosine + sine * sine))
+        else:
+            values = _stancik_gaussian_shape(points, asymmetry)
+    return float(np.dot(weights, values))
 
 
 def _stancik(x: np.ndarray, p: Mapping[str, float], lorentzian: bool) -> np.ndarray:
@@ -316,12 +349,22 @@ def _breit_wigner_fano(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, An
         # N_ (not _): evaluator code must not reference the translation state, or provenance cannot verify it.
         raise DataValidationError(N_("The Breit-Wigner-Fano q parameter must be non-zero."))
     e = (x - p["center"]) / p["gamma"]
-    return p["height"] * (1 + e / q) ** 2 / (1 + e * e)
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        # Far from the centre divide through by e², which would overflow.
+        inverse = 1 / e
+        far = p["height"] * (inverse + 1 / q) ** 2 / (inverse * inverse + 1)
+        near = p["height"] * (1 + e / q) ** 2 / (1 + e * e)
+    return np.where(np.abs(e) > 1, far, near)
 
 
 def _fano(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any]) -> np.ndarray:
     e = (x - p["center"]) / p["gamma"]
-    return p["amplitude"] * (p["q"] + e) ** 2 / (1 + e * e)
+    with np.errstate(over="ignore", divide="ignore", invalid="ignore"):
+        # Far from the centre divide through by e², which would overflow.
+        inverse = 1 / e
+        far = p["amplitude"] * (p["q"] * inverse + 1) ** 2 / (inverse * inverse + 1)
+        near = p["amplitude"] * (p["q"] + e) ** 2 / (1 + e * e)
+    return np.where(np.abs(e) > 1, far, near)
 
 
 def _doniach_sunjic(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any]) -> np.ndarray:
@@ -337,10 +380,14 @@ def _doniach_sunjic(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any])
 
 def _tch_total(fwhm_g: float, fwhm_l: float) -> tuple[float, float]:
     """Thompson-Cox-Hastings total FWHM and Lorentzian fraction."""
-    g, lo = fwhm_g, fwhm_l
-    total = (g ** 5 + 2.69269 * g ** 4 * lo + 2.42843 * g ** 3 * lo ** 2
-             + 4.47163 * g ** 2 * lo ** 3 + 0.07842 * g * lo ** 4 + lo ** 5) ** 0.2
-    ratio = lo / total
+    # Scaled by the larger width: fifth powers of widths below ~1e-62 underflow.
+    scale = max(fwhm_g, fwhm_l)
+    if not scale > 0:
+        return 0.0, 0.0
+    g, lo = fwhm_g / scale, fwhm_l / scale
+    total = scale * (g ** 5 + 2.69269 * g ** 4 * lo + 2.42843 * g ** 3 * lo ** 2
+                     + 4.47163 * g ** 2 * lo ** 3 + 0.07842 * g * lo ** 4 + lo ** 5) ** 0.2
+    ratio = fwhm_l / total
     eta = 1.36603 * ratio - 0.47719 * ratio ** 2 + 0.11116 * ratio ** 3
     return total, min(max(eta, 0.0), 1.0)
 

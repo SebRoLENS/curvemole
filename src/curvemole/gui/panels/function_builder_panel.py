@@ -94,6 +94,7 @@ class FunctionBuilderPanel(QWidget):
                 self.formula.toPlainText(),
                 kind=str(self.kind.currentData()),
                 derived_formulas=derived,
+                strict=True,
             )
             self.registry.register_custom(definition, replace=True)
             if self.project is not None:

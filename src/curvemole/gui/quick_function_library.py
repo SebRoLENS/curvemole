@@ -591,6 +591,7 @@ def _builder_add(panel: FunctionBuilderPanel) -> None:
             panel.formula.toPlainText(),
             kind=str(panel.kind.currentData()),
             derived_formulas=derived,
+            strict=True,
         )
     except Exception as exc:
         QMessageBox.warning(panel, panel.tr("Function Builder"), str(exc))
@@ -608,8 +609,11 @@ def _builder_add(panel: FunctionBuilderPanel) -> None:
         return
     destination = directory / f"{identifier}{_FUNCTION_SUFFIX}"
     try:
-        # Save first: a function must never appear to have been added successfully
-        # if its reusable on-disk representation could not be written.
+        # Check that the registry accepts it (no clash with a built-in), then
+        # save: a function must never appear to have been added successfully
+        # if its reusable on-disk representation could not be written, nor be
+        # written when it cannot be registered (it would be skipped at startup).
+        panel.registry.copy().register_custom(definition, replace=True)
         export_custom_function(definition, destination)
         panel.registry.register_custom(definition, replace=True)
         if panel.project is not None:

@@ -172,3 +172,44 @@ def test_pause_reason_hides_after_sequential_completion(monkeypatch):
     assert project.results["last_sequential_pause_message"] == paused.message
     project.dirty = False
     window.close()
+
+
+def test_resume_refuses_an_unrelated_or_unfitted_source(monkeypatch) -> None:
+    """Audit CMP-8: Continue used the active spectrum without checking it belongs to the sequence."""
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from curvemole import Curve
+    from curvemole.core.data import CurveState
+    from curvemole.core.fitting import FitMode
+    from curvemole.core.sequential_fit import SequentialFitPlan
+
+    _app()
+    project = Project()
+    curves = [Curve(name, np.arange(5.0), np.ones(5)) for name in ("a", "b", "c", "outsider")]
+    for curve in curves:
+        project.add_curve(curve)
+    window = MainWindow(project)
+    a, b, c, outsider = curves
+    plan = SequentialFitPlan([a.id, b.id, c.id], FitMode.SEQUENTIAL)
+    window._sequential_resume_plan = plan
+    window._sequential_pause_result = SimpleNamespace(paused_curve_id=b.id)
+    runs, notices = [], []
+    monkeypatch.setattr(window, "_run_fit", runs.append)
+    monkeypatch.setattr(window, "_notify", lambda text, warning=False: notices.append(text))
+    window.active_curve_id = outsider.id
+    window.resume_sequence()
+    assert runs == [] and notices
+    a.state = CurveState.NOT_FITTED
+    window.active_curve_id = a.id
+    window.resume_sequence()
+    assert runs == []
+    a.state = CurveState.FITTED
+    window.resume_sequence()
+    assert [r.curve_ids for r in runs] == [[a.id, c.id]]
+    window.active_curve_id = b.id
+    window.resume_sequence()
+    assert runs[-1].curve_ids == [b.id, c.id]
+    project.dirty = False
+    window.close()

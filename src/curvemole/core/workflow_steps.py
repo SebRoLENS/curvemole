@@ -90,6 +90,8 @@ def _validate_transformation(value: Any) -> list[str]:
             errors.append(_("value must be a finite number"))
         elif operation == "y_divide" and value["value"] == 0:
             errors.append(_("y_divide requires a nonzero value"))
+        elif operation == "x_multiply" and value["value"] == 0:
+            errors.append(_("x_multiply requires a nonzero value"))
     elif operation in _NORMALIZATIONS:
         allowed = {"operation"}
     elif operation in _FILTER_OPERATIONS:

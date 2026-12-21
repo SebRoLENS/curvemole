@@ -122,6 +122,15 @@ def resume_sequence(window: Any) -> None:
     if source_id not in existing_ids:
         window._notify(window.tr("Activate the corrected source spectrum first."), warning=True)
         return
+    if source_id != result.paused_curve_id and (
+            source_id not in plan_template.curve_ids[:start]
+            or window.project.dataset.curve(source_id).state != CurveState.FITTED):
+        # Only the paused spectrum or an already fitted spectrum of this
+        # sequence can seed the rest of it.
+        window._notify(window.tr(
+            "Activate the paused spectrum, or a fitted spectrum earlier in this sequence, "
+            "before continuing."), warning=True)
+        return
     remaining = [
         curve_id for curve_id in plan.curve_ids[start + 1:]
         if curve_id in existing_ids and curve_id != source_id
@@ -384,6 +393,10 @@ class FitController(QObject):
         )
         try:
             plan.validate()
+            # Same link checks as the Fit dialog: Quick Fit is always independent.
+            from curvemole.gui.dialogs.fit_plan_dialog import validate_link_scope
+
+            validate_link_scope(window.project, plan, window)
         except Exception as exc:
             window._show_error(window.tr("Quick Fit"), exc)
             return
@@ -627,6 +640,12 @@ class FitController(QObject):
             window._notify(window.tr(
                 "Fit completed, but the global search found clearly different solutions of similar quality. "
                 "Open Fit > Distinct minima of the last fit to inspect them."), warning=True)
+        elif result.success and result.provenance.get("sequential_kept_existing"):
+            window._notify(window.tr(
+                "Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own "
+                "values and started from them, not from the previous spectrum. Remove them from the targets "
+                "to propagate the source values.", "",
+                len(result.provenance["sequential_kept_existing"])), warning=True)
         elif result.success:
             window._notify(self._completion_message(result))
         else:

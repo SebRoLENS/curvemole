@@ -484,3 +484,19 @@ def test_failed_background_recalculation_keeps_model_data_and_history_unchanged(
     assert win.project.model_for(curve.id).component(component.id).to_dict() == old_model
     assert win.undo_stack.count() == count
     assert len(curve.transformations) == 2
+
+
+def test_gamma_only_peak_fallback_width_is_twice_the_half_width():
+    """Audit PLT-9: gamma is a half width at half maximum, so FWHM = 2*gamma, not 2.3548*gamma."""
+    from curvemole.core.functions import formula_definition
+    from curvemole.core.registry import default_registry
+    from curvemole.gui.edit_function_points import editable_points
+
+    registry = default_registry().copy()
+    registry.register(formula_definition("plt9_lorentz", "L", "A/(1+((x-center)/gamma)**2)", kind="peak"),
+                      replace=True)
+    component = Component.create("plt9_lorentz", registry=registry,
+                                 initial={"A": 1.0, "center": 5.0, "gamma": 0.5})
+    points = editable_points(component, registry)
+    xs = [x for x, _y in points]
+    assert min(xs) == pytest.approx(4.0) and max(xs) == pytest.approx(6.0)

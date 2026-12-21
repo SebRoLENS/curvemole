@@ -276,7 +276,8 @@ class Transformation:
                 result = np.full(len(x_new), float(result), dtype=np.float64)
             if result.shape != x_new.shape:
                 raise DataValidationError(_("Custom formula must return one value per data point."))
-            if not np.all(np.isfinite(result)):
+            # Rows already missing (non-finite) in the input may stay missing.
+            if np.any(~np.isfinite(result) & np.isfinite(x_new if axis == "x" else y_new)):
                 raise DataValidationError(_("Custom formula returned non-finite values."))
             if axis == "x":
                 x_new = result

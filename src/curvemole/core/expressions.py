@@ -124,7 +124,9 @@ class SafeExpression:
         rewritten = _REFERENCE.sub(replace, source)
         try:
             tree = ast.parse(rewritten, mode="eval")
-        except RecursionError as exc:
+        except (RecursionError, MemoryError) as exc:
+            # CPython reports a too deeply nested source as MemoryError
+            # ("Parser stack overflowed").
             raise ExpressionError(_("Expression exceeds the parser complexity limit.")) from exc
         except SyntaxError as exc:
             raise ExpressionError(_("Invalid expression at column {column}: {error}").format(
@@ -258,6 +260,11 @@ class _Interpreter(ast.NodeVisitor):
 
     def visit(self, node):
         value = super().visit(node)
+        if isinstance(value, complex):
+            # Formulas are real-valued. Python's ``(-1) ** 0.5`` is complex; a
+            # later float conversion would keep only the real part (6e-17), so
+            # follow NumPy instead: a non-real result is NaN.
+            value = float(value.real) if value.imag == 0 else math.nan
         if isinstance(value, int) and value.bit_length() > MAX_INTEGER_BITS:
             raise ExpressionError(_("Integer result exceeds the arithmetic-size limit."))
         if isinstance(value, np.ndarray):

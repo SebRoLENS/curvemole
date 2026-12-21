@@ -16,6 +16,7 @@ from typing import Any
 
 import numpy as np
 
+from curvemole.core.calculator import fill_invalid_errors
 from curvemole.core.data import Curve, Series, align_operand_with_errors
 from curvemole.core.errors import DataValidationError
 from curvemole.i18n import _
@@ -56,7 +57,17 @@ def _symmetric_sigma(curve: Curve) -> np.ndarray | None:
 
 
 def _usable(curve: Curve) -> np.ndarray:
-    return ~curve.invalid
+    """Rows with a finite X and Y.
+
+    A row invalid only because of its Y error (σ ≤ 0 or missing, zero weight)
+    keeps its measured value: its error is filled in from the neighbours, except
+    in a weighted mean, which needs the error itself.
+    """
+    return np.isfinite(curve.x) & np.isfinite(curve.y)
+
+
+def _valid_errors(errors: np.ndarray) -> np.ndarray:
+    return np.all(np.isfinite(errors) & (errors > 0), axis=0)
 
 
 def _same_grid(curves: Sequence[Curve]) -> bool:
@@ -78,11 +89,14 @@ def _overlap(curves: Sequence[Curve]) -> tuple[float, float]:
     return lower, upper
 
 
-def _interpolate(curve: Curve, grid: np.ndarray, method: str,
-                 errors: np.ndarray | None) -> tuple[np.ndarray, np.ndarray | None]:
+def _interpolate(curve: Curve, grid: np.ndarray, method: str, errors: np.ndarray | None, *,
+                 require_errors: bool = False) -> tuple[np.ndarray, np.ndarray | None]:
     usable = _usable(curve)
     if errors is not None:
-        usable &= np.all(np.isfinite(errors) & (errors > 0), axis=0)
+        if require_errors:
+            usable &= _valid_errors(errors)
+        else:
+            errors = fill_invalid_errors(curve.x, errors, usable)
     x, y = curve.x[usable], curve.y[usable]
     selected = None if errors is None else errors[:, usable]
     if method in {"linear", "cubic", "nearest"}:
@@ -161,7 +175,8 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
         values, errors = [], []
         for curve, sigma in zip(curves, sigmas, strict=True):
             stacked = None if sigma is None else np.vstack([sigma, sigma])
-            aligned, aligned_errors = _interpolate(curve, grid, p["interpolation"], stacked)
+            aligned, aligned_errors = _interpolate(curve, grid, p["interpolation"], stacked,
+                                                   require_errors=method == "weighted")
             values.append(aligned)
             errors.append(None if aligned_errors is None else aligned_errors[0])
     else:
@@ -169,6 +184,10 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
         values, errors = [], []
         for curve, sigma in zip(curves, sigmas, strict=True):
             usable = _usable(curve)
+            if sigma is not None and method == "weighted":
+                usable &= _valid_errors(sigma[None, :])
+            elif sigma is not None:
+                sigma = fill_invalid_errors(curve.x, sigma[None, :], usable)[0]
             values.append(np.where(usable, curve.y, np.nan))
             errors.append(None if sigma is None else np.where(usable, sigma, np.nan))
     data = np.vstack(values)
@@ -176,8 +195,9 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
     count = present.sum(axis=0)
     if has_errors:
         error_data = np.vstack(errors)
-        present &= np.isfinite(error_data) & (error_data > 0)
-        count = present.sum(axis=0)
+        if method == "weighted":
+            present &= np.isfinite(error_data) & (error_data > 0)
+            count = present.sum(axis=0)
     data_zero = np.where(present, data, 0.0)
     sigma_out = None
     with np.errstate(divide="ignore", invalid="ignore"):

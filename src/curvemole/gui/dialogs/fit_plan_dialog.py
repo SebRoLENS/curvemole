@@ -344,31 +344,7 @@ class FitPlanDialog(QDialog):
         )
 
     def _validate_link_scope(self, plan: FitPlan) -> None:
-        selected = set(plan.curve_ids)
-        for curve_id in plan.curve_ids:
-            model = self.project.model_for(curve_id)
-            for component in model.components:
-                for parameter in component.parameters.values():
-                    if not parameter.link:
-                        continue
-                    for reference in SafeExpression.compile(parameter.link).references:
-                        source_curve_id = reference.split(".", 1)[0]
-                        if source_curve_id == curve_id:
-                            continue
-                        if source_curve_id not in selected:
-                            raise ValueError(
-                                self.tr(
-                                    "A linked parameter depends on another spectrum that is not selected. "
-                                    "Select both the source and target spectra."
-                                )
-                            )
-                        if plan.mode != FitMode.GLOBAL:
-                            raise ValueError(
-                                self.tr(
-                                    "This fit contains parameter links between different spectra. "
-                                    "Choose Global simultaneous mode to apply those constraints."
-                                )
-                            )
+        validate_link_scope(self.project, plan, self)
 
     def _base_accept(self) -> None:
         try:
@@ -402,3 +378,35 @@ class FitPlanDialog(QDialog):
 
         sequential_plan_controls.update_sequential_controls(self)
         sequential_plan_controls.update_propagation_controls(self)
+
+
+def validate_link_scope(project: Project, plan: FitPlan, widget: QWidget) -> None:
+    """Raise ``ValueError`` when parameter links reach outside the plan or need Global mode.
+
+    Shared by the Fit dialog and Quick Fit; ``widget`` translates the messages.
+    """
+    selected = set(plan.curve_ids)
+    for curve_id in plan.curve_ids:
+        model = project.model_for(curve_id)
+        for component in model.components:
+            for parameter in component.parameters.values():
+                if not parameter.link:
+                    continue
+                for reference in SafeExpression.compile(parameter.link).references:
+                    source_curve_id = reference.split(".", 1)[0]
+                    if source_curve_id == curve_id:
+                        continue
+                    if source_curve_id not in selected:
+                        raise ValueError(
+                            widget.tr(
+                                "A linked parameter depends on another spectrum that is not selected. "
+                                "Select both the source and target spectra."
+                            )
+                        )
+                    if plan.mode != FitMode.GLOBAL:
+                        raise ValueError(
+                            widget.tr(
+                                "This fit contains parameter links between different spectra. "
+                                "Choose Global simultaneous mode to apply those constraints."
+                            )
+                        )

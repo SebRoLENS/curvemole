@@ -6,12 +6,10 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "PO-Revision-Date: 2026-12-20 13:44+0000\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/"
-"messages-gettext/it/>\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/messages-gettext/it/>\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Fit covariance"
@@ -683,6 +681,9 @@ msgstr "La destinazione della formula personalizzata deve essere x o y."
 
 msgid "Background contains invalid values at usable data points."
 msgstr "Il fondo contiene valori non validi in punti dati utilizzabili."
+
+msgid "Cannot multiply x by zero: every point would get the same X."
+msgstr ""
 
 #, python-brace-format
 msgid "Unknown calculator operation: {operation}"
@@ -3157,16 +3158,14 @@ msgid ""
 "f(x) = area * 2*sqrt(k) / (fwhm * B(1/2, m-1/2)) * (1 + 4*k*(x-center)^2/fwhm^2)^(-m)\n"
 "k = 2^(1/m) - 1; B is the Beta function."
 msgstr ""
-"f(x) = area * 2*sqrt(k) / (fwhm * B(1/2, m-1/2)) * (1 + 4*k*(x-center)^2/"
-"fwhm^2)^(-m)\n"
+"f(x) = area * 2*sqrt(k) / (fwhm * B(1/2, m-1/2)) * (1 + 4*k*(x-center)^2/fwhm^2)^(-m)\n"
 "k = 2^(1/m) - 1; B è la funzione Beta."
 
 msgid ""
 "f(x) = area * Gamma(beta) / (alpha*sqrt(pi)*Gamma(beta-1/2)) * (1 + ((x-center)/alpha)^2)^(-beta)\n"
 "FWHM = 2*alpha*sqrt(2^(1/beta) - 1)"
 msgstr ""
-"f(x) = area * Gamma(beta) / (alpha*sqrt(pi)*Gamma(beta-1/2)) * (1 + ((x-"
-"center)/alpha)^2)^(-beta)\n"
+"f(x) = area * Gamma(beta) / (alpha*sqrt(pi)*Gamma(beta-1/2)) * (1 + ((x-center)/alpha)^2)^(-beta)\n"
 "FWHM = 2*alpha*sqrt(2^(1/beta) - 1)"
 
 msgid ""
@@ -3181,8 +3180,7 @@ msgid ""
 "lambda = center + width*nu/(2*m) (center is the mode)\n"
 "k = |Gamma(m + i*nu/2)/Gamma(m)|^2 / (width * B(m-1/2, 1/2))"
 msgstr ""
-"f(x) = area * k * (1 + z^2)^(-m) * exp(-nu*arctan(z)), z = (x - lambda)/"
-"width\n"
+"f(x) = area * k * (1 + z^2)^(-m) * exp(-nu*arctan(z)), z = (x - lambda)/width\n"
 "lambda = center + width*nu/(2*m) (center è la moda)\n"
 "k = |Gamma(m + i*nu/2)/Gamma(m)|^2 / (width * B(m-1/2, 1/2))"
 
@@ -3190,33 +3188,28 @@ msgid ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * ((1-eta)*G_w(x-center) + eta*L_w(x-center))\n"
 "w = fwhm_left for x < center, fwhm_right otherwise; G_w, L_w have unit area and FWHM w."
 msgstr ""
-"f(x) = area * 2*w/(fwhm_left+fwhm_right) * ((1-eta)*G_w(x-center) + eta*L_w"
-"(x-center))\n"
-"w = fwhm_left per x < center, fwhm_right altrimenti; G_w, L_w hanno area "
-"unitaria e FWHM w."
+"f(x) = area * 2*w/(fwhm_left+fwhm_right) * ((1-eta)*G_w(x-center) + eta*L_w(x-center))\n"
+"w = fwhm_left per x < center, fwhm_right altrimenti; G_w, L_w hanno area unitaria e FWHM w."
 
 msgid ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * G_w(x-center)\n"
 "w = fwhm_left for x < center, fwhm_right otherwise; G_w has unit area and FWHM w."
 msgstr ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * G_w(x-center)\n"
-"w = fwhm_left per x < center, fwhm_right altrimenti; G_w ha area unitaria e "
-"FWHM w."
+"w = fwhm_left per x < center, fwhm_right altrimenti; G_w ha area unitaria e FWHM w."
 
 msgid ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * L_w(x-center)\n"
 "w = fwhm_left for x < center, fwhm_right otherwise; L_w has unit area and FWHM w."
 msgstr ""
 "f(x) = area * 2*w/(fwhm_left+fwhm_right) * L_w(x-center)\n"
-"w = fwhm_left per x < center, fwhm_right altrimenti; L_w ha area unitaria e "
-"FWHM w."
+"w = fwhm_left per x < center, fwhm_right altrimenti; L_w ha area unitaria e FWHM w."
 
 msgid ""
 "f(x) = area/(2*tau) * exp(sigma^2/(2*tau^2) - (x-center)/tau) * erfc((sigma/tau - (x-center)/sigma)/sqrt(2))\n"
 "Evaluated with the scaled complementary error function erfcx for stability."
 msgstr ""
-"f(x) = area/(2*tau) * exp(sigma^2/(2*tau^2) - (x-center)/tau) * erfc((sigma/"
-"tau - (x-center)/sigma)/sqrt(2))\n"
+"f(x) = area/(2*tau) * exp(sigma^2/(2*tau^2) - (x-center)/tau) * erfc((sigma/tau - (x-center)/sigma)/sqrt(2))\n"
 "Valutata con la funzione di errore complementare scalata erfcx per stabilità."
 
 msgid ""
@@ -3231,32 +3224,27 @@ msgid ""
 "w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N is computed numerically so that the area is exact."
 msgstr ""
 "f(x) = area/N * exp(-4*ln(2)*(x-center)^2 / w(x)^2)\n"
-"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N è calcolato "
-"numericamente in modo che l'area sia esatta."
+"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N è calcolato numericamente in modo che l'area sia esatta."
 
 msgid ""
 "f(x) = area/N * w(x)^2 / (w(x)^2 + 4*(x-center)^2)\n"
 "w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N is computed numerically so that the area is exact."
 msgstr ""
 "f(x) = area/N * w(x)^2 / (w(x)^2 + 4*(x-center)^2)\n"
-"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N è calcolato "
-"numericamente in modo che l'area sia esatta."
+"w(x) = 2*fwhm / (1 + exp(asymmetry*(x-center)/fwhm)); N è calcolato numericamente in modo che l'area sia esatta."
 
 msgid ""
 "f(x) = area/N * exp(-ln(2)/ln(rho)^2 * ln(1 + (x-center)/d)^2) where 1 + (x-center)/d > 0, else 0\n"
 "d = fwhm / (2*sinh(ln rho)); N = |d|*sqrt(pi/c)*exp(1/(4c)), c = ln(2)/ln(rho)^2"
 msgstr ""
-"f(x) = area/N * exp(-ln(2)/ln(rho)^2 * ln(1 + (x-center)/d)^2) dove 1 + (x-"
-"center)/d > 0, altrimenti 0\n"
-"d = fwhm / (2*sinh(ln rho)); N = |d|*sqrt(pi/c)*exp(1/(4c)), c = ln(2)/ln"
-"(rho)^2"
+"f(x) = area/N * exp(-ln(2)/ln(rho)^2 * ln(1 + (x-center)/d)^2) dove 1 + (x-center)/d > 0, altrimenti 0\n"
+"d = fwhm / (2*sinh(ln rho)); N = |d|*sqrt(pi/c)*exp(1/(4c)), c = ln(2)/ln(rho)^2"
 
 msgid ""
 "f(x) = amplitude * Gamma(1-alpha) * cos(pi*alpha/2 + (1-alpha)*arctan(e)) / (1 + e^2)^((1-alpha)/2)\n"
 "e = (center - x)/gamma (tail towards higher x)"
 msgstr ""
-"f(x) = amplitude * Gamma(1-alpha) * cos(pi*alpha/2 + (1-alpha)*arctan(e)) / "
-"(1 + e^2)^((1-alpha)/2)\n"
+"f(x) = amplitude * Gamma(1-alpha) * cos(pi*alpha/2 + (1-alpha)*arctan(e)) / (1 + e^2)^((1-alpha)/2)\n"
 "e = (center - x)/gamma (coda verso x maggiori)"
 
 msgid ""
@@ -3265,23 +3253,18 @@ msgid ""
 "eta = 1.36603 q - 0.47719 q^2 + 0.11116 q^3, q = fL/F (fG = fwhm_g, fL = fwhm_l)"
 msgstr ""
 "f(x) = area * ((1-eta)*G_F(x-center) + eta*L_F(x-center))\n"
-"F = (fG^5 + 2.69269 fG^4 fL + 2.42843 fG^3 fL^2 + 4.47163 fG^2 fL^3 + "
-"0.07842 fG fL^4 + fL^5)^(1/5)\n"
-"eta = 1.36603 q - 0.47719 q^2 + 0.11116 q^3, q = fL/F (fG = fwhm_g, fL = "
-"fwhm_l)"
+"F = (fG^5 + 2.69269 fG^4 fL + 2.42843 fG^3 fL^2 + 4.47163 fG^2 fL^3 + 0.07842 fG fL^4 + fL^5)^(1/5)\n"
+"eta = 1.36603 q - 0.47719 q^2 + 0.11116 q^3, q = fL/F (fG = fwhm_g, fL = fwhm_l)"
 
 msgid ""
 "f(x) = area * ((1-tail_fraction)*G(x) + tail_fraction*T(x))\n"
 "G: unit-area Gaussian (center, sigma); T: unit-area Gaussian convolved with exp((x-center)/tail_slope) towards lower x."
 msgstr ""
 "f(x) = area * ((1-tail_fraction)*G(x) + tail_fraction*T(x))\n"
-"G: gaussiana di area unitaria (center, sigma); T: gaussiana di area unitaria "
-"convoluta con exp((x-center)/tail_slope) verso x minori."
+"G: gaussiana di area unitaria (center, sigma); T: gaussiana di area unitaria convoluta con exp((x-center)/tail_slope) verso x minori."
 
 msgid "f(x) = amplitude * (exp(-t/tau_decay) - exp(-t/tau_rise)) for t = x - t0 > 0, else 0"
-msgstr ""
-"f(x) = amplitude * (exp(-t/tau_decay) - exp(-t/tau_rise)) per t = x - t0 > "
-"0, altrimenti 0"
+msgstr "f(x) = amplitude * (exp(-t/tau_decay) - exp(-t/tau_rise)) per t = x - t0 > 0, altrimenti 0"
 
 msgid ""
 "f(T) = prefactor * exp(-ea/(R*T)) for T > 0, else 0\n"
@@ -3300,16 +3283,14 @@ msgid ""
 "f(x) = amplitude * (u^5/(exp(u)-1)) / (u_m^5/(exp(u_m)-1)), u = c2/(x*1e-9*temperature)\n"
 "c2 = hc/k = 1.438776877e-2 m K; x in nm; u_m = 4.965114 (Wien peak)"
 msgstr ""
-"f(x) = amplitude * (u^5/(exp(u)-1)) / (u_m^5/(exp(u_m)-1)), u = c2/(x*1e-"
-"9*temperature)\n"
+"f(x) = amplitude * (u^5/(exp(u)-1)) / (u_m^5/(exp(u_m)-1)), u = c2/(x*1e-9*temperature)\n"
 "c2 = hc/k = 1.438776877e-2 m K; x in nm; u_m = 4.965114 (picco di Wien)"
 
 msgid ""
 "f(x) = amplitude * (u^3/(exp(u)-1)) / (u_m^3/(exp(u_m)-1)), u = 100*c2*x/temperature\n"
 "c2 = hc/k = 1.438776877e-2 m K; x in cm^-1; u_m = 2.821439"
 msgstr ""
-"f(x) = amplitude * (u^3/(exp(u)-1)) / (u_m^3/(exp(u_m)-1)), u = 100*c2*x/"
-"temperature\n"
+"f(x) = amplitude * (u^3/(exp(u)-1)) / (u_m^3/(exp(u_m)-1)), u = 100*c2*x/temperature\n"
 "c2 = hc/k = 1.438776877e-2 m K; x in cm^-1; u_m = 2.821439"
 
 msgid "Area-normalised Gaussian peak; sigma is the standard deviation (FWHM = 2.3548 sigma)."
@@ -4278,6 +4259,9 @@ msgstr "Polinomio di Chebyshev"
 msgid "Polynomial points must have distinct x coordinates."
 msgstr "I punti del polinomio devono avere coordinate x distinte."
 
+msgid "A polynomial through points has degree = points − 1, at most 50: use at most 51 points, or fit a polynomial of lower degree."
+msgstr ""
+
 msgid "These points cannot define a numerically reliable polynomial. Remove points or spread their x coordinates farther apart."
 msgstr "Questi punti non possono definire un polinomio numericamente affidabile. Rimuovi dei punti o distanzia maggiormente le loro coordinate x."
 
@@ -4303,6 +4287,14 @@ msgstr "{label} è al di fuori dell'intervallo consentito."
 
 msgid "Polynomial degree"
 msgstr "Grado del polinomio"
+
+#, python-brace-format
+msgid "'{name}' is a mathematical function, not a parameter: call it as {name}(…) or choose another parameter name."
+msgstr ""
+
+#, python-brace-format
+msgid "Derived formula '{quantity}' uses unknown symbol(s): {symbols}. It may use only the function's parameters."
+msgstr ""
 
 #, python-brace-format
 msgid "'{function}.{parameter}' is outside its intrinsic domain."
@@ -4786,8 +4778,17 @@ msgstr "Probabilità di un miglioramento almeno così grande se il modello più 
 msgid "< 0.05 commonly taken as significant"
 msgstr "< 0.05 comunemente considerato significativo"
 
-msgid "CurveMole detects nesting heuristically: the larger model must contain every function of the simpler model plus at least one more. It cannot check that parameters correspond, so review the models yourself."
-msgstr "CurveMole rileva l'annidamento in modo euristico: il modello più grande deve contenere ogni funzione del modello più semplice più almeno un'altra. Non può verificare che i parametri corrispondano, quindi controlla tu i modelli."
+msgid "CurveMole detects nesting heuristically: the larger model must contain every function of the simpler model plus at least one more, and a parameter fixed or linked in the larger model must be fixed to the same value or carry the same link in the simpler one. It cannot check everything (bounds, for example), so review the models yourself."
+msgstr ""
+
+msgid "A larger model with a higher χ² (negative F) is reported as not applicable: refit it."
+msgstr ""
+
+msgid "Adding a peak (or another nonlinear function) is not a regular nested problem: the added peak's position and width are undefined when its area is zero. The p-value is then too small (in simulations, 13–60 % rejections at α = 0.05 instead of 5 %); it is flagged as approximate. Prefer AIC/BIC, or a parametric bootstrap, for the number of peaks."
+msgstr ""
+
+msgid "The F form is used even with known absolute uncertainties; it is slightly more conservative than the corresponding χ² (likelihood-ratio) test."
+msgstr ""
 
 msgid "Which candidates can be compared"
 msgstr "Quali candidati si possono confrontare"
@@ -4828,6 +4829,9 @@ msgstr "evidenza positiva contro"
 msgid "strong evidence against"
 msgstr "evidenza forte contro"
 
+msgid "Approximate: the larger model adds a peak or another nonlinear function whose position and shape are undefined when it vanishes, so the F distribution does not apply and this p-value is too small (anticonservative). Treat it as indicative and prefer AIC/BIC."
+msgstr ""
+
 msgid "Give the candidate model a name."
 msgstr "Assegna un nome al modello candidato."
 
@@ -4845,6 +4849,9 @@ msgstr "Il modello adattato non può essere ricostruito da questo record di fit.
 
 msgid "The latest fit of this spectrum is a global fit. Candidates need a fit of this spectrum on its own, because global parameters are shared between spectra."
 msgstr "L'ultimo fit di questo spettro è un fit globale. I candidati richiedono un fit di questo spettro da solo, perché i parametri globali sono condivisi tra gli spettri."
+
+msgid "AICc undefined (N ≤ k + 1); not ranked"
+msgstr ""
 
 msgid "different use of data uncertainties"
 msgstr "uso diverso delle incertezze dei dati"
@@ -4867,6 +4874,9 @@ msgstr "Il test F richiede i minimi quadrati ordinari (lineari)."
 msgid "Not nested: the larger model does not contain every function of the simpler one."
 msgstr "Non annidati: il modello più grande non contiene ogni funzione di quello più semplice."
 
+msgid "Not nested: a parameter that is fixed or linked in the larger model is free, fixed to another value or linked differently in the simpler one."
+msgstr ""
+
 msgid "The larger model has no extra free parameters."
 msgstr "Il modello più grande non ha parametri liberi aggiuntivi."
 
@@ -4875,6 +4885,9 @@ msgstr "Troppo pochi punti dati per il modello più grande."
 
 msgid "χ² is not available for both models."
 msgstr "χ² non è disponibile per entrambi i modelli."
+
+msgid "The larger model fits worse than the simpler one (higher χ²): its fit did not reach the best solution, or the models are not nested. Refit it, for example starting from the simpler model."
+msgstr ""
 
 msgid "information criteria are unavailable (robust loss, arbitrary weights or correlated uncertainties)"
 msgstr "i criteri d'informazione non sono disponibili (perdita robusta, pesi arbitrari o incertezze correlate)"
@@ -5413,6 +5426,12 @@ msgid "Sequential sequence is complete; there are no subsequent spectra to fit."
 msgstr "La sequenza è completa; non ci sono spettri successivi su cui eseguire il fit."
 
 #, python-brace-format
+msgid "On {count} spectrum the copied functions already existed: they kept their own values and constraints, and their fit started from them rather than from the previous spectrum. Remove those functions from the targets to propagate the source values."
+msgid_plural "On {count} spectra the copied functions already existed: they kept their own values and constraints, and their fit started from them rather than from the previous spectrum. Remove those functions from the targets to propagate the source values."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
 msgid "Sequential fit needs a prepared source model on '{name}'. Add and adjust the source functions manually, then continue explicitly."
 msgstr "Il fit sequenziale richiede un modello sorgente preparato su '{name}'. Aggiungi e regola manualmente le funzioni sorgente, poi continua esplicitamente."
 
@@ -5859,9 +5878,7 @@ msgstr "{method}: intervalli stabili; {successful} riusciti, {failed} falliti"
 
 #, python-brace-format
 msgid "{method}: maximum attempts reached; {successful} successful, {failed} failed"
-msgstr ""
-"{method}: numero massimo di tentativi raggiunto; {successful} riusciti, "
-"{failed} falliti"
+msgstr "{method}: numero massimo di tentativi raggiunto; {successful} riusciti, {failed} falliti"
 
 msgid "Adaptive replicate counts must be positive integers."
 msgstr "I numeri di repliche adattive devono essere interi positivi."
@@ -5943,9 +5960,7 @@ msgstr "Il ricampionamento di '{name}' richiede un modello per gli errori correl
 
 #, python-brace-format
 msgid "{method}: {successful} successful, {attempts}/{maximum} attempts; stable checks {checks}/{required}"
-msgstr ""
-"{method}: {successful} riusciti, {attempts}/{maximum} tentativi; controlli "
-"di stabilità {checks}/{required}"
+msgstr "{method}: {successful} riusciti, {attempts}/{maximum} tentativi; controlli di stabilità {checks}/{required}"
 
 msgid "Replica returned no finite parameter sample."
 msgstr "La replica non ha restituito alcun campione finito dei parametri."
@@ -6315,6 +6330,9 @@ msgstr "campi sconosciuti: {fields}"
 #, python-brace-format
 msgid "Invalid preprocessing: {errors}"
 msgstr "Pre-elaborazione non valida: {errors}"
+
+msgid "x_multiply requires a nonzero value"
+msgstr ""
 
 #, python-brace-format
 msgid "{prefix} must be a mapping"
@@ -6747,9 +6765,7 @@ msgid "The spectrum changed while editing points."
 msgstr "Lo spettro è cambiato durante la modifica dei punti."
 
 msgid "The function changed while editing points. Cancel and reopen Edit points."
-msgstr ""
-"La funzione è cambiata durante la modifica dei punti. Annulla e riapri "
-"Modifica punti."
+msgstr "La funzione è cambiata durante la modifica dei punti. Annulla e riapri Modifica punti."
 
 #, python-brace-format
 msgid "This function needs at least {count} manual point."
@@ -6762,8 +6778,7 @@ msgid ""
 "G_sigma and L_gamma are unit-area Gaussian and Lorentzian profiles; * denotes convolution."
 msgstr ""
 "f(x) = area * (G_sigma * L_gamma)(x-center)\n"
-"G_sigma e L_gamma sono profili gaussiano e lorentziano di area unitaria; * "
-"indica la convoluzione."
+"G_sigma e L_gamma sono profili gaussiano e lorentziano di area unitaria; * indica la convoluzione."
 
 msgid ""
 "f(x) = area * ((1-eta)*G_sigma(x-center) + eta*L_gamma(x-center))\n"
@@ -6779,26 +6794,20 @@ msgid ""
 "Natural cubic spline through the nodes (x_i, y_i); two nodes use linear interpolation."
 msgstr ""
 "f(x) = S(x), S(x_i) = y_i\n"
-"Spline cubica naturale passante per i nodi (x_i, y_i); con due nodi viene "
-"usata l'interpolazione lineare."
+"Spline cubica naturale passante per i nodi (x_i, y_i); con due nodi viene usata l'interpolazione lineare."
 
 msgid ""
 "f(x) = scale * b(x) + offset\n"
 "b(x) is the stored automatic background, linearly interpolated between its points."
 msgstr ""
 "f(x) = scale * b(x) + offset\n"
-"b(x) è il fondo automatico memorizzato, interpolato linearmente tra i suoi "
-"punti."
+"b(x) è il fondo automatico memorizzato, interpolato linearmente tra i suoi punti."
 
 msgid "A spectrum is required to resolve manual control point links."
-msgstr ""
-"È necessario uno spettro per risolvere i collegamenti dei punti di controllo "
-"manuali."
+msgstr "È necessario uno spettro per risolvere i collegamenti dei punti di controllo manuali."
 
 msgid "Linked manual control points require the spectrum parameter context."
-msgstr ""
-"I punti di controllo manuali collegati richiedono il contesto dei parametri "
-"dello spettro."
+msgstr "I punti di controllo manuali collegati richiedono il contesto dei parametri dello spettro."
 
 msgid "At least one manual point is required."
 msgstr "È necessario almeno un punto manuale."

@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from curvemole.core.errors import DataValidationError
+from curvemole.core.errors import DataValidationError, ExpressionError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.parameters import Parameter
 from curvemole.i18n import N_, _
@@ -176,7 +176,8 @@ class FunctionDefinition:
             try:
                 value = float(evaluator(parameters, metadata or {}))
                 result[name] = value if np.isfinite(value) else None
-            except (ArithmeticError, ValueError, TypeError):
+            except (ArithmeticError, ValueError, TypeError, ExpressionError):
+                # A user formula may divide by zero or name an unknown symbol.
                 result[name] = None
         return result
 
@@ -228,6 +229,9 @@ def _linear(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any]) -> np.n
 def _point_polynomial_degree(x: np.ndarray, y: np.ndarray) -> int:
     if len(np.unique(x)) != len(x):
         raise DataValidationError(_("Polynomial points must have distinct x coordinates."))
+    if len(x) > 51:
+        raise DataValidationError(_("A polynomial through points has degree = points − 1, at most 50: "
+                                    "use at most 51 points, or fit a polynomial of lower degree."))
     return len(x) - 1
 
 
@@ -279,10 +283,22 @@ def _spline(x: np.ndarray, p: Mapping[str, float], metadata: Mapping[str, Any]) 
         # N_ (not _): evaluator code must not reference the translation state, or provenance cannot verify it.
         raise DataValidationError(N_("Spline x nodes must be finite and strictly increasing."))
     y_nodes = np.asarray([p[f"y{index}"] for index in range(len(x_nodes))], dtype=float)
+    x = np.asarray(x, dtype=float)
     if len(x_nodes) == 2:
-        return np.interp(x, x_nodes, y_nodes)
+        slope = (y_nodes[1] - y_nodes[0]) / (x_nodes[1] - x_nodes[0])
+        return y_nodes[0] + slope * (x - x_nodes[0])
     from scipy.interpolate import CubicSpline
-    return CubicSpline(x_nodes, y_nodes, bc_type="natural", extrapolate=True)(x)
+    spline = CubicSpline(x_nodes, y_nodes, bc_type="natural", extrapolate=True)
+    shape = x.shape
+    x = np.atleast_1d(x)
+    values = np.asarray(spline(x), dtype=float)
+    # A natural spline has zero curvature at its end nodes and continues as a
+    # straight line: extrapolating the end cubics would diverge quickly.
+    slopes = spline(x_nodes[[0, -1]], 1)
+    below, above = x < x_nodes[0], x > x_nodes[-1]
+    values[below] = y_nodes[0] + slopes[0] * (x[below] - x_nodes[0])
+    values[above] = y_nodes[-1] + slopes[1] * (x[above] - x_nodes[-1])
+    return values.reshape(shape)
 
 
 def builtin_definitions() -> tuple[FunctionDefinition, ...]:
@@ -401,8 +417,26 @@ def formula_definition(
     defaults: Mapping[str, float] | None = None,
     bounds: Mapping[str, tuple[float, float]] | None = None,
     derived_formulas: Mapping[str, str] | None = None,
+    strict: bool = False,
 ) -> FunctionDefinition:
+    """A user formula function.
+
+    ``strict`` (for new definitions; saved ones still load) rejects a function
+    name used as a parameter name, and derived formulas that use symbols other
+    than the parameters (otherwise they give no value).
+    """
     expression = SafeExpression.compile(formula)
+    if strict:
+        import ast
+
+        from curvemole.core.expressions import _FUNCTIONS
+
+        called = {id(node.func) for node in ast.walk(expression._tree) if isinstance(node, ast.Call)}
+        bare = sorted({node.id for node in ast.walk(expression._tree)
+                       if isinstance(node, ast.Name) and node.id in _FUNCTIONS and id(node) not in called})
+        if bare:
+            raise ExpressionError(_("'{name}' is a mathematical function, not a parameter: call it as "
+                                    "{name}(…) or choose another parameter name.").format(name=bare[0]))
     parameter_names = tuple(name for name in expression.variables if name != "x")
     default_values = defaults or {}
     parameter_bounds = bounds or {}
@@ -422,6 +456,11 @@ def formula_definition(
     derived: dict[str, DerivedEvaluator] = {}
     for quantity, derived_source in (derived_formulas or {}).items():
         compiled = SafeExpression.compile(derived_source)
+        unknown = sorted(set(compiled.variables) - set(parameter_names)) + list(compiled.references)
+        if strict and unknown:
+            raise ExpressionError(_("Derived formula '{quantity}' uses unknown symbol(s): {symbols}. "
+                                    "It may use only the function's parameters.").format(
+                quantity=quantity, symbols=", ".join(unknown)))
         derived[quantity] = lambda values, metadata, expr=compiled: float(expr.evaluate(values))
 
     return FunctionDefinition(

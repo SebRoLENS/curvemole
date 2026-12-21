@@ -467,3 +467,22 @@ def test_multi_component_fit_with_jacobian_cache():
     for identifier, values in truth.items():
         for name, value in values.items():
             assert components[identifier].parameters[name].value == pytest.approx(value, rel=1e-4, abs=1e-5)
+
+
+def test_cubic_spline_extrapolates_linearly_with_any_node_count():
+    """Audit FUN-3: natural-spline extrapolation is linear, not the end cubic, nor flat."""
+    from curvemole.core.functions import _spline
+
+    three = {"y0": 0.0, "y1": 1.0, "y2": 0.0}
+    meta = {"x_nodes": [0.0, 1.0, 2.0]}
+    from scipy.interpolate import CubicSpline
+
+    spline = CubicSpline([0.0, 1.0, 2.0], [0.0, 1.0, 0.0], bc_type="natural")
+    inside = np.linspace(0, 2, 9)
+    np.testing.assert_allclose(_spline(inside, three, meta), spline(inside))
+    left, right = spline(0.0, 1), spline(2.0, 1)
+    np.testing.assert_allclose(_spline(np.array([-5.0, 5.0]), three, meta),
+                               [0.0 + left * -5.0, 0.0 + right * 3.0])
+    assert float(_spline(np.float64(-1.0), three, meta)) == pytest.approx(-left)
+    two = _spline(np.array([-1.0, 0.5, 3.0]), {"y0": 1.0, "y1": 3.0}, {"x_nodes": [0.0, 1.0]})
+    np.testing.assert_allclose(two, [-1.0, 2.0, 7.0])
