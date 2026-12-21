@@ -23,6 +23,8 @@ _FUNC = re.compile(r"^%([\w]+)\s*=\s*([A-Za-z]\w*)\((.*)\)$")
 _VAR = re.compile(r"^\$([\w]+)\s*=\s*(.+)$")
 _MODEL = re.compile(r"^(?:@(\d+)\s*:\s*)?F\s*(\+?=)\s*(.*)$")
 _TITLE = re.compile(r"^(?:@(\d+)\s*:\s*)?title\s*=\s*['\"](.*?)['\"]$")
+#: Largest (decompressed) project read; a small .fit.gz must not exhaust memory.
+MAX_PROJECT_BYTES = 256 * 1024 * 1024
 
 # --- translations -------------------------------------------------------------
 # User-visible texts are marked with _(), N_() and ngettext() and translated
@@ -84,7 +86,8 @@ def _numeric(expr, variables, seen=frozenset()):
     operators = {
         ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
         ast.Mult: lambda a, b: a * b, ast.Div: lambda a, b: a / b,
-        ast.Pow: lambda a, b: a ** b,
+        # math.pow stays real: (-8)^0.5 is a ValueError, not a complex number.
+        ast.Pow: math.pow,
     }
 
     def visit(node):
@@ -107,7 +110,10 @@ def _numeric(expr, variables, seen=frozenset()):
             return operators[type(node.op)](visit(node.left), visit(node.right))
         raise ValueError(_("Unsupported Fityk expression"))
 
-    result = float(visit(ast.parse(expr, mode="eval")))
+    try:
+        result = float(visit(ast.parse(expr, mode="eval")))
+    except (RecursionError, MemoryError, TypeError) as exc:  # e.g. deeply nested input
+        raise ValueError(_("Unsupported Fityk expression")) from exc
     if not math.isfinite(result):
         raise ValueError(_("Nonfinite Fityk parameter"))
     return result
@@ -295,13 +301,31 @@ def _load_external(spec, directory):
     scol = int(fields[3]) if len(fields) > 3 and fields[3] else None
     if any(v < 0 for v in (xcol, ycol, scol or 0)):
         raise ValueError(_("Negative data column"))
-    data = np.loadtxt(source, delimiter="," if source.suffix.lower() == ".csv" else None,
-                      comments="#", ndmin=2)
+    try:
+        data = np.loadtxt(source, delimiter="," if source.suffix.lower() == ".csv" else None,
+                          comments="#", ndmin=2)
+    except ValueError:
+        # NumPy's message quotes the file's content; never echo it.
+        raise ValueError(_("The data file does not contain readable numeric columns.")) from None
     if data.shape[0] < 2:
         raise ValueError(_("At least two points are required"))
     def col(n):
         return np.arange(len(data), dtype=float) if n == 0 else data[:, n - 1]
     return col(xcol), col(ycol), None if scol is None else col(scol)
+
+
+def _strip_comment(line):
+    """The line without a trailing ``#`` comment; a ``#`` inside quotes is kept."""
+    quote = None
+    for index, char in enumerate(line):
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"":
+            quote = char
+        elif char == "#":
+            return line[:index].strip()
+    return line.strip()
 
 
 def parse_project(path):
@@ -310,10 +334,13 @@ def parse_project(path):
         raise ValueError(_("Choose a Fityk .fit project"))
     if path.suffix.lower() == ".gz":
         import gzip
-        with gzip.open(path, "rt", encoding="utf-8-sig") as stream:
-            source = stream.read()
+        opener = gzip.open
     else:
-        source = path.read_text(encoding="utf-8-sig")
+        opener = open
+    with opener(path, "rt", encoding="utf-8-sig") as stream:
+        source = stream.read(MAX_PROJECT_BYTES + 1)
+    if len(source) > MAX_PROJECT_BYTES:
+        raise ValueError(_("The Fityk project is too large to import."))
     if not re.match(r"\s*#\s*Fityk\b", source, re.I):
         raise ValueError(_("This is not a Fityk project (.fit saved state or script)"))
     datasets = {}
@@ -325,7 +352,7 @@ def parse_project(path):
         if not line or line.startswith("#"):
             continue
         # Strip inline comments outside quoted strings (Fityk state output).
-        line = line.split("#", 1)[0].strip()
+        line = _strip_comment(line)
         if line.startswith("@+ ="):
             current = max(datasets) + 1
             datasets[current] = {"points": {}, "title": f"Dataset {current}", "external": None}

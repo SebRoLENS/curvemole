@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.machinery
 import importlib.metadata
 import importlib.util
 import json
@@ -281,12 +282,16 @@ class PluginManager:
             self.load_timings[identifier] = time.perf_counter() - started
             yield identifier, success
 
-    def _fingerprint(self, candidate: PluginCandidate) -> str:
+    def _fingerprint(self, candidate: PluginCandidate, *,
+                     sources: dict[Path, bytes] | None = None) -> str:
+        """Fingerprint of a plugin's source; *sources* receives the hashed ``.py`` bytes."""
         if candidate.kind != "local":
             return candidate.metadata.version
         manifest = Path(candidate.reference)
         from curvemole.plugin_fingerprint import fingerprint
         root = manifest.parent.resolve()
+        if candidate.metadata.module:
+            _local_source(manifest, candidate.metadata.module)  # Rejects a module outside its folder.
         excluded = []
         if self.storage is not None:
             storage = self.storage.resolve()
@@ -340,7 +345,7 @@ class PluginManager:
             owned.add(resource)
             if resource.is_dir():
                 owned.update(resource.rglob("*"))
-        return fingerprint(root, excluded_paths=excluded, included_paths=owned)
+        return fingerprint(root, excluded_paths=excluded, included_paths=owned, sources=sources)
 
     def invoke(self, owner: str, callback: Any, *args: Any, **kwargs: Any) -> Any:
         if (owner in self._disabled_owners or
@@ -352,6 +357,8 @@ class PluginManager:
         try:
             with plugin_scope(owner, self.permissions.get(owner)):
                 return callback(*args, **kwargs)
+        except KeyboardInterrupt:
+            raise  # The user interrupted CurveMole; the plugin did not fail.
         except BaseException as exc:
             from curvemole.core.errors import FitCancelled
             if isinstance(exc, FitCancelled):
@@ -432,6 +439,18 @@ class PluginManager:
             candidates.append(PluginCandidate(metadata, str(manifest), "local"))
         return candidates
 
+    def local_candidate(self, manifest: str | Path) -> PluginCandidate | None:
+        """The candidate of one local manifest, without scanning its folder."""
+        manifest = Path(manifest)
+        if not manifest.name.endswith(".curvemole-plugin.json") or not manifest.is_file():
+            return None
+        try:
+            metadata = PluginMetadata.from_mapping(
+                json.loads(manifest.read_text(encoding="utf-8")), source=str(manifest.resolve()))
+        except (OSError, json.JSONDecodeError, CurveMoleError):
+            return None
+        return PluginCandidate(metadata, str(manifest), "local")
+
     def discover_entry_points(self) -> list[PluginCandidate]:
         result: list[PluginCandidate] = []
         for entry_point in importlib.metadata.entry_points(group="curvemole.functions"):
@@ -465,7 +484,10 @@ class PluginManager:
         if metadata.identifier in self.loaded:
             raise CurveMoleError(_("Plugin already loaded; disable it before reloading."))
         from curvemole.core.extensions import PluginAPI
-        fingerprint = self._fingerprint(candidate)
+        # Execute exactly the bytes that were fingerprinted: a file replaced
+        # after the check is never run (and neither is cached bytecode).
+        sources: dict[Path, bytes] = {}
+        fingerprint = self._fingerprint(candidate, sources=sources)
         if expected_fingerprint is not None and fingerprint != expected_fingerprint:
             raise CurveMoleError(_("Plugin source changed; review and trust it again."))
         self.errors.pop(metadata.identifier, None)
@@ -483,7 +505,7 @@ class PluginManager:
         try:
             with plugin_scope(metadata.identifier, metadata.permissions):
                 if candidate.kind == "local":
-                    loaded = self._load_local(candidate)
+                    loaded = self._load_local(candidate, sources)
                 elif candidate.kind == "entry_point":
                     entry = next((value for value in importlib.metadata.entry_points(
                         group="curvemole.functions") if value.name == candidate.reference), None)
@@ -533,17 +555,23 @@ class PluginManager:
         self.loaded[metadata.identifier] = metadata
         return metadata
 
-    def _load_local(self, candidate: PluginCandidate) -> ModuleType:
+    def _load_local(self, candidate: PluginCandidate,
+                    sources: Mapping[Path, bytes] | None = None) -> ModuleType:
         manifest = Path(candidate.reference)
         module_name = candidate.metadata.module
         if not module_name:
             raise CurveMoleError(_("Local plugin manifest '{manifest}' has no module field.").format(manifest=manifest))
-        source = (manifest.parent / module_name).resolve()
+        source = _local_source(manifest, module_name)
         if not source.is_file() or source.suffix != ".py":
             raise CurveMoleError(_("Plugin source does not exist or is not a Python file: {source}").format(source=source))
+        sources = sources or {}
+        _pin_plugin_sources(manifest.parent, sources)
+        name = f"curvemole_plugin_{candidate.metadata.identifier}"
+        code = next((data for path, data in sources.items() if _normalised(path) == _normalised(source)), None)
+        if code is None:
+            code = source.read_bytes()
         spec = importlib.util.spec_from_file_location(
-            f"curvemole_plugin_{candidate.metadata.identifier}", source
-        )
+            name, source, loader=_PinnedSourceLoader(name, str(source), code))
         if spec is None or spec.loader is None:
             raise CurveMoleError(_("Cannot create loader for plugin source: {source}").format(source=source))
         module = importlib.util.module_from_spec(spec)
@@ -556,6 +584,92 @@ class PluginManager:
             sys.modules.pop(spec.name, None)
             raise
         return module
+
+
+def _local_source(manifest: Path, module: str) -> Path:
+    """The resolved entry module of a local plugin, which must lie in its folder."""
+    root = manifest.parent.resolve()
+    source = (root / module).resolve()
+    if not source.is_relative_to(root):
+        raise CurveMoleError(_("Plugin module escapes its source folder."))
+    return source
+
+
+class _PinnedSourceLoader(importlib.machinery.SourceFileLoader):
+    """Execute given source bytes; never read or write cached bytecode.
+
+    The plugin fingerprint ignores ``__pycache__``, so a planted ``.pyc`` must
+    never run in place of the reviewed source.
+    """
+
+    def __init__(self, fullname: str, path: str, source: bytes | None = None) -> None:
+        super().__init__(fullname, path)
+        self._source = source
+
+    def get_data(self, path: str) -> bytes:
+        if self._source is not None and path == self.path:
+            return self._source
+        return super().get_data(path)
+
+    def path_stats(self, path: str) -> Mapping[str, Any]:
+        # Without source statistics, SourceLoader.get_code neither reads nor
+        # writes bytecode and compiles the source returned by get_data().
+        raise OSError("plugin bytecode is never used")
+
+
+# Resolved local plugin folders (with the fingerprinted bytes of their Python
+# files): modules imported from them are compiled from source, never bytecode.
+# Replaced as a whole, so the import hook reads it without a lock.
+_plugin_sources: dict[str, dict[str, bytes]] = {}
+_plugin_sources_lock = threading.Lock()
+
+
+def _normalised(path: str | os.PathLike[str]) -> str:
+    return os.path.normcase(os.path.realpath(path))
+
+
+def _pin_plugin_sources(folder: Path, sources: Mapping[Path, bytes]) -> None:
+    global _plugin_sources
+    root = os.path.join(_normalised(folder), "")
+    package = os.path.join(os.path.dirname(os.path.dirname(_normalised(__file__))), "")
+    libraries = {os.path.join(_normalised(entry), "")
+                 for entry in (sys.prefix, sys.base_prefix, *sys.path) if entry}
+    if package.startswith(root) or any(entry.startswith(root) and entry != root for entry in libraries):
+        # A folder holding CurveMole or Python libraries: only the entry module
+        # (loaded directly) is pinned; libraries keep their bytecode.
+        return
+    with _plugin_sources_lock:
+        pinned = dict(_plugin_sources)
+        pinned[root] = {**pinned.get(root, {}), **{_normalised(path): data for path, data in sources.items()}}
+        _plugin_sources = pinned
+        if _PluginSourceFinder not in sys.meta_path:
+            finders = [getattr(finder, "__name__", "") for finder in sys.meta_path]
+            index = finders.index("PathFinder") if "PathFinder" in finders else len(finders)
+            sys.meta_path.insert(index, _PluginSourceFinder)
+
+
+class _PluginSourceFinder:
+    """Make helper modules found in plugin folders load like the entry module."""
+
+    @classmethod
+    def find_spec(cls, fullname: str, path: Any = None, target: Any = None) -> Any:
+        pinned = _plugin_sources
+        if not pinned:
+            return None
+        spec = importlib.machinery.PathFinder.find_spec(fullname, path, target)
+        origin = getattr(spec, "origin", None)
+        if spec is None or not isinstance(origin, str) or not spec.has_location:
+            return None
+        resolved = _normalised(origin)
+        roots = [root for root in pinned if resolved.startswith(root)]
+        if not roots:
+            return None
+        if isinstance(spec.loader, importlib.machinery.SourcelessFileLoader):
+            raise ImportError(_("Plugin module {name} has no Python source.").format(name=fullname),
+                              name=fullname)
+        if isinstance(spec.loader, importlib.machinery.SourceFileLoader):
+            spec.loader = _PinnedSourceLoader(fullname, origin, pinned[max(roots, key=len)].get(resolved))
+        return spec
 
 
 def export_custom_function(definition: Any, path: str | Path) -> Path:

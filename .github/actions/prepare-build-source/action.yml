@@ -50,7 +50,8 @@ runs:
       env:
         PYTHON_VERSION: ${{ inputs.python-version }}
       run: |
-        pipx install uv
+        # Pinned: a floating PyPI release would run in jobs that receive signing secrets.
+        pipx install "uv==0.14.0"
         BIN_DIR="$(pipx environment --value PIPX_BIN_DIR)"
         echo "$BIN_DIR" >> "$GITHUB_PATH"
         echo "UV_PYTHON=$PYTHON_VERSION" >> "$GITHUB_ENV"

@@ -6390,14 +6390,14 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation>警告：此插件未声明任何权限，因此它不受限制地运行，可完全访问您的文件、网络和其他程序。</translation>
     </message>
     <message>
-        <source>Permissions: none. This plugin needs no system access.</source>
-        <translation>权限：无。此插件不需要系统访问权限。</translation>
+        <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Permissions requested:
-{permissions}</source>
-        <translation>请求的权限：
-{permissions}</translation>
+{permissions}
+CurveMole enforces this list as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The plugin plot session is no longer current.</source>
@@ -6508,8 +6508,8 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation>选择至少一个兼容的插件更新。</translation>
     </message>
     <message>
-        <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
-        <translation>权限：目录中未列出；安装后在插件管理器中显示。</translation>
+        <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6674,6 +6674,22 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation>描述</translation>
     </message>
     <message>
+        <source>Community plugins</source>
+        <translation>社区插件</translation>
+    </message>
+    <message>
+        <source>Selected plugins installed and loaded.</source>
+        <translation>所选插件已安装并加载。</translation>
+    </message>
+    <message>
+        <source>Could not check plugin updates: {error}</source>
+        <translation>无法检查插件更新：{error}</translation>
+    </message>
+    <message>
+        <source>No automatic update source: {plugins}</source>
+        <translation>无自动更新源：{plugins}</translation>
+    </message>
+    <message>
         <source>The new version of {plugin} asks for more access than the version you approved.
 
 Before:
@@ -6694,20 +6710,20 @@ Install this update and trust its permissions?</source>
 安装此更新并信任其权限吗？</translation>
     </message>
     <message>
-        <source>Community plugins</source>
-        <translation>社区插件</translation>
+        <source>The catalog does not list the permissions of {plugin}. Its manifest declares:
+
+{requested}
+
+Install this plugin and trust its permissions?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Selected plugins installed and loaded.</source>
-        <translation>所选插件已安装并加载。</translation>
+        <source>Could not load the catalog: {error}</source>
+        <translation>无法加载目录：{error}</translation>
     </message>
     <message>
-        <source>Could not check plugin updates: {error}</source>
-        <translation>无法检查插件更新：{error}</translation>
-    </message>
-    <message>
-        <source>No automatic update source: {plugins}</source>
-        <translation>无自动更新源：{plugins}</translation>
+        <source>Installed {version}</source>
+        <translation>已安装 {version}</translation>
     </message>
     <message>
         <source>Loading the selected community plugins executes Python code. Download and load the selection now?
@@ -6718,12 +6734,8 @@ Install this update and trust its permissions?</source>
 {plugins}</translation>
     </message>
     <message>
-        <source>Could not load the catalog: {error}</source>
-        <translation>无法加载目录：{error}</translation>
-    </message>
-    <message>
-        <source>Installed {version}</source>
-        <translation>已安装 {version}</translation>
+        <source>Installation cancelled: its permissions were not approved.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>
@@ -8238,6 +8250,10 @@ Previous completed result retained: {summary}</source>
         <translation>CurveMole 无法写入其当前应用程序文件夹。</translation>
     </message>
     <message>
+        <source>The release download is not a trusted GitHub release file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The running CurveMole executable could not be identified.</source>
         <translation>无法识别正在运行的 CurveMole 可执行文件。</translation>
     </message>
@@ -8282,12 +8298,24 @@ Previous completed result retained: {summary}</source>
         <translation>正在下载 CurveMole {version}…</translation>
     </message>
     <message>
+        <source>The downloaded update is larger than the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The downloaded update could not be located.</source>
         <translation>无法找到已下载的更新。</translation>
     </message>
     <message>
         <source>The release has no supported SHA-256 digest. Download it manually from the release page instead.</source>
         <translation>该版本没有受支持的 SHA-256 摘要。请改为从发布页面手动下载。</translation>
+    </message>
+    <message>
+        <source>The downloaded update does not have the size the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The update was redirected away from GitHub&apos;s release servers.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Could not check for CurveMole updates: {error}</source>

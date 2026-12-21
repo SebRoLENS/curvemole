@@ -6424,14 +6424,14 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Attenzione: questo plugin non dichiara permessi, quindi viene eseguito senza restrizioni con pieno accesso ai tuoi file, alla rete e ad altri programmi.</translation>
     </message>
     <message>
-        <source>Permissions: none. This plugin needs no system access.</source>
-        <translation>Permessi: nessuno. Questo plugin non richiede accesso al sistema.</translation>
+        <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Permissions requested:
-{permissions}</source>
-        <translation>Permessi richiesti:
-{permissions}</translation>
+{permissions}
+CurveMole enforces this list as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The plugin plot session is no longer current.</source>
@@ -6542,8 +6542,8 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Seleziona almeno un aggiornamento di plugin compatibile.</translation>
     </message>
     <message>
-        <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
-        <translation>Permessi: non indicati nel catalogo; visibili in Gestione plugin dopo l&apos;installazione.</translation>
+        <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6711,6 +6711,22 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
         <translation>Descrizione</translation>
     </message>
     <message>
+        <source>Community plugins</source>
+        <translation>Plugin della comunità</translation>
+    </message>
+    <message>
+        <source>Selected plugins installed and loaded.</source>
+        <translation>Plugin selezionati installati e caricati.</translation>
+    </message>
+    <message>
+        <source>Could not check plugin updates: {error}</source>
+        <translation>Impossibile controllare gli aggiornamenti dei plugin: {error}</translation>
+    </message>
+    <message>
+        <source>No automatic update source: {plugins}</source>
+        <translation>Nessuna sorgente di aggiornamento automatico: {plugins}</translation>
+    </message>
+    <message>
         <source>The new version of {plugin} asks for more access than the version you approved.
 
 Before:
@@ -6731,20 +6747,20 @@ Nuova versione:
 Installare questo aggiornamento e accettarne i permessi?</translation>
     </message>
     <message>
-        <source>Community plugins</source>
-        <translation>Plugin della comunità</translation>
+        <source>The catalog does not list the permissions of {plugin}. Its manifest declares:
+
+{requested}
+
+Install this plugin and trust its permissions?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Selected plugins installed and loaded.</source>
-        <translation>Plugin selezionati installati e caricati.</translation>
+        <source>Could not load the catalog: {error}</source>
+        <translation>Impossibile caricare il catalogo: {error}</translation>
     </message>
     <message>
-        <source>Could not check plugin updates: {error}</source>
-        <translation>Impossibile controllare gli aggiornamenti dei plugin: {error}</translation>
-    </message>
-    <message>
-        <source>No automatic update source: {plugins}</source>
-        <translation>Nessuna sorgente di aggiornamento automatico: {plugins}</translation>
+        <source>Installed {version}</source>
+        <translation>Installata {version}</translation>
     </message>
     <message>
         <source>Loading the selected community plugins executes Python code. Download and load the selection now?
@@ -6755,12 +6771,8 @@ Installare questo aggiornamento e accettarne i permessi?</translation>
 {plugins}</translation>
     </message>
     <message>
-        <source>Could not load the catalog: {error}</source>
-        <translation>Impossibile caricare il catalogo: {error}</translation>
-    </message>
-    <message>
-        <source>Installed {version}</source>
-        <translation>Installata {version}</translation>
+        <source>Installation cancelled: its permissions were not approved.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>
@@ -8280,6 +8292,10 @@ Ultimo risultato completato mantenuto: {summary}</translation>
         <translation>CurveMole non può scrivere nella cartella attuale dell&apos;applicazione.</translation>
     </message>
     <message>
+        <source>The release download is not a trusted GitHub release file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The running CurveMole executable could not be identified.</source>
         <translation>Impossibile identificare l&apos;eseguibile di CurveMole in esecuzione.</translation>
     </message>
@@ -8324,12 +8340,24 @@ Ultimo risultato completato mantenuto: {summary}</translation>
         <translation>Download di CurveMole {version}…</translation>
     </message>
     <message>
+        <source>The downloaded update is larger than the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The downloaded update could not be located.</source>
         <translation>Impossibile trovare l&apos;aggiornamento scaricato.</translation>
     </message>
     <message>
         <source>The release has no supported SHA-256 digest. Download it manually from the release page instead.</source>
         <translation>La versione non ha un digest SHA-256 supportato. Scaricala manualmente dalla pagina della versione.</translation>
+    </message>
+    <message>
+        <source>The downloaded update does not have the size the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The update was redirected away from GitHub&apos;s release servers.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Could not check for CurveMole updates: {error}</source>

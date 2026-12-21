@@ -5229,6 +5229,9 @@ msgstr "La destinazione esiste già: {final}"
 msgid "Invalid community plugin catalog entry: {error}"
 msgstr "Voce non valida nel catalogo dei plugin della comunità: {error}"
 
+msgid "Plugin module escapes its source folder."
+msgstr ""
+
 msgid "Only formula-based custom functions can be exported as JSON."
 msgstr "Solo le funzioni personalizzate basate su formula possono essere esportate come JSON."
 
@@ -5297,6 +5300,10 @@ msgstr "La sorgente del plugin non esiste o non è un file Python: {source}"
 #, python-brace-format
 msgid "Cannot create loader for plugin source: {source}"
 msgstr "Impossibile creare il caricatore per la sorgente del plugin: {source}"
+
+#, python-brace-format
+msgid "Plugin module {name} has no Python source."
+msgstr ""
 
 #, python-brace-format
 msgid "Cannot read custom function '{source}': {exc}"
@@ -6136,6 +6143,10 @@ msgstr "L'output del progetto esiste già (project_overwrite è false): {project
 #, python-brace-format
 msgid "Plugin manifest was not discovered: {manifest}"
 msgstr "Il manifest del plugin non è stato trovato: {manifest}"
+
+#, python-brace-format
+msgid "Plugin {identifier} was trusted by identifier, so any source with this identifier would run. Pin the reviewed source instead: --trust-plugin {identifier}={fingerprint}"
+msgstr ""
 
 #, python-brace-format
 msgid "imports[{item_index}] matched no files; allow_empty is true"

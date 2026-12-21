@@ -6,12 +6,10 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "PO-Revision-Date: 2026-12-20 11:25+0000\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/plugin-"
-"fityk-importer/it/>\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/plugin-fityk-importer/it/>\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Fityk project (.fit)"
@@ -38,6 +36,9 @@ msgstr "Sono necessari almeno due punti"
 msgid "Choose a Fityk .fit project"
 msgstr "Scegli un progetto Fityk .fit"
 
+msgid "The Fityk project is too large to import."
+msgstr ""
+
 msgid "This is not a Fityk project (.fit saved state or script)"
 msgstr "Questo non è un progetto Fityk (stato salvato .fit o script)"
 
@@ -49,6 +50,9 @@ msgstr "Spettri, maschere attive e modelli supportati di picco/fondo"
 
 msgid "Spline requires at least two X/Y nodes"
 msgstr "La spline richiede almeno due nodi X/Y"
+
+msgid "The data file does not contain readable numeric columns."
+msgstr ""
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."
@@ -76,9 +80,7 @@ msgstr "Ignorati: {warnings}"
 
 #, python-brace-format
 msgid "Transformation or zero-shift was not applied: {command}"
-msgstr ""
-"Non è stata applicata la trasformazione o lo spostamento dello zero: "
-"{command}"
+msgstr "Non è stata applicata la trasformazione o lo spostamento dello zero: {command}"
 
 #, python-brace-format
 msgid "@{index}: fewer than two points"

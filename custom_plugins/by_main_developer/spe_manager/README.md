@@ -16,7 +16,7 @@ skipped and listed in the panel log with the reason.
 
 The laser wavelength is **never assumed**. It is the value stored in the SPE (SPE 2.x
 header field `laser_position`; for SPE 3.0 the plugin looks for a laser or excitation
-element in the XML footer) or the value you type for a spectrum. The panel shows the laser of
+wavelength in the XML footer, ignoring settings such as the laser power) or the value you type for a spectrum. The panel shows the laser of
 the selected spectrum in **Laser λ of the selected spectrum (nm)**; the box stays empty when
 there is none. Type a value to set it for the selected spectra (several selected spectra all
 receive it); clear the box to go back to the value in the file.

@@ -20,8 +20,7 @@ def prepare_job(path: str | Path, manager: PluginManager) -> dict:
     approved = {}
     for reference in workflow.get("plugins", []):
         manifest = (source.parent / reference).resolve()
-        candidate = next((c for c in manager.discover_local(manifest.parent)
-                          if Path(c.reference).resolve() == manifest), None)
+        candidate = manager.local_candidate(manifest)
         if candidate is None:
             raise CurveMoleError(_("Plugin manifest not found: {manifest}").format(manifest=manifest))
         identifier = candidate.metadata.identifier
@@ -46,7 +45,9 @@ def run_job(request_path: str | Path) -> int:
         manager = PluginManager()
         manager.installed = request["approved"]
         prepare_job(source, manager)  # Check plugin source again in the worker process.
-        outcome = run_workflow(source, trust_plugins=set(request["approved"]))
+        # Run exactly the plugin sources approved in the desktop session.
+        outcome = run_workflow(source, trust_plugins={
+            identifier: record["fingerprint"] for identifier, record in request["approved"].items()})
         result = {"ok": True, "outputs": [str(path) for path in outcome.outputs],
                   "spectra": len(outcome.project.curves),
                   "fit_success": outcome.result.success if outcome.result else None}

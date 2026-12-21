@@ -14,6 +14,17 @@ def y_error_widths(curve):
     return None
 
 
+def drawable_widths(minus, plus):
+    """Mask of usable half-widths: finite, non-negative, not both zero.
+
+    A side exactly 0 is meaningful (an asymmetric interval clipped at a physical
+    limit) and keeps the bar; the same rule applies at every point density.
+    """
+    minus, plus = np.asarray(minus, dtype=float), np.asarray(plus, dtype=float)
+    return (np.isfinite(minus) & np.isfinite(plus) & (minus >= 0) & (plus >= 0)
+            & ((minus > 0) | (plus > 0)))
+
+
 def error_bar_item(curve, x, y, valid, colour):
     """Plot original CI half-widths (or legacy 1-sigma), never fit-scale widths."""
     widths = y_error_widths(curve)
@@ -28,7 +39,7 @@ def error_bar_item(curve, x, y, valid, colour):
     cap = float(np.median(spacing)) * .2 if len(spacing) else .01
     if widths is not None:
         minus, plus = widths
-        keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus > 0) & (plus > 0)
+        keep = valid & drawable_widths(minus, plus)
         xx, yy, low, high = x[keep], y[keep], y[keep] - minus[keep], y[keep] + plus[keep]
         gap = np.full(len(xx), np.nan)
         segments_x.append(np.column_stack((xx, xx, gap, xx-cap, xx+cap, gap, xx-cap, xx+cap, gap)).ravel())
@@ -56,8 +67,12 @@ class DenseErrorBars(pg.PlotDataItem):
         self._updating = False
         self._source_x, self._source_y = x, y
         widths = y_error_widths(curve)
-        self._low = y if widths is None else y - widths[0]
-        self._high = y if widths is None else y + widths[1]
+        if widths is None:
+            self._low = self._high = y
+        else:
+            drawn = drawable_widths(*widths)
+            self._low = np.where(drawn, y - widths[0], y)
+            self._high = np.where(drawn, y + widths[1], y)
         sx = curve.current_sigma_x
         self._left = x if sx is None else x - sx
         self._right = x if sx is None else x + sx

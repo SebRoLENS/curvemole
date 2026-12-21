@@ -5187,6 +5187,9 @@ msgstr ""
 msgid "Invalid community plugin catalog entry: {error}"
 msgstr ""
 
+msgid "Plugin module escapes its source folder."
+msgstr ""
+
 msgid "Only formula-based custom functions can be exported as JSON."
 msgstr ""
 
@@ -5254,6 +5257,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Cannot create loader for plugin source: {source}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin module {name} has no Python source."
 msgstr ""
 
 #, python-brace-format
@@ -6058,6 +6065,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Plugin manifest was not discovered: {manifest}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin {identifier} was trusted by identifier, so any source with this identifier would run. Pin the reviewed source instead: --trust-plugin {identifier}={fingerprint}"
 msgstr ""
 
 #, python-brace-format

@@ -193,3 +193,41 @@ def test_managed_launcher_upgrades_multi_file_exec_with_one_backup(tmp_path):
     desktop.write_text(original.replace(MANAGED_MARKER, ''))
     assert not upgrade_linux_multi_file_launcher(data_home=data, home=home)
     assert ' %f' in desktop.read_text()
+
+
+@pytest.mark.parametrize("name", ["100%", "a$HOME", "back`tick`", 'quo"te', "back\\slash", "O’Brien x"])
+def test_desktop_exec_quoting_round_trips_special_characters(tmp_path, name):
+    """RES-6: '%' is written '%%' and shell-like characters are escaped as the spec requires."""
+    import shlex
+
+    from curvemole.gui.desktop_integration import _desktop_exec, _desktop_quote
+
+    appimage = tmp_path / name / "CurveMole.AppImage"
+    quoted = _desktop_quote(appimage)
+    if "%" in name:
+        assert "100%%" in quoted
+    desktop = tmp_path / "curvemole.desktop"
+    desktop.write_text(f"[Desktop Entry]\nExec={quoted} %F\n", encoding="utf-8")
+    assert shlex.split(_desktop_exec(desktop)) == [str(appimage)]
+
+
+def test_launcher_files_are_replaced_atomically(tmp_path, monkeypatch):
+    """RES-7: a failed write leaves the previous launcher intact and no temporary file."""
+    from curvemole.gui import desktop_integration
+
+    target = tmp_path / "curvemole.desktop"
+    target.write_text("previous", encoding="utf-8")
+    original = Path.write_text
+
+    def failing(self, *args, **kwargs):
+        original(self, "trunc", encoding="utf-8")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(Path, "write_text", failing)
+    with pytest.raises(OSError):
+        desktop_integration._write_atomically(target, "new launcher")
+    monkeypatch.setattr(Path, "write_text", original)
+    assert target.read_text(encoding="utf-8") == "previous"
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["curvemole.desktop"]
+    desktop_integration._write_atomically(target, "new launcher")
+    assert target.read_text(encoding="utf-8") == "new launcher"

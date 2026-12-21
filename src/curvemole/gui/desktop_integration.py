@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import shlex
 import shutil
 import stat
@@ -49,14 +50,39 @@ def _desktop_exec(path: Path) -> str | None:
         if not line.startswith("Exec="):
             continue
         value = line.removeprefix("Exec=").strip()
-        for field_code in ("%f", "%F", "%u", "%U"):
-            value = value.replace(field_code, "")
+        # Undo the string-value escapes, then drop file field codes ("%%" is "%").
+        value = re.sub(r"\\(.)", lambda match: _STRING_ESCAPES.get(match[1], match[0]), value)
+        value = re.sub(r"%(.)", lambda match: "%" if match[1] == "%" else
+                       "" if match[1] in "fFuU" else match[0], value)
+        # shlex (used on the result) does not unescape these inside double quotes.
+        value = value.replace("\\$", "$").replace("\\`", "`")
         return value.strip() or None
     return None
 
 
+_STRING_ESCAPES = {"s": " ", "n": "\n", "t": "\t", "r": "\r", "\\": "\\"}
+
+
 def _desktop_quote(path: Path) -> str:
-    return '"' + str(path).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    """Quote a path as one argument of a Desktop Entry ``Exec`` key.
+
+    Inside the double quotes the characters ``"``, backquote, ``$`` and backslash
+    are escaped with a backslash; the key's string-value escaping then doubles every backslash, and
+    a literal ``%`` is written ``%%``.
+    """
+    quoted = '"' + "".join("\\" + char if char in '"`$\\' else char for char in str(path)) + '"'
+    return quoted.replace("\\", "\\\\").replace("%", "%%")
+
+
+def _write_atomically(path: Path, text: str) -> None:
+    """Replace a launcher file in one step, so a crash never leaves it truncated."""
+    temporary = path.with_name(path.name + ".new")
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        temporary.chmod(0o644)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def _command_is_usable(command: str) -> bool:
@@ -215,15 +241,17 @@ StartupWMClass=CurveMole
 MimeType={MIME_TYPE};
 {MANAGED_MARKER}
 """
-    desktop_file.write_text(desktop_text, encoding="utf-8")
-    desktop_file.chmod(0o644)
+    _write_atomically(desktop_file, desktop_text)
 
     icon_file = icons / "curvemole.png"
-    shutil.copy2(icon_source, icon_file)
-    icon_file.chmod(0o644)
+    temporary_icon = icon_file.with_suffix(".png.new")
+    shutil.copy2(icon_source, temporary_icon)
+    temporary_icon.chmod(0o644)
+    os.replace(temporary_icon, icon_file)
 
     mime_file = mime_packages / "curvemole.xml"
-    mime_file.write_text(
+    _write_atomically(
+        mime_file,
         """<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
   <mime-type type="application/x-curvemole-project">
@@ -232,9 +260,7 @@ MimeType={MIME_TYPE};
   </mime-type>
 </mime-info>
 """,
-        encoding="utf-8",
     )
-    mime_file.chmod(0o644)
 
     if refresh_databases:
         commands = (

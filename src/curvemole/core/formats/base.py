@@ -285,7 +285,7 @@ def read_archive_member(archive: Any, name: str) -> bytes:
     return archive.read(name)
 
 
-def safe_xml(raw: bytes) -> Any:
+def safe_xml(raw: bytes, parser: Any = None) -> Any:
     """Parse XML after refusing any entity declaration anywhere in the document.
 
     A first expat pass stops at the declaration itself, before any expansion,
@@ -302,7 +302,7 @@ def safe_xml(raw: bytes) -> Any:
     scanner.UnparsedEntityDeclHandler = refuse
     with contextlib.suppress(expat.ExpatError):  # ElementTree reports malformed documents below.
         scanner.Parse(raw, True)
-    return ET.fromstring(raw)
+    return ET.fromstring(raw, parser=parser)
 
 
 def check_spectra(count: int) -> None:

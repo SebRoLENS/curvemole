@@ -388,6 +388,17 @@ def test_granted_file_allows_atomic_save_siblings(box):
     assert chosen.read_text() == "~"
 
 
+def test_granted_file_does_not_grant_files_sharing_its_prefix(box):
+    """PLG-12: choosing an export called "id" must not open "id_rsa" to the plugin."""
+    chosen = box.outside / "id"
+    with granted_paths(chosen), plugin_scope("sandboxed", ()):
+        chosen.write_text("export")
+        (box.outside / "id.tmp").write_text("atomic save")
+        for refused in ("id_rsa", "identity.key", "id-backup"):
+            with pytest.raises(PluginPermissionError):
+                touch(box.outside / refused)
+
+
 @pytest.mark.parametrize("runner", RUNNERS)
 def test_network_refused_without_permission(box, runner):
     manager = loaded(box)

@@ -1,11 +1,13 @@
 """Nonblocking update checks and downloads for loaded community plugins."""
 from __future__ import annotations
 
+import html
 import json
 import os
 
 from PySide6.QtCore import QObject, Qt, QTimer, QUrl
 from PySide6.QtGui import QFont
+from PySide6.QtGui import Qt as GuiQt  # Qt.mightBeRichText lives in QtGui
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import (
     QDialog,
@@ -46,6 +48,13 @@ from curvemole.gui.plugin_permissions import permission_summary
 from curvemole.gui.updates import CHECK_INTERVAL_MS, UpdateController, semantic_version, update_kind
 from curvemole.gui.windowing import secondary_window_parent
 from curvemole.version import __version__
+
+
+def _plain(text: str) -> str:
+    """Show text from catalogs and manifests literally, even if it looks like HTML."""
+    if not GuiQt.mightBeRichText(text):
+        return text
+    return "<p>" + html.escape(text).replace("\n", "<br>") + "</p>"
 
 
 class PluginUpdateController(QObject):
@@ -270,7 +279,7 @@ class PluginUpdateController(QObject):
                 name = self.plugins.plugin_name(identifier)
                 item.setText(f"{symbol} {name}")
                 item.setData(Qt.ItemDataRole.UserRole, identifier)
-                item.setToolTip(provenance(symbol, name, identifier))
+                item.setToolTip(_plain(provenance(symbol, name, identifier)))
                 if selectable:
                     item.setFlags(item.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                     item.setCheckState(Qt.CheckState.Checked)
@@ -351,19 +360,32 @@ class PluginUpdateController(QObject):
 
     def _catalog_permissions(self, plugin: CommunityPlugin) -> str:
         if plugin.permissions is None:
-            return self.tr("Permissions: not listed in the catalog; shown in the Plugin Manager after installation.")
+            return self.tr("Permissions: not listed in the catalog; you will review them before the plugin runs.")
         return permission_summary(plugin.permissions)
 
     def _approve_permissions(self, review: PluginPermissionReviewError) -> bool:
         answer = QMessageBox.warning(
             self.dialog or self.window,
             self.tr("Review plugin permissions"),
-            self.tr("The new version of {plugin} asks for more access than the version you approved.\n\n"
-                    "Before:\n{previous}\n\nNew version:\n{requested}\n\n"
-                    "Install this update and trust its permissions?").format(
+            _plain(self.tr("The new version of {plugin} asks for more access than the version you approved.\n\n"
+                           "Before:\n{previous}\n\nNew version:\n{requested}\n\n"
+                           "Install this update and trust its permissions?").format(
                 plugin=self.plugins.plugin_name(review.identifier),
                 previous=permission_summary(review.previous),
-                requested=permission_summary(review.requested)),
+                requested=permission_summary(review.requested))),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
+            QMessageBox.StandardButton.Cancel,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _approve_install_permissions(self, plugin: CommunityPlugin,
+                                     review: PluginPermissionReviewError) -> bool:
+        answer = QMessageBox.warning(
+            self.catalog_dialog or self.window,
+            self.tr("Review plugin permissions"),
+            _plain(self.tr("The catalog does not list the permissions of {plugin}. Its manifest declares:\n\n"
+                           "{requested}\n\nInstall this plugin and trust its permissions?").format(
+                plugin=plugin.name, requested=permission_summary(review.requested))),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
             QMessageBox.StandardButton.Cancel,
         )
@@ -448,13 +470,13 @@ class PluginUpdateController(QObject):
                             item.setCheckState(Qt.CheckState.Unchecked)
                             available = True
                     if column == 1:
-                        item.setToolTip(
+                        item.setToolTip(_plain(
                             self.tr("{identifier}\n{category}\nAuthor: {author}\n"
                                     "Licence: {licence}\nCapabilities: {capabilities}\n{permissions}").format(
                                 identifier=plugin.identifier, category=heading, author=plugin.author,
                                 licence=plugin.licence, capabilities=", ".join(plugin.capabilities),
                                 permissions=self._catalog_permissions(plugin))
-                        )
+                        ))
                     self.catalog_table.setItem(row, column, item)
         self.catalog_table.resizeColumnsToContents()
         self.catalog_table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeMode.Stretch)
@@ -492,8 +514,8 @@ class PluginUpdateController(QObject):
             answer = QMessageBox.warning(
                 self.catalog_dialog,
                 self.tr("Install community plugins"),
-                self.tr("Loading the selected community plugins executes Python code. "
-                        "Download and load the selection now?\n\n{plugins}").format(plugins=listing),
+                _plain(self.tr("Loading the selected community plugins executes Python code. "
+                               "Download and load the selection now?\n\n{plugins}").format(plugins=listing)),
                 QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
                 QMessageBox.StandardButton.Cancel,
             )
@@ -533,9 +555,15 @@ class PluginUpdateController(QObject):
         try:
             if error:
                 raise ValueError(error)
-            install_community_plugin(
-                self.plugins, plugin, data, self.catalog_destination
-            )
+            try:
+                install_community_plugin(
+                    self.plugins, plugin, data, self.catalog_destination
+                )
+            except PluginPermissionReviewError as review:
+                if not self._approve_install_permissions(plugin, review):
+                    raise ValueError(self.tr("Installation cancelled: its permissions were not approved.")) from None
+                install_community_plugin(self.plugins, plugin, data, self.catalog_destination,
+                                         approved_permissions=review.requested)
         except Exception as exc:
             message = f"{plugin.identifier}: {exc}"
             self.catalog_errors.append(message)

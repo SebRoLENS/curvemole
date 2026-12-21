@@ -29,7 +29,8 @@ def update_case(tmp_path, monkeypatch):
     original.mkdir()
     manifest = dict(identifier="test.plugin", name="Test plugin", description="A test plugin",
                     author="Test author", version="1.0.0",
-                    api_compatibility="1", licence="MIT", capabilities=["actions"], module="plugin.py")
+                    api_compatibility="1", licence="MIT", capabilities=["actions"], module="plugin.py",
+                    permissions=[])
     (original / "plugin.curvemole-plugin.json").write_text(json.dumps(manifest))
     (original / "plugin.py").write_text('def register(api):\n api.add("actions", "test", "Test", lambda ctx: None)\n')
     manager = PluginManager(FunctionRegistry(), storage=tmp_path / "storage")
@@ -290,6 +291,19 @@ def test_archive_paths_cannot_escape(update_case, name):
     with pytest.raises(CurveMoleError, match=expected):
         stage_update(manager, update, data)
     assert not list((manager.storage / "updates").glob("plugin-*"))
+
+
+def test_archive_bytecode_is_never_installed(update_case):
+    """Cached bytecode is outside the fingerprint, so a catalog archive cannot deliver it (A4)."""
+    manager, _, update, data, original = update_case
+    output = io.BytesIO(data)
+    with zipfile.ZipFile(output, "a") as archive:
+        archive.writestr("test_plugin/__pycache__/plugin.cpython-312.pyc", b"planted bytecode")
+        archive.writestr("test_plugin/helper.pyc", b"planted bytecode")
+    stage_update(manager, update, output.getvalue())
+    assert not (original / "__pycache__").exists()
+    assert not (original / "helper.pyc").exists()
+    assert "helper.pyc" not in manager.installed[update.identifier]["files"]
 
 
 def test_catalog_and_archive_disagree_after_rolling_release(update_case):
@@ -771,3 +785,64 @@ def test_catalog_can_retry_after_registry_write_failure(update_case, tmp_path, m
     assert not (destination / plugin.category / plugin.folder).exists()
     assert not list(manager.storage.glob("*.tmp"))
     assert install_community_plugin(manager, plugin, archive, destination).version == plugin.latest
+
+
+def test_catalog_without_permissions_requires_review_before_running_code(update_case, tmp_path):
+    """PLG-6: permissions the catalog does not list are reviewed before the plugin runs."""
+    from curvemole.core.plugin_updates import PluginPermissionReviewError
+
+    manager, catalog, _, archive, _ = update_case
+    manager.remove("test.plugin")
+    destination = tmp_path / "downloaded_plugins"
+    destination.mkdir()
+    del catalog["plugins"][0]["permissions"]
+    plugin = community_plugins(catalog)[0]
+    assert plugin.permissions is None
+    with pytest.raises(PluginPermissionReviewError) as review:
+        install_community_plugin(manager, plugin, archive, destination)
+    assert review.value.requested == ()
+    assert "test.plugin" not in manager.loaded and "test.plugin" not in manager.installed
+    assert not list(destination.rglob("plugin.py"))
+    with pytest.raises(PluginPermissionReviewError):
+        install_community_plugin(manager, plugin, archive, destination, approved_permissions=["network"])
+    install_community_plugin(manager, plugin, archive, destination, approved_permissions=[])
+    assert "test.plugin" in manager.loaded
+
+
+@pytest.mark.parametrize("approve", [True, False])
+def test_catalog_browser_asks_for_unlisted_permissions(controller_case, tmp_path, monkeypatch, approve):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMessageBox
+
+    _, controller, requests, catalog, update, archive = controller_case
+    controller.plugins.remove(update.identifier)
+    del catalog["plugins"][0]["permissions"]
+    catalog["plugins"][0]["category"] = "by_main_developer"  # No generic confirmation first.
+    destination = tmp_path / "community"
+    destination.mkdir()
+    asked = []
+
+    def answer(*args):
+        asked.append(args[2])
+        return QMessageBox.StandardButton.Yes if approve else QMessageBox.StandardButton.Cancel
+
+    monkeypatch.setattr(QMessageBox, "warning", answer)
+    controller.browse()
+    controller.catalog_folder.setText(str(destination))
+    requests[-1][1](json.dumps(catalog).encode(), "")
+    controller.catalog_table.item(1, 0).setCheckState(Qt.CheckState.Checked)
+    controller.install_catalog_selected()
+    requests[-1][1](archive, "")
+    assert len(asked) == 1 and "does not list the permissions" in asked[0]
+    assert (update.identifier in controller.plugins.loaded) == approve
+    if not approve:
+        assert "not approved" in controller.catalog_status.text()
+
+
+def test_catalog_text_that_looks_like_html_is_shown_literally():
+    """PLG-18: catalog names cannot restyle or hide the text of confirmation dialogs."""
+    from curvemole.gui.plugin_updates import _plain
+
+    assert _plain("Plain name\nAuthor: <b>x</b>") == "Plain name\nAuthor: <b>x</b>"
+    shown = _plain('<span style="display:none">Hidden</span> Safe plugin\nmore')
+    assert "<span" not in shown and "&lt;span" in shown and "<br>" in shown

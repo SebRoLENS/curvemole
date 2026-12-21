@@ -205,6 +205,9 @@ def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
                     or path.as_posix().casefold() in seen):
                 raise CurveMoleError(_("Unsafe or duplicate path in plugin archive."))
             seen.add(path.as_posix().casefold())
+            if "__pycache__" in path.parts or path.suffix.lower() in (".pyc", ".pyo"):
+                # Not covered by the fingerprint: cached bytecode is never installed.
+                continue
             destination = root.joinpath(*path.parts)
             if member.is_dir():
                 destination.mkdir(parents=True, exist_ok=True)
@@ -411,9 +414,16 @@ def plugin_installation_root(manager: PluginManager, destination: str | Path) ->
 
 
 def install_community_plugin(
-    manager: PluginManager, plugin: CommunityPlugin, archive: bytes, destination: str | Path
+    manager: PluginManager, plugin: CommunityPlugin, archive: bytes, destination: str | Path,
+    *, approved_permissions: Any = _UNREVIEWED,
 ) -> PluginMetadata:
-    """Verify, retain and load one previously uninstalled validated plugin."""
+    """Verify, retain and load one previously uninstalled validated plugin.
+
+    When the catalog does not list the plugin's permissions, the user has not
+    seen them: :class:`PluginPermissionReviewError` is raised before any file is
+    kept or code runs, unless the caller passes exactly the manifest's
+    permissions as ``approved_permissions`` after the user reviewed them.
+    """
     manager.prune_missing_local_plugins()
     if plugin.identifier in manager.installed or plugin.identifier in manager.loaded:
         raise CurveMoleError(_("This plugin is already installed; use Plugin updates instead."))
@@ -444,6 +454,10 @@ def install_community_plugin(
         if not _matches_catalog(metadata, folder, plugin.identifier, plugin.latest, plugin.api,
                                 plugin.capabilities, plugin.permissions):
             raise CurveMoleError(_("Plugin manifest does not match the validated catalog."))
+        requested = _permissions_tuple(metadata.permissions)
+        if plugin.permissions is None and (approved_permissions is _UNREVIEWED
+                                           or _permissions_tuple(approved_permissions) != requested):
+            raise PluginPermissionReviewError(plugin.identifier, (), requested)
         folder.rename(final)
         moved = True
         candidate = PluginCandidate(metadata, str(final / manifest.name), "local")

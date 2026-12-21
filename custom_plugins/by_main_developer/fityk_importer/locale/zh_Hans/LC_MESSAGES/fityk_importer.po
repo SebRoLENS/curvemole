@@ -7,10 +7,8 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
-"projects/curvemole/plugin-fityk-importer/zh_Hans/>\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/projects/curvemole/plugin-fityk-importer/zh_Hans/>\n"
 "PO-Revision-Date: 2026-12-20 14:39+0000\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
@@ -38,6 +36,9 @@ msgstr "至少需要两个数据点"
 msgid "Choose a Fityk .fit project"
 msgstr "选择 Fityk .fit 项目"
 
+msgid "The Fityk project is too large to import."
+msgstr ""
+
 msgid "This is not a Fityk project (.fit saved state or script)"
 msgstr "这不是 Fityk 项目（.fit 保存状态或脚本）"
 
@@ -49,6 +50,9 @@ msgstr "光谱、当前掩膜以及受支持的峰/本底模型"
 
 msgid "Spline requires at least two X/Y nodes"
 msgstr "样条至少需要两个 X/Y 节点"
+
+msgid "The data file does not contain readable numeric columns."
+msgstr ""
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."

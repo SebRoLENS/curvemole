@@ -230,3 +230,219 @@ def test_windows_helper_keeps_new_executable_and_removes_every_old_release(tmp_p
     assert not current.exists()
     assert not stale.exists()
     assert not helper.exists()
+
+
+# --- Hardened self-update (audit PLG-4, PLG-5, PLG-15) ------------------------------
+
+_GOOD_URL = "https://github.com/SebRoLENS/curvemole/releases/download/v9.9.9/CurveMole-9.9.9-linux-x86_64.AppImage"
+
+
+@pytest.mark.parametrize(
+    ("name", "url", "size"),
+    [
+        ("../../evil-linux-x86_64.AppImage", _GOOD_URL, 10),
+        ("/tmp/victim/evil-linux-x86_64.AppImage", _GOOD_URL, 10),
+        ("sub\\evil-linux-x86_64.AppImage", _GOOD_URL, 10),
+        (".hidden-linux-x86_64.AppImage", _GOOD_URL, 10),
+        ("CurveMole-9.9.9-linux-x86_64.AppImage", "http://203.0.113.9:8080/x", 10),
+        ("CurveMole-9.9.9-linux-x86_64.AppImage", "https://attacker.example/evil", 10),
+        ("CurveMole-9.9.9-linux-x86_64.AppImage", "https://github.com.attacker.example/x", 10),
+        ("CurveMole-9.9.9-linux-x86_64.AppImage", "https://user@github.com/x", 10),
+        ("CurveMole-9.9.9-linux-x86_64.AppImage", "https://github.com:8443/x", 10),
+        ("CurveMole-9.9.9-linux-x86_64.AppImage", _GOOD_URL, 0),
+        ("CurveMole-9.9.9-linux-x86_64.AppImage", _GOOD_URL, "big"),
+    ],
+)
+def test_untrusted_release_assets_are_never_selected(name, url, size) -> None:
+    from curvemole.gui.updates import release_asset
+
+    raw = {"name": name, "browser_download_url": url, "size": size, "digest": "sha256:" + "0" * 64}
+    assert release_asset(raw, "-linux-x86_64.AppImage") is None
+
+
+def test_github_release_asset_is_selected() -> None:
+    from curvemole.gui.updates import release_asset
+
+    raw = {"name": "CurveMole-9.9.9-linux-x86_64.AppImage", "browser_download_url": _GOOD_URL,
+           "size": 10, "digest": "sha256:" + "0" * 64}
+    assert release_asset(raw, "-linux-x86_64.AppImage") == ReleaseAsset(
+        raw["name"], _GOOD_URL, raw["digest"], 10)
+
+
+class _Reply:
+    def __init__(self, data: bytes, url: str = _GOOD_URL) -> None:
+        from PySide6.QtCore import QUrl
+
+        self._data = data
+        self._url = QUrl(url)
+        self.aborted = False
+
+    def readAll(self):
+        data, self._data = self._data, b""
+        return data
+
+    def abort(self):
+        self.aborted = True
+
+    def error(self):
+        from PySide6.QtNetwork import QNetworkReply
+
+        return QNetworkReply.NetworkError.NoError
+
+    def errorString(self):
+        return ""
+
+    def url(self):
+        return self._url
+
+    def deleteLater(self):
+        pass
+
+
+def _download_stub(tmp_path: Path, payload: bytes, size: int, reply: _Reply):
+    from types import SimpleNamespace
+
+    path = tmp_path / ".download"
+    installed = []
+    stub = SimpleNamespace(
+        _download_reply=reply,
+        _download_handle=path.open("wb"),
+        _download_path=path,
+        _download_asset=ReleaseAsset("CurveMole-9.9.9-linux-x86_64.AppImage", _GOOD_URL,
+                                     "sha256:" + hashlib.sha256(payload).hexdigest(), size),
+        _download_version="9.9.9",
+        _download_received=0,
+        _download_oversized=False,
+        _install_download=lambda *args: installed.append(args),
+        window=SimpleNamespace(
+            tr=lambda s: s,
+            _log=lambda s: None,
+            progress=SimpleNamespace(setVisible=lambda v: None),
+            fit_action=SimpleNamespace(setEnabled=lambda v: None),
+        ),
+    )
+    stub._drain_download = lambda: UpdateController._drain_download(stub)
+    return stub, path, installed
+
+
+@pytest.mark.parametrize(("declared", "url"), [(1, _GOOD_URL), (10_000, _GOOD_URL),
+                                                (None, "https://attacker.example/x")])
+def test_downloads_must_match_declared_size_and_stay_on_github(tmp_path, monkeypatch, declared, url) -> None:
+    warnings = []
+    monkeypatch.setattr("curvemole.gui.updates.QMessageBox.warning", lambda *args: warnings.append(args))
+    payload = b"#!/bin/sh\necho update\n" * 100
+    reply = _Reply(payload, url)
+    stub, path, installed = _download_stub(tmp_path, payload, declared or len(payload), reply)
+    UpdateController._drain_download(stub)
+    UpdateController._download_finished(stub, reply)
+    assert warnings and not installed and not path.exists()
+    if declared == 1:
+        assert reply.aborted
+
+
+def test_verified_download_of_declared_size_reaches_the_installer(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr("curvemole.gui.updates.QMessageBox.warning", lambda *args: pytest.fail(str(args)))
+    payload = b"#!/bin/sh\necho update\n" * 100
+    reply = _Reply(payload)
+    stub, path, installed = _download_stub(tmp_path, payload, len(payload), reply)
+    UpdateController._drain_download(stub)
+    UpdateController._download_finished(stub, reply)
+    assert len(installed) == 1 and path.read_bytes() == payload
+
+
+def test_linux_update_keeps_old_appimage_until_the_new_one_is_in_place(tmp_path, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    import curvemole.gui.updates as updates
+
+    current = tmp_path / "CurveMole-1.0.0-linux-x86_64.AppImage"
+    current.write_bytes(b"old")
+    downloaded = tmp_path / ".download"
+    downloaded.write_bytes(b"new")
+    monkeypatch.setattr(updates, "_running_desktop_binary", lambda: current)
+    monkeypatch.setattr(updates.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(updates.QMessageBox, "information", lambda *args: None)
+    stub = SimpleNamespace(window=SimpleNamespace(tr=lambda s: s, _log=lambda s: None),
+                           timer=SimpleNamespace(stop=lambda: None))
+    failing = SimpleNamespace(**vars(stub))
+    original_replace = os.replace
+
+    def broken_replace(*args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(updates.os, "replace", broken_replace)
+    with pytest.raises(OSError):
+        UpdateController._install_download(failing, downloaded, ReleaseAsset(
+            "CurveMole-9.9.9-linux-x86_64.AppImage", _GOOD_URL, "", 3), "9.9.9")
+    assert current.read_bytes() == b"old"
+    monkeypatch.setattr(updates.os, "replace", original_replace)
+    with pytest.raises(RuntimeError):
+        UpdateController._install_download(stub, downloaded, ReleaseAsset(
+            "../evil-linux-x86_64.AppImage", _GOOD_URL, "", 3), "9.9.9")
+    assert current.exists() and not (tmp_path.parent / "evil-linux-x86_64.AppImage").exists()
+    UpdateController._install_download(stub, downloaded, ReleaseAsset(
+        "CurveMole-9.9.9-linux-x86_64.AppImage", _GOOD_URL, "", 3), "9.9.9")
+    new = tmp_path / "CurveMole-9.9.9-linux-x86_64.AppImage"
+    assert new.read_bytes() == b"new" and os.access(new, os.X_OK)
+    assert not current.exists()
+
+
+@pytest.mark.parametrize("quote", ["'", "\u2018", "\u2019", "\u201a", "\u201b"])
+def test_powershell_quote_doubles_every_single_quote_character(quote) -> None:
+    from curvemole.gui.updates_windows import _powershell_quote
+
+    value = f"C:\\Users\\O{quote}Brien\\a{quote}; Start-Process calc; {quote}.exe"
+    quoted = _powershell_quote(value)
+    assert quoted == "'" + value.replace(quote, quote * 2) + "'"
+    # Every quote inside the literal is doubled, so none ends the string early.
+    inner = quoted[1:-1]
+    assert all(inner.count(q * 2) * 2 == inner.count(q) for q in "'\u2018\u2019\u201a\u201b")
+
+
+def test_windows_startup_cleanup_keeps_newer_releases(tmp_path: Path) -> None:
+    current = tmp_path / "CurveMole-1.7.1-windows-x86_64.exe"
+    newer = tmp_path / "CurveMole-1.8.0-windows-x86_64.exe"
+    beta = tmp_path / "CurveMole-1.7.2-beta.1-windows-x86_64.exe"
+    older = tmp_path / "CurveMole-1.7.0-windows-x86_64.exe"
+    for path in (current, newer, beta, older):
+        path.write_bytes(b"exe")
+    _cleanup_stale_update_files(current)
+    assert current.exists() and newer.exists() and beta.exists()
+    assert not older.exists()
+
+
+def test_windows_helper_replaces_the_running_name_only_after_staging(tmp_path: Path) -> None:
+    current = tmp_path / "CurveMole.exe"
+    script = windows_update_script(current, current, tmp_path / "source.exe", parent_pid=123,
+                                   expected_sha256="sha256:" + "a" * 64)
+    staging = script.index("Copy-Item -LiteralPath $source -Destination $staged")
+    assert "Remove-WithRetry $current 30" not in script
+    assert staging < script.index("Rename-WithRetry $destination $previous")
+    assert script.index("$actualSha256 -ne $expectedSha256") < script.index(
+        "Rename-WithRetry $staged $destination")
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Exercises the real Windows PowerShell helper")
+def test_windows_helper_replaces_a_portable_executable_in_place(tmp_path: Path) -> None:
+    parent_pid = 2_000_000_001
+    folder = tmp_path / "O\u2019Brien"
+    folder.mkdir()
+    current = folder / "CurveMole.exe"
+    source = tmp_path / "CurveMole-update.exe"
+    helper = tmp_path / "CurveMole-update-portable.ps1"
+    current.write_bytes(b"old executable")
+    source.write_bytes(b"new executable")
+    helper.write_text(
+        windows_update_script(current, current, source, parent_pid=parent_pid, restart=False,
+                              expected_sha256=hashlib.sha256(b"new executable").hexdigest()),
+        encoding="utf-8-sig",
+    )
+    result = subprocess.run(
+        ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+         "-File", str(helper)],
+        check=False, capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert current.read_bytes() == b"new executable"
+    assert not source.exists()
+    assert sorted(path.name for path in folder.iterdir()) == ["CurveMole.exe"]

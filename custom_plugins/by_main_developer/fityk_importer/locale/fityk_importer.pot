@@ -32,6 +32,9 @@ msgstr ""
 msgid "Choose a Fityk .fit project"
 msgstr ""
 
+msgid "The Fityk project is too large to import."
+msgstr ""
+
 msgid "This is not a Fityk project (.fit saved state or script)"
 msgstr ""
 
@@ -42,6 +45,9 @@ msgid "Spectra, active masks and supported peak/background models"
 msgstr ""
 
 msgid "Spline requires at least two X/Y nodes"
+msgstr ""
+
+msgid "The data file does not contain readable numeric columns."
 msgstr ""
 
 #, python-brace-format

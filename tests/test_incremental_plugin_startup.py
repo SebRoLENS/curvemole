@@ -174,9 +174,9 @@ def test_clean_autoload_hashes_each_plugin_once_and_does_not_rewrite(plugins, mo
     fingerprint = manager._fingerprint
     hashed = []
 
-    def record(candidate):
+    def record(candidate, **options):
         hashed.append(candidate.metadata.identifier)
-        return fingerprint(candidate)
+        return fingerprint(candidate, **options)
 
     monkeypatch.setattr(manager, "_fingerprint", record)
     assert manager.autoload() == set()

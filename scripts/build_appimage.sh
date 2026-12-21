@@ -18,6 +18,9 @@ chmod +x CurveMole.AppDir/AppRun
 curl -L --fail --retry 3 \
   -o appimagetool-x86_64.AppImage \
   https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+# Pinned digest of the official 1.9.1 release asset: never run a changed download.
+APPIMAGETOOL_SHA256=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+echo "$APPIMAGETOOL_SHA256  appimagetool-x86_64.AppImage" | sha256sum -c -
 chmod +x appimagetool-x86_64.AppImage
 APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 \
   ./appimagetool-x86_64.AppImage --no-appstream CurveMole.AppDir "$APPIMAGE"

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -147,9 +147,16 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
 def run_workflow(
     path: str | Path,
     *,
-    trust_plugins: set[str] | None = None,
+    trust_plugins: Collection[str] | Mapping[str, str | None] | None = None,
     registry: FunctionRegistry | None = None,
 ) -> WorkflowOutcome:
+    """Run a workflow file.
+
+    *trust_plugins* names the plugins whose code may run. A mapping pins each
+    identifier to its reviewed source fingerprint (``None``: any source); a plugin
+    whose fingerprint differs is refused. The pinned source is exactly the code
+    that runs, even if the files change while the workflow starts.
+    """
     source = Path(path).resolve()
     workflow = load_workflow(source)
     errors = validate_workflow(workflow)
@@ -191,14 +198,22 @@ def run_workflow(
             "derived_formulas": dict(custom.get("derived", {})),
             **({"peak_roles": dict(custom["peak_roles"])} if "peak_roles" in custom else {}),
         })
-    manager = PluginManager(registry, trusted_identifiers=trust_plugins)
+    trusted = (dict(trust_plugins) if isinstance(trust_plugins, Mapping)
+               else dict.fromkeys(trust_plugins or ()))
+    manager = PluginManager(registry)
+    trust_warnings = []
     for plugin_path in workflow.get("plugins", []):
         manifest = _resolve(root, plugin_path)
-        candidates = manager.discover_local(manifest.parent)
-        candidate = next((item for item in candidates if Path(item.reference) == manifest), None)
+        candidate = manager.local_candidate(manifest)
         if candidate is None:
             raise CurveMoleError(_("Plugin manifest was not discovered: {manifest}").format(manifest=manifest))
-        manager.load(candidate, trust=candidate.metadata.identifier in (trust_plugins or set()))
+        identifier = candidate.metadata.identifier
+        manager.load(candidate, trust=identifier in trusted, expected_fingerprint=trusted.get(identifier))
+        if trusted.get(identifier) is None:
+            trust_warnings.append(_(
+                "Plugin {identifier} was trusted by identifier, so any source with this identifier would run. "
+                "Pin the reviewed source instead: --trust-plugin {identifier}={fingerprint}").format(
+                identifier=identifier, fingerprint=manager.source_fingerprints[identifier]))
 
     project = Project(name=str(workflow.get("name", source.stem)))
     project.custom_functions = custom_specs
@@ -207,7 +222,7 @@ def run_workflow(
     identities: dict[str, str] = {}
     ambiguous: set[str] = set()
     imported_files: list[Path] = []
-    warnings: list[str] = []
+    warnings: list[str] = trust_warnings
     for item_index, item in enumerate(workflow["imports"]):
         paths = resolve_import_paths(item, root)
         if not paths:
