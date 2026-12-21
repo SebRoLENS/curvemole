@@ -124,6 +124,14 @@ def export_bundle(
                 _("Existing export manifest is unreadable: {legacy_manifest}. No files were changed.").format(legacy_manifest=legacy_manifest)
             ) from exc
 
+    # Ownership entries are read from files: keep only plain relative paths
+    # inside the bundle, so none can point elsewhere or be carried forward.
+    from pathlib import PurePosixPath
+
+    previous_owned = {relative for relative in previous_owned
+                      if relative and not PurePosixPath(relative).is_absolute()
+                      and ":" not in relative and ".." not in PurePosixPath(relative).parts}
+
     collisions = [relative for relative in planned if (root / relative).exists()]
     if collisions and not overwrite:
         raise FileExistsError(
@@ -199,18 +207,36 @@ def _remove_stale_covariances(root: Path, selection, previous_owned: set[str], w
     """
     if not selection.parameter_covariances:
         return set()
+    import re
+    from pathlib import PurePosixPath
+
+    folder = root / "function_parameters_covariance"
+    try:
+        if folder.is_symlink() or not folder.is_dir():
+            return set()
+        resolved_folder = folder.resolve(strict=True)
+        resolved_folder.relative_to(root.resolve(strict=True))
+    except (OSError, ValueError):
+        return set()
+    # Only CurveMole's own covariance names directly inside this bundle's
+    # covariance folder: ownership entries come from files (the project, a
+    # legacy manifest) and must never steer a deletion elsewhere.
+    pattern = re.compile(r"(?:\d{3}_[A-Za-z0-9_.-]+|index)\.(?:csv|tsv|txt)")
     removed = set()
     for relative in sorted(previous_owned - set(written)):
-        if not relative.startswith("function_parameters_covariance/"):
+        parts = PurePosixPath(relative).parts
+        if len(parts) != 2 or parts[0] != "function_parameters_covariance" or not pattern.fullmatch(parts[1]):
             continue
-        target = root / relative
-        if target.is_symlink() or not target.is_file():
-            continue
-        with suppress(OSError):
+        target = folder / parts[1]
+        try:
+            if target.is_symlink() or not target.is_file() or target.resolve(strict=True).parent != resolved_folder:
+                continue
             target.unlink()
-            removed.add(relative)
+        except OSError:
+            continue
+        removed.add(relative)
     with suppress(OSError):
-        (root / "function_parameters_covariance").rmdir()  # only when now empty
+        folder.rmdir()  # only when now empty
     return removed
 
 

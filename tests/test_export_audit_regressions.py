@@ -435,3 +435,38 @@ def test_multi_spectrum_figures_label_every_distinct_axis():
     assert snapshot.x_label == "Raman shift [cm^-1] / Wavelength [nm]"
     assert snapshot.y_label == "Intensity [counts] / Intensity [a.u.]"
     assert snapshot.residual_label == "Residual (data - fit) [counts / a.u.]"
+
+
+@pytest.mark.parametrize("source", ["legacy_manifest", "project_config"])
+def test_reexport_never_deletes_files_outside_the_covariance_folder(tmp_path, source):
+    """Ownership entries read from files must not steer the stale-covariance cleanup."""
+    import json
+
+    from curvemole import Component, Curve, Fitter, Project, Series
+    from curvemole.core.export.bundle import export_bundle
+    from curvemole.core.export.common import BundleExportSelection
+    from curvemole.core.results_store import ResultKey
+
+    x = np.linspace(0, 10, 101)
+    curve = Curve("c0", x, 5 * np.exp(-(x - 4) ** 2 / 2) + np.random.default_rng(0).normal(0, .05, x.size))
+    project = Project("p")
+    project.add_series(Series("s", [curve]))
+    project.model_for(curve.id).add(Component.create("gaussian", initial={"center": 4.2}))
+    project.results[ResultKey.LAST_FIT] = Fitter().fit_single(curve, project.models[curve.id])
+    victim = tmp_path / "victim.txt"
+    victim.write_text("precious")
+    root = tmp_path / "bundle"
+    (root / "function_parameters_covariance").mkdir(parents=True)
+    mine = root / "function_parameters_covariance" / "mine.csv"
+    mine.write_text("user data")
+    owned = ["function_parameters_covariance/../../victim.txt", "function_parameters_covariance/mine.csv"]
+    if source == "legacy_manifest":
+        (root / ".curvemole-export.json").write_text(json.dumps({"owned_files": owned}))
+    else:
+        project.export_config["directory"] = str(root)
+        project.export_config["owned_files"] = owned
+    export_bundle(project, root, selection=BundleExportSelection.none(
+        function_parameters=True, parameter_covariances=True))
+    assert victim.read_text() == "precious"
+    assert mine.read_text() == "user data"
+    assert not any(".." in entry for entry in project.export_config.get("owned_files", []))
