@@ -270,20 +270,42 @@ def write_wdf(path: Path, x, ys, *, measurement=1, laser_nm=532.0, title="Silico
 # OLE2 (minimal writer, regular sectors only) + JASCO
 
 
-def write_ole2(path: Path, streams: dict[str, bytes]) -> Path:
+def write_ole2(path: Path, streams: dict[str, bytes], *, mini: bool = False) -> Path:
+    """Write a compound file; with ``mini`` streams below 4096 bytes use the mini stream, as real files do."""
     sector = 512
     names = list(streams)
     sectors: list[bytes] = []
     fat: list[int] = []
     starts = {}
-    for name in names:
-        payload = streams[name]
+
+    def chain(payload: bytes) -> int:
         count = max(1, -(-len(payload) // sector))
-        starts[name] = len(sectors)
+        first = len(sectors)
         for index in range(count):
             sectors.append(payload[index * sector:(index + 1) * sector].ljust(sector, b"\0"))
             fat.append(len(sectors) if index < count - 1 else 0xFFFFFFFE)
-    entries = [("Root Entry", 5, 0xFFFFFFFE, 0, 1 if names else 0xFFFFFFFF)]
+        return first
+
+    cutoff = 4096 if mini else 0
+    mini_stream = bytearray()
+    mini_fat: list[int] = []
+    for name in names:
+        payload = streams[name]
+        if len(payload) < cutoff:
+            count = max(1, -(-len(payload) // 64))
+            starts[name] = len(mini_fat)
+            for index in range(count):
+                mini_stream += payload[index * 64:(index + 1) * 64].ljust(64, b"\0")
+                mini_fat.append(len(mini_fat) + 1 if index < count - 1 else 0xFFFFFFFE)
+        else:
+            starts[name] = chain(payload)
+    root_start, first_mini_fat, mini_fat_sectors = 0xFFFFFFFE, 0xFFFFFFFE, 0
+    if mini_fat:
+        root_start = chain(bytes(mini_stream))
+        mini_fat += [0xFFFFFFFF] * (-len(mini_fat) % 128)
+        first_mini_fat = chain(struct.pack(f"<{len(mini_fat)}I", *mini_fat))
+        mini_fat_sectors = len(mini_fat) // 128
+    entries = [("Root Entry", 5, root_start, len(mini_stream), 1 if names else 0xFFFFFFFF)]
     for index, name in enumerate(names):
         right = index + 2 if index + 1 < len(names) else 0xFFFFFFFF
         entries.append((name, 2, starts[name], len(streams[name]), right))
@@ -311,20 +333,21 @@ def write_ole2(path: Path, streams: dict[str, bytes]) -> Path:
     header = bytearray(512)
     header[:8] = b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"
     struct.pack_into("<HHHHH", header, 24, 0x3E, 3, 0xFFFE, 9, 6)
-    struct.pack_into("<9I", header, 40, 0, 1, first_dir, 0, 0, 0xFFFFFFFE, 0, 0xFFFFFFFE, 0)
+    struct.pack_into("<9I", header, 40, 0, 1, first_dir, 0, cutoff, first_mini_fat, mini_fat_sectors,
+                     0xFFFFFFFE, 0)
     difat = [fat_sector] + [0xFFFFFFFF] * 108
     struct.pack_into("<109I", header, 76, *difat)
     path.write_bytes(bytes(header) + b"".join(sectors))
     return path
 
 
-def write_jasco(path: Path, x, channels) -> Path:
+def write_jasco(path: Path, x, channels, *, mini: bool = False) -> Path:
     info = bytearray(96)
     struct.pack_into("<4I", info, 0, 0, 0, len(channels), 0)
     struct.pack_into("<I", info, 16, len(x))
     struct.pack_into("<3d", info, 24, float(x[0]), float(x[-1]), float(x[1] - x[0]))
     ydata = b"".join(np.asarray(values, "<f4").tobytes() for values in channels)
-    return write_ole2(path, {"DataInfo": bytes(info), "Y-Data": ydata})
+    return write_ole2(path, {"DataInfo": bytes(info), "Y-Data": ydata}, mini=mini)
 
 
 # ---------------------------------------------------------------------------

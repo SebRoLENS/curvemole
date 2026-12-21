@@ -15,6 +15,7 @@ from curvemole.core.formats.base import (
     FormatResult,
     Spectrum,
     TableNotFoundError,
+    check_size,
     clean_metadata,
     decode_text,
     suffix_matches,
@@ -65,6 +66,47 @@ def _flatten(prefix: str, value: Any, output: dict[str, Any], depth: int = 0) ->
         output[prefix] = np.asarray(value, dtype=float)
 
 
+def _check_mat5_decompressed_size(path: Path) -> None:
+    """Refuse MATLAB 5 files whose compressed variables inflate past the import limit.
+
+    Streams each miCOMPRESSED element through zlib without keeping the output,
+    so a small file cannot make scipy allocate gigabytes of zeros.
+    """
+    import zlib
+
+    total = 0
+    with path.open("rb") as stream:
+        header = stream.read(128)
+        order = "<" if header[126:128] == b"IM" else ">"
+        while True:
+            tag = stream.read(8)
+            if len(tag) < 8:
+                return
+            kind, size = struct.unpack(order + "II", tag)
+            if kind & 0xFFFF0000:  # Small data element: payload packed in the tag.
+                continue
+            if kind != 15:  # Not miCOMPRESSED: stored bytes are bounded by the file size.
+                stream.seek(size + (-size % 8), 1)
+                continue
+            inflater = zlib.decompressobj()
+            remaining = size
+            while remaining > 0:
+                chunk = stream.read(min(remaining, 1 << 20))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+                data = chunk
+                while data:
+                    try:
+                        total += len(inflater.decompress(data, 1 << 22))
+                    except zlib.error:
+                        return  # Let scipy report the corruption.
+                    check_size(total // 8)
+                    data = inflater.unconsumed_tail
+                    if inflater.eof:
+                        break
+
+
 def read_mat(path: Path, config: Any = None) -> FormatResult:
     table = getattr(config, "table", None)
     with path.open("rb") as stream:
@@ -79,6 +121,8 @@ def read_mat(path: Path, config: Any = None) -> FormatResult:
     from scipy.io import loadmat
     from scipy.io.matlab import MatReadError
 
+    if head.startswith(b"MATLAB 5.0 MAT-file"):
+        _check_mat5_decompressed_size(path)
     try:
         variables = loadmat(path, simplify_cells=True)
     except (MatReadError, NotImplementedError) as exc:
@@ -113,7 +157,40 @@ def sniff_npy(head: bytes, path: Path) -> bool:
     return bool(names) and all(name.endswith(".npy") for name in names)
 
 
+def _npy_header_values(stream: Any) -> int:
+    """Number of values an .npy header declares, read without loading the array."""
+    from numpy.lib import format as npy_format
+
+    try:
+        version = npy_format.read_magic(stream)
+        reader = npy_format.read_array_header_1_0 if version == (1, 0) else npy_format.read_array_header_2_0
+        shape, _fortran, dtype = reader(stream)
+    except (ValueError, TypeError, SyntaxError, OSError, EOFError) as exc:
+        raise FormatError(_("The NumPy array header is corrupted: {exc}").format(exc=exc)) from exc
+    return int(np.prod(shape, dtype=object)) * max(1, dtype.itemsize // 8)
+
+
+def _check_numpy_sizes(path: Path) -> None:
+    """Refuse arrays above the import limit before numpy allocates or decompresses them."""
+    with path.open("rb") as stream:
+        if stream.read(6) == b"\x93NUMPY":
+            stream.seek(0)
+            check_size(_npy_header_values(stream))
+            return
+    try:
+        archive = zipfile.ZipFile(path)
+    except zipfile.BadZipFile as exc:
+        raise FormatError(_("Unsupported or corrupted NumPy file: {exc}").format(exc=exc)) from exc
+    total = 0
+    with archive:
+        for info in archive.infolist():
+            with archive.open(info) as member:
+                total += _npy_header_values(member)
+            check_size(total)
+
+
 def _numpy_arrays(path: Path) -> dict[str, np.ndarray]:
+    _check_numpy_sizes(path)
     loaded = np.load(path, allow_pickle=False)
     if isinstance(loaded, np.ndarray):
         items = {path.stem: loaded}

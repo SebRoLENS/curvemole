@@ -29,6 +29,7 @@ from curvemole.core.formats.base import (
     decode_text,
     evenly_spaced,
     head_text,
+    read_archive_member,
     read_text,
     suffix_matches,
     to_float,
@@ -268,9 +269,7 @@ def sniff_brml(head: bytes, path: Path) -> bool:
 
 
 def _read_member(archive: zipfile.ZipFile, name: str) -> bytes:
-    if archive.getinfo(name).file_size > 512 * 1024 * 1024:
-        raise FormatError(_("Archive member {name} exceeds the size limit.").format(name=name))
-    return archive.read(name)
+    return read_archive_member(archive, name)
 
 
 def read_brml(path: Path, config: Any = None) -> FormatResult:

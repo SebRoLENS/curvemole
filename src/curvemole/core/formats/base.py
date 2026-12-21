@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as _dt
 import math
 import re
+import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -246,6 +247,23 @@ def standard_metadata(raw: Mapping[str, Any], aliases: Mapping[str, tuple[str, .
 def check_size(count: int, *, what: str = "values") -> None:
     if count > MAX_VALUES:
         raise FormatError(_("The file declares {count:,} {what}, above the import limit of {limit:,}.").format(count=count, what=what, limit=MAX_VALUES))
+
+
+#: Decompressed bytes one archive member, and one whole archive, may expand to.
+MAX_ARCHIVE_MEMBER_BYTES = 256 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
+_ARCHIVE_USAGE: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
+
+
+def read_archive_member(archive: Any, name: str) -> bytes:
+    """Read one zip member within the per-member and per-archive decompression budgets."""
+    size = archive.getinfo(name).file_size
+    used = _ARCHIVE_USAGE.get(archive, 0) + size
+    if size > MAX_ARCHIVE_MEMBER_BYTES or used > MAX_ARCHIVE_BYTES:
+        raise FormatError(_("Archive member {name} exceeds the size limit.").format(name=name))
+    _ARCHIVE_USAGE[archive] = used
+    # zipfile stops at the declared size, so the budget also bounds the real output.
+    return archive.read(name)
 
 
 def check_spectra(count: int) -> None:

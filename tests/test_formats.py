@@ -91,6 +91,55 @@ def test_jcamp_corrupted_checkpoint_and_point_count(tmp_path):
         inspect_file(path)
 
 
+def test_jcamp_huge_dup_count_is_refused_before_expansion(tmp_path):
+    """Audit A7: "5S99999999" used to expand a billion values before the size check."""
+    path = fw.write_jcamp(tmp_path / "dup.jdx", [1, 2, 3, 4], mode="affn")
+    text = path.read_text().splitlines()
+    data_line = next(i for i, line in enumerate(text) if line.startswith("##XYDATA")) + 1
+    text[data_line] = text[data_line].split()[0] + " 5S99999999"
+    path.write_text("\n".join(text) + "\n")
+    with pytest.raises(DataValidationError, match="import limit"):
+        inspect_file(path)
+
+
+def test_compressed_numpy_and_matlab_arrays_above_the_limit_are_refused(tmp_path, monkeypatch):
+    """Audit A7: a small .npz or compressed .mat could inflate to gigabytes before any check."""
+    import scipy.io
+
+    from curvemole.core.formats import arrays, base
+
+    monkeypatch.setattr(base, "MAX_VALUES", 1000)
+    (tmp_path / "big.npz").write_bytes(fw.npz_bytes(x=np.zeros(600), y=np.zeros(600)))
+    with pytest.raises(DataValidationError, match="import limit"):
+        arrays.read_npy(tmp_path / "big.npz")
+    np.save(tmp_path / "big.npy", np.zeros(2000))
+    with pytest.raises(DataValidationError, match="import limit"):
+        arrays.read_npy(tmp_path / "big.npy")
+    scipy.io.savemat(tmp_path / "big.mat", {"a": np.zeros(2000)}, do_compression=True)
+    with pytest.raises(DataValidationError, match="import limit"):
+        arrays.read_mat(tmp_path / "big.mat")
+    (tmp_path / "ok.npz").write_bytes(fw.npz_bytes(x=np.zeros(400), y=np.zeros(400)))
+    assert arrays.read_npy(tmp_path / "ok.npz").tables
+    scipy.io.savemat(tmp_path / "ok.mat", {"a": np.arange(10.), "b": np.ones(10)}, do_compression=True)
+    assert arrays.read_mat(tmp_path / "ok.mat").tables
+
+
+def test_archive_members_share_one_decompression_budget(tmp_path, monkeypatch):
+    import zipfile
+
+    from curvemole.core.formats import base
+
+    monkeypatch.setattr(base, "MAX_ARCHIVE_BYTES", 1500)
+    path = tmp_path / "many.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for index in range(3):
+            archive.writestr(f"m{index}.xml", b"\0" * 1000)
+    with zipfile.ZipFile(path) as archive:
+        assert len(base.read_archive_member(archive, "m0.xml")) == 1000
+        with pytest.raises(DataValidationError, match="size limit"):
+            base.read_archive_member(archive, "m1.xml")
+
+
 def test_jcamp_xypoints_and_peak_table(tmp_path):
     path = tmp_path / "points.jdx"
     path.write_text("##TITLE= pts\n##JCAMP-DX= 5.01\n##XUNITS= NANOMETERS\n##YUNITS= COUNTS\n"
@@ -359,6 +408,51 @@ def test_jasco_jws_minimal_ole2(tmp_path):
     np.testing.assert_allclose(result[0].x, X)
     np.testing.assert_allclose(result[1].y, Y)
     assert result[0].x_unit == "nm"
+
+
+def test_jasco_jws_streams_in_the_ole2_mini_stream(tmp_path):
+    """Real JASCO files keep small streams in the mini stream (mini-FAT path)."""
+    from curvemole.core.formats.ole2 import CompoundFile
+
+    path = fw.write_jasco(tmp_path / "mini.jws", X, [Y], mini=True)
+    container = CompoundFile(path.read_bytes())
+    assert container.cutoff == 4096 and container.mini_fat
+    result = curves(path)
+    np.testing.assert_allclose(result[0].x, X)
+    np.testing.assert_allclose(result[0].y, Y)
+
+
+def _ole2_sector_offset(number: int) -> int:
+    return (number + 1) * 512
+
+
+def test_ole2_self_referencing_difat_is_rejected_quickly(tmp_path):
+    """Audit A7: a DIFAT sector pointing to itself with a huge sector count used to loop forever."""
+    import struct
+
+    from curvemole.core.formats.ole2 import CompoundFile
+
+    data = bytearray(fw.write_jasco(tmp_path / "s.jws", X, [Y]).read_bytes())
+    loop = (len(data) - 512) // 512
+    data += struct.pack("<128I", *([0xFFFFFFFF] * 127), loop)
+    struct.pack_into("<2I", data, 68, loop, 4_000_000_000)
+    with pytest.raises(DataValidationError, match="chain is corrupted"):
+        CompoundFile(bytes(data))
+
+
+def test_ole2_cycle_in_a_fat_chain_is_rejected(tmp_path):
+    """Audit A7: a FAT cycle was only bounded by a 4M-sector cap (gigabytes of output)."""
+    import struct
+
+    from curvemole.core.formats.ole2 import CompoundFile
+
+    data = bytearray(fw.write_jasco(tmp_path / "s.jws", X, [Y]).read_bytes())
+    fat_sector = (len(data) - 512) // 512 - 1
+    container = CompoundFile(bytes(data))
+    name, _kind, start, _size = next(entry for entry in container.entries if entry[0] == "Y-Data")
+    struct.pack_into("<I", data, _ole2_sector_offset(fat_sector) + 4 * start, start)
+    with pytest.raises(DataValidationError, match="chain is corrupted"):
+        CompoundFile(bytes(data)).read(name)
 
 
 # ---------------------------------------------------------------------------

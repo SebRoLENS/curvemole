@@ -139,6 +139,9 @@ def decode_xydata(lines: list[str]) -> tuple[np.ndarray, list[float]]:
             else:
                 if last_kind is None:
                     raise FormatError(_("A JCAMP-DX DUP count has no preceding value."))
+                # Check the expansion before allocating it: a short DUP token can
+                # declare billions of repeats.
+                check_size(len(values) + len(line_values) + int(number) - 1)
                 for _unused in range(int(number) - 1):
                     line_values.append(last_number if last_kind == "abs" else line_values[-1] + last_number)
         if previous_dif and line_values and values:

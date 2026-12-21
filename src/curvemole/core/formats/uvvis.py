@@ -23,6 +23,7 @@ from curvemole.core.formats.base import (
     Spectrum,
     check_size,
     head_text,
+    read_archive_member,
     read_text,
     standard_metadata,
 )
@@ -121,10 +122,7 @@ def read_procspec(path: Path, config: Any = None) -> FormatResult:
             raise FormatError(_("The .ProcSpec archive contains no ps_N.xml spectrum."))
         documents = []
         for name in names:
-            info = archive.getinfo(name)
-            if info.file_size > 256 * 1024 * 1024:
-                raise FormatError(_("A .ProcSpec spectrum exceeds the size limit."))
-            documents.append((name, archive.read(name)))
+            documents.append((name, read_archive_member(archive, name)))
     spectra = []
     metadata: dict[str, Any] = {}
     for name, raw in documents:
