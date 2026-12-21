@@ -447,9 +447,12 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     if selection.project_copy:
         export_project = copy.copy(project)
         export_project.export_config = config
+        # Like every other bundle file, the copy names source files without the
+        # exporting machine's folders. The export directory stays: it lets a
+        # re-export from this copy update the same bundle.
         save_project(export_project, root / f"{base}.fitproj",
                      include_uncertainty_samples=include_uncertainty_samples,
-                     update_project_path=False)
+                     update_project_path=False, strip_source_paths=True)
 
     from curvemole.core.export.datapackage import datapackage_descriptor
 

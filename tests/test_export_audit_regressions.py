@@ -285,3 +285,24 @@ def test_legacy_batch_records_do_not_present_the_batch_total_as_per_spectrum():
     assert curve_outcome(result, curves[0].id) == (True, None)
     result.success = False
     assert curve_outcome(result, curves[0].id) == (None, None)
+
+
+def test_bundled_project_copy_does_not_carry_source_folders(tmp_path):
+    from curvemole.core.export.bundle import export_bundle
+    from curvemole.core.serialization import load_project, save_project
+
+    source = tmp_path / "private folder" / "spectrum.csv"
+    x = np.linspace(0, 10, 51)
+    curve = Curve("c", x, np.exp(-(x - 4) ** 2) + 0.1, source=str(source))
+    windows = Curve("w", x, np.exp(-(x - 5) ** 2) + 0.1, source=r"C:\Users\someone\data\other.csv")
+    project = Project("p")
+    project.add_series(Series("s", [curve, windows]))
+    project.model_for(curve.id).add(Component.create("gaussian", initial={"center": 4}))
+    project.results[ResultKey.LAST_FIT] = Fitter().fit_single(curve, project.models[curve.id])
+
+    export_bundle(project, tmp_path / "bundle")
+    (copy,) = (tmp_path / "bundle").glob("*.fitproj")
+    assert [item.source for item in load_project(copy).curves] == ["spectrum.csv", "other.csv"]
+    # A regular save keeps the full source paths.
+    saved = load_project(save_project(project, tmp_path / "full.fitproj", update_project_path=False))
+    assert saved.curves[0].source == str(source)

@@ -18,7 +18,7 @@ from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Any
 
 import numpy as np
@@ -352,7 +352,13 @@ def save_project(
     portable: bool = False,
     update_project_path: bool = True,
     pre_commit_check: Callable[[], None] | None = None,
+    strip_source_paths: bool = False,
 ) -> Path:
+    """Write ``project`` atomically and durably as a ``.fitproj`` archive.
+
+    ``portable`` drops local paths: source folders and the export location.
+    ``strip_source_paths`` drops only the source folders (file names remain).
+    """
     if isinstance(project, ProjectSaveSnapshot) and update_project_path:
         raise ValueError(_("Saving a detached snapshot cannot mark the live project as saved."))
     destination = Path(path)
@@ -371,9 +377,10 @@ def save_project(
             for key, value in metadata.get("export_config", {}).items()
             if key not in {"directory", "last_export_path", "local_paths"}
         }
+    if portable or strip_source_paths:
         metadata["curves"] = {key: dict(value) for key, value in metadata["curves"].items()}
         for curve in metadata["curves"].values():
-            curve["source"] = Path(curve["source"]).name if curve.get("source") else None
+            curve["source"] = _source_file_name(curve.get("source"))
 
     file_descriptor, temporary_name = tempfile.mkstemp(
         prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
@@ -1010,6 +1017,13 @@ def _load_model_candidates(value, curve_values, *, partial_recovery=False, failu
         if failures is not None:
             failures.append(_("Model candidates could not be recovered: {exc}").format(exc=exc))
         return {}
+
+
+def _source_file_name(source: str | None) -> str | None:
+    if not source:
+        return None
+    # Windows sources keep their name on POSIX too (Path only splits at "/").
+    return PureWindowsPath(source).name if "\\" in source else Path(source).name
 
 
 def _fsync_file(path: Path) -> None:

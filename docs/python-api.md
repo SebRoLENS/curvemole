@@ -1068,7 +1068,7 @@ Import from `curvemole.core.serialization`:
 
 | Callable | Return/behavior |
 | --- | --- |
-| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None)` | `Path`; atomic `.fitproj`, creates parent and normalizes suffix |
+| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and normalizes suffix |
 | `load_project(path, *, partial_recovery=False, limits=None, cancellation=None)` | Restored `Project` |
 | `validate_project_archive(path, *, raise_on_error=True, limits=None)` | `list[str]` failures; raises by default when nonempty |
 | `capture_project_snapshot(project)` | Detached `ProjectSaveSnapshot` |
@@ -1101,7 +1101,8 @@ substantially more memory than its on-disk size, potentially exhausting memory o
 making the application unresponsive. CLI and Python calls retain their default
 limits unless explicitly overridden through the Python API.
 
-`portable=True` strips local paths. Detached snapshots require
+`portable=True` strips local paths; `strip_source_paths=True` keeps only the
+source file names (the export bundle's project copy uses it). Detached snapshots require
 `update_project_path=False` when saving. Project schema is **4** and model schema
 is **2**. Workflow schema is **2** in 1.1.0 and **3** from 1.2.0
 additions; legacy workflow schemas 1/2 remain accepted for their older fields.
