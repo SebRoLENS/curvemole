@@ -76,7 +76,7 @@ def generate_html_report(
                 "<h2>Recorded solver and loss settings</h2>",
                 fit_settings_dataframe(result).to_html(index=False, border=0),
                 "<h2>Reproducibility</h2>",
-                f"<pre>{_escape(json.dumps(project.to_metadata(), indent=2, default=str))}</pre>",
+                f"<pre>{_escape(json.dumps(_reproducibility_record(project.to_metadata()), indent=2))}</pre>",
             ]
         )
     html = """<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -86,6 +86,50 @@ th{background:#e9f4f2}h1,h2{color:#185c5a}pre{white-space:pre-wrap;font-size:.75
 </head><body>""" + "\n".join(sections) + "</body></html>\n"
     destination.write_text(html, encoding="utf-8")
     return destination
+
+
+#: Arrays up to this size are listed in full; larger ones (sampled curves,
+#: posterior draws) are described, since the bundled .fitproj holds them.
+_LISTED_ARRAY_SIZE = 10_000
+
+
+def _reproducibility_record(value):
+    """Project metadata as plain JSON: structured results, not ``str()`` of objects.
+
+    Fit results and analyses become their dictionaries, short arrays are listed
+    in full and long ones summarised; non-finite numbers are spelled as strings.
+    """
+    import math
+
+    import numpy as np
+
+    from curvemole.core.history import CompactHistory
+    from curvemole.core.uncertainty import ResamplingResult
+
+    if isinstance(value, CompactHistory):
+        return [_reproducibility_record(record) for record in value.iter_records()]
+    if isinstance(value, FitResult):
+        return _reproducibility_record(value.to_dict(arrays=False))
+    if isinstance(value, ResamplingResult):
+        return _reproducibility_record(value.to_dict(include_samples=False))
+    if hasattr(value, "to_dict") and callable(value.to_dict):
+        return _reproducibility_record(value.to_dict())
+    if isinstance(value, dict):
+        return {str(key): _reproducibility_record(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_reproducibility_record(item) for item in value]
+    if isinstance(value, np.ndarray):
+        if value.dtype.hasobject or value.size <= _LISTED_ARRAY_SIZE:
+            return _reproducibility_record(value.tolist())
+        return {"array": {"shape": list(value.shape), "dtype": value.dtype.str,
+                          "values": "stored in the project file"}}
+    if isinstance(value, np.generic):
+        return _reproducibility_record(value.item())
+    if isinstance(value, float) and not math.isfinite(value):
+        return "NaN" if math.isnan(value) else "Infinity" if value > 0 else "-Infinity"
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    return str(value)
 
 
 def model_comparison_sections(project: Project) -> list[str]:

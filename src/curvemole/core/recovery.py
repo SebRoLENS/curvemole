@@ -17,6 +17,7 @@ from curvemole.core.project import Project
 from curvemole.core.serialization import (
     ProjectSaveSnapshot,
     capture_project_snapshot,
+    fsync_directory,
     load_project,
     save_project,
     validate_project_archive,
@@ -34,6 +35,10 @@ class RecoveryManager:
     _generations: dict[str, int] = field(default_factory=dict, repr=False)
     _lock: Lock = field(default_factory=Lock, repr=False)
     cleanup_errors: list[str] = field(default_factory=list, repr=False)
+    # Validation verdicts of completed copies, keyed by path and identity. A
+    # published copy never changes, so each one is decompressed and hashed once
+    # instead of at every autosave rotation.
+    _verdicts: dict[Path, tuple[tuple[int, int, int], bool]] = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
         self.directory.mkdir(parents=True, exist_ok=True)
@@ -100,10 +105,14 @@ class RecoveryManager:
                 if generation != self._generations.get(project.id, 0):
                     return None
                 os.replace(pending, destination)
+                identity = self._identity(destination)
+                if identity is not None:  # save_project validated it before publishing.
+                    self._verdicts[destination] = identity, True
                 self._last_revision = revision
                 self._last_project_id = project.id
         finally:
             pending.unlink(missing_ok=True)
+        fsync_directory(self.directory)
         self._rotate(project.id)
         return destination
 
@@ -120,8 +129,31 @@ class RecoveryManager:
         return [item[2] for item in sorted(dated, reverse=True)]
 
     def candidates(self, project_id: str | None = None) -> list[Path]:
-        return [path for path in self.files(project_id)
-                if not validate_project_archive(path, raise_on_error=False)]
+        return [path for path in self.files(project_id) if self._valid(path)]
+
+    @staticmethod
+    def _identity(path: Path) -> tuple[int, int, int] | None:
+        try:
+            status = path.stat()
+        except OSError:
+            return None
+        return status.st_ino, status.st_size, status.st_mtime_ns
+
+    def _valid(self, path: Path) -> bool:
+        identity = self._identity(path)
+        if identity is None:
+            return False
+        with self._lock:
+            known = self._verdicts.get(path)
+        if known is not None and known[0] == identity:
+            return known[1]
+        valid = not validate_project_archive(path, raise_on_error=False)
+        with self._lock:
+            # Forget copies deleted meanwhile so the cache stays bounded.
+            for stale in [item for item in self._verdicts if not item.exists()]:
+                del self._verdicts[stale]
+            self._verdicts[path] = identity, valid
+        return valid
 
     @staticmethod
     def description(path: Path) -> dict:

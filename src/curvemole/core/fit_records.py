@@ -23,6 +23,26 @@ def plan_from_record(value: dict[str, Any]) -> FitPlan:
                    bool(value.get("equal_contribution", False)))
 
 
+def curve_outcome(result: FitResult, curve_id: str) -> tuple[bool | None, int | None]:
+    """Convergence flag and function evaluations of ``curve_id``'s own fit.
+
+    A global fit, or a result of one spectrum, is one solver run. A batch of
+    independent fits is merged into one result whose ``success`` and
+    ``evaluations`` describe all of its spectra together, so the per-spectrum
+    values come from the spectrum's execution record. Batches recorded before
+    these were stored give ``None`` where the batch value cannot stand for the
+    spectrum.
+    """
+    if result.mode == FitMode.GLOBAL or len(result.curve_outputs) <= 1:
+        return bool(result.success), int(result.evaluations)
+    executions = [item for item in result.provenance.get("executions", [])
+                  if isinstance(item, dict) and item.get("curve_ids") == [curve_id]]
+    if len(executions) == 1 and "evaluations" in executions[0] and "success" in executions[0]:
+        return bool(executions[0]["success"]), int(executions[0]["evaluations"])
+    # Every spectrum of a fully successful batch converged; the count is unknown.
+    return (True if result.success else None), None
+
+
 def baseline_for_curve(result: FitResult, curve_id: str) -> FitResult:
     """Extract one independent spectrum without losing its covariance block."""
     if curve_id not in result.curve_outputs:
@@ -40,15 +60,20 @@ def baseline_for_curve(result: FitResult, curve_id: str) -> FitResult:
                            if hasattr(matrix, "submatrix") else np.asarray(matrix)[np.ix_(indices, indices)])
     from curvemole.core.provenance import select_fit_record
     output = _shared_output(result.curve_outputs[curve_id])
+    evaluations = curve_outcome(result, curve_id)[1]
+    single = len(result.curve_outputs) == 1
     return replace(
         result,
         mode=FitMode.INDEPENDENT,
+        # The success flag stays the caller's decision (callers mark a spectrum
+        # that converged inside a partly failed batch); evaluations are its own.
+        evaluations=result.evaluations if evaluations is None else evaluations,
         parameters=copy.deepcopy({
             path: estimate for path, estimate in result.parameters.items()
             if path.startswith(curve_id + ".")
         }),
         curve_outputs={curve_id: output},
-        statistics=(copy.deepcopy(result.statistics) if len(result.curve_outputs) == 1 else
+        statistics=(copy.deepcopy(result.statistics) if single else
                     _global_statistics({curve_id: output}, len(indices), result.settings.loss)),
         warnings=copy.deepcopy(result.warnings),
         settings=copy.deepcopy(result.settings),
@@ -77,10 +102,17 @@ def _shared_output(output):
     return shared
 
 
-def fit_model_matches(result: FitResult, curve_id: str, model, values) -> bool:
-    """Check the current scientific model against fitted values and saved structure."""
-    if any(values.get(path) != estimate.value for path, estimate in result.parameters.items()
-           if path.startswith(curve_id + ".")):
+def fit_model_matches(result: FitResult, curve_id: str, model, values, *, estimates=None) -> bool:
+    """Check the current scientific model against fitted values and saved structure.
+
+    ``estimates`` optionally gives the ``(path, estimate)`` pairs of ``curve_id``
+    already selected from ``result.parameters``, so callers checking every curve
+    of a large fit need not scan all of its parameters once per curve.
+    """
+    if estimates is None:
+        estimates = ((path, estimate) for path, estimate in result.parameters.items()
+                     if path.startswith(curve_id + "."))
+    if any(values.get(path) != estimate.value for path, estimate in estimates):
         return False
     initial = next(
         (item["initial_models"][curve_id] for item in result.provenance.get("executions", [])

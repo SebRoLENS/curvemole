@@ -5,7 +5,9 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 from collections.abc import Mapping
+from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -125,6 +127,8 @@ def tidy_dataframe(
             for column in wide.columns:
                 if column in {x_column, roles.get("original_x")}:
                     continue
+                if column == "masked" and wide[column].dtype == bool:
+                    continue  # the per-row "masked" column already carries the flag
                 component, quantity = _tidy_column(column)
                 frames.append(
                     pd.DataFrame(
@@ -156,8 +160,8 @@ def analysis_dataframes(
     import pandas as pd
 
     from curvemole.core.export.records import (
+        FitCurrency,
         fit_inclusion,
-        fit_is_current,
         model_band,
         recorded_fit,
         standardized_residuals,
@@ -168,6 +172,7 @@ def analysis_dataframes(
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
     values = project.resolved_parameter_values()
+    currency = FitCurrency(project, values)
     observations: list[pd.DataFrame] = []
     components: list[pd.DataFrame] = []
     metadata: list[dict[str, Any]] = []
@@ -184,7 +189,7 @@ def analysis_dataframes(
             band_high = np.full(n, np.nan)
             evaluated: dict[str, np.ndarray] = {}
             fit = recorded_fit(project, curve.id, result)
-            current = fit_is_current(project, curve, fit, values)
+            current = currency.is_current(curve, fit)
             if model is not None and model.components:
                 total, evaluated = model.evaluate(
                     curve.x, curve_id=curve.id, values=values, registry=registry, components=True,
@@ -194,7 +199,7 @@ def analysis_dataframes(
                     evaluated_components=evaluated,
                 )
                 if current:
-                    band = model_band(project, curve, model, fit, values, registry)
+                    band = model_band(project, curve, model, fit, values, registry, currency=currency)
                     if band is not None:
                         band_error, critical = band
                         band_low, band_high = total - critical * band_error, total + critical * band_error
@@ -258,8 +263,8 @@ def analysis_dataframes(
                 "operation_order": json.dumps([] if model is None else
                                               [component.id for component in model.ordered_operations
                                                if component.enabled]),
-                "fit_ranges": json.dumps(curve.fit_ranges),
-                "transformations": json.dumps([item.to_dict() for item in curve.transformations]),
+                "fit_ranges": _json_cell(curve.fit_ranges),
+                "transformations": _json_cell([item.to_dict() for item in curve.transformations]),
             })
             project_index += 1
     observations_frame = (pd.concat(observations, ignore_index=True) if observations
@@ -304,13 +309,14 @@ def model_grid_dataframes(
     """
     import pandas as pd
 
-    from curvemole.core.export.records import fit_is_current, model_band, recorded_fit
+    from curvemole.core.export.records import FitCurrency, model_band, recorded_fit
     from curvemole.core.figure_export import _component_trace
 
     registry = registry or _registry_for_project(project)
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
     values = project.resolved_parameter_values()
+    currency = FitCurrency(project, values)
     totals: list[pd.DataFrame] = []
     parts: list[pd.DataFrame] = []
     for curve in project.curves:
@@ -330,8 +336,8 @@ def model_grid_dataframes(
                                       evaluated_components=evaluated)
         error = low = high = np.full(len(grid), np.nan)
         fit = recorded_fit(project, curve.id, result)
-        if fit_is_current(project, curve, fit, values):
-            band = model_band(project, curve, model, fit, values, registry, x=grid)
+        if currency.is_current(curve, fit):
+            band = model_band(project, curve, model, fit, values, registry, x=grid, currency=currency)
             if band is not None:
                 error, critical = band
                 low, high = total - critical * error, total + critical * error
@@ -364,12 +370,13 @@ def peaks_dataframe(
     """Derived component quantities (area, FWHM, ...) with delta-method standard errors."""
     import pandas as pd
 
-    from curvemole.core.export.records import derived_uncertainties, fit_is_current, recorded_fit
+    from curvemole.core.export.records import FitCurrency, derived_uncertainties, recorded_fit
 
     registry = registry or _registry_for_project(project)
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
     values = project.resolved_parameter_values()
+    currency = FitCurrency(project, values)
     rows = []
     for series in project.dataset.series:
         for curve in series.curves:
@@ -378,8 +385,8 @@ def peaks_dataframe(
                 continue
             derived = model.derived_quantities(curve_id=curve.id, values=values, registry=registry)
             fit = recorded_fit(project, curve.id, result)
-            errors = (derived_uncertainties(project, curve, model, fit, values, registry)
-                      if fit_is_current(project, curve, fit, values) else {})
+            errors = (derived_uncertainties(project, curve, model, fit, values, registry, currency=currency)
+                      if currency.is_current(curve, fit) else {})
             for component in model.display_components:
                 for quantity, value in derived.get(component.id, {}).items():
                     rows.append({
@@ -435,7 +442,7 @@ def _flatten(content: Mapping[str, Any], prefix: str = "") -> list[tuple[str, An
         if isinstance(value, Mapping):
             items.extend(_flatten(value, name + "."))
         elif isinstance(value, (list, tuple)):
-            items.append((name, json.dumps(value, default=str)))
+            items.append((name, _json_cell(value)))
         elif value is None or isinstance(value, (str, int, float, bool, np.generic)):
             items.append((name, value.item() if isinstance(value, np.generic) else value))
         else:
@@ -455,11 +462,11 @@ def parameter_dataframe(
     rows: list[dict[str, Any]] = []
     estimates: Mapping[str, Any] = result.parameters if isinstance(result, FitResult) else {}
     parameter_values = project.resolved_parameter_values()
-    incompatible: set[str] = set()
-    if isinstance(result, FitResult):
-        from curvemole.core.export.records import incompatible_curves
+    from curvemole.core.export.records import FitCurrency, parameter_uncertainty_is_current
 
-        incompatible = incompatible_curves(project, result, parameter_values)
+    currency = FitCurrency(project, parameter_values)
+    fit = result if isinstance(result, FitResult) else None
+    incompatible: set[str] = currency.incompatible(fit) if fit is not None else set()
     for series in project.dataset.series:
         for curve in series.curves:
             model = project.models.get(curve.id)
@@ -469,6 +476,9 @@ def parameter_dataframe(
                 curve_id=curve.id, values=parameter_values, registry=registry
             )
             compatible_data = curve.id not in incompatible
+            # Uncertainties stored on the parameters belong to the fit that set
+            # them; after an edit they no longer describe the current values.
+            stored_current = parameter_uncertainty_is_current(project, curve, result=fit, currency=currency)
             for component in model.display_components:
                 definition = registry.get(component.function_id)
                 component_derived = derived.get(component.id, {})
@@ -479,9 +489,12 @@ def parameter_dataframe(
                     compatible = compatible_data and (estimate is None or value == estimate.value)
                     if not compatible:
                         estimate = None
-                    error = getattr(estimate, "standard_error", parameter.standard_error) if compatible else None
-                    ci_low = getattr(estimate, "ci_low", parameter.ci_low) if compatible else None
-                    ci_high = getattr(estimate, "ci_high", parameter.ci_high) if compatible else None
+                    if estimate is not None:
+                        error, ci_low, ci_high = estimate.standard_error, estimate.ci_low, estimate.ci_high
+                    elif compatible and stored_current:
+                        error, ci_low, ci_high = parameter.standard_error, parameter.ci_low, parameter.ci_high
+                    else:
+                        error = ci_low = ci_high = None
                     effective_minimum, effective_maximum = parameter.minimum, parameter.maximum
                     if parameter.link and parameter.link_relation != "equal":
                         from curvemole.core.expressions import SafeExpression
@@ -658,6 +671,7 @@ def export_parameter_covariances(
     directory = destination.with_name(destination.stem + "_covariance")
     records = project.results.get(ResultKey.FIT_BY_CURVE, {})
     written: list[Path] = []
+    previous = None if _dry_run else _previous_covariance_files(directory, delimiter)
     manifest: list[tuple[str, str, str, str, str, str, int]] = []
     seen: set[tuple[str, str]] = set()
     names = {curve.id: curve.name for curve in project.curves}
@@ -725,12 +739,45 @@ def export_parameter_covariances(
         write_matrix(paths, covariance, "analysis", method,
                      "global fit" if global_key is not None else "spectrum",
                      len(samples))
+    if not _dry_run:
+        # Matrices of an earlier export that this one did not write again would
+        # otherwise stay beside the new index and describe outdated fits.
+        current = {path.name for path in written}
+        for name in (previous or set()) - current:
+            with suppress(OSError):
+                (directory / name).unlink()
+        if not manifest and previous is not None:
+            with suppress(OSError):
+                (directory / "index.csv").unlink()
     if manifest and not _dry_run:
         with (directory / "index.csv").open("w", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream, delimiter=delimiter, lineterminator="\n")
-            writer.writerow(["curve", "curve_id", "scope", "source", "method", "file", "samples"])
+            writer.writerow(_COVARIANCE_INDEX_HEADER)
             writer.writerows(manifest)
     return written
+
+
+_COVARIANCE_INDEX_HEADER = ["curve", "curve_id", "scope", "source", "method", "file", "samples"]
+_COVARIANCE_FILE = re.compile(r"^\d{3}_[A-Za-z0-9_]+\.csv$")
+
+
+def _previous_covariance_files(directory: Path, delimiter: str) -> set[str] | None:
+    """Matrix files listed by a CurveMole covariance index in ``directory``; None without one."""
+    index = directory / "index.csv"
+    if index.is_symlink() or not index.is_file():
+        return None
+    try:
+        text = index.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    for separator in dict.fromkeys((delimiter, ",", ";", "\t")):
+        rows = list(csv.reader(text.splitlines(), delimiter=separator))
+        if rows and rows[0] == _COVARIANCE_INDEX_HEADER:
+            position = _COVARIANCE_INDEX_HEADER.index("file")
+            return {row[position] for row in rows[1:] if len(row) > position
+                    and _COVARIANCE_FILE.match(row[position])
+                    and not (directory / row[position]).is_symlink()}
+    return None
 
 
 def _write_labeled_matrix(
@@ -754,7 +801,7 @@ def fit_settings_dataframe(result: FitResult | None) -> pd.DataFrame:
         return pd.DataFrame(columns=columns)
     return pd.DataFrame([
         {"timestamp": result.timestamp, "curve_ids": ";".join(result.curve_outputs),
-         "mode": result.mode.value, "setting": name, "value": json.dumps(value)}
+         "mode": result.mode.value, "setting": name, "value": _json_cell(value)}
         for name, value in asdict(result.settings).items()
     ], columns=columns)
 
@@ -817,17 +864,34 @@ def mcmc_dataframe(project: Project) -> pd.DataFrame:
                          "converged": configuration.get("converged"), "walkers": configuration.get("walkers"),
                          "steps": configuration.get("steps"), "burn_in": configuration.get("burn_in"),
                          "thin": configuration.get("thin"),
-                         "priors": json.dumps(configuration.get("priors", {}).get(row["path"]))
+                         "priors": _json_cell(configuration.get("priors", {}).get(row["path"]))
                          if configuration.get("priors", {}).get(row["path"]) else ""})
     return pd.DataFrame(rows, columns=columns)
+
+
+def _json_cell(value: Any) -> str:
+    """Compact JSON for one table cell, valid for strict parsers.
+
+    Non-finite numbers are spelled as the strings ``"Infinity"``, ``"-Infinity"``
+    and ``"NaN"``, as in every other CurveMole JSON file, never as bare tokens.
+    """
+    from curvemole.core.export.common import _strict_json_value
+
+    return json.dumps(_strict_json_value(value), allow_nan=False, default=str)
 
 
 def value_with_error(value: float, error: float | None) -> str:
     if error is None or not math.isfinite(error) or error <= 0:
         return f"{value:.10g}"
-    exponent = math.floor(math.log10(abs(error)))
-    digits = max(0, 1 - exponent)
-    return f"{value:.{digits}f} ± {error:.{digits}f}"
+    # Two significant figures of the error, decided after rounding it (0.0996
+    # rounds to 0.10, not 0.100); the value is rounded at the same position,
+    # also left of the decimal point for large errors (56800 ± 1200).
+    places = 1 - math.floor(math.log10(error))
+    rounded = round(error, places)
+    places = 1 - math.floor(math.log10(rounded))
+    digits = max(0, places)
+    shown_value = round(value, places) + 0.0 if math.isfinite(value) else value  # no "-0.00"
+    return f"{shown_value:.{digits}f} ± {round(error, places):.{digits}f}"
 
 
 def export_dataframe(frame: pd.DataFrame, path: str | Path, *, delimiter: str = ",") -> Path:
