@@ -460,6 +460,9 @@ msgstr ""
 msgid "The background window must contain at least three data points."
 msgstr ""
 
+msgid "The three-parameter Tougaard cross-section needs D greater than 0."
+msgstr ""
+
 msgid "Window start"
 msgstr ""
 
@@ -2474,6 +2477,14 @@ msgstr ""
 msgid "Unsupported or corrupted MATLAB file: {exc}"
 msgstr ""
 
+#, python-brace-format
+msgid "The NumPy array header is corrupted: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Unsupported or corrupted NumPy file: {exc}"
+msgstr ""
+
 msgid "Worksheet, dataset, NeXus group or data block to import when the file holds several."
 msgstr ""
 
@@ -2481,6 +2492,9 @@ msgid "Ignore the recognised format and parse the file as an ordinary text table
 msgstr ""
 
 msgid "Recognised from the file contents, not from the extension."
+msgstr ""
+
+msgid "XML entity declarations are refused for safety."
 msgstr ""
 
 msgid "The file declares no data points."
@@ -2494,6 +2508,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "The file declares {count:,} {what}, above the import limit of {limit:,}."
+msgstr ""
+
+#, python-brace-format
+msgid "Archive member {name} exceeds the size limit."
 msgstr ""
 
 #, python-brace-format
@@ -2575,6 +2593,10 @@ msgid "NXentry title/start time, instrument, source, sample, temperature, wavele
 msgstr ""
 
 msgid "Reading HDF5/NeXus files requires the 'h5py' package."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' stores its values in other files; CurveMole only reads data stored inside the opened file."
 msgstr ""
 
 #, python-brace-format
@@ -2680,6 +2702,9 @@ msgstr ""
 msgid "Unsupported OLE2 compound file header."
 msgstr ""
 
+msgid "The OLE2 sector chain is corrupted."
+msgstr ""
+
 msgid "The OLE2 directory has no root entry."
 msgstr ""
 
@@ -2687,9 +2712,6 @@ msgid "An OLE2 sector lies past the end of the file (truncated file)."
 msgstr ""
 
 msgid "An OLE2 mini sector lies past the end of the mini stream."
-msgstr ""
-
-msgid "The OLE2 sector chain is corrupted."
 msgstr ""
 
 #, python-brace-format
@@ -2860,6 +2882,24 @@ msgstr ""
 msgid "No numeric data rows were found."
 msgstr ""
 
+#, python-brace-format
+msgid "Skipped {count} non-numeric row inside the data table (first: '{line}')."
+msgid_plural "Skipped {count} non-numeric rows inside the data table (first: '{line}')."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{count} data row has empty or non-numeric values, imported as missing (first: '{line}')."
+msgid_plural "{count} data rows have empty or non-numeric values, imported as missing (first: '{line}')."
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "{count} data row has more values than the first data row; the extra values were ignored (first: '{line}')."
+msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
+msgstr[0] ""
+msgstr[1] ""
+
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr ""
 
@@ -2899,9 +2939,6 @@ msgstr ""
 msgid "The .ProcSpec archive contains no ps_N.xml spectrum."
 msgstr ""
 
-msgid "A .ProcSpec spectrum exceeds the size limit."
-msgstr ""
-
 #, python-brace-format
 msgid "{name} has no pixelValues or channelWavelengths."
 msgstr ""
@@ -2937,9 +2974,6 @@ msgid "The WDF {name} block is truncated."
 msgstr ""
 
 msgid "VAMAS ordinate count does not match the number of corresponding variables."
-msgstr ""
-
-msgid "XML entity declarations are refused for safety."
 msgstr ""
 
 msgid "The SPECS XML file contains no region with counts."
@@ -3085,10 +3119,6 @@ msgid "Missing Bruker RAW v1 signature."
 msgstr ""
 
 msgid "Unknown Bruker RAW signature."
-msgstr ""
-
-#, python-brace-format
-msgid "Archive member {name} exceeds the size limit."
 msgstr ""
 
 #, python-brace-format
@@ -6552,6 +6582,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "{location}.{key} must be numeric (infinite bounds are allowed)"
+msgstr ""
+
+#, python-brace-format
+msgid "{prefix}.config.encoding '{encoding}' is not a known text encoding"
 msgstr ""
 
 #, python-brace-format

@@ -32,13 +32,22 @@ class CompoundFile:
         difat = list(struct.unpack_from("<109I", data, 76))
         sector = first_difat
         per = self.sector_size // 4 - 1
-        for _unused in range(difat_sectors):
+        file_sectors = max(0, len(data) // self.sector_size - 1)
+        visited: set[int] = set()
+        # Header counts are untrusted: a DIFAT sector can never repeat and no
+        # chain can be longer than the file.
+        for _unused in range(min(difat_sectors, file_sectors)):
             if sector in (END_OF_CHAIN, FREE):
                 break
+            if sector in visited:
+                raise FormatError(_("The OLE2 sector chain is corrupted."))
+            visited.add(sector)
             values = struct.unpack_from(f"<{per + 1}I", self._sector(sector))
             difat.extend(values[:per])
             sector = values[per]
         fat_ids = [value for value in difat if value not in (FREE, END_OF_CHAIN)][:fat_sectors]
+        if len(set(fat_ids)) != len(fat_ids):
+            raise FormatError(_("The OLE2 sector chain is corrupted."))
         fat = bytearray()
         for value in fat_ids:
             fat += self._sector(value)
@@ -78,9 +87,12 @@ class CompoundFile:
     def _chain_bytes(start: int, table, reader) -> bytes:
         output = bytearray()
         sector, seen = start, 0
+        visited = bytearray(len(table))
         while sector not in (END_OF_CHAIN, FREE):
-            if sector >= len(table) or seen > MAX_CHAIN:
+            # A sector can appear only once in a chain: a repeat is a cycle.
+            if sector >= len(table) or visited[sector] or seen > MAX_CHAIN:
                 raise FormatError(_("The OLE2 sector chain is corrupted."))
+            visited[sector] = 1
             output += reader(sector)
             sector = table[sector]
             seen += 1

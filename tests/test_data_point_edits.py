@@ -183,3 +183,48 @@ def test_resampling_after_deletions_uses_current_arrays():
     result = UncertaintyAnalyzer(fitter).residual_bootstrap(
         baseline, plan, [curve], {curve.id: model}, replicates=3, workers=1)
     assert result.completed == 3
+
+
+def test_rebase_point_moves_keeps_displacement_when_an_earlier_step_is_removed() -> None:
+    """Audit A1: point moves are absolute in the frame where they were recorded."""
+    from curvemole.core.data import Transformation, rebase_point_moves
+
+    x = np.linspace(0., 10., 21)
+    curve = Curve("rebase", x, 5. + 0.1 * x)
+    background = 4.5 + 0.1 * x
+    curve.apply_transformation(Transformation("background_subtract", {"method": "model"}, "bg",
+                                              operand=background))
+    curve.move_points([10], y=[0.7])
+    curve.delete_points([3])
+    curve.move_points([12], x=[6.6], y=[1.0])
+    before = list(curve.transformations)
+    remaining = rebase_point_moves(curve, [step for step in before if step.operation != "background_subtract"])
+    assert curve.transformations == before  # The source curve is untouched.
+    curve.transformations = remaining
+    curve._recompute()
+    raw = 5. + 0.1 * x
+    assert curve.y[9] == pytest.approx(raw[10] + 0.2)
+    assert curve.y[12] == pytest.approx(1.0 + background[13])
+    assert curve.x[12] == pytest.approx(6.6)
+    assert len(curve) == 20
+    # Removing nothing returns the same steps.
+    assert rebase_point_moves(curve, remaining) == remaining
+
+
+def test_formulas_keep_missing_values_missing_instead_of_failing() -> None:
+    """Audit DAT-3: one NaN in the data made every X/Y and column formula fail."""
+    from curvemole.core.calculator import apply_column_formula
+
+    y = np.array([1., 2., np.nan, 4., 5.])
+    curve = Curve("missing", np.arange(5.), y.copy(), sigma_y=np.full(5, 0.1))
+    apply_column_formula(curve, "y", "2*y+1")
+    np.testing.assert_allclose(curve.y, [3., 5., np.nan, 9., 11.])
+    np.testing.assert_allclose(curve.current_sigma_y[[0, 1, 3, 4]], 0.2)
+    plain = Curve("plain", np.arange(5.), y.copy())
+    plain.apply_transformation(Transformation("custom_formula", {"axis": "y", "formula": "y**2"}))
+    np.testing.assert_allclose(plain.y, [1., 4., np.nan, 16., 25.])
+    finite = Curve("finite", np.arange(5.), np.array([1., 2., 0., 4., 5.]))
+    with pytest.raises(DataValidationError):
+        finite.apply_transformation(Transformation("custom_formula", {"axis": "y", "formula": "1/y"}))
+    with pytest.raises(DataValidationError):
+        apply_column_formula(finite, "y", "log(y)")

@@ -262,3 +262,24 @@ def test_tabulated_background_is_verifiable_in_fit_provenance():
     model = Model()
     model.add(Component.create("tabulated_background", metadata={"x": [0.0, 1.0], "y": [0.0, 1.0]}))
     assert function_records(default_registry(), {"curve": model})["tabulated_background"]["verifiable"]
+
+
+def test_new_masks_and_fit_ranges_make_the_estimate_stale(project):
+    """Audit DAT-8: the source hash covered X and Y only."""
+    from curvemole.core.tabulated_background import source_hash
+
+    curve = project.curves[0]
+    component = add_automatic_background(project, curve.id, "als", {"lam": 1e5})
+    assert component_status(curve, component) == "current"
+    curve.mask_interval(40.0, 60.0)
+    assert component_status(curve, component) == "stale"
+    recompute_component(curve, component)
+    assert component_status(curve, component) == "current"
+    curve.fit_ranges = [(0.0, 80.0)]
+    assert component_status(curve, component) == "stale"
+    # Estimates saved before the exclusions were hashed are judged on X and Y only.
+    legacy = make_component(curve, "als", respect_masks=False, respect_fit_ranges=False)
+    legacy.metadata.pop("source_hash_version")
+    legacy.metadata["source_hash"] = source_hash(curve)
+    curve.fit_ranges = []
+    assert component_status(curve, legacy) == "current"

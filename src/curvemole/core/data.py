@@ -270,15 +270,19 @@ class Transformation:
             formula = str(p.get("formula", ""))
             if axis not in {"x", "y"}:
                 raise DataValidationError(_("Custom formula target must be x or y."))
-            values = SafeExpression.compile(formula).evaluate({axis: x_new if axis == "x" else y_new})
+            source = x_new if axis == "x" else y_new
+            with np.errstate(all="ignore"):
+                values = SafeExpression.compile(formula).evaluate({axis: source})
             result = np.asarray(values, dtype=np.float64)
             if result.ndim == 0:
                 result = np.full(len(x_new), float(result), dtype=np.float64)
             if result.shape != x_new.shape:
                 raise DataValidationError(_("Custom formula must return one value per data point."))
-            # Rows already missing (non-finite) in the input may stay missing.
-            if np.any(~np.isfinite(result) & np.isfinite(x_new if axis == "x" else y_new)):
+            # Missing input values stay missing; other non-finite results are errors.
+            missing = ~np.isfinite(source)
+            if not np.all(np.isfinite(result) | missing):
                 raise DataValidationError(_("Custom formula returned non-finite values."))
+            result[missing] = np.nan
             if axis == "x":
                 x_new = result
             else:
@@ -1157,6 +1161,58 @@ class Dataset:
             raise DataValidationError(_("Dataset contains duplicate series or curve identifiers."))
 
 
+def rebase_point_moves(curve: Curve, transformations: list[Transformation]) -> list[Transformation]:
+    """Re-express later Y point moves for a stack with earlier steps removed.
+
+    ``move_points`` records absolute coordinates in the frame of the stack in
+    which the point was moved. When an earlier step such as a background
+    subtraction is dropped from ``curve.transformations``, replaying the move
+    verbatim would keep the subtracted value. Keep instead each moved point's
+    Y displacement from the value it had just before the move. X coordinates
+    stay absolute. ``curve`` itself is not modified.
+    """
+    old = list(curve.transformations)
+    new = list(transformations)
+    first_change = next((index for index, (before, after) in enumerate(zip(old, new, strict=False))
+                         if before is not after), min(len(old), len(new)))
+    old_index = {id(item): index for index, item in enumerate(old)}
+    if not any(item.operation == "move_points" and "y" in item.parameters and id(item) in old_index
+               for item in new[first_change:]):
+        return new
+    scratch = copy.copy(curve)
+    scratch.masks = copy.deepcopy(curve.masks)
+    scratch._mask_original_excluded = {mask.id: curve.original_mask(mask) for mask in curve.masks.values()}
+    scratch.redo_transformations = []
+
+    def frame(stack: list[Transformation]) -> tuple[np.ndarray, np.ndarray]:
+        scratch.transformations = list(stack)
+        scratch._recompute()
+        return scratch._row_indices, scratch._y
+
+    result = new[:first_change]
+    for item in new[first_change:]:
+        p = item.parameters
+        if item.operation == "move_points" and "y" in p and id(item) in old_index:
+            try:
+                old_rows, old_y = frame(old[:old_index[id(item)]])
+                new_rows, new_y = frame(result)
+                requested = np.asarray(p["indices"], dtype=int)
+                old_positions = np.searchsorted(old_rows, requested)
+                new_positions = np.searchsorted(new_rows, requested)
+                valid = (np.all(old_positions < len(old_rows)) and np.all(new_positions < len(new_rows))
+                         and np.array_equal(old_rows[np.minimum(old_positions, len(old_rows) - 1)], requested)
+                         and np.array_equal(new_rows[np.minimum(new_positions, len(new_rows) - 1)], requested))
+                if valid:
+                    shift = new_y[new_positions] - old_y[old_positions]
+                    moved = _array(p["y"], length=len(requested)) + shift
+                    if np.any(shift != 0) and np.all(np.isfinite(moved)):
+                        item = replace(item, parameters={**p, "y": moved.tolist()})
+            except (DataValidationError, ValueError, TypeError, IndexError, KeyError, FloatingPointError):
+                pass  # The caller's own replay reports an inconsistent stack.
+        result.append(item)
+    return result
+
+
 def aligned_operand(
     target_x: np.ndarray,
     source_x: np.ndarray,
@@ -1168,6 +1224,10 @@ def aligned_operand(
     """Interpolate source values onto target x without silent extrapolation."""
     return align_operand_with_errors(target_x, source_x, source_y, method=method,
                                      extrapolate=extrapolate)[0]
+
+
+#: Knot intervals over which a cubic-spline ordinate response is propagated.
+_CUBIC_REACH = 80
 
 
 def align_operand_with_errors(
@@ -1196,6 +1256,9 @@ def align_operand_with_errors(
         if errors is not None:
             left_errors = _scale_interval(*errors[:, left], 1 - fraction)
             right_errors = _scale_interval(*errors[:, right], fraction)
+            # A point with zero weight contributes nothing, even if its error is unknown.
+            left_errors = np.where(1 - fraction == 0, 0., left_errors)
+            right_errors = np.where(fraction == 0, 0., right_errors)
             interpolated_errors = np.hypot(left_errors, right_errors)
     elif method == "nearest":
         right = np.clip(np.searchsorted(sx, target_x), 1, len(sx) - 1)
@@ -1212,16 +1275,33 @@ def align_operand_with_errors(
         values = CubicSpline(sx, sy, extrapolate=extrapolate)(target_x)
         if errors is not None:
             # Cubic splines are linear in the ordinates. Evaluate the response
-            # to unit basis vectors in batches to bound peak memory.
+            # to unit basis vectors in batches to bound peak memory. A knot's
+            # response decays at least twofold per interval (diagonally dominant
+            # spline system), so beyond _CUBIC_REACH intervals it is below
+            # 2**-_CUBIC_REACH and those targets are skipped: O(N) instead of O(N²).
             interpolated_errors = np.zeros((2, len(target_x)))
+            finite_targets = np.isfinite(target_x)
+            order = np.flatnonzero(finite_targets)[np.argsort(target_x[finite_targets], kind="stable")]
+            ordered_x = target_x[order]
             for start in range(0, len(sx), 32):
                 indices = np.arange(start, min(start + 32, len(sx)))
-                basis = np.zeros((len(sx), len(indices)))
-                basis[indices, np.arange(len(indices))] = 1
-                weights = CubicSpline(sx, basis, extrapolate=extrapolate)(target_x)
-                contributions = _scale_interval(*errors[:, None, indices], weights)
-                interpolated_errors = np.hypot(
-                    interpolated_errors, np.hypot.reduce(contributions, axis=-1))
+                low = max(0, start - _CUBIC_REACH)
+                high = min(len(sx) - 1, int(indices[-1]) + _CUBIC_REACH)
+                first = 0 if low == 0 else np.searchsorted(ordered_x, sx[low], side="left")
+                last = len(ordered_x) if high == len(sx) - 1 else np.searchsorted(ordered_x, sx[high], side="right")
+                targets = order[first:last]
+                if not len(targets):
+                    continue
+                # The spline of a window twice as wide has the same response
+                # there, up to the same negligible 2**-_CUBIC_REACH.
+                window = slice(max(0, start - 2 * _CUBIC_REACH),
+                               min(len(sx), int(indices[-1]) + 2 * _CUBIC_REACH + 1))
+                basis = np.zeros((window.stop - window.start, len(indices)))
+                basis[indices - window.start, np.arange(len(indices))] = 1
+                weights = CubicSpline(sx[window], basis, extrapolate=extrapolate)(target_x[targets])
+                contributions = np.where(weights == 0, 0., _scale_interval(*errors[:, None, indices], weights))
+                interpolated_errors[:, targets] = np.hypot(
+                    interpolated_errors[:, targets], np.hypot.reduce(contributions, axis=-1))
     else:
         raise DataValidationError(_("Unknown interpolation method: {method}").format(method=method))
     values[outside] = np.nan

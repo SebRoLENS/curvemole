@@ -151,6 +151,7 @@ def result_frame(result: FormatResult, reader: FormatReader, source: Path) -> pd
             "key": reader.key, "label": reader.label, "provenance": reader.provenance,
             "metadata": file_metadata, "spectra": [], "tables": list(result.tables),
             "table": result.table, "warnings": list(result.warnings),
+            "data_warnings": list(result.data_warnings),
         }
         return frame
     spectra = result.spectra
@@ -199,7 +200,8 @@ def result_frame(result: FormatResult, reader: FormatReader, source: Path) -> pd
     frame.attrs["format"] = {
         "key": reader.key, "label": reader.label, "provenance": reader.provenance,
         "metadata": file_metadata, "spectra": info, "tables": list(result.tables),
-        "table": result.table, "warnings": list(result.warnings), "file_name": source.name,
+        "table": result.table, "warnings": list(result.warnings),
+        "data_warnings": list(result.data_warnings), "file_name": source.name,
     }
     frame.attrs["padded"] = any(len(item.x) != length for item in spectra)
     return frame

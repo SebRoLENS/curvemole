@@ -277,3 +277,26 @@ def test_workflow_steps_validate_and_run():
     assert [series.name for series in project.dataset.series] == ["S", "S (resampled)"]
     assert [t.operation for t in project.curves[0].transformations] == ["smooth", "normalize_snv", "derivative"]
     assert project.curves[2].metadata["derived"]["operation"] == "combine"
+
+
+def test_rows_without_a_usable_error_keep_their_values_when_combining_and_resampling():
+    """Audit DAT-4: a zero or NaN sigma replaced the measured value by an interpolation."""
+    from curvemole.core.calculator import apply_curve_operation
+    from curvemole.core.preprocessing import combine_curves, resample_curve
+
+    x = np.arange(5.)
+    first = Curve("a", x, np.array([1., 2., 50., 4., 5.]), sigma_y=np.array([.1, .1, 0., .1, .1]))
+    second = Curve("b", x, np.array([1., 2., 3., 4., 5.]), sigma_y=np.full(5, .1))
+    scatter = combine_curves([first, second], {"uncertainty": "scatter"})
+    assert scatter.y[2] == pytest.approx(26.5)
+    propagated = combine_curves([first, second], {"uncertainty": "propagate"})
+    assert propagated.y[2] == pytest.approx(26.5) and np.isnan(propagated.sigma_y[2])
+    assert propagated.sigma_y[1] == pytest.approx(np.sqrt(0.02) / 2)
+    # The weighted mean cannot weight a row without an error: that row is left out.
+    assert combine_curves([first, second], {"method": "weighted"}).y[2] == pytest.approx(3.)
+    resampled = resample_curve(first, x.copy())
+    np.testing.assert_allclose(resampled.y, first.y)
+    assert np.isnan(resampled.sigma_y[2]) and np.isfinite(resampled.sigma_y[[0, 1, 3, 4]]).all()
+    target = Curve("t", x, np.zeros(5), sigma_y=np.full(5, .1))
+    apply_curve_operation(target, first, "curve_add")
+    np.testing.assert_allclose(target.y, first.y)

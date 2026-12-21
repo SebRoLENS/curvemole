@@ -29,7 +29,9 @@ from curvemole.core.formats.base import (
     decode_text,
     evenly_spaced,
     head_text,
+    read_archive_member,
     read_text,
+    safe_xml,
     suffix_matches,
     to_float,
 )
@@ -45,9 +47,7 @@ def _local(tag: str) -> str:
 
 
 def _safe_xml(raw: bytes) -> ET.Element:
-    if b"<!ENTITY" in raw[:4096]:
-        raise FormatError(_("XML entity declarations are refused for safety."))
-    return ET.fromstring(raw)
+    return safe_xml(raw)
 
 
 def _find(element: ET.Element, name: str) -> ET.Element | None:
@@ -125,8 +125,9 @@ def read_xrdml(path: Path, config: Any = None) -> FormatResult:
         header = _find(scan, "header")
         stamp = _find(header, "startTimeStamp") if header is not None else None
         unit = (counts.get("unit") or "counts").replace("counts", "counts")
-        x_label, x_unit = (TWO_THETA if axis_name in ("2Theta", "2Theta-Omega", "Gonio") else
-                           (axis_name, chosen.get("unit", "")))
+        # Label the axis whose positions were read (Omega-2Theta scans fall back to 2Theta).
+        two_theta = chosen.get("axis") == "2Theta" or axis_name in ("2Theta", "2Theta-Omega", "Omega-2Theta", "Gonio")
+        x_label, x_unit = TWO_THETA if two_theta else (axis_name, chosen.get("unit", ""))
         spectra.append(Spectrum(x, y, name=f"Scan {index}", x_label=x_label, x_unit=chosen.get("unit", x_unit)
                                 .replace("deg", "°"), y_label="Intensity", y_unit=unit,
                                 metadata={"counting_time_s": to_float(time.text) if time is not None else None,
@@ -268,9 +269,7 @@ def sniff_brml(head: bytes, path: Path) -> bool:
 
 
 def _read_member(archive: zipfile.ZipFile, name: str) -> bytes:
-    if archive.getinfo(name).file_size > 512 * 1024 * 1024:
-        raise FormatError(_("Archive member {name} exceeds the size limit.").format(name=name))
-    return archive.read(name)
+    return read_archive_member(archive, name)
 
 
 def read_brml(path: Path, config: Any = None) -> FormatResult:
@@ -283,7 +282,7 @@ def read_brml(path: Path, config: Any = None) -> FormatResult:
             if not rows:
                 continue
             check_size(len(rows) * len(rows[0]))
-            table = np.array([[to_float(value) if to_float(value) is not None else np.nan for value in row]
+            table = np.array([[np.nan if (number := to_float(value)) is None else number for value in row]
                               for row in rows if len(row) == len(rows[0])], dtype=float)
             columns: dict[str, int] = {}
             for view in _children(root, "RawDataView"):
@@ -352,6 +351,7 @@ def _ras_spectrum(header: dict[str, str], table: np.ndarray, name: str) -> Spect
 def read_ras(path: Path, config: Any = None) -> FormatResult:
     text = read_text(path, ("utf-8-sig", "cp932", "latin-1"))
     spectra, header, data, mode = [], {}, [], None
+    data_warnings: list[str] = []
     for line in text.splitlines():
         stripped = line.strip()
         if stripped == "*RAS_HEADER_START":
@@ -359,7 +359,8 @@ def read_ras(path: Path, config: Any = None) -> FormatResult:
         elif stripped == "*RAS_INT_START":
             data, mode = [], "data"
         elif stripped == "*RAS_INT_END":
-            spectra.append(_ras_spectrum(header, numeric_table(data, delimiter=None), f"Scan {len(spectra) + 1}"))
+            spectra.append(_ras_spectrum(header, numeric_table(data, delimiter=None, warnings=data_warnings),
+                                         f"Scan {len(spectra) + 1}"))
             mode = None
             check_spectra(len(spectra))
         elif stripped.startswith("*RAS_HEADER_END"):
@@ -373,7 +374,7 @@ def read_ras(path: Path, config: Any = None) -> FormatResult:
         raise FormatError(_("The RAS file contains no *RAS_INT_START data block."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
-    return FormatResult(spectra, metadata=dict(spectra[0].metadata))
+    return FormatResult(spectra, metadata=dict(spectra[0].metadata), data_warnings=data_warnings)
 
 
 def sniff_rasx(head: bytes, path: Path) -> bool:
@@ -383,11 +384,12 @@ def sniff_rasx(head: bytes, path: Path) -> bool:
 
 def read_rasx(path: Path, config: Any = None) -> FormatResult:
     spectra, metadata = [], {}
+    data_warnings: list[str] = []
     with zipfile.ZipFile(path) as archive:
         names = archive.namelist()
         for name in sorted(item for item in names if re.fullmatch(r"Data\d+/Profile\d+\.txt", item)):
             text = decode_text(_read_member(archive, name), ("utf-8-sig", "cp932", "latin-1"))
-            table = numeric_table(text.splitlines(), delimiter=None)
+            table = numeric_table(text.splitlines(), delimiter=None, warnings=data_warnings)
             folder = name.split("/")[0]
             conditions = [item for item in names if item.startswith(folder + "/") and item.endswith(".xml")
                           and "Condition" in item]
@@ -411,7 +413,7 @@ def read_rasx(path: Path, config: Any = None) -> FormatResult:
         raise FormatError(_("The RASX archive contains no profile."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
-    return FormatResult(spectra, metadata=metadata)
+    return FormatResult(spectra, metadata=metadata, data_warnings=data_warnings)
 
 
 # ---------------------------------------------------------------------------
@@ -430,6 +432,7 @@ def read_gsas(path: Path, config: Any = None) -> FormatResult:
     lines = read_text(path).splitlines()
     title = lines[0].strip() if lines else ""
     spectra = []
+    data_warnings: list[str] = []
     index = 0
     while index < len(lines):
         line = lines[index]
@@ -447,7 +450,7 @@ def read_gsas(path: Path, config: Any = None) -> FormatResult:
         index += 1 + records
         sigma = None
         if style == "FXYE":
-            table = numeric_table(body, delimiter=None)[:points]
+            table = numeric_table(body, delimiter=None, warnings=data_warnings)[:points]
             x, y, sigma = table[:, 0] / 100, table[:, 1], table[:, 2]
         elif style == "ESD":
             values = []
@@ -476,7 +479,7 @@ def read_gsas(path: Path, config: Any = None) -> FormatResult:
         raise FormatError(_("No BANK record was found."))
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
-    return FormatResult(spectra, metadata={"title": title})
+    return FormatResult(spectra, metadata={"title": title}, data_warnings=data_warnings)
 
 
 def sniff_chi(head: bytes, path: Path) -> bool:
@@ -492,7 +495,8 @@ def read_chi(path: Path, config: Any = None) -> FormatResult:
     if len(lines) < 5 or not lines[3].strip().isdigit():
         raise FormatError(_("A Fit2D .chi file needs four header lines (title, X label, Y label, points)."))
     points = int(lines[3])
-    table = numeric_table(lines[4:], delimiter=None)
+    data_warnings: list[str] = []
+    table = numeric_table(lines[4:], delimiter=None, warnings=data_warnings)
     if len(table) != points:
         raise FormatError(_("The .chi header declares {points} points but the file holds {count}.").format(points=points, count=len(table)))
     x_text = lines[1].strip()
@@ -505,7 +509,7 @@ def read_chi(path: Path, config: Any = None) -> FormatResult:
     sigma = table[:, 2] if table.shape[1] > 2 else None
     return FormatResult([Spectrum(table[:, 0], table[:, 1], name=lines[2].strip() or "Intensity", sigma=sigma,
                                   x_label=x_label, x_unit=x_unit, y_label=lines[2].strip() or "Intensity")],
-                        metadata={"title": lines[0].strip()})
+                        metadata={"title": lines[0].strip()}, data_warnings=data_warnings)
 
 
 def sniff_xye(head: bytes, path: Path) -> bool:
@@ -518,9 +522,11 @@ def sniff_xye(head: bytes, path: Path) -> bool:
 
 def read_xye(path: Path, config: Any = None) -> FormatResult:
     lines = [line for line in read_text(path).splitlines() if not line.lstrip().startswith(("#", "'", "/"))]
-    table = numeric_table(lines, delimiter=None, min_columns=3)
+    data_warnings: list[str] = []
+    table = numeric_table(lines, delimiter=None, min_columns=3, warnings=data_warnings)
     return FormatResult([Spectrum(table[:, 0], table[:, 1], name="Intensity", sigma=table[:, 2],
-                                  x_label="2θ", x_unit="°", y_label="Intensity")])
+                                  x_label="2θ", x_unit="°", y_label="Intensity")],
+                        data_warnings=data_warnings)
 
 
 register(FormatReader(

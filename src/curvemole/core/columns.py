@@ -48,15 +48,19 @@ def evaluate_columns(formula, target, x, y, columns, labels, axes):
         result = np.asarray(expression.evaluate(environment, references), dtype=np.float64)
     if result.ndim == 0:
         result = np.full(len(x), float(result))
-    # A row that already holds a missing (non-finite) input may stay missing;
-    # a formula must not create new non-finite values.
-    inherited = np.zeros(np.shape(x), dtype=bool)
-    for value in [*(environment[name] for name in expression.variables),
-                  *(references[path] for path in expression.references)]:
-        if np.shape(value) == inherited.shape:
-            inherited |= ~np.isfinite(np.asarray(value, dtype=float))
-    if result.shape != x.shape or np.any(~np.isfinite(result) & ~inherited):
+    if result.shape != x.shape:
         raise DataValidationError(_("Column formula must return one finite value per row."))
+    # Rows with a missing input value stay missing; any other non-finite result is an error.
+    missing = np.zeros(x.shape, dtype=bool)
+    for value in [*(environment[name] for name in expression.variables),
+                  *(references[label] for label in expression.references)]:
+        value = np.asarray(value)
+        if value.shape == x.shape and value.dtype.kind == "f":
+            missing |= ~np.isfinite(value)
+    if not np.all(np.isfinite(result) | missing):
+        raise DataValidationError(_("Column formula must return one finite value per row."))
+    if missing.any():
+        result = np.where(missing, np.nan, result)
     if destination in columns:
         columns[destination] = result.copy()
     if target == "x" or destination == axes.get("x"):

@@ -219,6 +219,13 @@ def default_mapping(path: str | Path, config: ImportConfig | None = None) -> tup
         return inspection.default_mapping, inspection.config
     if inspection.format_key == "spe":
         return ColumnMapping(x=0, y=list(range(1, len(inspection.columns)))), inspection.config
+    # Skip leading columns left empty (";1.5;2.0" rows): the first two with numbers.
+    preview = inspection.preview
+    filled = [index for index in range(preview.shape[1])
+              if np.isfinite(_numeric(preview.iloc[:, index], inspection.config.decimal)).any()]
+    first_empty = preview.shape[1] > 0 and not preview.iloc[:, 0].astype(str).str.strip().any()
+    if first_empty and len(filled) >= 2:
+        return ColumnMapping(x=filled[0], y=[filled[1]]), inspection.config
     return ColumnMapping(x=0, y=[1]), inspection.config
 
 
@@ -239,23 +246,31 @@ def detect_config(path: str | Path, *, table: str | None = None, format: str | N
 
 
 def _detect_text_config(source: Path) -> ImportConfig:
+    from curvemole.core.formats.base import utf16_encoding
+
+    encoding = "utf-8-sig"
     with source.open("rb") as stream:
-        if b"\x00" in stream.read(4096):
+        head = stream.read(4096)
+    if b"\x00" in head:
+        # UTF-16 text exports (Windows software) contain NUL bytes too.
+        codec = utf16_encoding(head)
+        if codec is None:
             raise DataValidationError(
                 _("'{name}' is a binary file in an unrecognised or incomplete format. "
                 "See the supported formats in the manual (Importing data), or export X/Y text.").format(name=source.name))
+        encoding = codec
     indexed_lines = []
     comments: dict[int, str] = {}
     numeric_count = 0
     try:
-        with source.open(encoding="utf-8-sig", errors="replace") as stream:
+        with source.open(encoding=encoding, errors="replace") as stream:
             for index, line in enumerate(stream):
                 line = line.rstrip("\r\n")
                 if not line.strip():
                     continue
-                if line.lstrip().startswith(("#", ";", "%", "!")):
-                    if not indexed_lines and len(comments) < 200:
-                        comments[index] = line
+                if line.lstrip().startswith(("#", ";", "%", "!")) and not _semicolon_data_row(line):
+                    if not indexed_lines:
+                        comments = {index: line}  # Only the last comment before the data is used.
                     continue
                 indexed_lines.append((index, line))
                 numeric_count += _looks_like_numeric_row(line)
@@ -279,7 +294,7 @@ def _detect_text_config(source: Path) -> ImportConfig:
         )
         first = _split(candidate_lines[0], delimiter)
         header = any(not _is_number(value, decimal) for value in first)
-        return ImportConfig(delimiter=delimiter, decimal=decimal, header=header)
+        return ImportConfig(delimiter=delimiter, decimal=decimal, header=header, encoding=encoding)
 
     numeric_lines = [
         line
@@ -309,6 +324,18 @@ def _detect_text_config(source: Path) -> ImportConfig:
             skip_rows = previous_index
             header = True
 
+    comment_prefixes = ImportConfig().comment_prefixes
+    if delimiter == ";" and any(line.lstrip().startswith(";") for _index, line in indexed_lines):
+        # Rows with an empty first column start with the delimiter: not comments.
+        comment_prefixes = tuple(prefix for prefix in comment_prefixes if prefix != ";")
+        if not header and data_position == 0 and comments:
+            comment_index = max(comments)
+            names = [name.strip() for name in _split(comments[comment_index].strip(), ";")]
+            if (comments[comment_index].lstrip().startswith(";") and len(names) == len(first_fields)
+                    and sum(bool(name) for name in names) >= 2
+                    and any(name and not _is_number(name, decimal) for name in names)):
+                skip_rows, header = comment_index, True
+
     if not header and data_position == 0 and comments:
         # Instruments often write the column names as the last comment line,
         # e.g. "# Raman shift (cm-1)<TAB>Intensity (counts)".
@@ -328,7 +355,9 @@ def _detect_text_config(source: Path) -> ImportConfig:
     return ImportConfig(
         delimiter=delimiter,
         decimal=decimal,
+        comment_prefixes=comment_prefixes,
         header=header,
+        encoding=encoding,
         skip_rows=skip_rows,
     )
 
@@ -385,7 +414,11 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                 column = getattr(spectrum, name)
                 if column is not None and _column_name(frame, column) in axes:
                     raise DataValidationError(_("An error/weight column is already assigned as X or Y."))
-    numeric_columns = {f"c{i}": _numeric(frame[name], selected.decimal)
+    # pandas deep-copies DataFrame.attrs (format metadata listing every
+    # spectrum) on each column access: read the columns from a bare view.
+    table = frame.copy(deep=False)
+    table.attrs = {}
+    numeric_columns = {f"c{i}": _numeric(table[name], selected.decimal)
                        for i, name in enumerate(frame.columns, 1)}
     rejected: dict[str, np.ndarray] = {}
     numeric_columns = ImmutableColumns(numeric_columns)
@@ -431,7 +464,7 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             "error_y_plus", "error_y_minus")]
         for name in dict.fromkeys(_column_name(frame, column) for column in used if column is not None):
             if name not in rejected:
-                rejected[name] = _unparsed_rows(frame[name], numeric_columns[column_keys[name]])
+                rejected[name] = _unparsed_rows(table[name], numeric_columns[column_keys[name]])
             rows = rejected[name]
             if len(rows):
                 non_numeric[name] = int(len(rows))
@@ -445,6 +478,11 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
         error_y_minus = numeric(spectrum.error_y_minus)
         curve_columns = numeric_columns
         if kept_rows is not None:
+            if kept_rows[-1] - kept_rows[0] + 1 == len(kept_rows):
+                # Padding sits at the end: slice views share the table instead of
+                # copying every column for every spectrum (quadratic in spectra).
+                kept_rows = slice(int(kept_rows[0]), int(kept_rows[-1]) + 1)
+
             def cut(values, rows=kept_rows):
                 return None if values is None else values[rows]
             x, y, sigma_x, sigma_y, weights = cut(x), cut(y), cut(sigma_x), cut(sigma_y), cut(weights)
@@ -501,6 +539,8 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                     "error_confidence_level": spectrum.error_confidence_level,
                     "as_separated_files": mapping.as_separated_files or bool(mapping.spectra),
                     "warnings": curve_warnings,
+                    **({"data_warnings": list(format_info["data_warnings"])}
+                       if format_info.get("data_warnings") else {}),
                     **({"non_numeric_values": non_numeric} if non_numeric else {}),
                     **({"format": format_info.get("label"), "format_key": format_info.get("key"),
                         "format_provenance": format_info.get("provenance")} if format_info else {}),
@@ -514,7 +554,8 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
 
 
 def non_numeric_summary(curves: Iterable[Curve]) -> str | None:
-    """One user-facing sentence about cells skipped as non-numeric, if any."""
+    """One user-facing sentence about cells or rows skipped as non-numeric, if any."""
+    curves = list(curves)
     total = 0
     names = []
     for curve in curves:
@@ -522,11 +563,17 @@ def non_numeric_summary(curves: Iterable[Curve]) -> str | None:
         if counts:
             total += sum(counts.values())
             names.append(curve.name)
-    if not total:
+    # Rows a format reader skipped or imported as missing, once per distinct message.
+    skipped = list(dict.fromkeys(
+        str(message) for curve in curves
+        for message in curve.metadata.get("import", {}).get("data_warnings", [])))
+    if not total and not skipped:
         return None
+    if not total:
+        return " ".join(skipped)
     listed = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
-    return (f"{total} non-numeric value(s) were treated as missing and excluded from "
-            f"{len(names)} curve(s): {listed}. See each curve's import details.")
+    return " ".join([f"{total} non-numeric value(s) were treated as missing and excluded from "
+                     f"{len(names)} curve(s): {listed}. See each curve's import details.", *skipped])
 
 
 def import_many(
@@ -562,7 +609,7 @@ def _read_frame(
         if reader is not None:
             result = read_format(path, config, reader)
             frame = result_frame(result, reader, path)
-            return (frame if nrows is None else frame.head(nrows)), list(result.warnings)
+            return (frame if nrows is None else frame.head(nrows)), [*result.warnings, *result.data_warnings]
     from tempfile import SpooledTemporaryFile
 
     comments = 0
@@ -662,9 +709,31 @@ def _numeric(series: pd.Series, decimal: str) -> np.ndarray:
         return series.to_numpy(dtype=float, na_value=np.nan)
 
     values = series.astype(str).str.strip()
+    text = values.str.replace(",", ".", regex=False) if decimal == "," else values
+    parsed = np.array(pd.to_numeric(text, errors="coerce"), dtype=float)
+    failed = np.flatnonzero(np.isnan(parsed))
+    if failed.size:
+        # Rarer spellings, only for the cells the fast path could not read:
+        # thousands separators and Fortran "D" exponents.
+        parsed[failed] = pd.to_numeric(_normalise_numbers(values.iloc[failed], decimal),
+                                       errors="coerce").to_numpy(dtype=float)
+    return parsed
+
+
+#: Thousands commas with a decimal point (1,234.5 or 1,234). With a decimal comma,
+#: "1.234,5" stays a reported typing error: a dot there is ambiguous.
+_GROUPED = r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?"
+_FORTRAN = r"[+-]?(?:\d+\.?\d*|\.\d+)[dD][+-]?\d+"
+
+
+def _normalise_numbers(values: pd.Series, decimal: str) -> pd.Series:
     if decimal == ",":
         values = values.str.replace(",", ".", regex=False)
-    return pd.to_numeric(values, errors="coerce").to_numpy(dtype=float)
+    else:
+        grouped = values.str.fullmatch(_GROUPED)
+        values = values.where(~grouped, values.str.replace(",", "", regex=False))
+    fortran = values.str.fullmatch(_FORTRAN)
+    return values.where(~fortran, values.str.replace(r"[dD]", "e", regex=True))
 
 
 _MISSING_TEXT = frozenset({"", "nan", "na", "n/a", "null", "none", "-", "--"})
@@ -710,10 +779,35 @@ def _is_number(value: str, decimal: str) -> bool:
         float(value.replace(",", ".") if decimal == "," else value)
         return True
     except ValueError:
-        return False
+        pass
+    if decimal == "." and re.fullmatch(_GROUPED, value):
+        return True
+    return bool(re.fullmatch(_FORTRAN, value.replace(",", ".") if decimal == "," else value))
+
+
+def _data_fields(line: str, delimiter: str | None) -> list[str]:
+    """Fields of a data row; a trailing delimiter ("1,2,") adds no column."""
+    fields = _split(line, delimiter)
+    if delimiter is not None and len(fields) > 2 and not fields[-1].strip():
+        fields.pop()
+    return fields
+
+
+def _numeric_fields(values: list[str]) -> bool:
+    """At least two numbers and no text; empty cells are missing values."""
+    filled = [value for value in values if value.strip()]
+    return len(filled) >= 2 and any(
+        all(_is_number(value, decimal) for value in filled) for decimal in (".", ","))
+
+
+def _semicolon_data_row(line: str) -> bool:
+    """A ';'-separated data row whose first column is empty (";1.5;2.0")."""
+    return line.lstrip().startswith(";") and _numeric_fields(line.split(";"))
 
 
 def _looks_decimal_comma(lines: list[str]) -> bool:
+    if any(re.search(r"\d,\d{3}\.\d", line) for line in lines):
+        return False  # "1,234.5": commas group thousands, the decimal is a point.
     matches = sum(
         bool(re.search(r"[+-]?\d+,\d+(?:[eE][+-]?\d+)?", line))
         for line in lines
@@ -723,12 +817,8 @@ def _looks_decimal_comma(lines: list[str]) -> bool:
 
 def _looks_like_numeric_row(line: str) -> bool:
     for delimiter in (None, ",", ";", "\t", "|"):
-        values = _split(line, delimiter)
-        if len(values) < 2:
-            continue
-        if all(_is_number(value, ".") for value in values):
-            return True
-        if all(_is_number(value, ",") for value in values):
+        values = _data_fields(line, delimiter)
+        if len(values) >= 2 and _numeric_fields(values):
             return True
     return False
 
@@ -750,7 +840,7 @@ def _detect_delimiter(lines: list[str], suffix: str = "") -> str | None:
     best_delimiter: str | None = None
     best_score = (-1, -1, -1)
     for delimiter in (",", ";", "\t", "|", None):
-        split_rows = [_split(line, delimiter) for line in lines if line.strip()]
+        split_rows = [_data_fields(line, delimiter) for line in lines if line.strip()]
         widths = [len(row) for row in split_rows if len(row) >= 2]
         if not widths:
             continue
@@ -766,7 +856,7 @@ def _detect_delimiter(lines: list[str], suffix: str = "") -> str | None:
             comma_numeric = sum(_is_number(value, ",") for value in row)
             row_numeric = max(dot_numeric, comma_numeric)
             numeric_fields += row_numeric
-            if row_numeric == len(row):
+            if row_numeric == len(row) or (delimiter is not None and _numeric_fields(row)):
                 full_numeric_rows += 1
 
         score = (full_numeric_rows, common_count, numeric_fields)

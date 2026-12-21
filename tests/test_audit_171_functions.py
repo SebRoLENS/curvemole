@@ -98,7 +98,8 @@ def test_curve_operation_keeps_values_of_rows_with_invalid_errors(bad):
     apply_curve_operation(target, operand, "curve_subtract")
     np.testing.assert_allclose(target.y, 100.0 - operand.y)
     sigma = target.y_error_scales()[0]
-    assert np.all(np.isfinite(sigma)) and sigma[2] == pytest.approx(math.hypot(1.0, 0.5))
+    # The value is kept; its propagated error is unknown rather than invented.
+    assert np.isnan(sigma[2]) and np.all(np.isfinite(np.delete(sigma, 2)))
 
 
 @pytest.mark.parametrize("bad", [0.0, np.nan])
@@ -112,7 +113,7 @@ def test_combine_keeps_values_of_rows_with_invalid_errors(bad, uncertainty):
     combined = combine_curves([first, second], {"method": "mean", "uncertainty": uncertainty})
     np.testing.assert_allclose(combined.y, (first.y + second.y) / 2)
     if uncertainty == "propagate":
-        assert combined.sigma_y[2] == pytest.approx(math.hypot(0.5, 0.5) / 2)
+        assert np.isnan(combined.sigma_y[2])
     weighted = combine_curves([first, second], {"method": "weighted", "uncertainty": "propagate"})
     assert weighted.y[2] == pytest.approx(0.0)  # no usable weight for the invalid error
 
@@ -125,7 +126,7 @@ def test_resample_keeps_values_of_rows_with_invalid_errors(bad):
     curve = _with_bad_error(bad)
     resampled = resample_curve(curve, np.array([1.5, 2.0, 2.5]))
     np.testing.assert_allclose(resampled.y, [26.0, 50.0, 27.0])
-    np.testing.assert_allclose(resampled.sigma_y[1], 0.5)
+    assert np.isnan(resampled.sigma_y[1])
 
 
 def test_x_multiply_by_zero_is_refused():

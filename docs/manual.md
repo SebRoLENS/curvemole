@@ -1320,8 +1320,14 @@ around every point, using the actual X values, so they are correct for
 non-uniform and unsorted X (on a uniform grid they equal SciPy's
 `savgol_filter` with `mode="interp"`, including the edges). The moving average
 shrinks its window symmetrically at the edges; the Gaussian filter uses a sigma
-in X units, truncated at 4 sigma and renormalised at the edges. Rows with a
-non-finite X or Y are left out. All are linear filters: Y uncertainties
+in X units, truncated at 4 sigma and renormalised at the edges. Its weights are
+per point, not per unit of X, so on a non-uniform grid the denser side of the
+window counts more; the moving average and Savitzky-Golay windows count points,
+so their X extent varies with the spacing. Rows with a
+non-finite X or Y are left out. Masks do not apply: masked points are filtered
+like the others, so a masked spike still spreads into its neighbours (and a masked
+spike can set the scale of a normalisation). Delete such points, or replace them,
+before smoothing or normalising. All are linear filters: Y uncertainties
 (symmetric, asymmetric or inverse-variance weights) are propagated exactly, and
 the results are marked as having **correlated** Y errors, because neighbouring
 points now share the same measurements. Fits of such data report point estimates,
@@ -1348,6 +1354,10 @@ spacing or a custom step, or the X values of a reference spectrum (points outsid
 spectrum's own range stay empty). There is no X crop: use masks or fit ranges to
 restrict fits. The new spectra record their origin (operation, parameters, source
 spectra, time and CurveMole version) in their metadata.
+
+Interpolation (here and in curve-to-curve arithmetic) needs one Y per X: when a
+spectrum repeats an X value, only the first of those points is used. Average or
+delete repeated points first if they are replicate measurements.
 
 ##### Savitzky-Golay smoothing
 
@@ -1616,9 +1626,9 @@ is aligned to the target x grid by:
 
 The operand uses its unmasked points with finite X and Y. A point whose Y error is
 zero, negative or missing (or whose inverse-variance weight is zero) keeps its
-measured value; its error is filled in by linear interpolation of the neighbouring
-errors. The same rule applies to Combine spectra (except the weighted mean, which
-leaves such points out) and to resampling. Without extrapolation, out-of-range
+measured value; its propagated error becomes unknown (missing), so that row is not
+used by fits that rely on data errors. The same rule applies to Combine spectra
+(except the weighted mean, which leaves such points out) and to resampling. Without extrapolation, out-of-range
 values become missing and are excluded from later fits. With extrapolation,
 linear interpolation extends the first or last segment. Nearest neighbor uses
 the closest endpoint. Cubic interpolation requires four distinct usable X values.
@@ -3227,6 +3237,12 @@ Options:
   zero weight, so the baseline is interpolated smoothly across them; SNIP, rolling ball,
   Shirley and Tougaard first replace them by linear interpolation of the neighbouring
   used points.
+
+  ALS, arPLS and airPLS penalise divided differences on the actual X values. On very
+  irregular grids, for example near-duplicate X values next to wide gaps, that penalty
+  becomes badly conditioned and the baseline can miss the data by far more than the
+  noise. Resample such spectra to a uniform grid (see *Combining spectra and
+  resampling*) before estimating the background.
 - **Let fits adjust a scale factor** and **Let fits adjust an offset**. The background
   shape stays frozen; these make the `scale` and `offset` parameters free in fits.
 - **Replace the existing automatic background**. An automatic background that has not

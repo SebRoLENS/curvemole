@@ -23,7 +23,9 @@ from curvemole.core.formats.base import (
     Spectrum,
     check_size,
     head_text,
+    read_archive_member,
     read_text,
+    safe_xml,
     standard_metadata,
 )
 from curvemole.core.formats.registry import register
@@ -65,7 +67,8 @@ def read_ocean(path: Path, config: Any = None) -> FormatResult:
         raise FormatError(_("No '>>>>>Begin Spectral Data<<<<<' marker was found."))
     end = next((index for index in range(start + 1, len(lines)) if lines[index].startswith(">>>>>End")), len(lines))
     header = key_values(lines[:start], (":",))
-    table = numeric_table(lines[start + 1:end])
+    data_warnings: list[str] = []
+    table = numeric_table(lines[start + 1:end], warnings=data_warnings)
     metadata = standard_metadata(header, _OCEAN_ALIASES)
     exposure = _ocean_exposure(header)
     if exposure is not None:
@@ -79,7 +82,7 @@ def read_ocean(path: Path, config: Any = None) -> FormatResult:
     spectra = [Spectrum(table[:, 0], table[:, column], name="Intensity" if table.shape[1] == 2 else f"Spectrum {column}",
                         x_label=x_label, x_unit=x_unit, y_label="Intensity", y_unit="counts")
                for column in range(1, table.shape[1])]
-    return FormatResult(spectra, metadata=metadata)
+    return FormatResult(spectra, metadata=metadata, data_warnings=data_warnings)
 
 
 # ---------------------------------------------------------------------------
@@ -120,14 +123,11 @@ def read_procspec(path: Path, config: Any = None) -> FormatResult:
             raise FormatError(_("The .ProcSpec archive contains no ps_N.xml spectrum."))
         documents = []
         for name in names:
-            info = archive.getinfo(name)
-            if info.file_size > 256 * 1024 * 1024:
-                raise FormatError(_("A .ProcSpec spectrum exceeds the size limit."))
-            documents.append((name, archive.read(name)))
+            documents.append((name, read_archive_member(archive, name)))
     spectra = []
     metadata: dict[str, Any] = {}
     for name, raw in documents:
-        root = ET.fromstring(raw)
+        root = safe_xml(raw)
         top = {child.tag.rsplit("}", 1)[-1]: child for child in root}
         y = _doubles(top.get("pixelValues"))
         x = _doubles(top.get("channelWavelengths"))
@@ -252,7 +252,8 @@ def read_fls(path: Path, config: Any = None) -> FormatResult:
             header[cells[0]] = cells[1:]
     if not data_lines:
         raise FormatError(_("The FLS export contains no data rows."))
-    table = numeric_table(data_lines, delimiter=delimiter, decimal_comma=False)
+    data_warnings: list[str] = []
+    table = numeric_table(data_lines, delimiter=delimiter, decimal_comma=False, warnings=data_warnings)
     labels = header.get("Labels", [])
     x_axis = (header.get("XAxis") or ["Wavelength"])[0] or "Wavelength"
     y_axis = (header.get("YAxis") or ["Counts"])[0] or "Counts"
@@ -270,7 +271,7 @@ def read_fls(path: Path, config: Any = None) -> FormatResult:
         spectra.append(Spectrum(table[:, 0], table[:, column], name=name, x_label=x_axis, x_unit=x_unit,
                                 y_label=y_axis, metadata=metadata))
     first = header.get("Type", [""])
-    return FormatResult(spectra, metadata={"technique": first[0] if first else None})
+    return FormatResult(spectra, metadata={"technique": first[0] if first else None}, data_warnings=data_warnings)
 
 
 register(FormatReader(

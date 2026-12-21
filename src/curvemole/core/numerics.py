@@ -63,12 +63,14 @@ def local_derivative(evaluate, values, errors=None):
     half = h / 2
     fine = (evaluate(values + half) - evaluate(values - half)) / (2 * half)
     result = (4 * fine - coarse) / 3
-    bad = ~np.isfinite(result)
-    # Rows whose value is itself missing (non-finite input data) keep a missing
-    # derivative; elsewhere a non-finite derivative is an error.
-    if np.any(bad) and np.any(bad & np.isfinite(np.asarray(evaluate(values), dtype=float))):
-        from curvemole.core.errors import DataValidationError
-        raise DataValidationError(_('The formula uncertainty derivative is not finite.'))
+    if not np.all(np.isfinite(result)):
+        # Missing rows (missing input or missing formula value) carry no derivative.
+        with np.errstate(all="ignore"):
+            missing = ~np.isfinite(values) | ~np.isfinite(evaluate(values))
+        if not np.all(np.isfinite(result) | missing):
+            from curvemole.core.errors import DataValidationError
+            raise DataValidationError(_('The formula uncertainty derivative is not finite.'))
+        result = np.where(np.isfinite(result), result, 0.)
     return result
 
 

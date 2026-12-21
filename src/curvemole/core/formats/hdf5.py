@@ -78,9 +78,22 @@ def _nx_class(obj: Any) -> str:
     return text(obj.attrs.get("NX_class", ""))
 
 
+def _values(dataset: Any) -> np.ndarray:
+    """A dataset's values, refusing storage outside the file and oversized arrays.
+
+    External raw storage and virtual datasets make HDF5 read other files on
+    this computer; importing them would copy those bytes into the project.
+    """
+    if getattr(dataset, "external", None) or getattr(dataset, "is_virtual", False):
+        raise FormatError(_("HDF5 dataset '{name}' stores its values in other files; CurveMole only reads "
+                            "data stored inside the opened file.").format(name=dataset.name))
+    check_size(int(np.prod(dataset.shape, dtype=object)) if dataset.shape else 1)
+    return dataset[()]
+
+
 def _scalar(dataset: Any) -> Any:
     try:
-        value = dataset[()]
+        value = _values(dataset)
     except Exception:  # noqa: BLE001 - unreadable metadata is skipped
         return None
     if isinstance(value, np.ndarray):
@@ -224,7 +237,7 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     if len(shape) not in (1, 2):
         raise FormatError(_("NeXus signal {group_path}/{signal_name} is {count}-D; only 1-D and 2-D are supported.").format(group_path=group_path, signal_name=signal_name, count=len(shape)))
     check_size(int(np.prod(shape)))
-    data = np.asarray(signal[()], dtype=float)
+    data = np.asarray(_values(signal), dtype=float)
     axes = _strings(group.attrs.get("axes")) or _strings(signal.attrs.get("axes"))
     rank = len(shape)
     axis_for: dict[int, str] = {}
@@ -241,7 +254,7 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     points = shape[last]
     if last in axis_for:
         axis_data = group[axis_for[last]]
-        x = np.asarray(axis_data[()], dtype=float).reshape(-1)
+        x = np.asarray(_values(axis_data), dtype=float).reshape(-1)
         if len(x) == points + 1:  # histogram bin edges
             x = (x[:-1] + x[1:]) / 2
         x_label, x_unit = _long_name(axis_for[last], axis_data), _units(axis_data)
@@ -252,7 +265,7 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     errors = None
     for name in (f"{signal_name}_errors", "errors"):
         if name in group and tuple(group[name].shape) == shape:
-            errors = np.asarray(group[name][()], dtype=float)
+            errors = np.asarray(_values(group[name]), dtype=float)
             break
     y_label, y_unit = _long_name(signal_name, signal), _units(signal)
     if rank == 1:
@@ -262,7 +275,7 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     outer = None
     if 0 in axis_for:
         outer_data = group[axis_for[0]]
-        outer = np.asarray(outer_data[()], dtype=float).reshape(-1)
+        outer = np.asarray(_values(outer_data), dtype=float).reshape(-1)
         outer_label = _long_name(axis_for[0], outer_data)
         outer_unit = _units(outer_data)
     spectra = []
@@ -282,7 +295,7 @@ def _generic_frame(handle: Any, kind: str, names: list[str]):
 
     columns: dict[str, np.ndarray] = {}
     if kind == "2d":
-        values = np.squeeze(np.asarray(handle[names[0]][()]))
+        values = np.squeeze(np.asarray(_values(handle[names[0]])))
         if values.dtype.kind == "c":
             values = values.real
         if values.ndim == 1:
@@ -295,7 +308,7 @@ def _generic_frame(handle: Any, kind: str, names: list[str]):
             columns[f"{base}[{index}]"] = values[:, index].astype(float)
     else:
         for name in names:
-            values = np.asarray(handle[name][()]).reshape(-1)
+            values = np.asarray(_values(handle[name])).reshape(-1)
             if values.dtype.kind == "c":
                 values = values.real
             columns[name.rsplit("/", 1)[-1] if len(names) > 1 else name] = values.astype(float)

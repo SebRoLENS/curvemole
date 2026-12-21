@@ -91,6 +91,55 @@ def test_jcamp_corrupted_checkpoint_and_point_count(tmp_path):
         inspect_file(path)
 
 
+def test_jcamp_huge_dup_count_is_refused_before_expansion(tmp_path):
+    """Audit A7: "5S99999999" used to expand a billion values before the size check."""
+    path = fw.write_jcamp(tmp_path / "dup.jdx", [1, 2, 3, 4], mode="affn")
+    text = path.read_text().splitlines()
+    data_line = next(i for i, line in enumerate(text) if line.startswith("##XYDATA")) + 1
+    text[data_line] = text[data_line].split()[0] + " 5S99999999"
+    path.write_text("\n".join(text) + "\n")
+    with pytest.raises(DataValidationError, match="import limit"):
+        inspect_file(path)
+
+
+def test_compressed_numpy_and_matlab_arrays_above_the_limit_are_refused(tmp_path, monkeypatch):
+    """Audit A7: a small .npz or compressed .mat could inflate to gigabytes before any check."""
+    import scipy.io
+
+    from curvemole.core.formats import arrays, base
+
+    monkeypatch.setattr(base, "MAX_VALUES", 1000)
+    (tmp_path / "big.npz").write_bytes(fw.npz_bytes(x=np.zeros(600), y=np.zeros(600)))
+    with pytest.raises(DataValidationError, match="import limit"):
+        arrays.read_npy(tmp_path / "big.npz")
+    np.save(tmp_path / "big.npy", np.zeros(2000))
+    with pytest.raises(DataValidationError, match="import limit"):
+        arrays.read_npy(tmp_path / "big.npy")
+    scipy.io.savemat(tmp_path / "big.mat", {"a": np.zeros(2000)}, do_compression=True)
+    with pytest.raises(DataValidationError, match="import limit"):
+        arrays.read_mat(tmp_path / "big.mat")
+    (tmp_path / "ok.npz").write_bytes(fw.npz_bytes(x=np.zeros(400), y=np.zeros(400)))
+    assert arrays.read_npy(tmp_path / "ok.npz").tables
+    scipy.io.savemat(tmp_path / "ok.mat", {"a": np.arange(10.), "b": np.ones(10)}, do_compression=True)
+    assert arrays.read_mat(tmp_path / "ok.mat").tables
+
+
+def test_archive_members_share_one_decompression_budget(tmp_path, monkeypatch):
+    import zipfile
+
+    from curvemole.core.formats import base
+
+    monkeypatch.setattr(base, "MAX_ARCHIVE_BYTES", 1500)
+    path = tmp_path / "many.zip"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for index in range(3):
+            archive.writestr(f"m{index}.xml", b"\0" * 1000)
+    with zipfile.ZipFile(path) as archive:
+        assert len(base.read_archive_member(archive, "m0.xml")) == 1000
+        with pytest.raises(DataValidationError, match="size limit"):
+            base.read_archive_member(archive, "m1.xml")
+
+
 def test_jcamp_xypoints_and_peak_table(tmp_path):
     path = tmp_path / "points.jdx"
     path.write_text("##TITLE= pts\n##JCAMP-DX= 5.01\n##XUNITS= NANOMETERS\n##YUNITS= COUNTS\n"
@@ -251,6 +300,52 @@ def test_labspec_text_single_and_series(tmp_path):
     np.testing.assert_allclose(result[2].y, Y + 10)
 
 
+def test_labspec_text_keeps_rows_after_a_missing_value_and_warns(tmp_path):
+    """Audit A2: a "--" cell or a text row must not truncate the table silently."""
+    from curvemole.core.importers import non_numeric_summary
+
+    header = ("#Acq. time (s)=\t10\n#Accumulations=\t2\n#Range (cm-¹)=\t100...1000\n#Laser (nm)=\t532.17\n"
+              "#Grating=\t600\n#Date=\t28.11.2026 10:20\n#Instrument=\tLabRAM HR Evolution\n")
+    rows = [f"{a}\t{b}" for a, b in zip(X[:10], Y[:10], strict=False)]
+    rows[5] = f"{X[5]}\t--"
+    rows.insert(8, "comment inside the data")
+    path = tmp_path / "gap.txt"
+    path.write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
+    curve = single(path)
+    assert len(curve.x) == 10
+    np.testing.assert_allclose(curve.x, X[:10])
+    assert np.isnan(curve.y[5])
+    np.testing.assert_allclose(np.delete(curve.y, 5), np.delete(Y[:10], 5))
+    warnings = curve.metadata["import"]["data_warnings"]
+    assert len(warnings) == 2 and "comment inside the data" in warnings[0] and "--" in warnings[1]
+    summary = non_numeric_summary([curve])
+    assert summary is not None and "Skipped 1 non-numeric row" in summary
+
+
+def test_instrument_text_exported_as_utf16_is_recognised(tmp_path):
+    """Audit IMP-7: UTF-16 exports contain NUL bytes but are text."""
+    header = ("#Acq. time (s)=\t10\n#Accumulations=\t2\n#Range (cm-¹)=\t100...1000\n#Laser (nm)=\t532.17\n"
+              "#Grating=\t600\n#Date=\t28.11.2026 10:20\n#Instrument=\tLabRAM HR Evolution\n")
+    path = tmp_path / "ls16.txt"
+    path.write_text(header + "".join(f"{a}\t{b}\n" for a, b in zip(X, Y, strict=False)), encoding="utf-16")
+    assert inspect_file(path).format_key == "labspec"
+    curve = single(path)
+    np.testing.assert_allclose(curve.y, Y)
+    assert curve.metadata["instrument"]["laser_wavelength_nm"] == 532.17
+
+
+def test_numeric_table_footer_text_is_ignored_without_warning():
+    from curvemole.core.formats.textual import numeric_table
+
+    warnings: list[str] = []
+    table = numeric_table(["title", "1 2", "3 4", "end of data"], delimiter=None, warnings=warnings)
+    np.testing.assert_allclose(table, [[1, 2], [3, 4]])
+    assert warnings == []
+    table = numeric_table(["1 2 3", "4 5", "6 7 8 9"], delimiter=None, warnings=warnings)
+    assert table.shape == (3, 3) and np.isnan(table[1, 2])
+    assert len(warnings) == 1 and "extra values were ignored" in warnings[0]
+
+
 def test_witec_graph_ascii(tmp_path):
     path = tmp_path / "w.txt"
     path.write_text("[Header]\nFileName = C:\\data\\x.wip\nGraphName = Spectrum 1\nIntegrationTime = 0.5\n"
@@ -327,8 +422,62 @@ def test_jasco_jws_minimal_ole2(tmp_path):
     assert result[0].x_unit == "nm"
 
 
+def test_jasco_jws_streams_in_the_ole2_mini_stream(tmp_path):
+    """Real JASCO files keep small streams in the mini stream (mini-FAT path)."""
+    from curvemole.core.formats.ole2 import CompoundFile
+
+    path = fw.write_jasco(tmp_path / "mini.jws", X, [Y], mini=True)
+    container = CompoundFile(path.read_bytes())
+    assert container.cutoff == 4096 and container.mini_fat
+    result = curves(path)
+    np.testing.assert_allclose(result[0].x, X)
+    np.testing.assert_allclose(result[0].y, Y)
+
+
+def _ole2_sector_offset(number: int) -> int:
+    return (number + 1) * 512
+
+
+def test_ole2_self_referencing_difat_is_rejected_quickly(tmp_path):
+    """Audit A7: a DIFAT sector pointing to itself with a huge sector count used to loop forever."""
+    import struct
+
+    from curvemole.core.formats.ole2 import CompoundFile
+
+    data = bytearray(fw.write_jasco(tmp_path / "s.jws", X, [Y]).read_bytes())
+    loop = (len(data) - 512) // 512
+    data += struct.pack("<128I", *([0xFFFFFFFF] * 127), loop)
+    struct.pack_into("<2I", data, 68, loop, 4_000_000_000)
+    with pytest.raises(DataValidationError, match="chain is corrupted"):
+        CompoundFile(bytes(data))
+
+
+def test_ole2_cycle_in_a_fat_chain_is_rejected(tmp_path):
+    """Audit A7: a FAT cycle was only bounded by a 4M-sector cap (gigabytes of output)."""
+    import struct
+
+    from curvemole.core.formats.ole2 import CompoundFile
+
+    data = bytearray(fw.write_jasco(tmp_path / "s.jws", X, [Y]).read_bytes())
+    fat_sector = (len(data) - 512) // 512 - 1
+    container = CompoundFile(bytes(data))
+    name, _kind, start, _size = next(entry for entry in container.entries if entry[0] == "Y-Data")
+    struct.pack_into("<I", data, _ole2_sector_offset(fat_sector) + 4 * start, start)
+    with pytest.raises(DataValidationError, match="chain is corrupted"):
+        CompoundFile(bytes(data)).read(name)
+
+
 # ---------------------------------------------------------------------------
 # XRD
+
+
+def test_xrdml_omega_2theta_scan_is_labelled_2theta(tmp_path):
+    """Audit IMP-9: the 2Theta positions were read but the axis was labelled "Omega-2Theta"."""
+    path = fw.write_xrdml(tmp_path / "o.xrdml", 10.0, 41.0, Y)
+    path.write_text(path.read_text().replace('scanAxis="Gonio"', 'scanAxis="Omega-2Theta"'))
+    curve = single(path)
+    np.testing.assert_allclose(curve.x, np.linspace(10, 41, 32))
+    assert (curve.x_label, curve.x_unit) == ("2θ", "°")
 
 
 def test_xrdml(tmp_path):
@@ -461,6 +610,41 @@ def test_excel_sheets_header_detection_and_mapping(tmp_path):
     assert curve.metadata["import"]["table"] == "Data"
     with pytest.raises(DataValidationError, match="no sheet named"):
         inspect_file(path, ImportConfig(table="Missing"))
+    # Audit IMP-11: explicit header and skip rows apply without naming the sheet too.
+    first_sheet = tmp_path / "single.xlsx"
+    single_book = Workbook()
+    single_book.active.append(["note"])
+    single_book.active.append(["x", "y"])
+    for a, b in zip(X, Y, strict=False):
+        single_book.active.append([float(a), float(b)])
+    single_book.save(first_sheet)
+    explicit = inspect_file(first_sheet, ImportConfig(format="excel", header=False, skip_rows=2))
+    assert explicit.columns == ["Column 1", "Column 2"]
+    assert float(explicit.preview.iloc[0, 0]) == X[0]
+
+
+def test_hdf5_external_and_virtual_storage_is_refused(tmp_path):
+    """Audit IMP-8: external storage made the reader copy arbitrary local files into the project."""
+    import h5py
+
+    secret = tmp_path / "secret.bin"
+    secret.write_bytes(np.arange(16, dtype="<f8").tobytes())
+    path = tmp_path / "external.h5"
+    with h5py.File(path, "w") as handle:
+        handle.create_dataset("x", shape=(16,), dtype="<f8", external=[(str(secret), 0, 128)])
+        handle.create_dataset("y", data=np.arange(16.))
+    with pytest.raises(DataValidationError, match="other files"):
+        curves(path)
+    source = tmp_path / "source.h5"
+    with h5py.File(source, "w") as handle:
+        handle["data"] = np.vstack([X, Y])
+    layout = h5py.VirtualLayout(shape=(2, len(X)), dtype="f8")
+    layout[:] = h5py.VirtualSource(str(source), "data", shape=(2, len(X)))
+    virtual = tmp_path / "virtual.h5"
+    with h5py.File(virtual, "w") as handle:
+        handle.create_virtual_dataset("table", layout)
+    with pytest.raises(DataValidationError, match="other files"):
+        curves(virtual)
 
 
 def test_hdf5_nexus_and_generic(tmp_path):
@@ -589,3 +773,37 @@ def test_matlab_v73_is_read_through_hdf5(tmp_path):
     assert inspection.format_key == "matlab" and inspection.columns == ["spectrum[0]", "spectrum[1]"]
     curve = import_file(path, ColumnMapping(x=0, y=[1]), inspection.config)[0]
     np.testing.assert_allclose(curve.y, Y)
+
+
+def test_spectra_of_different_lengths_share_the_padded_table():
+    """Audit IMP-5: every curve used to copy every column of the padded table."""
+    from pathlib import Path
+
+    from curvemole.core.formats import registry
+    from curvemole.core.formats.base import FormatReader, FormatResult, Spectrum
+    from curvemole.core.importers import ImportConfig, _curves_from_frame, format_default_mapping
+
+    reader = FormatReader(key="t", label="t", category="x", extensions=(), sniff=lambda head, path: False,
+                          read=None)
+    spectra = [Spectrum(np.arange(50. - index), np.full(50 - index, float(index)), name=f"s{index}")
+               for index in range(20)]
+    frame = registry.result_frame(FormatResult(spectra), reader, Path("f.dat"))
+    result = _curves_from_frame(Path("f.dat"), format_default_mapping(frame), ImportConfig(), frame, [])
+    assert [len(curve.x) for curve in result] == [50 - index for index in range(20)]
+    np.testing.assert_allclose(result[7].y, 7.)
+    first, last = result[0].original_columns, result[-1].original_columns
+    key = next(iter(first))
+    assert np.shares_memory(first[key], last[key])
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_xml_entity_declarations_are_refused_anywhere_in_the_document(tmp_path, encoding):
+    """Audit IMP-13: the guard only looked at the first raw kilobytes."""
+    from curvemole.core.formats.base import safe_xml
+
+    padding = "<!-- " + "x" * 20000 + " -->"
+    text = (f'<?xml version="1.0" encoding="{encoding}"?>\n<!DOCTYPE r [{padding}<!ENTITY a "aaaa">]>'
+            "<r>&a;</r>")
+    with pytest.raises(DataValidationError, match="entity declarations"):
+        safe_xml(text.encode(encoding))
+    assert safe_xml(f'<?xml version="1.0" encoding="{encoding}"?><r><v>1</v></r>'.encode(encoding)).tag == "r"

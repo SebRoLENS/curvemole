@@ -8,9 +8,11 @@ import Qt and never return raw tracebacks: corrupt or unsupported files raise
 
 from __future__ import annotations
 
+import contextlib
 import datetime as _dt
 import math
 import re
+import weakref
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -85,6 +87,8 @@ class FormatResult:
     tables: list[str] = field(default_factory=list)
     table: str | None = None
     warnings: list[str] = field(default_factory=list)
+    #: Rows or values the reader skipped or imported as missing; shown to the user.
+    data_warnings: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,6 +203,10 @@ def decode_text(raw: bytes, encodings: tuple[str, ...] = ("utf-8", "cp1252", "la
     return raw.decode("latin-1", errors="replace").strip()
 
 
+#: A number with '.' or ',' separators and an optional E or Fortran D exponent.
+_NUMBER_TOKEN = re.compile(r"([+-]?(?:\d[\d.,]*|[.,]\d[\d.,]*))([eEdD][+-]?\d+)?")
+
+
 def to_float(text: Any) -> float | None:
     """Parse a number written with '.' or ',' decimals; None when impossible."""
     if text is None:
@@ -207,11 +215,25 @@ def to_float(text: Any) -> float | None:
         value = float(text)
         return value if math.isfinite(value) else None
     value = str(text).strip().strip('"').strip()
-    match = re.match(r"^[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?", value)
+    match = _NUMBER_TOKEN.match(value)
     if not match:
         return None
+    # The whole numeric token must parse: "1,234.5" is not 1.234 and "1.2.3" is
+    # not 1.2. A trailing unit ("532 nm", "10s") is still accepted.
+    mantissa, exponent = match.group(1), match.group(2) or ""
+    if "." in mantissa and "," in mantissa:
+        decimal = "." if mantissa.rfind(".") > mantissa.rfind(",") else ","
+        group = "," if decimal == "." else "."
+        integer, _sep, fraction = mantissa.rpartition(decimal)
+        if not re.fullmatch(r"[+-]?\d{1,3}(?:" + re.escape(group) + r"\d{3})+", integer):
+            return None
+        mantissa = integer.replace(group, "") + "." + fraction
+    elif mantissa.count(",") + mantissa.count(".") > 1:
+        return None
+    else:
+        mantissa = mantissa.replace(",", ".")
     try:
-        number = float(match.group(0).replace(",", "."))
+        number = float(mantissa + ("e" + exponent[1:] if exponent else ""))
     except ValueError:
         return None
     return number if math.isfinite(number) else None
@@ -246,6 +268,43 @@ def check_size(count: int, *, what: str = "values") -> None:
         raise FormatError(_("The file declares {count:,} {what}, above the import limit of {limit:,}.").format(count=count, what=what, limit=MAX_VALUES))
 
 
+#: Decompressed bytes one archive member, and one whole archive, may expand to.
+MAX_ARCHIVE_MEMBER_BYTES = 256 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
+_ARCHIVE_USAGE: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
+
+
+def read_archive_member(archive: Any, name: str) -> bytes:
+    """Read one zip member within the per-member and per-archive decompression budgets."""
+    size = archive.getinfo(name).file_size
+    used = _ARCHIVE_USAGE.get(archive, 0) + size
+    if size > MAX_ARCHIVE_MEMBER_BYTES or used > MAX_ARCHIVE_BYTES:
+        raise FormatError(_("Archive member {name} exceeds the size limit.").format(name=name))
+    _ARCHIVE_USAGE[archive] = used
+    # zipfile stops at the declared size, so the budget also bounds the real output.
+    return archive.read(name)
+
+
+def safe_xml(raw: bytes) -> Any:
+    """Parse XML after refusing any entity declaration anywhere in the document.
+
+    A first expat pass stops at the declaration itself, before any expansion,
+    whatever padding, comments or encoding (UTF-16) precede it.
+    """
+    from xml.etree import ElementTree as ET
+    from xml.parsers import expat
+
+    def refuse(*_arguments: Any) -> None:
+        raise FormatError(_("XML entity declarations are refused for safety."))
+
+    scanner = expat.ParserCreate()
+    scanner.EntityDeclHandler = refuse
+    scanner.UnparsedEntityDeclHandler = refuse
+    with contextlib.suppress(expat.ExpatError):  # ElementTree reports malformed documents below.
+        scanner.Parse(raw, True)
+    return ET.fromstring(raw)
+
+
 def check_spectra(count: int) -> None:
     if count > MAX_SPECTRA:
         raise FormatError(
@@ -258,11 +317,39 @@ def suffix_matches(path: Path, extensions: tuple[str, ...]) -> bool:
     return any(name.endswith(extension) for extension in extensions)
 
 
+def utf16_encoding(raw: bytes) -> str | None:
+    """The UTF-16 codec of a text export (with or without BOM), or None.
+
+    Without a BOM the sample must decode to printable text, so binary data with
+    many zero bytes is not mistaken for text.
+    """
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")) and not raw.startswith(b"\xff\xfe\x00\x00"):
+        return "utf-16"
+    sample = raw[:4096]
+    sample = sample[:len(sample) - len(sample) % 2]
+    if len(sample) < 4:
+        return None
+    for codec, zeros in (("utf-16-le", sample[1::2]), ("utf-16-be", sample[0::2])):
+        if zeros.count(0) < 0.9 * len(zeros):
+            continue
+        try:
+            text = sample.decode(codec)
+        except UnicodeDecodeError:
+            continue
+        printable = sum(character.isprintable() or character in "\t\r\n" for character in text)
+        if printable >= 0.98 * len(text):
+            return codec
+    return None
+
+
 def head_text(head: bytes, limit: int = HEAD_BYTES) -> str:
     """Decode the start of a file for text sniffers; '' for binary data."""
     sample = head[:limit]
     if b"\x00" in sample[:4096]:
-        return ""
+        codec = utf16_encoding(sample)
+        if codec is None:
+            return ""
+        return sample[:len(sample) - len(sample) % 2].decode(codec, errors="replace").lstrip("\ufeff")
     for encoding in ("utf-8-sig", "cp1252", "latin-1"):
         try:
             return sample.decode(encoding)
@@ -273,6 +360,8 @@ def head_text(head: bytes, limit: int = HEAD_BYTES) -> str:
 
 def read_text(path: Path, encodings: tuple[str, ...] = ("utf-8-sig", "cp1252", "latin-1")) -> str:
     raw = path.read_bytes()
+    if b"\x00" in raw[:4096] and (codec := utf16_encoding(raw)) is not None:
+        return raw.decode(codec, errors="replace").lstrip("\ufeff")
     for encoding in encodings:
         try:
             return raw.decode(encoding)

@@ -100,13 +100,14 @@ def read_labspec(path: Path, config: Any = None) -> FormatResult:
             spectra.append(Spectrum(x, values, name=f"Spectrum at {label}", x_label=x_label, x_unit=x_unit,
                                     y_label="Intensity", metadata={"coordinates": coordinates}))
         return FormatResult(spectra, metadata=metadata)
-    table = numeric_table(body, delimiter="\t" if "\t" in body[0] else None)
+    data_warnings: list[str] = []
+    table = numeric_table(body, delimiter="\t" if "\t" in body[0] else None, warnings=data_warnings)
     spectra = [Spectrum(table[:, 0], table[:, column], name=metadata.get("title") or f"Spectrum {column}",
                         x_label=x_label, x_unit=x_unit, y_label="Intensity")
                for column in range(1, table.shape[1])]
     if len(spectra) == 1:
         spectra[0].name = "Intensity"
-    return FormatResult(spectra, metadata=metadata)
+    return FormatResult(spectra, metadata=metadata, data_warnings=data_warnings)
 
 
 # ---------------------------------------------------------------------------
@@ -159,7 +160,8 @@ def read_witec(path: Path, config: Any = None) -> FormatResult:
     if data_lines and not all(number(value) is not None for value in fields(data_lines[0], "\t" if "\t" in data_lines[0] else None)):
         names = [value.strip() for value in data_lines[0].split("\t" if "\t" in data_lines[0] else None)]
         data_lines = data_lines[1:]
-    table = numeric_table(data_lines)
+    data_warnings: list[str] = []
+    table = numeric_table(data_lines, warnings=data_warnings)
     x_text = header.get("XAxisUnit") or header.get("XUnit") or header.get("X Axis Unit") or ""
     x_name = header.get("XAxisName") or header.get("XAxisQuantity") or (names[0] if names else "")
     x_label, x_unit = _unit(x_name) if x_name else ("Raman shift", "")
@@ -176,7 +178,7 @@ def read_witec(path: Path, config: Any = None) -> FormatResult:
         y_label, y_unit = _unit(name) if "[" in name or "(" in name else ("Intensity", y_text.strip("[]() "))
         spectra.append(Spectrum(table[:, 0], table[:, column], name=name, x_label=x_label, x_unit=x_unit,
                                 y_label=y_label, y_unit=y_unit))
-    return FormatResult(spectra, metadata=metadata)
+    return FormatResult(spectra, metadata=metadata, data_warnings=data_warnings)
 
 
 register(FormatReader(

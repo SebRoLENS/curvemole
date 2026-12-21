@@ -120,7 +120,7 @@ def test_constraint_keys_must_be_parameter_names(name):
 
 @pytest.mark.parametrize("key,value", [
     ("header", "false"), ("header", 1), ("skip_rows", True), ("skip_rows", -1),
-    ("delimiter", []), ("encoding", ""), ("comment_prefixes", "#"),
+    ("delimiter", []), ("encoding", ""), ("encoding", "no-such-codec"), ("comment_prefixes", "#"),
 ])
 def test_import_config_boolean_and_container_errors_are_explicit(key, value):
     workflow = _workflow()

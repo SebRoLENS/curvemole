@@ -284,7 +284,9 @@ def _airpls(x, y, used, *, lam=1e5, order=2, max_iterations=50):
         if dssn < 1e-3 * total or np.count_nonzero(negative) < int(order) + 1:
             break
         updated = np.zeros_like(weights)
-        exponent = np.clip(iteration * np.abs(residual[negative]) / dssn, None, 700)
+        # Cap the weights at e**300 (~1e130): they still pin the baseline, but
+        # weights * y can no longer overflow to inf after hundreds of iterations.
+        exponent = np.clip(iteration * np.abs(residual[negative]) / dssn, None, 300)
         updated[negative] = np.exp(exponent)
         # As in the reference implementation, the end points get the weight of
         # the smallest negative residual so the baseline stays anchored there.
@@ -422,6 +424,39 @@ def tougaard_kernel(t: np.ndarray, B: float, C: float, D: float = 0.0, *, varian
     return B * t / (C + t * t) ** 2
 
 
+def _tougaard_integral(xs, signal, C, D, variant, *, binding):
+    """``sum_j K(|x_i - x_j|) signal_j`` over the lower-energy (binding) or higher-energy (kinetic) side.
+
+    On a uniform grid (the usual XPS case) this is a one-sided convolution done
+    with FFTs in O(n log n); otherwise the direct sum is evaluated in blocks.
+    """
+    n = len(xs)
+    integral = np.zeros(n)
+    if n < 2:
+        return integral
+    steps = np.diff(xs)
+    step = float(steps.mean())
+    if step > 0 and np.allclose(steps, step, rtol=1e-9, atol=0):
+        from scipy.signal import fftconvolve
+
+        kernel = tougaard_kernel(step * np.arange(n), 1.0, C, D, variant=variant)
+        kernel[0] = 0.0  # Zero loss: the point itself does not contribute.
+        if binding:
+            # Electrons detected at binding energy E lost T = E - E' from E' < E.
+            return fftconvolve(signal, kernel)[:n]
+        return fftconvolve(signal[::-1], kernel)[:n][::-1]
+    block = max(1, 4_000_000 // n)
+    for start in range(0, n, block):
+        rows = slice(start, min(n, start + block))
+        losses = xs[rows, None] - xs[None, :]
+        if not binding:
+            losses = -losses
+        valid = losses > 0
+        values = np.where(valid, tougaard_kernel(np.where(valid, losses, 1.0), 1.0, C, D, variant=variant), 0.0)
+        integral[rows] = values @ signal
+    return integral
+
+
 def _tougaard(x, y, used, *, start=None, end=None, energy_scale="binding", variant="2",
               B=2866.0, C=1643.0, D=1.0, fit_B=True, average=1):
     _require_points(used)
@@ -436,17 +471,10 @@ def _tougaard(x, y, used, *, start=None, end=None, energy_scale="binding", varia
     else:
         reference = _end_intensity(values, last, average, -1)
         target = _end_intensity(values, first, average, +1)
+    if variant == "3" and not D > 0:
+        raise DataValidationError(_("The three-parameter Tougaard cross-section needs D greater than 0."))
     signal = (ys - reference) * widths
-    integral = np.zeros_like(ys)
-    n = len(xs)
-    for index in range(n):
-        if energy_scale == "binding":
-            # Electrons detected at binding energy E lost T = E - E' from E' < E.
-            losses = xs[index] - xs[:index]
-            integral[index] = np.dot(tougaard_kernel(losses, 1.0, C, D, variant=variant), signal[:index])
-        else:
-            losses = xs[index + 1:] - xs[index]
-            integral[index] = np.dot(tougaard_kernel(losses, 1.0, C, D, variant=variant), signal[index + 1:])
+    integral = _tougaard_integral(xs, signal, C, D, variant, binding=energy_scale == "binding")
     if fit_B:
         end_value = integral[-1] if energy_scale == "binding" else integral[0]
         scale = (target - reference) / end_value if end_value != 0 else 0.0

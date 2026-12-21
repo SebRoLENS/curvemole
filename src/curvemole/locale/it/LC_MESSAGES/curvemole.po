@@ -464,6 +464,9 @@ msgstr "Una linea di base lentamente variabile è gestita bene da ALS. Riduci p 
 msgid "The background window must contain at least three data points."
 msgstr "La finestra del fondo deve contenere almeno tre punti dati."
 
+msgid "The three-parameter Tougaard cross-section needs D greater than 0."
+msgstr "La sezione d'urto di Tougaard a tre parametri richiede D maggiore di 0."
+
 msgid "Window start"
 msgstr "Inizio finestra"
 
@@ -2478,6 +2481,14 @@ msgstr "Il file NetCDF non ha una tabella di variabili '{selected}'."
 msgid "Unsupported or corrupted MATLAB file: {exc}"
 msgstr "File MATLAB non supportato o danneggiato: {exc}"
 
+#, python-brace-format
+msgid "The NumPy array header is corrupted: {exc}"
+msgstr "L'intestazione dell'array NumPy è danneggiata: {exc}"
+
+#, python-brace-format
+msgid "Unsupported or corrupted NumPy file: {exc}"
+msgstr "File NumPy non supportato o danneggiato: {exc}"
+
 msgid "Worksheet, dataset, NeXus group or data block to import when the file holds several."
 msgstr "Foglio di lavoro, dataset, gruppo NeXus o blocco di dati da importare quando il file ne contiene più di uno."
 
@@ -2486,6 +2497,9 @@ msgstr "Ignora il formato riconosciuto e leggi il file come una normale tabella 
 
 msgid "Recognised from the file contents, not from the extension."
 msgstr "Riconosciuto dal contenuto del file, non dall'estensione."
+
+msgid "XML entity declarations are refused for safety."
+msgstr "Per sicurezza, le dichiarazioni di entità XML vengono rifiutate."
 
 msgid "The file declares no data points."
 msgstr "Il file non dichiara alcun punto dati."
@@ -2499,6 +2513,10 @@ msgstr "Non esiste una specifica pubblica: il lettore segue descrizioni indipend
 #, python-brace-format
 msgid "The file declares {count:,} {what}, above the import limit of {limit:,}."
 msgstr "Il file dichiara {count:,} {what}, oltre il limite di importazione di {limit:,}."
+
+#, python-brace-format
+msgid "Archive member {name} exceeds the size limit."
+msgstr "Il membro dell'archivio {name} supera il limite di dimensione."
 
 #, python-brace-format
 msgid "The file contains {count:,} spectra; CurveMole imports at most {limit:,} at once."
@@ -2580,6 +2598,10 @@ msgstr "titolo/ora di inizio di NXentry, strumento, sorgente, campione, temperat
 
 msgid "Reading HDF5/NeXus files requires the 'h5py' package."
 msgstr "La lettura dei file HDF5/NeXus richiede il pacchetto 'h5py'."
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' stores its values in other files; CurveMole only reads data stored inside the opened file."
+msgstr "Il dataset HDF5 '{name}' memorizza i suoi valori in altri file; CurveMole legge solo i dati contenuti nel file aperto."
 
 #, python-brace-format
 msgid "NeXus group {group_path} declares no signal dataset."
@@ -2684,6 +2706,9 @@ msgstr "Non è un file composto OLE2."
 msgid "Unsupported OLE2 compound file header."
 msgstr "Intestazione del file composto OLE2 non supportata."
 
+msgid "The OLE2 sector chain is corrupted."
+msgstr "La catena dei settori OLE2 è danneggiata."
+
 msgid "The OLE2 directory has no root entry."
 msgstr "La directory OLE2 non ha una voce radice."
 
@@ -2692,9 +2717,6 @@ msgstr "Un settore OLE2 si trova oltre la fine del file (troncato)."
 
 msgid "An OLE2 mini sector lies past the end of the mini stream."
 msgstr "Un mini-settore OLE2 si trova oltre la fine del mini-stream."
-
-msgid "The OLE2 sector chain is corrupted."
-msgstr "La catena dei settori OLE2 è danneggiata."
 
 #, python-brace-format
 msgid "The compound file has no stream named '{name}'."
@@ -2864,6 +2886,24 @@ msgstr "Byte di versione SPC 0x{version:02X} non supportato."
 msgid "No numeric data rows were found."
 msgstr "Non è stata trovata alcuna riga di dati numerici."
 
+#, python-brace-format
+msgid "Skipped {count} non-numeric row inside the data table (first: '{line}')."
+msgid_plural "Skipped {count} non-numeric rows inside the data table (first: '{line}')."
+msgstr[0] "Saltata {count} riga non numerica all'interno della tabella dei dati (la prima: '{line}')."
+msgstr[1] "Saltate {count} righe non numeriche all'interno della tabella dei dati (la prima: '{line}')."
+
+#, python-brace-format
+msgid "{count} data row has empty or non-numeric values, imported as missing (first: '{line}')."
+msgid_plural "{count} data rows have empty or non-numeric values, imported as missing (first: '{line}')."
+msgstr[0] "{count} riga di dati ha valori vuoti o non numerici, importati come mancanti (la prima: '{line}')."
+msgstr[1] "{count} righe di dati hanno valori vuoti o non numerici, importati come mancanti (la prima: '{line}')."
+
+#, python-brace-format
+msgid "{count} data row has more values than the first data row; the extra values were ignored (first: '{line}')."
+msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
+msgstr[0] "{count} riga di dati ha più valori della prima riga di dati; i valori in più sono stati ignorati (la prima: '{line}')."
+msgstr[1] "{count} righe di dati hanno più valori della prima riga di dati; i valori in più sono stati ignorati (la prima: '{line}')."
+
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr "Non è stato trovato alcun marcatore '>>>>>Begin Spectral Data<<<<<'."
 
@@ -2903,9 +2943,6 @@ msgstr "etichette, tipo di scansione, inizio/fine/passo, fisso/offset, ripetizio
 msgid "The .ProcSpec archive contains no ps_N.xml spectrum."
 msgstr "L'archivio .ProcSpec non contiene alcuno spettro ps_N.xml."
 
-msgid "A .ProcSpec spectrum exceeds the size limit."
-msgstr "Uno spettro .ProcSpec supera il limite di dimensione."
-
 #, python-brace-format
 msgid "{name} has no pixelValues or channelWavelengths."
 msgstr "{name} non ha pixelValues né channelWavelengths."
@@ -2942,9 +2979,6 @@ msgstr "Il blocco WDF {name} è troncato."
 
 msgid "VAMAS ordinate count does not match the number of corresponding variables."
 msgstr "Il numero di ordinate VAMAS non corrisponde al numero di variabili corrispondenti."
-
-msgid "XML entity declarations are refused for safety."
-msgstr "Per sicurezza, le dichiarazioni di entità XML vengono rifiutate."
 
 msgid "The SPECS XML file contains no region with counts."
 msgstr "Il file XML SPECS non contiene alcuna regione con conteggi."
@@ -3090,10 +3124,6 @@ msgstr "Firma Bruker RAW v1 mancante."
 
 msgid "Unknown Bruker RAW signature."
 msgstr "Firma Bruker RAW sconosciuta."
-
-#, python-brace-format
-msgid "Archive member {name} exceeds the size limit."
-msgstr "Il membro dell'archivio {name} supera il limite di dimensione."
 
 #, python-brace-format
 msgid "The .chi header declares {points} points but the file holds {count}."
@@ -6630,6 +6660,10 @@ msgstr "{prefix}.derived.{name} deve usare solo i parametri della funzione"
 #, python-brace-format
 msgid "{location}.{key} must be numeric (infinite bounds are allowed)"
 msgstr "{location}.{key} deve essere numerico (sono ammessi limiti infiniti)"
+
+#, python-brace-format
+msgid "{prefix}.config.encoding '{encoding}' is not a known text encoding"
+msgstr "{prefix}.config.encoding '{encoding}' non è una codifica di testo nota"
 
 #, python-brace-format
 msgid "{prefix}.x_scale must be jac or a positive number"

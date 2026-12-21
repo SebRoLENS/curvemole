@@ -16,7 +16,6 @@ from typing import Any
 
 import numpy as np
 
-from curvemole.core.calculator import fill_invalid_errors
 from curvemole.core.data import Curve, Series, align_operand_with_errors
 from curvemole.core.errors import DataValidationError
 from curvemole.i18n import _
@@ -57,17 +56,16 @@ def _symmetric_sigma(curve: Curve) -> np.ndarray | None:
 
 
 def _usable(curve: Curve) -> np.ndarray:
-    """Rows with a finite X and Y.
-
-    A row invalid only because of its Y error (σ ≤ 0 or missing, zero weight)
-    keeps its measured value: its error is filled in from the neighbours, except
-    in a weighted mean, which needs the error itself.
-    """
+    """Rows with a measured value. A missing or non-positive error does not
+    discard the value: only its propagated error becomes unknown (NaN)."""
     return np.isfinite(curve.x) & np.isfinite(curve.y)
 
 
-def _valid_errors(errors: np.ndarray) -> np.ndarray:
-    return np.all(np.isfinite(errors) & (errors > 0), axis=0)
+def _valid_errors(errors: np.ndarray | None) -> np.ndarray | None:
+    if errors is None:
+        return None
+    errors = np.asarray(errors, dtype=float)
+    return np.where(np.isfinite(errors) & (errors > 0), errors, np.nan)
 
 
 def _same_grid(curves: Sequence[Curve]) -> bool:
@@ -89,16 +87,11 @@ def _overlap(curves: Sequence[Curve]) -> tuple[float, float]:
     return lower, upper
 
 
-def _interpolate(curve: Curve, grid: np.ndarray, method: str, errors: np.ndarray | None, *,
-                 require_errors: bool = False) -> tuple[np.ndarray, np.ndarray | None]:
+def _interpolate(curve: Curve, grid: np.ndarray, method: str,
+                 errors: np.ndarray | None) -> tuple[np.ndarray, np.ndarray | None]:
     usable = _usable(curve)
-    if errors is not None:
-        if require_errors:
-            usable &= _valid_errors(errors)
-        else:
-            errors = fill_invalid_errors(curve.x, errors, usable)
     x, y = curve.x[usable], curve.y[usable]
-    selected = None if errors is None else errors[:, usable]
+    selected = None if errors is None else _valid_errors(errors)[:, usable]
     if method in {"linear", "cubic", "nearest"}:
         return align_operand_with_errors(grid, x, y, method=method, extrapolate=False, errors=selected)
     if method != "pchip":
@@ -175,8 +168,7 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
         values, errors = [], []
         for curve, sigma in zip(curves, sigmas, strict=True):
             stacked = None if sigma is None else np.vstack([sigma, sigma])
-            aligned, aligned_errors = _interpolate(curve, grid, p["interpolation"], stacked,
-                                                   require_errors=method == "weighted")
+            aligned, aligned_errors = _interpolate(curve, grid, p["interpolation"], stacked)
             values.append(aligned)
             errors.append(None if aligned_errors is None else aligned_errors[0])
     else:
@@ -184,20 +176,17 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
         values, errors = [], []
         for curve, sigma in zip(curves, sigmas, strict=True):
             usable = _usable(curve)
-            if sigma is not None and method == "weighted":
-                usable &= _valid_errors(sigma[None, :])
-            elif sigma is not None:
-                sigma = fill_invalid_errors(curve.x, sigma[None, :], usable)[0]
             values.append(np.where(usable, curve.y, np.nan))
-            errors.append(None if sigma is None else np.where(usable, sigma, np.nan))
+            errors.append(None if sigma is None else np.where(usable, _valid_errors(sigma), np.nan))
     data = np.vstack(values)
     present = np.isfinite(data)
     count = present.sum(axis=0)
-    if has_errors:
+    if method == "weighted":
+        # Only the weighted mean needs every used row's error; elsewhere a row
+        # with an unknown error keeps its value and only the propagated error is unknown.
         error_data = np.vstack(errors)
-        if method == "weighted":
-            present &= np.isfinite(error_data) & (error_data > 0)
-            count = present.sum(axis=0)
+        present &= np.isfinite(error_data) & (error_data > 0)
+        count = present.sum(axis=0)
     data_zero = np.where(present, data, 0.0)
     sigma_out = None
     with np.errstate(divide="ignore", invalid="ignore"):
