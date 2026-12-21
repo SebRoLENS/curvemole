@@ -230,10 +230,21 @@ def test_tougaard_integral_matches_the_direct_sum(variant, D, binding, uniform):
     np.testing.assert_allclose(actual, expected, rtol=1e-9, atol=1e-12 * np.abs(expected).max())
 
 
-def test_tougaard_three_parameter_cross_section_requires_positive_d():
-    x, peak, _ = xps_like()
+def test_tougaard_three_parameter_cross_section_with_d_zero_matches_1_7_0_off_the_pole():
+    """Saved D = 0 settings keep their 1.7.0 result unless the grid hits T**2 = C."""
+    from curvemole.core.background_estimation import tougaard_kernel
+
+    x = np.linspace(280., 300., 201)
+    y = 100 + 1000 * np.exp(-((x - 290) / 0.8) ** 2) + 0.5 * (x - 280)
+    signal = (y - y[0]) * np.r_[0.05, np.full(199, 0.1), 0.05]
+    integral = np.array([np.dot(tougaard_kernel(x[i] - x[:i], 1.0, 551.3, 0.0, variant="3"), signal[:i])
+                         for i in range(len(x))])
+    expected = y[0] + (y[-1] - y[0]) / integral[-1] * integral
+    actual = estimate_background(x, y, "tougaard", variant="3", C=551.3, D=0.0)
+    np.testing.assert_allclose(actual, expected, rtol=1e-12)
+    # sqrt(C) = 2 eV is exactly ten 0.2 eV steps: the cross-section is infinite there.
     with pytest.raises(DataValidationError, match="D greater than 0"):
-        estimate_background(x, 100 + peak, "tougaard", variant="3", D=0.0)
+        estimate_background(np.linspace(280., 300., 101), y[::2], "tougaard", variant="3", C=4.0, D=0.0)
 
 
 def test_parameters_are_validated_and_defaults_filled():
