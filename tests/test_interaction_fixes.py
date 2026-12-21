@@ -262,7 +262,7 @@ def test_cancelled_fit_restores_pre_worker_model(window, monkeypatch):
     before = parameter.value
     def cancelled(operation, finished, status, partial=None):
         parameter.value = 999.
-        window._task_failed("cancelled", "test cancellation")
+        window._task_failed("cancelled", "curvemole.core.errors.FitCancelled: Fit cancelled by the user.")
         window._task_done()
     monkeypatch.setattr(window, "_run_background", cancelled)
     window._run_fit(FitPlan([window.active_curve_id]))

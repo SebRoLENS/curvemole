@@ -79,7 +79,8 @@ class TaskCallbacks(QObject):
                 self.on_partial(result)
             except BaseException as exc:
                 self.delivered = True
-                self.window.cancel_task()
+                # Stop the worker without recording a user cancellation: this is a failure.
+                self.runner.cancel()
                 self.report_failure(str(exc) or type(exc).__name__, traceback.format_exc())
 
     @Slot(object)
@@ -162,6 +163,7 @@ class TaskRunner(QObject):
         self.callbacks: TaskCallbacks | None = None
         self.cancellation: CancellationToken | None = None
         self.cancel_requested_at: float | None = None
+        self.cancelled_by_user = False
         self.snapshot_safe = False
         self.watchdog = QTimer(self)
         self.watchdog.setInterval(250)
@@ -206,11 +208,12 @@ class TaskRunner(QObject):
               and time.monotonic() - self.cancel_requested_at >= self.CANCEL_GRACE_SECONDS):
             callbacks.retire()
 
-    def cancel(self) -> bool:
+    def cancel(self, *, by_user: bool = False) -> bool:
         """Request cancellation; return True if a running task was asked to stop."""
         self.poll()
         if not self.cancellation:
             return False
+        self.cancelled_by_user = self.cancelled_by_user or by_user
         self.cancellation.cancel()
         if self.cancel_requested_at is None:
             self.cancel_requested_at = time.monotonic()
@@ -223,6 +226,7 @@ class TaskRunner(QObject):
         self.worker = None
         self.cancellation = None
         self.cancel_requested_at = None
+        self.cancelled_by_user = False
         self.snapshot_safe = False
 
 

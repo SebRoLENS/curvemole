@@ -1,0 +1,134 @@
+"""Fit state, errors and the modified flag after edits, Undo, cancellation and failures."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from PySide6.QtCore import QSettings
+from PySide6.QtWidgets import QApplication
+
+from curvemole import Component, Curve, Project
+from curvemole.core.data import CurveState
+from curvemole.core.fitting import FitMode, FitPlan
+from curvemole.gui.app import CurveMoleMainWindow
+
+
+@pytest.fixture
+def fitted(tmp_path, monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr("curvemole.gui.main_window.QSettings", lambda *args: settings)
+    project = Project("Fit state")
+    x = np.linspace(-3, 3, 61)
+    noise = np.random.default_rng(1).normal(0, 0.01, x.size)
+    curve = Curve("Spectrum", x, np.exp(-x**2 / 0.5) + noise)
+    project.add_curve(curve)
+    component = Component.create("gaussian", initial={"area": 1.0, "center": 0.3, "sigma": 0.6})
+    project.model_for(curve.id).add(component)
+    window = CurveMoleMainWindow(project)
+    errors = []
+    monkeypatch.setattr(window, "_show_error", lambda *args: errors.append(args))
+
+    def synchronous(operation, finished, status, partial=None):
+        finished(operation(lambda *_: None))
+        window._task_done()
+
+    monkeypatch.setattr(window, "_run_background", synchronous)
+    window._run_fit(FitPlan([curve.id], FitMode.INDEPENDENT))
+    assert curve.state == CurveState.FITTED
+    window.undo_service.mark_saved()
+    project.dirty = False
+    yield app, window, curve, component, errors
+    window.project.dirty = False
+    window.close()
+    app.processEvents()
+
+
+def test_manual_value_edit_clears_its_error_and_undo_restores_fit(fitted):
+    _, window, curve, component, _ = fitted
+    centre = component.parameters["center"]
+    before = (centre.value, centre.standard_error, centre.ci_low, centre.ci_high)
+    assert before[1] is not None
+    window._change_parameter_for_curve(curve.id, component.id, "center", "value", 0.9)
+    assert curve.state == CurveState.MODIFIED
+    assert centre.value == 0.9
+    assert (centre.standard_error, centre.ci_low, centre.ci_high) == (None, None, None)
+    # Errors of the parameters that were not edited are shown as historical.
+    window.model_panel.refresh_parameters()
+    texts = [window.model_panel.parameters.item(row, 2).text()
+             for row in range(window.model_panel.parameters.rowCount())]
+    assert "—" in texts and any(text.startswith("Recorded") for text in texts)
+    window.undo_stack.undo()
+    assert (centre.value, centre.standard_error, centre.ci_low, centre.ci_high) == before
+    assert curve.state == CurveState.FITTED
+    assert not window.project.dirty
+    window.undo_stack.redo()
+    assert curve.state == CurveState.MODIFIED and centre.standard_error is None
+
+
+def test_dragging_a_peak_clears_the_dragged_errors(fitted):
+    _, window, curve, component, _ = fitted
+    window._set_active_curve(curve.id)
+    centre = component.parameters["center"]
+    error = centre.standard_error
+    window.drag_peak(component.id, 0.5, 1.0, False)
+    assert centre.value == pytest.approx(0.5)
+    assert centre.standard_error is None and centre.ci_low is None
+    window.undo_stack.undo()
+    assert centre.standard_error == error
+    assert curve.state == CurveState.FITTED
+
+
+def test_infinite_parameter_values_are_rejected(fitted):
+    _, window, curve, component, errors = fitted
+    centre = component.parameters["center"]
+    value = centre.value
+    window._change_parameter_for_curve(curve.id, component.id, "center", "value", float("inf"))
+    assert centre.value == value and errors
+    assert window.undo_stack.count() == 1  # only the fit
+
+
+def test_data_edit_marks_fit_outdated_and_undo_restores_it(fitted):
+    _, window, curve, _, _ = fitted
+    window.apply_calculator({"operation": "derivative_1", "scope": 0})
+    assert curve.state == CurveState.MODIFIED
+    window.undo_stack.undo()
+    assert curve.state == CurveState.FITTED
+
+
+def test_cancelled_fit_keeps_the_project_unmodified(fitted, monkeypatch):
+    _, window, curve, _, errors = fitted
+
+    def cancelled(operation, finished, status, partial=None):
+        window._task_failed("Fit annullato dall'utente.",
+                            "Traceback\ncurvemole.core.errors.FitCancelled: Fit annullato dall'utente.")
+        window._task_done()
+
+    monkeypatch.setattr(window, "_run_background", cancelled)
+    window._run_fit(FitPlan([curve.id], FitMode.INDEPENDENT))
+    # Recognised in any interface language: no error dialog and no failed state.
+    assert not errors
+    assert curve.state == CurveState.FITTED
+    assert not window.project.dirty
+
+
+def test_errors_mentioning_cancellation_are_still_failures(fitted, monkeypatch):
+    _, window, curve, _, errors = fitted
+
+    def failed(operation, finished, status, partial=None):
+        window._task_failed("Solver step cancelled: singular matrix", "Traceback\nRuntimeError: ...")
+        window._task_done()
+
+    monkeypatch.setattr(window, "_run_background", failed)
+    window._run_fit(FitPlan([curve.id], FitMode.INDEPENDENT))
+    assert errors
+    assert curve.state == CurveState.FAILED
+
+
+def test_user_cancellation_flag_is_reset_with_the_task(fitted):
+    _, window, _, _, _ = fitted
+    runner = window.task_runner
+    runner.cancelled_by_user = True
+    assert window._task_was_cancelled("")
+    runner.reset()
+    assert not window._task_was_cancelled("RuntimeError: boom")

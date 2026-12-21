@@ -2690,7 +2690,7 @@ class MainWindow(QMainWindow):
         self.fit_controller.set_resume_available(available)
 
     def cancel_task(self) -> None:
-        if self.task_runner.cancel():
+        if self.task_runner.cancel(by_user=True):
             self._notify(self.tr("Cancellation requested…"), warning=True)
 
     def rename_function(self, curve_id: str, component_id: str) -> None:
@@ -3960,22 +3960,30 @@ class MainWindow(QMainWindow):
             text = self.tr("Evaluation {count}").format(count=evaluation.group(1))
         self.statusBar().showMessage(text)
 
+    def _task_was_cancelled(self, details: str) -> bool:
+        """A user cancellation or a FitCancelled exception, independent of the UI language."""
+        if getattr(self.task_runner, "cancelled_by_user", False):
+            return True
+        lines = str(details or "").strip().splitlines()
+        return bool(lines) and lines[-1].split(":", 1)[0].rsplit(".", 1)[-1] == "FitCancelled"
+
     def _task_failed(self, message: str, details: str) -> None:
         self.fit_lifecycle.abort()
         self.plot_workspace._live_parameter_values = None
         self._log(details)
+        cancelled = self._task_was_cancelled(details)
         task = getattr(self, "_uncertainty_task", None)
         from curvemole.core.uncertainty import is_timeout_message
 
         timeout = is_timeout_message(message)
-        if task and (timeout or (task.get("background_treatment") and "cancelled" not in message.lower())):
+        if task and (timeout or (task.get("background_treatment") and not cancelled)):
             failures = self.project.results.setdefault(ResultKey.UNCERTAINTY_FAILURES_BY_CURVE, {})
             for curve_id in task["curve_ids"] - task["completed"]:
                 failures.setdefault(curve_id, {})[task["method"]] = {
                     "message": message, "reason": "timeout" if timeout else "background_analysis",
                 }
             self.project.touch()
-        if "cancelled" in message.lower():
+        if cancelled:
             self._notify(self.tr("Task cancelled; the previous valid result was retained."), warning=True)
         else:
             if getattr(self, "_fit_task_active", False):
