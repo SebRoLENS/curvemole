@@ -82,11 +82,18 @@ def _value(value: Any) -> Any:
         return int(value)
     if isinstance(value, (float, np.floating)):
         number = float(value)
-        return number if math.isfinite(number) else None
+        if math.isinf(number):
+            # Excel has no infinity: spell it as the CSV exports do, so an
+            # unbounded limit is not mistaken for a missing value.
+            return "inf" if number > 0 else "-inf"
+        return None if math.isnan(number) else number
     if isinstance(value, (list, tuple, dict, set)):
         import json
 
-        value = json.dumps(value, default=str) if not isinstance(value, set) else str(sorted(value))
+        from curvemole.core.export.common import _strict_json_value
+
+        value = (json.dumps(_strict_json_value(value), allow_nan=False, default=str)
+                 if not isinstance(value, set) else str(sorted(value)))
     text = str(value)
     # Strip characters that are illegal in XML; truncate to Excel's cell limit.
     text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", "", text)

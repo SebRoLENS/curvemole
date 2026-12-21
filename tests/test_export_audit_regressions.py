@@ -357,3 +357,15 @@ def test_curve_table_json_cells_have_no_bare_infinity_tokens():
         raise ValueError(token)
 
     assert json.loads(cell, parse_constant=reject) == [["-Infinity", 8.0]]
+
+
+def test_workbook_distinguishes_unbounded_limits_from_missing_values(tmp_path):
+    import math
+
+    openpyxl = pytest.importorskip("openpyxl")
+    from curvemole.core.export.xlsx import write_workbook
+
+    path = write_workbook(tmp_path / "t.xlsx", {"t": [{"minimum": -math.inf, "maximum": math.inf,
+                                                      "missing": math.nan, "value": 1.5}]})
+    rows = list(openpyxl.load_workbook(path).active.iter_rows(values_only=True))
+    assert rows[1] == ("-inf", "inf", None, 1.5)
