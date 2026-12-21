@@ -78,3 +78,51 @@ def test_stancik_unit_area_matches_adaptive_quadrature(lorentzian):
         assert fe._stancik_unit_area.__wrapped__(asymmetry, lorentzian) == pytest.approx(expected, rel=1e-9)
     if lorentzian:
         assert fe._stancik_unit_area.__wrapped__(0.0, True) == pytest.approx(math.pi / 2, rel=1e-13)
+
+
+def _with_bad_error(bad):
+    x = np.arange(6.0)
+    y = np.array([1.0, 2.0, 50.0, 4.0, 5.0, 6.0])
+    sigma = np.full(6, 0.5)
+    sigma[2] = bad
+    return Curve("operand", x, y, sigma_y=sigma)
+
+
+@pytest.mark.parametrize("bad", [0.0, np.nan])
+def test_curve_operation_keeps_values_of_rows_with_invalid_errors(bad):
+    """FUN-4: a measured value was replaced by an interpolation (50 → 3) on identical grids."""
+    from curvemole.core.calculator import apply_curve_operation
+
+    operand = _with_bad_error(bad)
+    target = Curve("target", np.arange(6.0), np.full(6, 100.0), sigma_y=np.full(6, 1.0))
+    apply_curve_operation(target, operand, "curve_subtract")
+    np.testing.assert_allclose(target.y, 100.0 - operand.y)
+    sigma = target.y_error_scales()[0]
+    assert np.all(np.isfinite(sigma)) and sigma[2] == pytest.approx(math.hypot(1.0, 0.5))
+
+
+@pytest.mark.parametrize("bad", [0.0, np.nan])
+@pytest.mark.parametrize("uncertainty", ["scatter", "none", "propagate"])
+def test_combine_keeps_values_of_rows_with_invalid_errors(bad, uncertainty):
+    """DAT-4 (combine): the mean must use the measured value whatever the error."""
+    from curvemole.core.preprocessing import combine_curves
+
+    first = _with_bad_error(bad)
+    second = Curve("second", np.arange(6.0), np.zeros(6), sigma_y=np.full(6, 0.5))
+    combined = combine_curves([first, second], {"method": "mean", "uncertainty": uncertainty})
+    np.testing.assert_allclose(combined.y, (first.y + second.y) / 2)
+    if uncertainty == "propagate":
+        assert combined.sigma_y[2] == pytest.approx(math.hypot(0.5, 0.5) / 2)
+    weighted = combine_curves([first, second], {"method": "weighted", "uncertainty": "propagate"})
+    assert weighted.y[2] == pytest.approx(0.0)  # no usable weight for the invalid error
+
+
+@pytest.mark.parametrize("bad", [0.0, np.nan])
+def test_resample_keeps_values_of_rows_with_invalid_errors(bad):
+    """DAT-4 (resampling)."""
+    from curvemole.core.preprocessing import resample_curve
+
+    curve = _with_bad_error(bad)
+    resampled = resample_curve(curve, np.array([1.5, 2.0, 2.5]))
+    np.testing.assert_allclose(resampled.y, [26.0, 50.0, 27.0])
+    np.testing.assert_allclose(resampled.sigma_y[1], 0.5)

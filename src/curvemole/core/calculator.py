@@ -112,12 +112,12 @@ def apply_curve_operation(
     if operation not in {"curve_add", "curve_subtract", "curve_multiply", "curve_divide"}:
         raise DataValidationError(_("Unknown curve-to-curve operation: {operation}").format(
             operation=operation))
-    usable = ~operand.effective_mask
+    # A row invalid only because of its Y error (σ ≤ 0 or missing, zero weight)
+    # keeps its measured value; its error is filled in from the neighbours.
+    usable = ~operand._excluded_rows(use_data_errors=False)
     scales = operand.y_error_scales(include_inverse_variance=True)
     if scales is not None:
-        errors = np.asarray(scales)
-        usable &= np.all(np.isfinite(errors) & (errors > 0), axis=0)
-        errors = errors[:, usable]
+        errors = fill_invalid_errors(operand.x, np.asarray(scales, dtype=float), usable)[:, usable]
     else:
         errors = None
     source_x = operand.x[usable]
@@ -154,6 +154,29 @@ def apply_curve_operation(
     )
     target.apply_transformation(transformation)
     return transformation
+
+
+def fill_invalid_errors(x: np.ndarray, errors: np.ndarray, rows: np.ndarray | None = None) -> np.ndarray:
+    """Replace non-finite or non-positive errors by linear interpolation in X.
+
+    ``errors`` has one row per error array (for example lower and upper). Only
+    the columns selected by ``rows`` are used as sources and filled. With fewer
+    than two valid errors the invalid ones stay NaN (or take the single value).
+    """
+    x = np.asarray(x, dtype=float)
+    result = np.array(errors, dtype=float, copy=True)
+    rows = np.ones(x.shape, dtype=bool) if rows is None else np.asarray(rows, dtype=bool)
+    for values in result:
+        valid = rows & np.isfinite(values) & (values > 0) & np.isfinite(x)
+        missing = rows & ~valid
+        if not np.any(missing):
+            continue
+        if np.count_nonzero(valid) == 0:
+            values[missing] = np.nan
+            continue
+        order = np.argsort(x[valid], kind="stable")
+        values[missing] = np.interp(x[missing], x[valid][order], values[valid][order])
+    return result
 
 
 def _description(operation: str, value: float | None) -> str:

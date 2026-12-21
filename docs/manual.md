@@ -1614,7 +1614,11 @@ is aligned to the target x grid by:
 - nearest-neighbor interpolation;
 - cubic spline interpolation.
 
-The operand uses its unmasked valid points. Without extrapolation, out-of-range
+The operand uses its unmasked points with finite X and Y. A point whose Y error is
+zero, negative or missing (or whose inverse-variance weight is zero) keeps its
+measured value; its error is filled in by linear interpolation of the neighbouring
+errors. The same rule applies to Combine spectra (except the weighted mean, which
+leaves such points out) and to resampling. Without extrapolation, out-of-range
 values become missing and are excluded from later fits. With extrapolation,
 linear interpolation extends the first or last segment. Nearest neighbor uses
 the closest endpoint. Cubic interpolation requires four distinct usable X values.
