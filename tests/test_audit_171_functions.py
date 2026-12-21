@@ -44,3 +44,19 @@ def test_formulas_keep_missing_rows_missing(operation, parameters):
         curve.apply_transformation(Transformation(operation, {**parameters, "formula": "log(x)"}
                                                   if operation == "column_formula" else
                                                   {"axis": "y", "formula": "log(y - 1)"}))
+
+
+def test_derived_formulas_with_unknown_symbols_or_zero_division_give_no_value():
+    """FUN-2: derived_values must not raise ExpressionError (GUI refreshes crashed)."""
+    from curvemole.core.errors import ExpressionError
+    from curvemole.core.functions import formula_definition
+
+    definition = formula_definition("bad_derived", "Bad", "a*exp(-x**2/w)",
+                                    derived_formulas={"area": "a*q", "FWHM": "2/a"})
+    assert definition.derived_values({"a": 0.0, "w": 1.0}) == {"area": None, "FWHM": None}
+    with pytest.raises(ExpressionError, match="unknown symbol"):
+        formula_definition("bad_derived", "Bad", "a*exp(-x**2/w)", derived_formulas={"area": "a*q"},
+                           validate_derived=True)
+    good = formula_definition("good_derived", "Good", "a*exp(-x**2/w)",
+                              derived_formulas={"area": "a*sqrt(pi*w)"}, validate_derived=True)
+    assert good.derived_values({"a": 2.0, "w": 1.0})["area"] == pytest.approx(2 * math.sqrt(math.pi))

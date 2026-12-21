@@ -10,7 +10,7 @@ from typing import Any
 
 import numpy as np
 
-from curvemole.core.errors import DataValidationError
+from curvemole.core.errors import DataValidationError, ExpressionError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.parameters import Parameter
 from curvemole.i18n import N_, _
@@ -176,7 +176,8 @@ class FunctionDefinition:
             try:
                 value = float(evaluator(parameters, metadata or {}))
                 result[name] = value if np.isfinite(value) else None
-            except (ArithmeticError, ValueError, TypeError):
+            except (ArithmeticError, ValueError, TypeError, ExpressionError):
+                # A user formula may divide by zero or name an unknown symbol.
                 result[name] = None
         return result
 
@@ -413,7 +414,13 @@ def formula_definition(
     defaults: Mapping[str, float] | None = None,
     bounds: Mapping[str, tuple[float, float]] | None = None,
     derived_formulas: Mapping[str, str] | None = None,
+    validate_derived: bool = False,
 ) -> FunctionDefinition:
+    """A user formula function.
+
+    ``validate_derived`` rejects derived formulas that use symbols other than the
+    parameters (for new definitions; saved ones still load and give no value).
+    """
     expression = SafeExpression.compile(formula)
     parameter_names = tuple(name for name in expression.variables if name != "x")
     default_values = defaults or {}
@@ -434,6 +441,11 @@ def formula_definition(
     derived: dict[str, DerivedEvaluator] = {}
     for quantity, derived_source in (derived_formulas or {}).items():
         compiled = SafeExpression.compile(derived_source)
+        unknown = sorted(set(compiled.variables) - set(parameter_names)) + list(compiled.references)
+        if validate_derived and unknown:
+            raise ExpressionError(_("Derived formula '{quantity}' uses unknown symbol(s): {symbols}. "
+                                    "It may use only the function's parameters.").format(
+                quantity=quantity, symbols=", ".join(unknown)))
         derived[quantity] = lambda values, metadata, expr=compiled: float(expr.evaluate(values))
 
     return FunctionDefinition(
