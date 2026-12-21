@@ -79,6 +79,10 @@ msgstr ""
 msgid "Mismatched curve identifier: {identity}"
 msgstr ""
 
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr ""
+
 msgid "model must be an object"
 msgstr ""
 
@@ -460,9 +464,6 @@ msgstr ""
 msgid "The background window must contain at least three data points."
 msgstr ""
 
-msgid "The three-parameter Tougaard cross-section needs D greater than 0."
-msgstr ""
-
 msgid "Window start"
 msgstr ""
 
@@ -485,6 +486,9 @@ msgid "A smooth XRD background between sharp reflections: a rolling ball slightl
 msgstr ""
 
 msgid "A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks."
+msgstr ""
+
+msgid "The three-parameter Tougaard cross-section with D = 0 is infinite at an energy loss on this grid; use D greater than 0."
 msgstr ""
 
 msgid "ALS (asymmetric least squares)"
@@ -2315,6 +2319,10 @@ msgid "Initial simplex must be a numeric matrix."
 msgstr ""
 
 #, python-brace-format
+msgid "Model for curve '{name}' returned non-finite values."
+msgstr ""
+
+#, python-brace-format
 msgid "Solver did not converge: {message}"
 msgstr ""
 
@@ -2344,10 +2352,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "Curve '{name}' has no model."
-msgstr ""
-
-#, python-brace-format
-msgid "Model for curve '{name}' returned non-finite values."
 msgstr ""
 
 #, python-brace-format
@@ -2596,7 +2600,15 @@ msgid "Reading HDF5/NeXus files requires the 'h5py' package."
 msgstr ""
 
 #, python-brace-format
-msgid "HDF5 dataset '{name}' stores its values in other files; CurveMole only reads data stored inside the opened file."
+msgid "HDF5 dataset '{name}' reads its values from a file outside the folder of the opened file; CurveMole only reads data stored in that folder or below it."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' keeps non-numeric values in external files."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' is truncated: its external file holds fewer values than declared."
 msgstr ""
 
 #, python-brace-format
@@ -2613,6 +2625,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "The file has no dataset or NXdata group '{table}'. Available: {names}."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' has an unreadable virtual source: {exc}"
 msgstr ""
 
 msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
@@ -2899,6 +2915,10 @@ msgid "{count} data row has more values than the first data row; the extra value
 msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
 msgstr[0] ""
 msgstr[1] ""
+
+#, python-brace-format
+msgid "Only the first data block was imported: the rows after '{text}' start again from X = {x:g} and were ignored."
+msgstr ""
 
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr ""
@@ -4522,6 +4542,9 @@ msgstr ""
 msgid "The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times the autocorrelation time (undetermined). Increase the maximum number of steps before interpreting the intervals."
 msgstr ""
 
+msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
+msgstr ""
+
 msgid "No posterior samples remained after burn-in and thinning."
 msgstr ""
 
@@ -5032,11 +5055,11 @@ msgid "Cannot copy a This spectrum link: its source function is missing from the
 msgstr ""
 
 #, python-brace-format
-msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
+msgid "Cannot resolve linked parameter '{path}': {exc}"
 msgstr ""
 
 #, python-brace-format
-msgid "Cannot resolve linked parameter '{path}': {exc}"
+msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
 msgstr ""
 
 #, python-brace-format
@@ -5910,6 +5933,9 @@ msgstr ""
 msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
 msgstr ""
 
+msgid "Replica returned no finite parameter sample."
+msgstr ""
+
 #, python-brace-format
 msgid "Profile point {count}/{points}"
 msgstr ""
@@ -5920,9 +5946,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "{method}: {successful} successful, {attempts}/{maximum} attempts; stable checks {checks}/{required}"
-msgstr ""
-
-msgid "Replica returned no finite parameter sample."
 msgstr ""
 
 #, python-brace-format
@@ -6785,11 +6808,4 @@ msgstr ""
 
 #, python-brace-format
 msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."
-msgstr ""
-
-#, python-brace-format
-msgid "Invalid curve identifier: {identity}"
-msgstr ""
-
-msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
 msgstr ""

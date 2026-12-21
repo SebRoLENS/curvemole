@@ -83,6 +83,10 @@ msgstr "Metadati della curva non validi: {identity}"
 msgid "Mismatched curve identifier: {identity}"
 msgstr "Identificatore della curva non corrispondente: {identity}"
 
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr "Identificatore di curva non valido: {identity}"
+
 msgid "model must be an object"
 msgstr "model deve essere un oggetto"
 
@@ -464,9 +468,6 @@ msgstr "Una linea di base lentamente variabile è gestita bene da ALS. Riduci p 
 msgid "The background window must contain at least three data points."
 msgstr "La finestra del fondo deve contenere almeno tre punti dati."
 
-msgid "The three-parameter Tougaard cross-section needs D greater than 0."
-msgstr "La sezione d'urto di Tougaard a tre parametri richiede D maggiore di 0."
-
 msgid "Window start"
 msgstr "Inizio finestra"
 
@@ -490,6 +491,9 @@ msgstr "Un fondo XRD regolare tra riflessi stretti: una rolling ball poco più g
 
 msgid "A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks."
 msgstr "Un fondo di fluorescenza o di diffusione intenso e largo è seguito al meglio da arPLS: è robusto rispetto al rumore e richiede solo la regolarità λ. Aumenta λ se la linea di base entra nei picchi."
+
+msgid "The three-parameter Tougaard cross-section with D = 0 is infinite at an energy loss on this grid; use D greater than 0."
+msgstr "La sezione d'urto di Tougaard a tre parametri con D = 0 è infinita a una perdita di energia di questa griglia; usa D maggiore di 0."
 
 msgid "ALS (asymmetric least squares)"
 msgstr "ALS (minimi quadrati asimmetrici)"
@@ -2319,6 +2323,10 @@ msgid "Initial simplex must be a numeric matrix."
 msgstr "Il simplex iniziale deve essere una matrice numerica."
 
 #, python-brace-format
+msgid "Model for curve '{name}' returned non-finite values."
+msgstr "Il modello della curva '{name}' ha restituito valori non finiti."
+
+#, python-brace-format
 msgid "Solver did not converge: {message}"
 msgstr "Il risolutore non è giunto a convergenza: {message}"
 
@@ -2349,10 +2357,6 @@ msgstr "Il peso dello spettro per '{curve_id}' deve essere finito e positivo."
 #, python-brace-format
 msgid "Curve '{name}' has no model."
 msgstr "La curva '{name}' non ha alcun modello."
-
-#, python-brace-format
-msgid "Model for curve '{name}' returned non-finite values."
-msgstr "Il modello della curva '{name}' ha restituito valori non finiti."
 
 #, python-brace-format
 msgid "Fit plan references unknown curve: {curve}"
@@ -2600,8 +2604,16 @@ msgid "Reading HDF5/NeXus files requires the 'h5py' package."
 msgstr "La lettura dei file HDF5/NeXus richiede il pacchetto 'h5py'."
 
 #, python-brace-format
-msgid "HDF5 dataset '{name}' stores its values in other files; CurveMole only reads data stored inside the opened file."
-msgstr "Il dataset HDF5 '{name}' memorizza i suoi valori in altri file; CurveMole legge solo i dati contenuti nel file aperto."
+msgid "HDF5 dataset '{name}' reads its values from a file outside the folder of the opened file; CurveMole only reads data stored in that folder or below it."
+msgstr "Il dataset HDF5 '{name}' legge i suoi valori da un file esterno alla cartella del file aperto; CurveMole legge solo i dati contenuti in quella cartella o nelle sue sottocartelle."
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' keeps non-numeric values in external files."
+msgstr "Il dataset HDF5 '{name}' conserva valori non numerici in file esterni."
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' is truncated: its external file holds fewer values than declared."
+msgstr "Il dataset HDF5 '{name}' è troncato: il suo file esterno contiene meno valori di quelli dichiarati."
 
 #, python-brace-format
 msgid "NeXus group {group_path} declares no signal dataset."
@@ -2618,6 +2630,10 @@ msgstr "L'asse NeXus '{axis}' non corrisponde alla lunghezza del segnale."
 #, python-brace-format
 msgid "The file has no dataset or NXdata group '{table}'. Available: {names}."
 msgstr "Il file non ha alcun dataset o gruppo NXdata '{table}'. Disponibili: {names}."
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' has an unreadable virtual source: {exc}"
+msgstr "Il dataset HDF5 '{name}' ha una sorgente virtuale illeggibile: {exc}"
 
 msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
 msgstr "Il file JASCO non ha uno stream 'Y-Data' o 'DataInfo'."
@@ -2903,6 +2919,10 @@ msgid "{count} data row has more values than the first data row; the extra value
 msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
 msgstr[0] "{count} riga di dati ha più valori della prima riga di dati; i valori in più sono stati ignorati (la prima: '{line}')."
 msgstr[1] "{count} righe di dati hanno più valori della prima riga di dati; i valori in più sono stati ignorati (la prima: '{line}')."
+
+#, python-brace-format
+msgid "Only the first data block was imported: the rows after '{text}' start again from X = {x:g} and were ignored."
+msgstr "È stato importato solo il primo blocco di dati: le righe dopo '{text}' ripartono da X = {x:g} e sono state ignorate."
 
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr "Non è stato trovato alcun marcatore '>>>>>Begin Spectral Data<<<<<'."
@@ -4564,6 +4584,9 @@ msgstr "La catena MCMC non è arrivata a convergenza: {steps} passi sono meno di
 msgid "The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times the autocorrelation time (undetermined). Increase the maximum number of steps before interpreting the intervals."
 msgstr "La catena MCMC non è arrivata a convergenza: {steps} passi sono meno di {factor:g} volte il tempo di autocorrelazione (indeterminato). Aumenta il numero massimo di passi prima di interpretare gli intervalli."
 
+msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
+msgstr "Con incertezze su X la distribuzione a posteriori include il termine di normalizzazione -sum(log sigma_eff), che il chi quadro del fit non contiene: gli intervalli MCMC possono risultare spostati rispetto a quelli della covarianza o del ricampionamento."
+
 msgid "No posterior samples remained after burn-in and thinning."
 msgstr "Non è rimasto alcun campione della distribuzione a posteriori dopo burn-in e thinning."
 
@@ -5074,12 +5097,12 @@ msgid "Cannot copy a This spectrum link: its source function is missing from the
 msgstr "Impossibile copiare un collegamento Questo spettro: la funzione sorgente manca nello spettro di destinazione. Copia anche le funzioni necessarie."
 
 #, python-brace-format
-msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
-msgstr "Il valore collegato {value} per '{path}' viola [{minimum}, {maximum}]."
-
-#, python-brace-format
 msgid "Cannot resolve linked parameter '{path}': {exc}"
 msgstr "Impossibile risolvere il parametro collegato '{path}': {exc}"
+
+#, python-brace-format
+msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
+msgstr "Il valore collegato {value} per '{path}' viola [{minimum}, {maximum}]."
 
 #, python-brace-format
 msgid "Parameter '{path}' value {value} violates its dynamic source bounds [{lower}, {upper}]."
@@ -5987,6 +6010,9 @@ msgstr "Una regione di confidenza raggiunge il bordo della scansione o un punto 
 msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
 msgstr "Il bootstrap a blocchi richiede che la maggior parte dei campioni del fit sia adiacente su una griglia regolare in X o del rivelatore; i dati selezionati sono frammentati da lacune o passi in X irregolari."
 
+msgid "Replica returned no finite parameter sample."
+msgstr "La replica non ha restituito alcun campione finito dei parametri."
+
 #, python-brace-format
 msgid "Profile point {count}/{points}"
 msgstr "Punto del profilo {count}/{points}"
@@ -5998,9 +6024,6 @@ msgstr "Il ricampionamento di '{name}' richiede un modello per gli errori correl
 #, python-brace-format
 msgid "{method}: {successful} successful, {attempts}/{maximum} attempts; stable checks {checks}/{required}"
 msgstr "{method}: {successful} riusciti, {attempts}/{maximum} tentativi; controlli di stabilità {checks}/{required}"
-
-msgid "Replica returned no finite parameter sample."
-msgstr "La replica non ha restituito alcun campione finito dei parametri."
 
 #, python-brace-format
 msgid "{method}: fitting batch, {count}/{total} attempts complete"
@@ -6872,10 +6895,3 @@ msgstr "L'inizializzazione dei punti ha prodotto un parametro non finito."
 #, python-brace-format
 msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."
 msgstr "Versione dell'API dei plugin {value!r} non valida; atteso MAJOR o MAJOR.MINOR."
-
-#, python-brace-format
-msgid "Invalid curve identifier: {identity}"
-msgstr "Identificatore di curva non valido: {identity}"
-
-msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
-msgstr "Con incertezze su X la distribuzione a posteriori include il termine di normalizzazione -sum(log sigma_eff), che il chi quadro del fit non contiene: gli intervalli MCMC possono risultare spostati rispetto a quelli della covarianza o del ricampionamento."
