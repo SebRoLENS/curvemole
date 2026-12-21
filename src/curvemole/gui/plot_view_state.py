@@ -156,11 +156,11 @@ class ViewState(QObject):
             # Include displayed CI endpoints in the experimental-data range.
             range_x, range_y = [x[valid]], [y[valid]]
             if workspace.error_bars_toggle.isChecked():
-                from curvemole.gui.data_errors import y_error_widths
+                from curvemole.gui.data_errors import drawable_widths, y_error_widths
                 widths = y_error_widths(curve)
                 if widths is not None:
                     minus, plus = widths
-                    keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus >= 0) & (plus >= 0) & ((minus > 0) | (plus > 0))
+                    keep = valid & drawable_widths(minus, plus)
                     range_y.extend((y[keep]-minus[keep], y[keep]+plus[keep]))
                 if curve.current_sigma_x is not None:
                     sx = curve.current_sigma_x
