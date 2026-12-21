@@ -907,7 +907,9 @@ def f_test(simpler: ModelCandidate, larger: ModelCandidate) -> NestedTest:
         return NestedTest(applicable=False, reason=_("Too few data points for the larger model."), **base)
     if chi1 is None or chi2 is None or chi2 <= 0:
         return NestedTest(applicable=False, reason=_("χ² is not available for both models."), **base)
-    if chi2 - chi1 > 1e-9 * max(abs(chi1), 1.0):
+    # Relative tolerance only: unweighted χ² is in data units squared and can be
+    # far below 1 for small-amplitude data.
+    if chi2 - chi1 > 1e-9 * abs(chi1):
         # A nested larger model can always reproduce the simpler fit, so a higher
         # χ² means that its fit did not reach its optimum (or it is not nested).
         return NestedTest(applicable=False,

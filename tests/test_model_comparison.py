@@ -470,6 +470,19 @@ def test_negative_f_is_not_accepted():
     assert test.applicable and test.f == 0.0 and test.p_value == pytest.approx(1.0)
 
 
+def test_negative_f_is_rejected_for_small_amplitude_unweighted_data():
+    # Unweighted χ² is a residual sum in data units squared (here ~1e-12, data of order 1e-7): a
+    # larger model that fits twice as badly must still be flagged, not given p = 1.
+    simple = _synthetic("s", ["constant", "gaussian"], k=4, chi=2e-12, n=151, known=False)
+    larger = _synthetic("l", ["constant", "gaussian", "gaussian"], k=7, chi=4e-12, n=151, known=False)
+    test = f_test(simple, larger)
+    assert not test.applicable and test.p_value is None and "fits worse" in test.reason
+    equal = _synthetic("e", ["constant", "gaussian", "gaussian"], k=7, chi=2e-12 * (1 + 1e-12), n=151,
+                       known=False)
+    test = f_test(simple, equal)
+    assert test.applicable and test.f == 0.0
+
+
 def test_added_peak_p_value_is_flagged_as_anticonservative():
     simple = _synthetic("s", ["constant", "gaussian"], k=4, chi=180.0, n=120)
     larger = _synthetic("l", ["constant", "gaussian", "gaussian"], k=7, chi=140.0, n=120)
