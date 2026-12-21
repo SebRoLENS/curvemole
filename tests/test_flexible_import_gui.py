@@ -173,3 +173,18 @@ def test_dropping_a_project_with_data_reports_the_ignored_files(tmp_path, monkey
     finally:
         window.close()
         app.processEvents()
+
+
+def test_import_dialog_shows_html_in_file_names_as_text_and_keeps_utf16(tmp_path: Path) -> None:
+    """Audit IMP-17 (file name rendered as HTML) and IMP-7 (detected encoding kept by the dialog)."""
+    from PySide6.QtWidgets import QLabel
+
+    app = QApplication.instance() or QApplication([])
+    path = tmp_path / "<u>raw & co.txt"
+    path.write_text("x\ty\n0\t1\n1\t2\n2\t3\n", encoding="utf-16")
+    dialog = ImportMappingDialog(path)
+    labels = [label.text() for label in dialog.findChildren(QLabel)]
+    assert "<b>&lt;u&gt;raw &amp; co.txt</b>" in labels
+    assert dialog.config().encoding == "utf-16"
+    dialog.close()
+    app.processEvents()

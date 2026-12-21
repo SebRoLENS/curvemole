@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +63,7 @@ class ImportMappingDialog(QDialog):
         self._detected_reader = get_reader(self.inspection.format_key) if self.inspection.format_key else None
         self._base_format = None if self.inspection.config.format == TEXT_FORMAT else self.inspection.config.format
         layout = QVBoxLayout(self)
-        title = QLabel(f"<b>{self.path.name}</b>")
+        title = QLabel(f"<b>{html.escape(self.path.name)}</b>")
         layout.addWidget(title)
 
         series_row = QFormLayout()
