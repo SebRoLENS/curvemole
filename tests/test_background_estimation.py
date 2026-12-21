@@ -208,6 +208,34 @@ def test_tougaard_sanity():
     assert fixed[-1] == pytest.approx(expected)
 
 
+@pytest.mark.parametrize("variant, D", [("2", 1.0), ("3", 1.0)])
+@pytest.mark.parametrize("binding", [True, False])
+@pytest.mark.parametrize("uniform", [True, False])
+def test_tougaard_integral_matches_the_direct_sum(variant, D, binding, uniform):
+    """The FFT (uniform grid) and blocked (irregular grid) sums equal the per-point loop."""
+    from curvemole.core.background_estimation import _tougaard_integral
+
+    rng = np.random.default_rng(4)
+    xs = np.linspace(280., 300., 401) if uniform else np.sort(rng.uniform(280., 300., 401))
+    signal = rng.normal(size=len(xs)) + 3.
+    expected = np.zeros(len(xs))
+    for index in range(len(xs)):
+        if binding:
+            expected[index] = np.dot(tougaard_kernel(xs[index] - xs[:index], 1., 1643., D, variant=variant),
+                                     signal[:index])
+        else:
+            expected[index] = np.dot(tougaard_kernel(xs[index + 1:] - xs[index], 1., 1643., D, variant=variant),
+                                     signal[index + 1:])
+    actual = _tougaard_integral(xs, signal, 1643., D, variant, binding=binding)
+    np.testing.assert_allclose(actual, expected, rtol=1e-9, atol=1e-12 * np.abs(expected).max())
+
+
+def test_tougaard_three_parameter_cross_section_requires_positive_d():
+    x, peak, _ = xps_like()
+    with pytest.raises(DataValidationError, match="D greater than 0"):
+        estimate_background(x, 100 + peak, "tougaard", variant="3", D=0.0)
+
+
 def test_parameters_are_validated_and_defaults_filled():
     assert normalise_parameters("arpls", {"lam": "1e6"})["lam"] == 1e6
     assert normalise_parameters("tougaard", {"variant": 3})["variant"] == "3"

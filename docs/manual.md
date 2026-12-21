@@ -3224,6 +3224,12 @@ Options:
   zero weight, so the baseline is interpolated smoothly across them; SNIP, rolling ball,
   Shirley and Tougaard first replace them by linear interpolation of the neighbouring
   used points.
+
+  ALS, arPLS and airPLS penalise divided differences on the actual X values. On very
+  irregular grids, for example near-duplicate X values next to wide gaps, that penalty
+  becomes badly conditioned and the baseline can miss the data by far more than the
+  noise. Resample such spectra to a uniform grid (see *Combining spectra and
+  resampling*) before estimating the background.
 - **Let fits adjust a scale factor** and **Let fits adjust an offset**. The background
   shape stays frozen; these make the `scale` and `offset` parameters free in fits.
 - **Replace the existing automatic background**. An automatic background that has not
