@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.background_status import background_component_status
 from curvemole.core.data import CurveState
+from curvemole.core.errors import CurveMoleError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry
@@ -884,7 +885,11 @@ class ModelPanel(QWidget):
             curve = self.project.dataset.curve(self.curve_id)
             stale_fit = curve.state != CurveState.FITTED
             # Stored errors describe the current values only while the fit is current.
-            errors_current = parameter_uncertainty_is_current(self.project, curve)
+            try:
+                errors_current = parameter_uncertainty_is_current(self.project, curve)
+            except CurveMoleError:
+                # Unresolvable links (shown elsewhere): the fit cannot be checked.
+                errors_current = False
             outdated = (not background_uncertainty_is_current(self.project, treatment) if treatment
                         else stale_fit)
             provenance = _(DISPLAY_METHODS[chosen]) if chosen else self.tr("No analysis selected")
