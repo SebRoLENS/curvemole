@@ -190,3 +190,18 @@ def test_workflow_validation_accepts_global_solvers():
     assert errors == []
     validate_fit({"settings": {"solver": "basinhopping", "bh_iterations": 1.5}}, errors)
     assert any("bh_iterations" in error for error in errors)
+
+
+def test_numpy_integers_are_accepted_in_global_search_settings():
+    """Audit CMP-12."""
+    import numpy as np
+
+    from curvemole.core.fitting import FitSettings
+    from curvemole.core.global_search import validate_global_search_settings
+
+    validate_global_search_settings(FitSettings(ms_starts=np.int64(8), bh_iterations=np.int32(3),
+                                                ms_search_scale=np.float32(2.0)))
+    from curvemole.core.errors import FitError
+
+    with pytest.raises(FitError):
+        validate_global_search_settings(FitSettings(ms_starts=np.True_))

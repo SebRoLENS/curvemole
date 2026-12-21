@@ -129,8 +129,9 @@ def test_peak_roles_round_trip_through_custom_function_json(tmp_path) -> None:
 
 def test_builder_does_not_write_a_library_file_for_a_builtin_clash(main_window, tmp_path, monkeypatch) -> None:
     """Audit FUN-13: the file was written before the registry refused the identifier."""
-    import curvemole.gui.peak_parameter_roles as roles_module
     from PySide6.QtWidgets import QMessageBox
+
+    import curvemole.gui.peak_parameter_roles as roles_module
 
     window = main_window()
     panel = FunctionBuilderPanel(window.registry, window)
