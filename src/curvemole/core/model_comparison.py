@@ -29,7 +29,13 @@ number of free fitted parameters p::
 
 It is only valid for nested models; nesting is detected heuristically (the
 complex model contains every function of the simpler one plus at least one
-more) and the test is disabled otherwise.
+more, and every parameter fixed or linked in the complex model is fixed to the
+same value or carries the same link in the simpler one) and the test is
+disabled otherwise. A negative F (the complex model fits worse) is rejected.
+When the extra functions are peaks or other nonlinear functions (n versus n+1
+peaks), their position and width are undefined under the simpler model, the F
+distribution does not hold and the p-value is anticonservative: the test is
+still reported, with a caveat recommending the information criteria.
 
 The module is pure Python/NumPy/SciPy so the GUI, the CLI, reports and YAML
 workflows share it.
@@ -622,15 +628,19 @@ class NestedTest:
     df1: int | None = None
     df2: int | None = None
     p_value: float | None = None
+    #: Why the p-value is only approximate, when the test is applicable.
+    caveat: str = ""
 
     def interpretation(self, alpha: float = 0.05) -> str:
         if not self.applicable or self.p_value is None:
             return self.reason
         if self.p_value < alpha:
-            return (f"The extra parameters of '{self.complex_name}' significantly reduce χ² "
+            text = (f"The extra parameters of '{self.complex_name}' significantly reduce χ² "
                     f"(p = {self.p_value:.3g} < {alpha:g}).")
-        return (f"The extra parameters of '{self.complex_name}' do not significantly reduce χ² "
-                f"(p = {self.p_value:.3g} ≥ {alpha:g}); prefer '{self.simpler_name}'.")
+        else:
+            text = (f"The extra parameters of '{self.complex_name}' do not significantly reduce χ² "
+                    f"(p = {self.p_value:.3g} ≥ {alpha:g}); prefer '{self.simpler_name}'.")
+        return f"{text} {self.caveat}" if self.caveat else text
 
 
 TABLE_COLUMNS: tuple[tuple[str, str], ...] = (
@@ -764,10 +774,105 @@ class ComparisonResult:
         return ComparisonTable(columns, rows, title=self.curve_name)
 
 
-def is_nested(simpler: ModelCandidate, larger: ModelCandidate) -> bool:
-    """Heuristic nesting: ``larger`` has every function of ``simpler`` plus more."""
+def _functions_nested(simpler: ModelCandidate, larger: ModelCandidate) -> bool:
+    """``larger`` has every (function, operator) pair of ``simpler`` plus more."""
     small, big = simpler.signature(), larger.signature()
     return bool(small) and not (small - big) and sum(big.values()) > sum(small.values())
+
+
+def _enabled_components(candidate: ModelCandidate) -> list[Mapping[str, Any]]:
+    return [item for item in candidate.model.get("components", []) if item.get("enabled", True)]
+
+
+def _parameter_restriction(parameter: Mapping[str, Any] | None) -> tuple | None:
+    """How a parameter is restricted beyond its bounds; ``None`` when it is free.
+
+    Fixed values and links (equalities or source-dependent bounds) restrict the
+    parameter space. Plain bounds do not change nesting and are ignored.
+    """
+    if not parameter:
+        return None
+    link = parameter.get("link")
+    if link:
+        return ("link", str(link).strip(), str(parameter.get("link_relation", "equal")),
+                float(parameter.get("link_tolerance", 0.0) or 0.0),
+                str(parameter.get("link_tolerance_mode", "absolute")))
+    if parameter.get("fixed"):
+        return ("fixed", float(parameter.get("value", math.nan)))
+    return None
+
+
+def _same_restriction(small: tuple | None, big: tuple | None) -> bool:
+    if big is None:
+        return True  # A free parameter in the larger model can take the simpler model's value.
+    if small is None or small[0] != big[0]:
+        return False
+    if big[0] == "fixed":
+        return math.isclose(small[1], big[1], rel_tol=1e-9, abs_tol=1e-300)
+    return small == big
+
+
+def _component_can_reproduce(small: Mapping[str, Any], big: Mapping[str, Any]) -> bool:
+    """Whether ``big`` can take every value of ``small`` (same function and operator)."""
+    if (str(small["function_id"]), str(small.get("operator", "add"))) != (
+            str(big["function_id"]), str(big.get("operator", "add"))):
+        return False
+    small_parameters = dict(small.get("parameters", {}))
+    for name, parameter in dict(big.get("parameters", {})).items():
+        if not _same_restriction(_parameter_restriction(small_parameters.get(name)),
+                                 _parameter_restriction(parameter)):
+            return False
+    return True
+
+
+def _match_components(simpler: ModelCandidate, larger: ModelCandidate) -> dict[int, int] | None:
+    """Assign each simpler component to a distinct larger component that can reproduce it.
+
+    Returns ``{simpler index: larger index}`` or ``None`` (bipartite matching by
+    augmenting paths; models are small).
+    """
+    small, big = _enabled_components(simpler), _enabled_components(larger)
+    options = [[j for j, item in enumerate(big) if _component_can_reproduce(component, item)]
+               for component in small]
+    owner: dict[int, int] = {}
+
+    def assign(i: int, seen: set[int]) -> bool:
+        for j in options[i]:
+            if j in seen:
+                continue
+            seen.add(j)
+            if j not in owner or assign(owner[j], seen):
+                owner[j] = i
+                return True
+        return False
+
+    for i in range(len(small)):
+        if not assign(i, set()):
+            return None
+    return {i: j for j, i in owner.items()}
+
+
+#: Functions linear in all their parameters: an extra one of these is zero
+#: under the simpler model at an interior point, so the F distribution holds.
+_LINEAR_FUNCTIONS = frozenset({"constant", "linear", "polynomial", "chebyshev"})
+
+
+def _extra_nonlinear_functions(simpler: ModelCandidate, larger: ModelCandidate) -> list[str]:
+    matched = set((_match_components(simpler, larger) or {}).values())
+    return [str(item["function_id"]) for index, item in enumerate(_enabled_components(larger))
+            if index not in matched and str(item["function_id"]) not in _LINEAR_FUNCTIONS]
+
+
+def is_nested(simpler: ModelCandidate, larger: ModelCandidate) -> bool:
+    """Whether ``larger`` contains ``simpler`` as a special case, as far as can be checked.
+
+    ``larger`` must have every function of ``simpler`` plus at least one more,
+    and each function of ``simpler`` must correspond to a distinct function of
+    ``larger`` that is at least as free: a parameter that is fixed or linked in
+    the larger model must be fixed to the same value, or carry the same link, in
+    the simpler one. Parameter bounds are not compared.
+    """
+    return _functions_nested(simpler, larger) and _match_components(simpler, larger) is not None
 
 
 def f_test(simpler: ModelCandidate, larger: ModelCandidate) -> NestedTest:
@@ -785,9 +890,14 @@ def f_test(simpler: ModelCandidate, larger: ModelCandidate) -> NestedTest:
             problems="; ".join(problems)), **base)
     if simpler.fingerprint.loss != "linear":
         return NestedTest(applicable=False, reason=_("The F-test needs ordinary (linear) least squares."), **base)
-    if not is_nested(simpler, larger):
+    if not _functions_nested(simpler, larger):
         return NestedTest(applicable=False,
                           reason=_("Not nested: the larger model does not contain every function of the simpler one."),
+                          **base)
+    if not is_nested(simpler, larger):
+        return NestedTest(applicable=False,
+                          reason=_("Not nested: a parameter that is fixed or linked in the larger model is free, "
+                                   "fixed to another value or linked differently in the simpler one."),
                           **base)
     p1, p2, n = simpler.k, larger.k, larger.n
     chi1, chi2 = simpler.chi_square, larger.chi_square
@@ -797,12 +907,26 @@ def f_test(simpler: ModelCandidate, larger: ModelCandidate) -> NestedTest:
         return NestedTest(applicable=False, reason=_("Too few data points for the larger model."), **base)
     if chi1 is None or chi2 is None or chi2 <= 0:
         return NestedTest(applicable=False, reason=_("χ² is not available for both models."), **base)
+    if chi2 - chi1 > 1e-9 * max(abs(chi1), 1.0):
+        # A nested larger model can always reproduce the simpler fit, so a higher
+        # χ² means that its fit did not reach its optimum (or it is not nested).
+        return NestedTest(applicable=False,
+                          reason=_("The larger model fits worse than the simpler one (higher χ²): its fit did "
+                                   "not reach the best solution, or the models are not nested. Refit it, "
+                                   "for example starting from the simpler model."),
+                          **base)
     from scipy import stats as scipy_stats
 
     df1, df2 = p2 - p1, n - p2
-    statistic = ((chi1 - chi2) / df1) / (chi2 / df2)
+    statistic = max(((chi1 - chi2) / df1) / (chi2 / df2), 0.0)
     p_value = float(scipy_stats.f.sf(statistic, df1, df2))
-    return NestedTest(applicable=True, f=float(statistic), df1=df1, df2=df2, p_value=p_value, **base)
+    caveat = ""
+    if _extra_nonlinear_functions(simpler, larger):
+        caveat = _("Approximate: the larger model adds a peak or another nonlinear function whose position "
+                   "and shape are undefined when it vanishes, so the F distribution does not apply and this "
+                   "p-value is too small (anticonservative). Treat it as indicative and prefer AIC/BIC.")
+    return NestedTest(applicable=True, f=float(statistic), df1=df1, df2=df2, p_value=p_value,
+                      caveat=caveat, **base)
 
 
 def _choose_reference(candidates: Sequence[ModelCandidate], reference_id: str | None) -> ModelCandidate | None:
@@ -897,7 +1021,7 @@ def compare_candidates(
     tests = []
     for simple in candidates:
         for larger in candidates:
-            if simple is larger or not is_nested(simple, larger):
+            if simple is larger or not _functions_nested(simple, larger):
                 continue
             tests.append(f_test(simple, larger))
     return ComparisonResult(curve_id=curve_id, rows=rows, nested_tests=tests,
@@ -1200,8 +1324,16 @@ METHOD_DOCS: dict[str, MethodDoc] = {
                     "p": "Probability of an improvement at least this large if the simpler model were true."},
         typical_values={"p": "< 0.05 commonly taken as significant"},
         notes=["CurveMole detects nesting heuristically: the larger model must contain every function of "
-               "the simpler model plus at least one more. It cannot check that parameters correspond, so "
-               "review the models yourself."],
+               "the simpler model plus at least one more, and a parameter fixed or linked in the larger model "
+               "must be fixed to the same value or carry the same link in the simpler one. It cannot check "
+               "everything (bounds, for example), so review the models yourself.",
+               "A larger model with a higher χ² (negative F) is reported as not applicable: refit it.",
+               "Adding a peak (or another nonlinear function) is not a regular nested problem: the added "
+               "peak's position and width are undefined when its area is zero. The p-value is then too "
+               "small (in simulations, 13–60 % rejections at α = 0.05 instead of 5 %); it is flagged as "
+               "approximate. Prefer AIC/BIC, or a parametric bootstrap, for the number of peaks.",
+               "The F form is used even with known absolute uncertainties; it is slightly more conservative "
+               "than the corresponding χ² (likelihood-ratio) test."],
         references=["Bevington P.R., Robinson D.K. (2003) Data Reduction and Error Analysis, 3rd ed., §11.4.",
                     "Motulsky H., Christopoulos A. (2004) Fitting Models to Biological Data, Oxford UP."],
     ),

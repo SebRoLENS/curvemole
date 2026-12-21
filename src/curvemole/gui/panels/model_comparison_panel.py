@@ -331,6 +331,8 @@ class ModelComparisonPanel(QWidget):
                     text = self.tr("The extra parameters significantly reduce χ² (p < 0.05).")
                 else:
                     text = self.tr("No significant improvement (p ≥ 0.05): prefer the simpler model.")
+                if test.caveat:
+                    text = self.tr("{verdict} {caveat}").format(verdict=text, caveat=test.caveat)
             else:
                 text = self.tr("Not applicable: {reason}").format(reason=test.reason)
             values = [test.simpler_name, test.complex_name, _number(test.f, 4),

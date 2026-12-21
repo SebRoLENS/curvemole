@@ -409,3 +409,90 @@ def test_method_docs_cover_every_selectable_criterion():
         doc = METHOD_DOCS[key]
         assert doc.summary and doc.good_for
         assert doc.title in doc.to_html()
+
+
+# -- audit 1.7.1: nesting with parameter states, negative F, n vs n+1 peaks ----------------
+
+def _with_parameters(candidate, parameters_by_component):
+    for component, parameters in zip(candidate.model["components"], parameters_by_component, strict=True):
+        component["parameters"] = parameters
+    return candidate
+
+
+def test_fixed_parameters_in_the_larger_model_break_nesting():
+    simple = _with_parameters(_synthetic("free", ["constant", "gaussian"], k=4, chi=416.7, n=151),
+                              [{}, {"sigma": {"value": 0.5, "fixed": False}}])
+    larger = _with_parameters(
+        _synthetic("fixed", ["constant", "gaussian", "gaussian"], k=5, chi=300.0, n=151),
+        [{}, {"sigma": {"value": 1.2, "fixed": True}}, {"sigma": {"value": 1.2, "fixed": True}}])
+    assert not is_nested(simple, larger)
+    test = f_test(simple, larger)
+    assert not test.applicable and "fixed or linked" in test.reason
+    # The pair is still listed, with the reason.
+    assert [item.applicable for item in compare_candidates([simple, larger]).nested_tests] == [False]
+    # The same fixed value in the simpler model keeps the models nested.
+    simple.model["components"][1]["parameters"]["sigma"] = {"value": 1.2, "fixed": True}
+    assert is_nested(simple, larger)
+    simple.model["components"][1]["parameters"]["sigma"] = {"value": 1.3, "fixed": True}
+    assert not is_nested(simple, larger)
+
+
+def test_a_free_peak_in_the_larger_model_can_match_any_simpler_peak():
+    simple = _with_parameters(_synthetic("s", ["constant", "gaussian"], k=3, chi=200.0, n=151),
+                              [{}, {"sigma": {"value": 0.5, "fixed": True}}])
+    larger = _with_parameters(
+        _synthetic("l", ["constant", "gaussian", "gaussian"], k=6, chi=150.0, n=151),
+        [{}, {"sigma": {"value": 0.7, "fixed": True}}, {"sigma": {"value": 0.5, "fixed": False}}])
+    assert is_nested(simple, larger)  # the free second peak takes the fixed one's role
+
+
+def test_links_must_match_for_nesting():
+    link = {"value": 1.0, "link": "${c.c1.center}"}
+    simple = _with_parameters(_synthetic("s", ["gaussian", "gaussian"], k=5, chi=200.0, n=151),
+                              [{}, {"center": dict(link)}])
+    larger = _with_parameters(_synthetic("l", ["gaussian", "gaussian", "gaussian"], k=8, chi=150.0, n=151),
+                              [{}, {"center": dict(link)}, {}])
+    assert is_nested(simple, larger)
+    simple.model["components"][1]["parameters"]["center"] = {"value": 1.0}
+    assert is_nested(simple, larger)  # the free simpler peak is matched by the free third peak
+    larger.model["components"][2]["parameters"]["center"] = {"value": 1.0, "link": "${c.c0.center} + 1"}
+    assert not is_nested(simple, larger)
+
+
+def test_negative_f_is_not_accepted():
+    simple = _synthetic("s", ["constant", "gaussian"], k=4, chi=416.7, n=151)
+    larger = _synthetic("l", ["constant", "gaussian", "gaussian"], k=7, chi=5914.6, n=151)
+    test = f_test(simple, larger)
+    assert not test.applicable and test.p_value is None and "fits worse" in test.reason
+    # Rounding-level increases are clamped to F = 0, not rejected.
+    equal = _synthetic("e", ["constant", "gaussian", "gaussian"], k=7, chi=416.7 * (1 + 1e-12), n=151)
+    test = f_test(simple, equal)
+    assert test.applicable and test.f == 0.0 and test.p_value == pytest.approx(1.0)
+
+
+def test_added_peak_p_value_is_flagged_as_anticonservative():
+    simple = _synthetic("s", ["constant", "gaussian"], k=4, chi=180.0, n=120)
+    larger = _synthetic("l", ["constant", "gaussian", "gaussian"], k=7, chi=140.0, n=120)
+    test = f_test(simple, larger)
+    assert test.applicable and "anticonservative" in test.caveat
+    assert test.caveat in test.interpretation()
+    assert "anticonservative" in compare_candidates([simple, larger]).nested_table().rows[0][-1]
+    # A linear background term is a regular nested problem: no caveat.
+    linear = _synthetic("p", ["constant", "gaussian", "linear"], k=6, chi=170.0, n=120)
+    test = f_test(simple, linear)
+    assert test.applicable and test.caveat == ""
+
+
+def test_real_fixed_width_false_positive_is_rejected():
+    curve = _two_peaks()
+    one, _result, _model_ = _fit_candidate(curve, 1)
+    model = _model(2)
+    for component in model.components[1:]:
+        component.parameters["sigma"].value = 1.2
+        component.parameters["sigma"].fixed = True
+    work = copy.deepcopy(curve)
+    result = Fitter().fit(FitPlan([curve.id], FitMode.INDEPENDENT, FitSettings()), {curve.id: work},
+                          {curve.id: model})
+    larger = candidate_from_fit(result, work, "fixed widths")
+    test = f_test(one, larger)
+    assert not test.applicable and test.p_value is None
