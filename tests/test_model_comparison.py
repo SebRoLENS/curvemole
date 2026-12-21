@@ -496,3 +496,13 @@ def test_real_fixed_width_false_positive_is_rejected():
     larger = candidate_from_fit(result, work, "fixed widths")
     test = f_test(one, larger)
     assert not test.applicable and test.p_value is None
+
+
+def test_undefined_aicc_is_explained_and_not_counted_as_compared():
+    """Audit CMP-10."""
+    small = _synthetic("small", ["gaussian"], k=3, chi=20.0, n=6)
+    big = _synthetic("big", ["gaussian", "gaussian"], k=5, chi=10.0, n=6)  # N ≤ k + 1
+    result = compare_candidates([small, big], akaike="AICc")
+    rows = {row.name: row for row in result.rows}
+    assert rows["big"].aicc is None and "undefined" in rows["big"].akaike_support
+    assert rows["small"].akaike_support != ""

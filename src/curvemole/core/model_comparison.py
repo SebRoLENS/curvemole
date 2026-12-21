@@ -997,6 +997,10 @@ def compare_candidates(
         c = d_aicc.get(item.id, (None, None))
         b = d_bic.get(item.id, (None, None))
         primary = c if criterion == "AICc" else a
+        support = akaike_support(primary[0]) if ok else ""
+        if ok and criterion == "AICc" and criteria["AICc"] is None:
+            # Say why the row has no ΔAICc or weight instead of leaving it blank.
+            support = N_("AICc undefined (N ≤ k + 1); not ranked")
         rows.append(CandidateRow(
             candidate_id=item.id, name=item.name, functions=item.describe_functions(),
             k=item.k, n=item.n, chi_square=item.chi_square, reduced_chi_square=reduced,
@@ -1005,7 +1009,7 @@ def compare_candidates(
             delta_aic=a[0], delta_aicc=c[0], delta_bic=b[0],
             aic_weight=a[1], aicc_weight=c[1], bic_weight=b[1],
             comparable=ok, excluded_reason="; ".join(reasons),
-            akaike_support=akaike_support(primary[0]) if ok else "",
+            akaike_support=support,
             bic_evidence=bic_evidence(b[0]) if ok else "",
             best_akaike=ok and primary[0] == 0.0 and len(comparable) > 1,
             best_bic=ok and b[0] == 0.0 and len(comparable) > 1,
@@ -1117,7 +1121,8 @@ def series_summary(project, curve_ids: Iterable[str] | None = None, *, akaike: s
     for cid in ids:
         result = compare_project_curve(project, cid, akaike=criterion)
         names_seen = set()
-        enough = len([row for row in result.compared if row.aic is not None]) >= 2
+        enough = len([row for row in result.compared
+                      if (row.aicc if criterion == "AICc" else row.aic) is not None]) >= 2
         compared_spectra += int(enough)
         for row in result.rows:
             entry = per_name.setdefault(row.name, {"spectra": 0, "compared": 0, "pa": 0, "pb": 0,
