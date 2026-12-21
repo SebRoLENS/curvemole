@@ -112,8 +112,9 @@ def test_log_x_mask_gestures_use_data_units(window):
     positions += [value for item in workspace.plot.items
                   if type(item).__name__ == "LinearRegionItem" for value in item.getRegion()]
     assert positions
-    assert min(positions) == pytest.approx(2.0, abs=0.01)
-    assert max(positions) == pytest.approx(3.0, abs=0.01)
+    # Within one grid step (0.01 in log10): the end points may go either way.
+    assert min(positions) == pytest.approx(2.0, abs=0.0151)
+    assert max(positions) == pytest.approx(3.0, abs=0.0151)
 
 
 def test_log_x_peak_handles_round_trip(window):
