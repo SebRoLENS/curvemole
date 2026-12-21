@@ -27,8 +27,19 @@ def process_alive(pid: int) -> bool:
             kernel.CloseHandle(handle)
     try:
         os.kill(pid, 0)
-        return True
     except ProcessLookupError:
         return False
     except PermissionError:
         return True
+    return not _zombie(pid)
+
+
+def _zombie(pid: int) -> bool:
+    """A terminated process not yet reaped by its parent (Linux /proc only)."""
+    try:
+        with open(f"/proc/{pid}/stat", "rb") as stat:
+            # Field 3 follows the parenthesised command name, which may itself
+            # contain spaces or parentheses.
+            return stat.read().rsplit(b")", 1)[1].split()[0] == b"Z"
+    except (OSError, IndexError):
+        return False
