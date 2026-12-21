@@ -124,7 +124,7 @@ def initialise_component_from_points(
     upper = np.asarray([component.parameters[name].maximum for name in names], dtype=float)
     initial = np.minimum(np.maximum(initial, lower), upper)
 
-    scale = max(float(np.ptp(y)), float(np.max(np.abs(y))), 1.0)
+    scale = residual_scale(y)
 
     def residual(values: np.ndarray) -> np.ndarray:
         mapping = {name: float(value) for name, value in zip(names, values, strict=True)}
@@ -151,6 +151,20 @@ def initialise_component_from_points(
 
 
 _MANUAL_POINTS_KEY = "_manual_points"
+
+
+def residual_scale(y: Any) -> float:
+    """Residual unit for estimates from points or data: the signal's own size.
+
+    Never floor it at 1: currents in A or powers in W (~1e-9) would leave the
+    residuals far below the solver tolerances and stop it at the initial guess.
+    """
+    values = np.asarray(y, dtype=float)
+    values = values[np.isfinite(values)]
+    if not len(values):
+        return 1.0
+    scale = max(float(np.ptp(values)), float(np.max(np.abs(values))))
+    return scale if math.isfinite(scale) and scale > 0 else 1.0
 
 
 def _normalise_points(points: object) -> list[tuple[float, float]]:
@@ -274,7 +288,7 @@ def _generic_fit_component(
         lower = np.asarray([fitted.parameters[name].minimum for name in names], dtype=float)
         upper = np.asarray([fitted.parameters[name].maximum for name in names], dtype=float)
         initial = np.minimum(np.maximum(initial, lower), upper)
-    scale = max(float(np.ptp(y_values)), float(np.max(np.abs(y_values))), 1.0)
+    scale = residual_scale(y_values)
 
     def physical_values(values: np.ndarray) -> dict[str, float]:
         if coordinates is not None:
