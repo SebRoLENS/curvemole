@@ -4,6 +4,7 @@ import csv
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from curvemole import Component, Curve, Project
 from curvemole.core.data import CurveState
@@ -270,3 +271,64 @@ def test_non_numeric_cells_are_reported_but_explicit_missing_values_are_not(tmp_
     [ordinary] = import_file(clean, ColumnMapping(x=0, y=[1]))
     assert "non_numeric_values" not in ordinary.metadata["import"]
     assert non_numeric_summary([ordinary]) is None
+
+
+@pytest.mark.parametrize("name, text, encoding, expected_x, expected_y", [
+    # Audit IMP-6: a trailing delimiter must not turn the first data row into a header.
+    ("trailing.csv", "1,2,\n2,3,\n3,4,\n4,5,\n", "utf-8", [1, 2, 3, 4], [2, 3, 4, 5]),
+    ("trailing_header.csv", "x,y,\n1,2,\n2,3,\n3,4,\n", "utf-8", [1, 2, 3], [2, 3, 4]),
+    # Audit IMP-10: an empty first column with ';' is data, not comments.
+    ("empty_first.csv", ";1;2\n;2;3\n;3;4\n;4;5\n", "utf-8", [1, 2, 3, 4], [2, 3, 4, 5]),
+    ("empty_first_header.csv", ";x;y\n;1;2\n;2;3\n;3;4\n", "utf-8", [1, 2, 3], [2, 3, 4]),
+    # Audit IMP-10: thousands separators with a decimal point, and Fortran D exponents.
+    ("thousands.tsv", "x\ty\n1,000.5\t2\n1,001.5\t3\n1,002.5\t4\n1,003.5\t5\n", "utf-8",
+     [1000.5, 1001.5, 1002.5, 1003.5], [2, 3, 4, 5]),
+    ("fortran.dat", "2.0D+00 1.0D+00\n3.0D+00 2.0d+00\n4.0D+00 3.0D+00\n5.0D+00 4.0D+00\n",
+     "utf-8", [2, 3, 4, 5], [1, 2, 3, 4]),
+    # Audit IMP-7: UTF-16 text exports (with and without BOM) are text, not binary.
+    ("utf16.txt", "x\ty\n1\t2\n2\t3\n3\t4\n", "utf-16", [1, 2, 3], [2, 3, 4]),
+    ("utf16le.txt", "x\ty\n1\t2\n2\t3\n3\t4\n", "utf-16-le", [1, 2, 3], [2, 3, 4]),
+    ("utf16be.txt", "1 2\n2 3\n3 4\n", "utf-16-be", [1, 2, 3], [2, 3, 4]),
+])
+def test_text_tables_detected_from_awkward_exports(tmp_path, name, text, encoding, expected_x, expected_y):
+    from curvemole.core.importers import default_mapping, import_file
+
+    path = tmp_path / name
+    path.write_text(text, encoding=encoding)
+    mapping, config = default_mapping(path)
+    [curve] = import_file(path, mapping, config)
+    np.testing.assert_allclose(curve.x, expected_x)
+    np.testing.assert_allclose(curve.y, expected_y)
+
+
+def test_many_comment_lines_still_give_the_column_names(tmp_path):
+    from curvemole.core.importers import detect_config
+
+    path = tmp_path / "long_header.txt"
+    path.write_text("".join(f"# note {index}\n" for index in range(300))
+                    + "# Shift\tCounts\n1\t2\n2\t3\n3\t4\n", encoding="utf-8")
+    config = detect_config(path)
+    assert config.header and config.skip_rows == 300
+
+
+def test_binary_files_with_zero_bytes_are_still_rejected(tmp_path):
+    from curvemole.core.errors import DataValidationError
+    from curvemole.core.importers import detect_config
+
+    path = tmp_path / "data.bin"
+    path.write_bytes(bytes(range(256)) * 8)
+    with pytest.raises(DataValidationError, match="binary file"):
+        detect_config(path)
+
+
+def test_to_float_reads_whole_numbers_only():
+    """Audit IMP-7b: a prefix match turned "1,234.5" into 1.234."""
+    from curvemole.core.formats.base import to_float
+
+    assert to_float("1,234.5") == 1234.5
+    assert to_float("1.234,5") == 1234.5
+    assert to_float("1,5") == 1.5
+    assert to_float("1.0D+02") == 100.0
+    assert to_float("532.17 nm") == 532.17
+    assert to_float("1.2.3") is None
+    assert to_float("12,34.5") is None

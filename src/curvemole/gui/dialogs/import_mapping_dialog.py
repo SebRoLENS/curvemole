@@ -254,6 +254,9 @@ class ImportMappingDialog(QDialog):
         return ImportConfig(
             delimiter=self.delimiter.currentData(),
             decimal=self.decimal.currentText(),
+            # Detected, not editable here: UTF-16 exports and ';' rows with an empty first column.
+            comment_prefixes=self.inspection.config.comment_prefixes,
+            encoding=self.inspection.config.encoding,
             header=self.header.isChecked(),
             skip_rows=self.skip_rows.value(),
             table=None if self.plain_text.isChecked() else table,

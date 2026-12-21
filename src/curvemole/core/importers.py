@@ -219,6 +219,13 @@ def default_mapping(path: str | Path, config: ImportConfig | None = None) -> tup
         return inspection.default_mapping, inspection.config
     if inspection.format_key == "spe":
         return ColumnMapping(x=0, y=list(range(1, len(inspection.columns)))), inspection.config
+    # Skip leading columns left empty (";1.5;2.0" rows): the first two with numbers.
+    preview = inspection.preview
+    filled = [index for index in range(preview.shape[1])
+              if np.isfinite(_numeric(preview.iloc[:, index], inspection.config.decimal)).any()]
+    first_empty = preview.shape[1] > 0 and not preview.iloc[:, 0].astype(str).str.strip().any()
+    if first_empty and len(filled) >= 2:
+        return ColumnMapping(x=filled[0], y=[filled[1]]), inspection.config
     return ColumnMapping(x=0, y=[1]), inspection.config
 
 
@@ -239,23 +246,31 @@ def detect_config(path: str | Path, *, table: str | None = None, format: str | N
 
 
 def _detect_text_config(source: Path) -> ImportConfig:
+    from curvemole.core.formats.base import utf16_encoding
+
+    encoding = "utf-8-sig"
     with source.open("rb") as stream:
-        if b"\x00" in stream.read(4096):
+        head = stream.read(4096)
+    if b"\x00" in head:
+        # UTF-16 text exports (Windows software) contain NUL bytes too.
+        codec = utf16_encoding(head)
+        if codec is None:
             raise DataValidationError(
                 _("'{name}' is a binary file in an unrecognised or incomplete format. "
                 "See the supported formats in the manual (Importing data), or export X/Y text.").format(name=source.name))
+        encoding = codec
     indexed_lines = []
     comments: dict[int, str] = {}
     numeric_count = 0
     try:
-        with source.open(encoding="utf-8-sig", errors="replace") as stream:
+        with source.open(encoding=encoding, errors="replace") as stream:
             for index, line in enumerate(stream):
                 line = line.rstrip("\r\n")
                 if not line.strip():
                     continue
-                if line.lstrip().startswith(("#", ";", "%", "!")):
-                    if not indexed_lines and len(comments) < 200:
-                        comments[index] = line
+                if line.lstrip().startswith(("#", ";", "%", "!")) and not _semicolon_data_row(line):
+                    if not indexed_lines:
+                        comments = {index: line}  # Only the last comment before the data is used.
                     continue
                 indexed_lines.append((index, line))
                 numeric_count += _looks_like_numeric_row(line)
@@ -279,7 +294,7 @@ def _detect_text_config(source: Path) -> ImportConfig:
         )
         first = _split(candidate_lines[0], delimiter)
         header = any(not _is_number(value, decimal) for value in first)
-        return ImportConfig(delimiter=delimiter, decimal=decimal, header=header)
+        return ImportConfig(delimiter=delimiter, decimal=decimal, header=header, encoding=encoding)
 
     numeric_lines = [
         line
@@ -309,6 +324,18 @@ def _detect_text_config(source: Path) -> ImportConfig:
             skip_rows = previous_index
             header = True
 
+    comment_prefixes = ImportConfig().comment_prefixes
+    if delimiter == ";" and any(line.lstrip().startswith(";") for _index, line in indexed_lines):
+        # Rows with an empty first column start with the delimiter: not comments.
+        comment_prefixes = tuple(prefix for prefix in comment_prefixes if prefix != ";")
+        if not header and data_position == 0 and comments:
+            comment_index = max(comments)
+            names = [name.strip() for name in _split(comments[comment_index].strip(), ";")]
+            if (comments[comment_index].lstrip().startswith(";") and len(names) == len(first_fields)
+                    and sum(bool(name) for name in names) >= 2
+                    and any(name and not _is_number(name, decimal) for name in names)):
+                skip_rows, header = comment_index, True
+
     if not header and data_position == 0 and comments:
         # Instruments often write the column names as the last comment line,
         # e.g. "# Raman shift (cm-1)<TAB>Intensity (counts)".
@@ -328,7 +355,9 @@ def _detect_text_config(source: Path) -> ImportConfig:
     return ImportConfig(
         delimiter=delimiter,
         decimal=decimal,
+        comment_prefixes=comment_prefixes,
         header=header,
+        encoding=encoding,
         skip_rows=skip_rows,
     )
 
@@ -671,9 +700,31 @@ def _numeric(series: pd.Series, decimal: str) -> np.ndarray:
         return series.to_numpy(dtype=float, na_value=np.nan)
 
     values = series.astype(str).str.strip()
+    text = values.str.replace(",", ".", regex=False) if decimal == "," else values
+    parsed = np.array(pd.to_numeric(text, errors="coerce"), dtype=float)
+    failed = np.flatnonzero(np.isnan(parsed))
+    if failed.size:
+        # Rarer spellings, only for the cells the fast path could not read:
+        # thousands separators and Fortran "D" exponents.
+        parsed[failed] = pd.to_numeric(_normalise_numbers(values.iloc[failed], decimal),
+                                       errors="coerce").to_numpy(dtype=float)
+    return parsed
+
+
+#: Thousands commas with a decimal point (1,234.5 or 1,234). With a decimal comma,
+#: "1.234,5" stays a reported typing error: a dot there is ambiguous.
+_GROUPED = r"[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?"
+_FORTRAN = r"[+-]?(?:\d+\.?\d*|\.\d+)[dD][+-]?\d+"
+
+
+def _normalise_numbers(values: pd.Series, decimal: str) -> pd.Series:
     if decimal == ",":
         values = values.str.replace(",", ".", regex=False)
-    return pd.to_numeric(values, errors="coerce").to_numpy(dtype=float)
+    else:
+        grouped = values.str.fullmatch(_GROUPED)
+        values = values.where(~grouped, values.str.replace(",", "", regex=False))
+    fortran = values.str.fullmatch(_FORTRAN)
+    return values.where(~fortran, values.str.replace(r"[dD]", "e", regex=True))
 
 
 _MISSING_TEXT = frozenset({"", "nan", "na", "n/a", "null", "none", "-", "--"})
@@ -719,10 +770,35 @@ def _is_number(value: str, decimal: str) -> bool:
         float(value.replace(",", ".") if decimal == "," else value)
         return True
     except ValueError:
-        return False
+        pass
+    if decimal == "." and re.fullmatch(_GROUPED, value):
+        return True
+    return bool(re.fullmatch(_FORTRAN, value.replace(",", ".") if decimal == "," else value))
+
+
+def _data_fields(line: str, delimiter: str | None) -> list[str]:
+    """Fields of a data row; a trailing delimiter ("1,2,") adds no column."""
+    fields = _split(line, delimiter)
+    if delimiter is not None and len(fields) > 2 and not fields[-1].strip():
+        fields.pop()
+    return fields
+
+
+def _numeric_fields(values: list[str]) -> bool:
+    """At least two numbers and no text; empty cells are missing values."""
+    filled = [value for value in values if value.strip()]
+    return len(filled) >= 2 and any(
+        all(_is_number(value, decimal) for value in filled) for decimal in (".", ","))
+
+
+def _semicolon_data_row(line: str) -> bool:
+    """A ';'-separated data row whose first column is empty (";1.5;2.0")."""
+    return line.lstrip().startswith(";") and _numeric_fields(line.split(";"))
 
 
 def _looks_decimal_comma(lines: list[str]) -> bool:
+    if any(re.search(r"\d,\d{3}\.\d", line) for line in lines):
+        return False  # "1,234.5": commas group thousands, the decimal is a point.
     matches = sum(
         bool(re.search(r"[+-]?\d+,\d+(?:[eE][+-]?\d+)?", line))
         for line in lines
@@ -732,12 +808,8 @@ def _looks_decimal_comma(lines: list[str]) -> bool:
 
 def _looks_like_numeric_row(line: str) -> bool:
     for delimiter in (None, ",", ";", "\t", "|"):
-        values = _split(line, delimiter)
-        if len(values) < 2:
-            continue
-        if all(_is_number(value, ".") for value in values):
-            return True
-        if all(_is_number(value, ",") for value in values):
+        values = _data_fields(line, delimiter)
+        if len(values) >= 2 and _numeric_fields(values):
             return True
     return False
 
@@ -759,7 +831,7 @@ def _detect_delimiter(lines: list[str], suffix: str = "") -> str | None:
     best_delimiter: str | None = None
     best_score = (-1, -1, -1)
     for delimiter in (",", ";", "\t", "|", None):
-        split_rows = [_split(line, delimiter) for line in lines if line.strip()]
+        split_rows = [_data_fields(line, delimiter) for line in lines if line.strip()]
         widths = [len(row) for row in split_rows if len(row) >= 2]
         if not widths:
             continue
@@ -775,7 +847,7 @@ def _detect_delimiter(lines: list[str], suffix: str = "") -> str | None:
             comma_numeric = sum(_is_number(value, ",") for value in row)
             row_numeric = max(dot_numeric, comma_numeric)
             numeric_fields += row_numeric
-            if row_numeric == len(row):
+            if row_numeric == len(row) or (delimiter is not None and _numeric_fields(row)):
                 full_numeric_rows += 1
 
         score = (full_numeric_rows, common_count, numeric_fields)

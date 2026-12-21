@@ -322,6 +322,18 @@ def test_labspec_text_keeps_rows_after_a_missing_value_and_warns(tmp_path):
     assert summary is not None and "Skipped 1 non-numeric row" in summary
 
 
+def test_instrument_text_exported_as_utf16_is_recognised(tmp_path):
+    """Audit IMP-7: UTF-16 exports contain NUL bytes but are text."""
+    header = ("#Acq. time (s)=\t10\n#Accumulations=\t2\n#Range (cm-¹)=\t100...1000\n#Laser (nm)=\t532.17\n"
+              "#Grating=\t600\n#Date=\t28.11.2026 10:20\n#Instrument=\tLabRAM HR Evolution\n")
+    path = tmp_path / "ls16.txt"
+    path.write_text(header + "".join(f"{a}\t{b}\n" for a, b in zip(X, Y, strict=False)), encoding="utf-16")
+    assert inspect_file(path).format_key == "labspec"
+    curve = single(path)
+    np.testing.assert_allclose(curve.y, Y)
+    assert curve.metadata["instrument"]["laser_wavelength_nm"] == 532.17
+
+
 def test_numeric_table_footer_text_is_ignored_without_warning():
     from curvemole.core.formats.textual import numeric_table
 
