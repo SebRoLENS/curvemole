@@ -6,6 +6,7 @@ import copy
 import hashlib
 import io
 import json
+import math
 import os
 import socket
 import sys
@@ -73,6 +74,18 @@ class ProjectSaveSnapshot:
 
 _ARRAY_REF = "__curvemole_array__"
 _LITERAL_DICT = "__curvemole_literal_dict__"
+# Results spell non-finite floats as "Infinity"/"-Infinity" (as older releases
+# did, so they can still read new projects) and decode them on load. A genuine
+# result *string* with one of these spellings is escaped to stay a string.
+_LITERAL_STRING = "__curvemole_literal_string__"
+_NON_FINITE_SPELLINGS = frozenset({"Infinity", "-Infinity"})
+# Text fields of results that older releases wrote without escaping: never decode
+# them as numbers (a component called "Infinity" keeps its name).
+_TEXT_RESULT_KEYS = frozenset({
+    "name", "display_name", "label", "title", "message", "messages", "warnings", "note", "unit",
+    "source", "custom_name", "function_id", "id", "curve_id", "component_id", "parameter_path",
+    "method", "origin", "timestamp", "fit_timestamp", "created_at", "solver", "loss",
+})
 _HISTORY_PATH = "history.jsonl"
 
 
@@ -152,11 +165,13 @@ class _ArchiveValues:
                 elif result_data and key == "samples" and isinstance(item, list) and "parameter_paths" in value:
                     item = _sample_array(item, value["parameter_paths"])
                 encoded[str(key)] = self.encode(item, result_data=result_data)
-            if set(encoded) in ({_ARRAY_REF}, {_LITERAL_DICT}):
+            if set(encoded) in ({_ARRAY_REF}, {_LITERAL_DICT}, {_LITERAL_STRING}):
                 return {_LITERAL_DICT: encoded}
             return encoded
         if isinstance(value, (list, tuple)):
             return [self.encode(item, result_data=result_data) for item in value]
+        if result_data and isinstance(value, str) and value in _NON_FINITE_SPELLINGS:
+            return {_LITERAL_STRING: value}
         return _json_safe(value)
 
 
@@ -174,13 +189,16 @@ def _sample_array(samples, paths):
     return samples
 
 
-def _archive_values(value, archive, cache):
+def _archive_values(value, archive, cache, *, floats=False, key=None):
+    """Restore archived arrays; with ``floats``, also the non-finite floats of results."""
     if isinstance(value, dict):
         if set(value) == {_LITERAL_DICT}:
             if not isinstance(value[_LITERAL_DICT], dict):
                 raise ProjectFormatError(_("Invalid literal metadata dictionary."))
-            return {key: _archive_values(item, archive, cache)
-                    for key, item in value[_LITERAL_DICT].items()}
+            return {name: _archive_values(item, archive, cache, floats=floats, key=name)
+                    for name, item in value[_LITERAL_DICT].items()}
+        if set(value) == {_LITERAL_STRING} and isinstance(value[_LITERAL_STRING], str):
+            return value[_LITERAL_STRING]
         if set(value) == {_ARRAY_REF}:
             name = value[_ARRAY_REF]
             if (not isinstance(name, str) or not name.startswith("results/arrays/")
@@ -192,10 +210,30 @@ def _archive_values(value, archive, cache):
                 except (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error) as exc:
                     raise ProjectFormatError(_("Cannot read result array: {name}").format(name=name)) from exc
             return cache[name]
-        return {key: _archive_values(item, archive, cache) for key, item in value.items()}
+        return {name: _archive_values(item, archive, cache, floats=floats, key=name)
+                for name, item in value.items()}
     if isinstance(value, list):
-        return [_archive_values(item, archive, cache) for item in value]
+        return [_archive_values(item, archive, cache, floats=floats, key=key) for item in value]
+    if floats and key not in _TEXT_RESULT_KEYS:
+        return _decode_result_float(value)
     return value
+
+
+def _decode_result_float(value):
+    # NaN is written as null (older releases cannot read anything else); only
+    # the infinities, which they spell as strings, need decoding.
+    if isinstance(value, str) and value in _NON_FINITE_SPELLINGS:
+        return math.inf if value == "Infinity" else -math.inf
+    return value
+
+
+def _decode_legacy_result_floats(value, key=None):
+    """Schema 1-2 results: the same decoding without archived arrays."""
+    if isinstance(value, dict):
+        return {name: _decode_legacy_result_floats(item, name) for name, item in value.items()}
+    if isinstance(value, list):
+        return [_decode_legacy_result_floats(item, key) for item in value]
+    return value if key in _TEXT_RESULT_KEYS else _decode_result_float(value)
 
 
 def _write_history(archive, history, checksums):
@@ -406,7 +444,7 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                         results = {}
                         for name, record in value.items():
                             try:
-                                results[name] = _archive_values(record, archive, cache)
+                                results[name] = _archive_values(record, archive, cache, floats=True, key=name)
                             except ProjectFormatError as exc:
                                 if not partial_recovery:
                                     raise
@@ -414,7 +452,7 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                         decoded[key] = results
                     else:
                         try:
-                            decoded[key] = _archive_values(value, archive, cache)
+                            decoded[key] = _archive_values(value, archive, cache, floats=key == "results")
                         except ProjectFormatError as exc:
                             if not partial_recovery:
                                 raise
@@ -535,7 +573,8 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                     for curve_id, model in metadata.get("models", {}).items()
                     if curve_id in curve_values
                 },
-                results=_load_results(metadata.get("results", {})),
+                results=_load_results(metadata.get("results", {}) if schema >= 3 else
+                                      _decode_legacy_result_floats(metadata.get("results", {}))),
                 fit_history=history,
                 custom_functions=list(metadata.get("custom_functions", [])),
                 custom_formulas=list(metadata.get("custom_formulas", [])),

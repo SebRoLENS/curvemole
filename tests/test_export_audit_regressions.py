@@ -111,3 +111,61 @@ def test_propagated_errors_do_not_depend_on_other_spectra(linked):
              if key.startswith(curve.id + ".")},
             {key: value for key, value in full._resolve(path, values[path] + step, values, curve.id).items()
              if key.startswith(curve.id + ".")})
+
+
+def _saved_and_loaded(project, tmp_path, name="a.fitproj"):
+    from curvemole.core.serialization import load_project, save_project
+
+    return load_project(save_project(project, tmp_path / name, update_project_path=False))
+
+
+def test_non_finite_result_floats_survive_a_project_round_trip(tmp_path):
+    import math
+
+    project, (curve,) = _project()
+    result = Fitter().fit_single(curve, project.models[curve.id])
+    result.statistics["AIC"] = math.inf
+    project.results[ResultKey.LAST_FIT] = result
+    project.results["custom"] = {"a": math.nan, "b": math.inf, "c": [1.0, -math.inf],
+                                 "label": "Infinity", "other": "-Infinity", "nan_text": "NaN"}
+
+    loaded = _saved_and_loaded(project, tmp_path)
+    assert loaded.results[ResultKey.LAST_FIT].statistics["AIC"] == math.inf
+    # NaN stays null, the spelling older releases read; consumers treat it as missing.
+    assert loaded.results["custom"] == {"a": None, "b": math.inf, "c": [1.0, -math.inf],
+                                        "label": "Infinity", "other": "-Infinity", "nan_text": "NaN"}
+
+
+def test_projects_written_without_escapes_still_decode_infinities(tmp_path, monkeypatch):
+    import math
+
+    from curvemole.core import serialization
+
+    project, _curves = _project()
+    project.results["custom"] = {"interval": [1149.0, math.inf], "name": "Infinity"}
+    monkeypatch.setattr(serialization, "_NON_FINITE_SPELLINGS", frozenset())  # as 1.7.0 wrote them
+    path = serialization.save_project(project, tmp_path / "old.fitproj", update_project_path=False)
+    monkeypatch.undo()
+    loaded = serialization.load_project(path)
+    assert loaded.results["custom"] == {"interval": [1149.0, math.inf], "name": "Infinity"}
+    assert serialization._decode_legacy_result_floats(
+        {"interval": [1.0, "-Infinity"], "name": "Infinity"}) == {"interval": [1.0, -math.inf], "name": "Infinity"}
+
+
+def test_open_profile_interval_exports_after_reopening(tmp_path):
+    import math
+
+    from curvemole.core.analysis_errors import recorded_analysis_error
+    from curvemole.core.export.tables import export_function_parameters
+
+    project, (curve,) = _project()
+    result = Fitter().fit_single(curve, project.models[curve.id])
+    path = next(path for path in result.parameters if path.endswith(".center"))
+    project.results[ResultKey.UNCERTAINTY_REPORTS_BY_CURVE] = {curve.id: {"profile_likelihood": {
+        "baseline": result,
+        "analysis": {"parameter_path": path, "interval": [result.parameters[path].ci_low, math.inf],
+                     "confidence_regions": [], "warnings": []},
+    }}}
+    loaded = _saved_and_loaded(project, tmp_path)
+    assert recorded_analysis_error(loaded, loaded.curves[0].id, path) is None
+    export_function_parameters(loaded, tmp_path / "parameters.csv")
