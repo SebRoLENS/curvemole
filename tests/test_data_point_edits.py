@@ -211,6 +211,103 @@ def test_rebase_point_moves_keeps_displacement_when_an_earlier_step_is_removed()
     assert rebase_point_moves(curve, remaining) == remaining
 
 
+def _rebase_by_prefix_replay(curve, transformations):
+    """The 1.7.1 candidate's reference: replay every prefix separately (quadratic)."""
+    import copy
+    from dataclasses import replace
+
+    from curvemole.core.data import _array
+
+    old, new = list(curve.transformations), list(transformations)
+    first_change = next((index for index, (before, after) in enumerate(zip(old, new, strict=False))
+                         if before is not after), min(len(old), len(new)))
+    old_index = {id(item): index for index, item in enumerate(old)}
+    scratch = copy.copy(curve)
+    scratch.masks = copy.deepcopy(curve.masks)
+    scratch._mask_original_excluded = {mask.id: curve.original_mask(mask) for mask in curve.masks.values()}
+
+    def frame(stack):
+        scratch.transformations = list(stack)
+        scratch._recompute()
+        return scratch._row_indices, scratch._y
+
+    result = new[:first_change]
+    for item in new[first_change:]:
+        p = item.parameters
+        if item.operation == "move_points" and "y" in p and id(item) in old_index:
+            try:
+                old_rows, old_y = frame(old[:old_index[id(item)]])
+                new_rows, new_y = frame(result)
+                requested = np.asarray(p["indices"], dtype=int)
+                old_positions = np.searchsorted(old_rows, requested)
+                new_positions = np.searchsorted(new_rows, requested)
+                valid = (np.all(old_positions < len(old_rows)) and np.all(new_positions < len(new_rows))
+                         and np.array_equal(old_rows[np.minimum(old_positions, len(old_rows) - 1)], requested)
+                         and np.array_equal(new_rows[np.minimum(new_positions, len(new_rows) - 1)], requested))
+                if valid:
+                    shift = new_y[new_positions] - old_y[old_positions]
+                    moved = _array(p["y"], length=len(requested)) + shift
+                    if np.any(shift != 0) and np.all(np.isfinite(moved)):
+                        item = replace(item, parameters={**p, "y": moved.tolist()})
+            except (DataValidationError, ValueError, TypeError, IndexError, KeyError, FloatingPointError):
+                pass
+        result.append(item)
+    return result
+
+
+def _rebase_stacks():
+    from curvemole.core.calculator import apply_scalar, apply_smoothing
+    from curvemole.core.data import Transformation
+
+    x = np.linspace(0., 10., 41)
+    stacks = []
+    curve = Curve("background", x, 5. + 0.1 * x + np.sin(x))
+    curve.apply_transformation(Transformation("background_subtract", {"method": "model"}, "bg",
+                                              operand=4.5 + 0.1 * x))
+    curve.move_points([10], y=[0.7])
+    curve.delete_points([3])
+    curve.move_points([12, 20], x=[3.3, 5.1], y=[1.0, -2.])
+    curve.move_points([9], y=[4.])  # The same original row moved twice.
+    stacks.append((curve, lambda item: item.operation != "background_subtract"))
+    curve = Curve("smoothed", x, np.cos(x) * 3)
+    apply_scalar(curve, "y_multiply", 2.)
+    curve.move_points([4, 5], y=[1., 2.])
+    apply_smoothing(curve, "savgol", window=5, order=2)
+    curve.move_points([5], y=[0.5])
+    apply_scalar(curve, "y_add", 1.)
+    curve.move_points([30], y=[9.])
+    stacks.append((curve, lambda item: item.operation not in {"y_multiply", "smooth"}))
+    stacks.append((curve, lambda item: item.operation != "y_add"))
+    curve = Curve("deleted", x, x ** 2)
+    curve.delete_points([7])
+    apply_scalar(curve, "y_subtract", 3.)
+    curve.move_points([8], y=[100.])
+    # Without the deletion the move still refers to the same original row.
+    stacks.append((curve, lambda item: item.operation != "delete_points"))
+    stacks.append((curve, lambda item: item.operation != "y_subtract"))
+    return stacks
+
+
+@pytest.mark.parametrize("case", range(5))
+def test_rebase_point_moves_replays_once_with_the_prefix_replay_result(case) -> None:
+    from curvemole.core.data import rebase_point_moves
+
+    curve, keep = _rebase_stacks()[case]
+    kept = [item for item in curve.transformations if keep(item)]
+    actual = rebase_point_moves(curve, kept)
+    expected = _rebase_by_prefix_replay(curve, kept)
+    assert [item.operation for item in actual] == [item.operation for item in expected]
+    for got, wanted in zip(actual, expected, strict=True):
+        assert got.parameters.keys() == wanted.parameters.keys()
+        for key, value in wanted.parameters.items():
+            if key in {"x", "y"}:
+                np.testing.assert_allclose(got.parameters[key], value, rtol=0, atol=1e-12)
+            else:
+                assert got.parameters[key] == value
+    # A removed deletion leaves the moved row's Y alone: nothing to rebase.
+    assert any(got is not item for got, item in zip(actual, kept, strict=True)) == (case != 3)
+
+
 def test_formulas_keep_missing_values_missing_instead_of_failing() -> None:
     """Audit DAT-3: one NaN in the data made every X/Y and column formula fail."""
     from curvemole.core.calculator import apply_column_formula
