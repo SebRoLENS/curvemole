@@ -125,8 +125,9 @@ def read_xrdml(path: Path, config: Any = None) -> FormatResult:
         header = _find(scan, "header")
         stamp = _find(header, "startTimeStamp") if header is not None else None
         unit = (counts.get("unit") or "counts").replace("counts", "counts")
-        x_label, x_unit = (TWO_THETA if axis_name in ("2Theta", "2Theta-Omega", "Gonio") else
-                           (axis_name, chosen.get("unit", "")))
+        # Label the axis whose positions were read (Omega-2Theta scans fall back to 2Theta).
+        two_theta = chosen.get("axis") == "2Theta" or axis_name in ("2Theta", "2Theta-Omega", "Omega-2Theta", "Gonio")
+        x_label, x_unit = TWO_THETA if two_theta else (axis_name, chosen.get("unit", ""))
         spectra.append(Spectrum(x, y, name=f"Scan {index}", x_label=x_label, x_unit=chosen.get("unit", x_unit)
                                 .replace("deg", "°"), y_label="Intensity", y_unit=unit,
                                 metadata={"counting_time_s": to_float(time.text) if time is not None else None,

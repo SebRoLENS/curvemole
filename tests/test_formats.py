@@ -471,6 +471,15 @@ def test_ole2_cycle_in_a_fat_chain_is_rejected(tmp_path):
 # XRD
 
 
+def test_xrdml_omega_2theta_scan_is_labelled_2theta(tmp_path):
+    """Audit IMP-9: the 2Theta positions were read but the axis was labelled "Omega-2Theta"."""
+    path = fw.write_xrdml(tmp_path / "o.xrdml", 10.0, 41.0, Y)
+    path.write_text(path.read_text().replace('scanAxis="Gonio"', 'scanAxis="Omega-2Theta"'))
+    curve = single(path)
+    np.testing.assert_allclose(curve.x, np.linspace(10, 41, 32))
+    assert (curve.x_label, curve.x_unit) == ("2θ", "°")
+
+
 def test_xrdml(tmp_path):
     curve = single(fw.write_xrdml(tmp_path / "q.xrdml", 10.0, 41.0, Y))
     np.testing.assert_allclose(curve.x, np.linspace(10, 41, 32))
