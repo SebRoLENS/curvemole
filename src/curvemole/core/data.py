@@ -1156,6 +1156,58 @@ class Dataset:
             raise DataValidationError(_("Dataset contains duplicate series or curve identifiers."))
 
 
+def rebase_point_moves(curve: Curve, transformations: list[Transformation]) -> list[Transformation]:
+    """Re-express later Y point moves for a stack with earlier steps removed.
+
+    ``move_points`` records absolute coordinates in the frame of the stack in
+    which the point was moved. When an earlier step such as a background
+    subtraction is dropped from ``curve.transformations``, replaying the move
+    verbatim would keep the subtracted value. Keep instead each moved point's
+    Y displacement from the value it had just before the move. X coordinates
+    stay absolute. ``curve`` itself is not modified.
+    """
+    old = list(curve.transformations)
+    new = list(transformations)
+    first_change = next((index for index, (before, after) in enumerate(zip(old, new, strict=False))
+                         if before is not after), min(len(old), len(new)))
+    old_index = {id(item): index for index, item in enumerate(old)}
+    if not any(item.operation == "move_points" and "y" in item.parameters and id(item) in old_index
+               for item in new[first_change:]):
+        return new
+    scratch = copy.copy(curve)
+    scratch.masks = copy.deepcopy(curve.masks)
+    scratch._mask_original_excluded = {mask.id: curve.original_mask(mask) for mask in curve.masks.values()}
+    scratch.redo_transformations = []
+
+    def frame(stack: list[Transformation]) -> tuple[np.ndarray, np.ndarray]:
+        scratch.transformations = list(stack)
+        scratch._recompute()
+        return scratch._row_indices, scratch._y
+
+    result = new[:first_change]
+    for item in new[first_change:]:
+        p = item.parameters
+        if item.operation == "move_points" and "y" in p and id(item) in old_index:
+            try:
+                old_rows, old_y = frame(old[:old_index[id(item)]])
+                new_rows, new_y = frame(result)
+                requested = np.asarray(p["indices"], dtype=int)
+                old_positions = np.searchsorted(old_rows, requested)
+                new_positions = np.searchsorted(new_rows, requested)
+                valid = (np.all(old_positions < len(old_rows)) and np.all(new_positions < len(new_rows))
+                         and np.array_equal(old_rows[np.minimum(old_positions, len(old_rows) - 1)], requested)
+                         and np.array_equal(new_rows[np.minimum(new_positions, len(new_rows) - 1)], requested))
+                if valid:
+                    shift = new_y[new_positions] - old_y[old_positions]
+                    moved = _array(p["y"], length=len(requested)) + shift
+                    if np.any(shift != 0) and np.all(np.isfinite(moved)):
+                        item = replace(item, parameters={**p, "y": moved.tolist()})
+            except (DataValidationError, ValueError, TypeError, IndexError, KeyError, FloatingPointError):
+                pass  # The caller's own replay reports an inconsistent stack.
+        result.append(item)
+    return result
+
+
 def aligned_operand(
     target_x: np.ndarray,
     source_x: np.ndarray,

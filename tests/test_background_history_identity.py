@@ -110,3 +110,23 @@ def test_same_name_of_different_function_does_not_inherit_subtraction(background
     project.models[source.id] = Model(components=[replacement])
     project.copy_fit(source.id, [target.id])
     assert not background_component_subtracted(target, project.model_for(target.id).components[0])
+
+
+def test_revert_keeps_point_moved_after_subtraction_in_the_raw_frame(background_window):
+    """Audit A1: a point moved after a subtraction must not keep the subtracted Y on revert."""
+    app, window = background_window
+    project = window.project
+    _first, target, _third = project.curves
+    window.subtract_all_backgrounds()
+    np.testing.assert_allclose(target.y, 1.)
+    target.move_points([5], y=[1.5])
+    window.revert_backgrounds([target.id])
+    expected = np.full(11, 6.)
+    expected[5] = 6.5
+    np.testing.assert_allclose(target.y, expected)
+    window.undo_stack.undo()
+    expected_subtracted = np.full(11, 1.)
+    expected_subtracted[5] = 1.5
+    np.testing.assert_allclose(target.y, expected_subtracted)
+    window.undo_stack.redo()
+    np.testing.assert_allclose(target.y, expected)

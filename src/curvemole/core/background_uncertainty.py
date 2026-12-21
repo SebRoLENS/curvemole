@@ -9,6 +9,7 @@ import math
 from dataclasses import replace
 
 from curvemole.core.background_status import background_component_ids
+from curvemole.core.data import rebase_point_moves
 from curvemole.core.errors import FitError
 from curvemole.i18n import _
 
@@ -90,7 +91,8 @@ def fit_background_uncertainty(fitter, plan, curves, models, mode, cancellation)
                 for parameter in component.parameters.values():
                     if parameter.minimum < parameter.maximum and (not parameter.link or parameter.link_relation != "equal"):
                         parameter.fixed = False
-            curve.transformations = [step for step in curve.transformations if not step.is_estimated_background]
+            curve.transformations = rebase_point_moves(
+                curve, [step for step in curve.transformations if not step.is_estimated_background])
         else:
             curve.transformations = [replace(step, parameters={**step.parameters, "estimated_background": False})
                                      if step.is_estimated_background else step for step in curve.transformations]

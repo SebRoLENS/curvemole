@@ -183,3 +183,29 @@ def test_resampling_after_deletions_uses_current_arrays():
     result = UncertaintyAnalyzer(fitter).residual_bootstrap(
         baseline, plan, [curve], {curve.id: model}, replicates=3, workers=1)
     assert result.completed == 3
+
+
+def test_rebase_point_moves_keeps_displacement_when_an_earlier_step_is_removed() -> None:
+    """Audit A1: point moves are absolute in the frame where they were recorded."""
+    from curvemole.core.data import Transformation, rebase_point_moves
+
+    x = np.linspace(0., 10., 21)
+    curve = Curve("rebase", x, 5. + 0.1 * x)
+    background = 4.5 + 0.1 * x
+    curve.apply_transformation(Transformation("background_subtract", {"method": "model"}, "bg",
+                                              operand=background))
+    curve.move_points([10], y=[0.7])
+    curve.delete_points([3])
+    curve.move_points([12], x=[6.6], y=[1.0])
+    before = list(curve.transformations)
+    remaining = rebase_point_moves(curve, [step for step in before if step.operation != "background_subtract"])
+    assert curve.transformations == before  # The source curve is untouched.
+    curve.transformations = remaining
+    curve._recompute()
+    raw = 5. + 0.1 * x
+    assert curve.y[9] == pytest.approx(raw[10] + 0.2)
+    assert curve.y[12] == pytest.approx(1.0 + background[13])
+    assert curve.x[12] == pytest.approx(6.6)
+    assert len(curve) == 20
+    # Removing nothing returns the same steps.
+    assert rebase_point_moves(curve, remaining) == remaining

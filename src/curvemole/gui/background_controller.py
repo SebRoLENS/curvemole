@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.background_status import background_component_ids
 from curvemole.core.calculator import apply_background_subtraction
-from curvemole.core.data import Curve, CurveState, Transformation
+from curvemole.core.data import Curve, CurveState, Transformation, rebase_point_moves
 from curvemole.gui.dialogs import BackgroundComponentsDialog
 from curvemole.gui.icons import vector_icon
 from curvemole.gui.transformation_undo import redo_transformation, undo_transformation
@@ -460,9 +460,9 @@ def _revert_backgrounds(
         ]
         if not removed:
             continue
-        remaining = [
+        remaining = rebase_point_moves(curve, [
             item for item in curve.transformations if not _is_background_button_transformation(item)
-        ]
+        ])
         recorded_states = _states_before_backgrounds(removed)
         component_after = {}
         for component in model.components:

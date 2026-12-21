@@ -6,7 +6,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from curvemole.core.data import Curve, Mask, Transformation
+from curvemole.core.data import Curve, Mask, Transformation, rebase_point_moves
 from curvemole.core.errors import DataValidationError
 from curvemole.i18n import _
 
@@ -44,8 +44,9 @@ def display_curve(curve: Curve, options: DisplayOptions) -> Curve:
     preview.masks = copy.deepcopy(curve.masks)
     preview._mask_original_excluded = {mask.id: curve.original_mask(mask)
                                        for mask in curve.masks.values()}
-    preview.transformations = [item for key, item in zip(operation_keys(curve), curve.transformations, strict=True)
-                               if options.includes(key, item)]
+    preview.transformations = rebase_point_moves(curve, [
+        item for key, item in zip(operation_keys(curve), curve.transformations, strict=True)
+        if options.includes(key, item)])
     preview.redo_transformations = []
     preview.fit_ranges = []
     if options.original:
