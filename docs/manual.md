@@ -853,10 +853,15 @@ What happens after detection:
   row, `*_errors` datasets become `sigma_y`). For generic HDF5 files every numeric
   2-D dataset, and every group of equally long 1-D datasets, is a table whose
   columns you map like a text file. Excel sheets use exactly the same header and
-  ignored-rows controls as text files.
+  ignored-rows controls as text files. HDF5 values kept in other files (virtual
+  datasets, external raw storage, external links) are read only when those files
+  are in the folder of the opened file or below it; others are refused.
 - **Text-based instrument exports** (JCAMP-DX, LabSpec, WITec, Ocean Optics, Cary,
   FLS, RAS, GSAS, XYE, CHI, VAMAS) can still be parsed as an ordinary table with
-  **Read as plain text table**.
+  **Read as plain text table**. Their readers keep rows with empty or `--` cells as
+  missing values, skip text lines inside the data, ignore a text footer and, when X
+  starts again after a text line (a second scan), import only the first block; each
+  case is reported in the import message.
 - **Corrupted, truncated or unsupported files** stop with a message naming the file
   and the problem (for example *the file appears to be corrupted, truncated or of
   an unsupported version*); nothing is imported partially.
