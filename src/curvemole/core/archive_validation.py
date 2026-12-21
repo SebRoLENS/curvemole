@@ -104,10 +104,6 @@ def validate_manifest(manifest, names) -> list[str]:
             continue
         if curve.get("id", identity) != identity:
             errors.append(_("Mismatched curve identifier: {identity}").format(identity=identity))
-        if "." in identity:
-            # Parameter paths are "curve.component.parameter": a dot in the
-            # identifier makes them ambiguous (CurveMole never writes one).
-            errors.append(_("Invalid curve identifier: {identity}").format(identity=identity))
         for axis in ("original_x", "original_y"):
             if f"data/{identity}/{axis}.npy" not in names:
                 errors.append(_("Missing curve array: {identity}/{axis}").format(

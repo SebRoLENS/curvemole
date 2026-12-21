@@ -1209,7 +1209,6 @@ class Fitter:
             problem.residual(least_squares.x, report=False)
             raise FitError(_("Model for curve '{name}' returned non-finite values.").format(
                 name=problem.curves[0].name))
-        problem.allow_nonfinite = False
         execution['resolved_method'] = (settings.solver if custom is not None else method)
         if progress:
             progress(
@@ -1225,6 +1224,9 @@ class Fitter:
             if self._compute_inference and least_squares.success and settings.loss != "linear" and custom is None
             and settings.solver not in {"nelder_mead", "powell", "lbfgsb"}
             else least_squares.jac)
+        # Kept allowed until here: the covariance Jacobian of a robust fit at the
+        # edge of the model's domain needs the same one-sided fallback as the solver.
+        problem.allow_nonfinite = False
         return least_squares, covariance_jacobian
 
     def _fit_result(self, problem, plan, curves, least_squares, covariance_jacobian, scales,
