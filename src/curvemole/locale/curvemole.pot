@@ -5122,6 +5122,9 @@ msgstr ""
 msgid "Invalid community plugin catalog entry: {error}"
 msgstr ""
 
+msgid "Plugin module escapes its source folder."
+msgstr ""
+
 msgid "Only formula-based custom functions can be exported as JSON."
 msgstr ""
 
@@ -5189,6 +5192,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Cannot create loader for plugin source: {source}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin module {name} has no Python source."
 msgstr ""
 
 #, python-brace-format

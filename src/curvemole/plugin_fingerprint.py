@@ -5,7 +5,14 @@ import hashlib
 from pathlib import Path
 
 
-def fingerprint(folder: Path, *, excluded_paths=(), included_paths=None) -> str:
+def fingerprint(folder: Path, *, excluded_paths=(), included_paths=None, sources=None) -> str:
+    """SHA-256 of the plugin files below *folder*.
+
+    Cached bytecode (``__pycache__``, ``*.pyc``) is not hashed, so plugin loaders
+    must never execute it. When *sources* is a dict, it receives the exact bytes
+    hashed for every ``.py`` file (keyed by path), so a loader can execute what was
+    fingerprinted instead of reading the file again.
+    """
     digest = hashlib.sha256()
     paths = folder.rglob("*") if included_paths is None else included_paths
     for path in sorted(paths, key=lambda item: item.relative_to(folder).as_posix()):
@@ -19,7 +26,12 @@ def fingerprint(folder: Path, *, excluded_paths=(), included_paths=None) -> str:
         if path.is_file():
             digest.update(relative.as_posix().encode())
             digest.update(b"\0")
+            captured = [] if sources is not None and path.suffix == ".py" else None
             with path.open("rb") as stream:
                 for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                     digest.update(chunk)
+                    if captured is not None:
+                        captured.append(chunk)
+            if captured is not None:
+                sources[path] = b"".join(captured)
     return digest.hexdigest()

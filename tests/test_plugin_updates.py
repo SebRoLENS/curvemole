@@ -292,6 +292,19 @@ def test_archive_paths_cannot_escape(update_case, name):
     assert not list((manager.storage / "updates").glob("plugin-*"))
 
 
+def test_archive_bytecode_is_never_installed(update_case):
+    """Cached bytecode is outside the fingerprint, so a catalog archive cannot deliver it (A4)."""
+    manager, _, update, data, original = update_case
+    output = io.BytesIO(data)
+    with zipfile.ZipFile(output, "a") as archive:
+        archive.writestr("test_plugin/__pycache__/plugin.cpython-312.pyc", b"planted bytecode")
+        archive.writestr("test_plugin/helper.pyc", b"planted bytecode")
+    stage_update(manager, update, output.getvalue())
+    assert not (original / "__pycache__").exists()
+    assert not (original / "helper.pyc").exists()
+    assert "helper.pyc" not in manager.installed[update.identifier]["files"]
+
+
 def test_catalog_and_archive_disagree_after_rolling_release(update_case):
     manager, _, update, data, _ = update_case
     with pytest.raises(CurveMoleError, match="checksum"):

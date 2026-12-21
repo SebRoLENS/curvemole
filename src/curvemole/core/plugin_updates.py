@@ -205,6 +205,9 @@ def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
                     or path.as_posix().casefold() in seen):
                 raise CurveMoleError(_("Unsafe or duplicate path in plugin archive."))
             seen.add(path.as_posix().casefold())
+            if "__pycache__" in path.parts or path.suffix.lower() in (".pyc", ".pyo"):
+                # Not covered by the fingerprint: cached bytecode is never installed.
+                continue
             destination = root.joinpath(*path.parts)
             if member.is_dir():
                 destination.mkdir(parents=True, exist_ok=True)

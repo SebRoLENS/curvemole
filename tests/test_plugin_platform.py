@@ -304,3 +304,21 @@ def test_panel_service_y_replacement_is_undoable(tmp_path, monkeypatch):
         window.project.dirty = False
         window.close()
         app.processEvents()
+
+
+def test_keyboard_interrupt_in_a_callback_does_not_disable_the_plugin(tmp_path):
+    """PLG-14: only a plugin failure disables it, not the user interrupting CurveMole."""
+    item = candidate(tmp_path, "def register(api):\n pass\n")
+    manager = PluginManager(FunctionRegistry(), storage=tmp_path / "settings")
+    manager.load(item, trust=True)
+
+    def interrupted():
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        manager.invoke("example", interrupted)
+    assert "example" not in manager.errors
+    assert manager.installed["example"]["enabled"]
+    with pytest.raises(CurveMoleError, match="disabled"):
+        manager.invoke("example", lambda: 1 / 0)
+    assert not manager.installed["example"]["enabled"]
