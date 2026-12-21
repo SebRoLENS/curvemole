@@ -343,7 +343,31 @@ def test_numeric_table_footer_text_is_ignored_without_warning():
     assert warnings == []
     table = numeric_table(["1 2 3", "4 5", "6 7 8 9"], delimiter=None, warnings=warnings)
     assert table.shape == (3, 3) and np.isnan(table[1, 2])
-    assert len(warnings) == 1 and "extra values were ignored" in warnings[0]
+    # The short row is padded with a missing value, and that is reported too.
+    assert len(warnings) == 2 and "'4 5'" in warnings[0] and "extra values were ignored" in warnings[1]
+
+
+@pytest.mark.parametrize("lines, expected, messages", [
+    # A footer that starts with a number is text, not a point with a missing Y.
+    (["x y", "1 2", "3 4", "100 points acquired"], [[1, 2], [3, 4]], []),
+    # A lone number between data rows is not data with a missing value either.
+    (["1 2", "5", "3 4"], [[1, 2], [3, 4]], ["Skipped 1 non-numeric row"]),
+    # Missing-value markers keep the row; extra text past the first row's width is only extra.
+    (["1 2", "3 --", "5 NA", "7 8 note"], [[1, 2], [3, np.nan], [5, np.nan], [7, 8]],
+     ["2 data rows have empty", "more values than the first data row"]),
+    # Text between rows that continue X is skipped; a block that restarts X is not appended.
+    (["1 2", "3 4", "comment", "5 6"], [[1, 2], [3, 4], [5, 6]], ["Skipped 1 non-numeric row"]),
+    (["Scan 1", "1 2", "3 4", "Scan 2", "1 5", "3 6"], [[1, 2], [3, 4]], ["Only the first data block"]),
+    (["9 2", "8 4", "Scan 2", "9 5", "8 6"], [[9, 2], [8, 4]], ["Only the first data block"]),
+])
+def test_numeric_table_separates_data_text_and_further_blocks(lines, expected, messages):
+    from curvemole.core.formats.textual import numeric_table
+
+    warnings: list[str] = []
+    np.testing.assert_allclose(numeric_table(lines, delimiter=None, warnings=warnings), expected)
+    assert len(warnings) == len(messages)
+    for warning, message in zip(warnings, messages, strict=True):
+        assert message in warning
 
 
 def test_witec_graph_ascii(tmp_path):
@@ -540,6 +564,12 @@ def test_gsas_xye_and_chi(tmp_path):
     chi.write_text("title\n2-Theta Angle (Degrees)\nIntensity\n32\n" + "".join(f"{a} {b}\n" for a, b in zip(x, Y, strict=False)))
     curve = single(chi)
     assert (curve.x_label, curve.x_unit) == ("2θ", "°")
+    # A footer, even one starting with a number, does not change the declared point count.
+    chi.write_text("title\n2-Theta Angle (Degrees)\nIntensity\n32\n"
+                   + "".join(f"{a} {b}\n" for a, b in zip(x, Y, strict=False)) + "32 points written\nEnd\n")
+    curve = single(chi)
+    np.testing.assert_allclose(curve.x, x)
+    np.testing.assert_allclose(curve.y, Y)
 
 
 # ---------------------------------------------------------------------------
@@ -623,28 +653,90 @@ def test_excel_sheets_header_detection_and_mapping(tmp_path):
     assert float(explicit.preview.iloc[0, 0]) == X[0]
 
 
-def test_hdf5_external_and_virtual_storage_is_refused(tmp_path):
-    """Audit IMP-8: external storage made the reader copy arbitrary local files into the project."""
+def _hdf5_pair(path, make_x):
+    """A NeXus file whose NXdata axis "x" is made by ``make_x`` in the NXdata group."""
     import h5py
 
-    secret = tmp_path / "secret.bin"
-    secret.write_bytes(np.arange(16, dtype="<f8").tobytes())
-    path = tmp_path / "external.h5"
     with h5py.File(path, "w") as handle:
-        handle.create_dataset("x", shape=(16,), dtype="<f8", external=[(str(secret), 0, 128)])
-        handle.create_dataset("y", data=np.arange(16.))
-    with pytest.raises(DataValidationError, match="other files"):
-        curves(path)
-    source = tmp_path / "source.h5"
-    with h5py.File(source, "w") as handle:
-        handle["data"] = np.vstack([X, Y])
-    layout = h5py.VirtualLayout(shape=(2, len(X)), dtype="f8")
-    layout[:] = h5py.VirtualSource(str(source), "data", shape=(2, len(X)))
-    virtual = tmp_path / "virtual.h5"
-    with h5py.File(virtual, "w") as handle:
-        handle.create_virtual_dataset("table", layout)
-    with pytest.raises(DataValidationError, match="other files"):
-        curves(virtual)
+        group = handle.create_group("data")
+        group.attrs.update({"NX_class": "NXdata", "signal": "y", "axes": "x"})
+        make_x(group)
+        group.create_dataset("y", data=np.asarray(Y, dtype=float))
+    return path
+
+
+def test_hdf5_storage_in_other_files_is_read_only_inside_the_file_folder(tmp_path, monkeypatch):
+    """Audit IMP-8: external storage, virtual datasets and external links read other files.
+
+    They are read only when every such file lies in the opened file's folder
+    tree, resolved relative to the HDF5 file (not to the working directory).
+    """
+    import h5py
+
+    folder, outside = tmp_path / "data", tmp_path / "outside"
+    (folder / "raw").mkdir(parents=True)
+    outside.mkdir()
+    values = np.asarray(X, dtype="<f8")
+    (folder / "raw" / "x.bin").write_bytes(values.tobytes())
+    (outside / "x.bin").write_bytes((values + 1000).tobytes())
+    with h5py.File(folder / "source.h5", "w") as handle:
+        handle["x"] = values
+    with h5py.File(outside / "source.h5", "w") as handle:
+        handle["x"] = values + 1000
+    # The working directory holds decoys with the relative names used below.
+    (outside / "raw").mkdir()
+    (outside / "raw" / "x.bin").write_bytes((values + 1000).tobytes())
+    monkeypatch.chdir(outside)
+    count = len(values)
+
+    def virtual(source, dataset="x"):
+        def make(handle):
+            layout = h5py.VirtualLayout(shape=(count,), dtype="f8")
+            layout[:] = h5py.VirtualSource(source, dataset, shape=(count,))
+            handle.create_virtual_dataset("x", layout)
+        return make
+
+    allowed = {
+        "external_relative": lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                        external=[("raw/x.bin", 0, 8 * count)]),
+        "external_absolute_inside": lambda h: h.create_dataset(
+            "x", shape=(count,), dtype="<f8", external=[(str(folder / "raw" / "x.bin"), 0, 8 * count)]),
+        "virtual_relative": virtual("source.h5"),
+        "virtual_same_file": lambda h: (h.create_dataset("stored", data=values),
+                                        h.create_virtual_dataset("x", _same_file_layout(h5py, count))),
+        "external_link": lambda h: h.__setitem__("x", h5py.ExternalLink("source.h5", "x")),
+    }
+    for name, make in allowed.items():
+        curve = single(_hdf5_pair(folder / f"{name}.h5", make))
+        np.testing.assert_allclose(curve.x, values, err_msg=name)
+    refused = {
+        "external_outside": lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                       external=[(str(outside / "x.bin"), 0, 8 * count)]),
+        "external_parent": lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                      external=[("../outside/x.bin", 0, 8 * count)]),
+        "virtual_outside": virtual(str(outside / "source.h5")),
+        "virtual_parent": virtual("../outside/source.h5"),
+        # Missing next to the file: HDF5 would fall back to the working directory's decoy.
+        "virtual_missing": virtual("raw/x_source.h5"),
+        "external_link_outside": lambda h: h.__setitem__("x", h5py.ExternalLink(str(outside / "source.h5"), "x")),
+    }
+    with h5py.File(outside / "raw" / "x_source.h5", "w") as handle:
+        handle["x"] = values + 1000
+    # A virtual source inside the folder that is itself virtual and points outside.
+    _hdf5_pair(folder / "chained.h5", virtual(str(outside / "source.h5")))
+    refused["virtual_chain"] = virtual("chained.h5", "/data/x")
+    (folder / "link.bin").symlink_to(outside / "x.bin")
+    refused["external_symlink"] = lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                             external=[("link.bin", 0, 8 * count)])
+    for name, make in refused.items():
+        with pytest.raises(DataValidationError, match="outside the folder"):
+            single(_hdf5_pair(folder / f"{name}.h5", make))
+
+
+def _same_file_layout(h5py, count):
+    layout = h5py.VirtualLayout(shape=(count,), dtype="f8")
+    layout[:] = h5py.VirtualSource(".", "/data/stored", shape=(count,))
+    return layout
 
 
 def test_hdf5_nexus_and_generic(tmp_path):

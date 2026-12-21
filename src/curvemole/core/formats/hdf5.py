@@ -9,6 +9,8 @@ group and length so that the user can choose X and Y.
 
 from __future__ import annotations
 
+import contextvars
+import os
 from pathlib import Path
 from typing import Any
 
@@ -78,16 +80,113 @@ def _nx_class(obj: Any) -> str:
     return text(obj.attrs.get("NX_class", ""))
 
 
-def _values(dataset: Any) -> np.ndarray:
-    """A dataset's values, refusing storage outside the file and oversized arrays.
+#: Directory of the HDF5 file being read: data may come only from files inside it.
+_ROOT: contextvars.ContextVar[Path | None] = contextvars.ContextVar("hdf5_root", default=None)
+#: Virtual datasets may point at virtual datasets; deeper chains are refused.
+MAX_VIRTUAL_DEPTH = 4
 
-    External raw storage and virtual datasets make HDF5 read other files on
-    this computer; importing them would copy those bytes into the project.
+
+def _outside(name: str) -> FormatError:
+    return FormatError(_("HDF5 dataset '{name}' reads its values from a file outside the folder of the opened "
+                         "file; CurveMole only reads data stored in that folder or below it.").format(name=name))
+
+
+def _inside(path: Path, root: Path) -> bool:
+    return path == root or root in path.parents
+
+
+def _dataset_file(dataset: Any) -> Path:
+    # h5py reports the file actually opened, also when an external link led there.
+    return Path(os.fsdecode(dataset.file.filename)).resolve()
+
+
+def _source_file(name: str, own: Path, root: Path, dataset_name: str) -> Path:
+    """Resolve a file name stored in the HDF5 file the way it is read here: relative to that file."""
+    if "%" in name:  # printf-style source patterns expand to files that cannot be checked
+        raise _outside(dataset_name)
+    target = Path(name)
+    target = (target if target.is_absolute() else own.parent / target).resolve()
+    if not _inside(target, root) or not target.is_file():
+        raise _outside(dataset_name)
+    return target
+
+
+def _check_storage(dataset: Any, root: Path, depth: int = 0) -> None:
+    """Refuse a dataset whose values (or virtual sources) live outside ``root``."""
+    own = _dataset_file(dataset)
+    if not _inside(own, root):
+        raise _outside(dataset.name)
+    if depth and getattr(dataset, "external", None):
+        # HDF5 resolves external raw files of a virtual source from the working directory.
+        raise _outside(dataset.name)
+    if not getattr(dataset, "is_virtual", False):
+        return
+    if depth >= MAX_VIRTUAL_DEPTH or os.environ.get("HDF5_VDS_PREFIX"):
+        raise _outside(dataset.name)
+    h5py = _h5py()
+    for source in dataset.virtual_sources():
+        if "%" in source.dset_name:
+            raise _outside(dataset.name)
+        if source.file_name == ".":
+            item = dataset.file.get(source.dset_name)
+            if isinstance(item, h5py.Dataset):
+                _check_storage(item, root, depth + 1)
+            continue
+        # HDF5 looks next to the virtual file first, and in the working directory
+        # only when the file is missing there: require it to exist next to it.
+        target = _source_file(source.file_name, own, root, dataset.name)
+        try:
+            with h5py.File(target, "r") as handle:
+                item = handle.get(source.dset_name)
+                if isinstance(item, h5py.Dataset):
+                    _check_storage(item, root, depth + 1)
+        except OSError as exc:
+            raise FormatError(_("HDF5 dataset '{name}' has an unreadable virtual source: {exc}").format(
+                name=dataset.name, exc=exc)) from exc
+
+
+def _read_external(dataset: Any, own: Path, root: Path) -> np.ndarray:
+    """Values kept in external raw files, read relative to the HDF5 file.
+
+    HDF5 itself would look for relative names in the working directory.
     """
-    if getattr(dataset, "external", None) or getattr(dataset, "is_virtual", False):
-        raise FormatError(_("HDF5 dataset '{name}' stores its values in other files; CurveMole only reads "
-                            "data stored inside the opened file.").format(name=dataset.name))
+    dtype = dataset.dtype
+    if dtype.kind not in "biuf" or dtype.fields is not None:
+        raise FormatError(_("HDF5 dataset '{name}' keeps non-numeric values in external files.").format(
+            name=dataset.name))
+    needed = int(np.prod(dataset.shape, dtype=object)) * dtype.itemsize
+    chunks: list[bytes] = []
+    for name, offset, size in dataset.external:
+        if needed <= 0:
+            break
+        target = _source_file(os.fsdecode(name), own, root, dataset.name)
+        wanted = min(int(size), needed)  # The last segment may declare an unlimited size.
+        with target.open("rb") as stream:
+            stream.seek(int(offset))
+            chunk = stream.read(wanted)
+        chunks.append(chunk)
+        needed -= len(chunk)
+        if len(chunk) < wanted:
+            break
+    if needed > 0:
+        raise FormatError(_("HDF5 dataset '{name}' is truncated: its external file holds fewer values than "
+                            "declared.").format(name=dataset.name))
+    return np.frombuffer(b"".join(chunks), dtype=dtype).reshape(dataset.shape).copy()
+
+
+def _values(dataset: Any) -> np.ndarray:
+    """A dataset's values, refusing data from outside the opened file's folder and oversized arrays.
+
+    External raw storage, virtual datasets and external links make HDF5 read
+    other files; they are read only when every such file lies in the folder of
+    the opened file (or below it), so a crafted file cannot copy other files of
+    this computer into a project.
+    """
     check_size(int(np.prod(dataset.shape, dtype=object)) if dataset.shape else 1)
+    root = _ROOT.get() or _dataset_file(dataset).parent
+    _check_storage(dataset, root)
+    if getattr(dataset, "external", None):
+        return _read_external(dataset, _dataset_file(dataset), root)
     return dataset[()]
 
 
@@ -320,6 +419,14 @@ def _generic_frame(handle: Any, kind: str, names: list[str]):
 
 
 def read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> FormatResult:
+    token = _ROOT.set(_dataset_file(handle).parent)
+    try:
+        return _read_handle(handle, table, matlab=matlab)
+    finally:
+        _ROOT.reset(token)
+
+
+def _read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> FormatResult:
     names, generic, groups = _list(handle)
     if not names:
         raise FormatError(_("The file contains no NeXus NXdata group and no numeric datasets."))

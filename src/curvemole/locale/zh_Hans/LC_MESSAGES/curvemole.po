@@ -464,9 +464,6 @@ msgstr "ALS 能很好地处理缓慢变化的基线。减小 p 可将基线压�
 msgid "The background window must contain at least three data points."
 msgstr "本底窗口必须至少包含三个数据点。"
 
-msgid "The three-parameter Tougaard cross-section needs D greater than 0."
-msgstr ""
-
 msgid "Window start"
 msgstr "窗口起点"
 
@@ -490,6 +487,9 @@ msgstr "尖锐反射峰之间平滑的 XRD 本底：略大于峰的滚动球可�
 
 msgid "A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks."
 msgstr "强而宽的荧光或散射本底最适合用 arPLS 跟随：它对噪声稳健，且仅需平滑度 λ。若基线进入峰内，请增大 λ。"
+
+msgid "The three-parameter Tougaard cross-section with D = 0 is infinite at an energy loss on this grid; use D greater than 0."
+msgstr ""
 
 msgid "ALS (asymmetric least squares)"
 msgstr "ALS（非对称最小二乘法）"
@@ -2597,7 +2597,15 @@ msgid "Reading HDF5/NeXus files requires the 'h5py' package."
 msgstr "读取 HDF5/NeXus 文件需要“h5py”包。"
 
 #, python-brace-format
-msgid "HDF5 dataset '{name}' stores its values in other files; CurveMole only reads data stored inside the opened file."
+msgid "HDF5 dataset '{name}' reads its values from a file outside the folder of the opened file; CurveMole only reads data stored in that folder or below it."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' keeps non-numeric values in external files."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' is truncated: its external file holds fewer values than declared."
 msgstr ""
 
 #, python-brace-format
@@ -2615,6 +2623,10 @@ msgstr "NeXus 轴“{axis}”与信号长度不匹配。"
 #, python-brace-format
 msgid "The file has no dataset or NXdata group '{table}'. Available: {names}."
 msgstr "文件没有数据集或 NXdata 组“{table}”。可用项：{names}。"
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' has an unreadable virtual source: {exc}"
+msgstr ""
 
 msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
 msgstr "JASCO 文件没有 'Y-Data' 或 'DataInfo' 流。"
@@ -2897,6 +2909,10 @@ msgstr[0] ""
 msgid "{count} data row has more values than the first data row; the extra values were ignored (first: '{line}')."
 msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
 msgstr[0] ""
+
+#, python-brace-format
+msgid "Only the first data block was imported: the rows after '{text}' start again from X = {x:g} and were ignored."
+msgstr ""
 
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr "未找到 '>>>>>Begin Spectral Data<<<<<' 标记。"

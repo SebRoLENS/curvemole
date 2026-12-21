@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import copy
 import hashlib
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -805,7 +806,8 @@ class Curve:
             self._recompute()
             self._mark_modified()
 
-    def _recompute(self) -> None:
+    def _recompute(self, before_step: Callable[[Transformation, np.ndarray, np.ndarray], Transformation] | None = None,
+                   ) -> None:
         x = np.asarray(self.original_x).copy()
         y = np.asarray(self.original_y).copy()
         sigma = None if self.sigma_y is None else np.asarray(self.sigma_y).copy()
@@ -837,6 +839,9 @@ class Curve:
             if column_axes[axis] not in columns:
                 columns[column_axes[axis]] = values
         for transformation in self.transformations:
+            if before_step is not None:
+                # Observe (or substitute) a step with the original rows and Y it applies to.
+                transformation = before_step(transformation, rows, y)
             op, p = transformation.operation, transformation.parameters
             if op in {"move_points", "delete_points"}:
                 requested = p.get("indices", [])
@@ -1183,34 +1188,55 @@ def rebase_point_moves(curve: Curve, transformations: list[Transformation]) -> l
     scratch.masks = copy.deepcopy(curve.masks)
     scratch._mask_original_excluded = {mask.id: curve.original_mask(mask) for mask in curve.masks.values()}
     scratch.redo_transformations = []
+    later = {id(item) for item in new[first_change:]
+             if item.operation == "move_points" and "y" in item.parameters and id(item) in old_index}
 
-    def frame(stack: list[Transformation]) -> tuple[np.ndarray, np.ndarray]:
-        scratch.transformations = list(stack)
-        scratch._recompute()
-        return scratch._row_indices, scratch._y
+    def located(item: Transformation, rows: np.ndarray, y: np.ndarray) -> np.ndarray | None:
+        """Y of the moved rows in this frame, or None if a row is missing."""
+        try:
+            requested = np.asarray(item.parameters["indices"], dtype=int)
+            positions = np.searchsorted(rows, requested)
+        except (ValueError, TypeError, KeyError):
+            return None  # The replay itself reports malformed point edits.
+        if (requested.ndim == 1 and np.all(positions < len(rows))
+                and np.array_equal(rows[np.minimum(positions, len(rows) - 1)], requested)):
+            return y[positions].copy()
+        return None
 
-    result = new[:first_change]
-    for item in new[first_change:]:
-        p = item.parameters
-        if item.operation == "move_points" and "y" in p and id(item) in old_index:
-            try:
-                old_rows, old_y = frame(old[:old_index[id(item)]])
-                new_rows, new_y = frame(result)
-                requested = np.asarray(p["indices"], dtype=int)
-                old_positions = np.searchsorted(old_rows, requested)
-                new_positions = np.searchsorted(new_rows, requested)
-                valid = (np.all(old_positions < len(old_rows)) and np.all(new_positions < len(new_rows))
-                         and np.array_equal(old_rows[np.minimum(old_positions, len(old_rows) - 1)], requested)
-                         and np.array_equal(new_rows[np.minimum(new_positions, len(new_rows) - 1)], requested))
-                if valid:
-                    shift = new_y[new_positions] - old_y[old_positions]
-                    moved = _array(p["y"], length=len(requested)) + shift
+    # One replay of each stack, observing Y just before every later move.
+    before_old: dict[int, np.ndarray | None] = {}
+
+    def observe(item: Transformation, rows: np.ndarray, y: np.ndarray) -> Transformation:
+        if id(item) in later:
+            before_old[id(item)] = located(item, rows, y)
+        return item
+
+    def rebase(item: Transformation, rows: np.ndarray, y: np.ndarray) -> Transformation:
+        replacement = item
+        old_y = before_old.get(id(item))
+        if old_y is not None:
+            new_y = located(item, rows, y)
+            if new_y is not None:
+                try:
+                    shift = new_y - old_y
+                    moved = _array(item.parameters["y"], length=len(old_y)) + shift
                     if np.any(shift != 0) and np.all(np.isfinite(moved)):
-                        item = replace(item, parameters={**p, "y": moved.tolist()})
-            except (DataValidationError, ValueError, TypeError, IndexError, KeyError, FloatingPointError):
-                pass  # The caller's own replay reports an inconsistent stack.
-        result.append(item)
-    return result
+                        replacement = replace(item, parameters={**item.parameters, "y": moved.tolist()})
+                except (DataValidationError, ValueError, TypeError):
+                    pass  # The caller's own replay reports an inconsistent stack.
+        rebased[id(item)] = replacement
+        return replacement
+
+    rebased: dict[int, Transformation] = {}
+    with contextlib.suppress(DataValidationError, ValueError, TypeError, IndexError, KeyError, FloatingPointError):
+        scratch.transformations = old
+        scratch._recompute(observe)
+    if before_old:
+        with contextlib.suppress(DataValidationError, ValueError, TypeError, IndexError, KeyError,
+                                 FloatingPointError):
+            scratch.transformations = new
+            scratch._recompute(rebase)
+    return [rebased.get(id(item), item) for item in new]
 
 
 def aligned_operand(
@@ -1228,6 +1254,11 @@ def aligned_operand(
 
 #: Knot intervals over which a cubic-spline ordinate response is propagated.
 _CUBIC_REACH = 80
+#: Relative weight below which a knot with an unknown (NaN) error does not make
+#: a cubic-interpolated error unknown. Far knots weigh ~2**-distance; 1e-9 keeps
+#: an unknown error local (about 15 intervals) while any knot that measurably
+#: shapes the target still marks its error as unknown.
+_CUBIC_UNKNOWN_TOLERANCE = 1e-9
 
 
 def align_operand_with_errors(
@@ -1280,6 +1311,15 @@ def align_operand_with_errors(
             # spline system), so beyond _CUBIC_REACH intervals it is below
             # 2**-_CUBIC_REACH and those targets are skipped: O(N) instead of O(N²).
             interpolated_errors = np.zeros((2, len(target_x)))
+            # A knot with an unknown error (NaN) makes a target's error unknown
+            # only where its weight matters: every knot has a (tiny) non-zero
+            # weight on every target, so the reach of an unknown error must not
+            # depend on _CUBIC_REACH. Weights below _CUBIC_UNKNOWN_TOLERANCE
+            # times the largest weight of that target are ignored.
+            unknown_knots = ~np.all(np.isfinite(errors), axis=0)
+            known_errors = np.where(unknown_knots, 0., errors)
+            largest_weight = np.zeros(len(target_x))
+            largest_unknown = np.zeros(len(target_x))
             finite_targets = np.isfinite(target_x)
             order = np.flatnonzero(finite_targets)[np.argsort(target_x[finite_targets], kind="stable")]
             ordered_x = target_x[order]
@@ -1299,9 +1339,16 @@ def align_operand_with_errors(
                 basis = np.zeros((window.stop - window.start, len(indices)))
                 basis[indices - window.start, np.arange(len(indices))] = 1
                 weights = CubicSpline(sx[window], basis, extrapolate=extrapolate)(target_x[targets])
-                contributions = np.where(weights == 0, 0., _scale_interval(*errors[:, None, indices], weights))
+                contributions = _scale_interval(*known_errors[:, None, indices], weights)
                 interpolated_errors[:, targets] = np.hypot(
                     interpolated_errors[:, targets], np.hypot.reduce(contributions, axis=-1))
+                magnitude = np.abs(weights)
+                largest_weight[targets] = np.fmax(largest_weight[targets], magnitude.max(axis=-1))
+                if unknown_knots[indices].any():
+                    largest_unknown[targets] = np.fmax(
+                        largest_unknown[targets], magnitude[:, unknown_knots[indices]].max(axis=-1))
+            unknown = largest_unknown > _CUBIC_UNKNOWN_TOLERANCE * largest_weight
+            interpolated_errors[:, unknown] = np.nan
     else:
         raise DataValidationError(_("Unknown interpolation method: {method}").format(method=method))
     values[outside] = np.nan

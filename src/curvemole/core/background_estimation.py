@@ -436,7 +436,10 @@ def _tougaard_integral(xs, signal, C, D, variant, *, binding):
         return integral
     steps = np.diff(xs)
     step = float(steps.mean())
-    if step > 0 and np.allclose(steps, step, rtol=1e-9, atol=0):
+    # Without a positive D the three-parameter kernel has a pole at T = sqrt(C):
+    # FFT rounding near it would differ from the direct sum, so sum directly.
+    singular = variant == "3" and not D > 0
+    if not singular and step > 0 and np.allclose(steps, step, rtol=1e-9, atol=0):
         from scipy.signal import fftconvolve
 
         kernel = tougaard_kernel(step * np.arange(n), 1.0, C, D, variant=variant)
@@ -452,7 +455,12 @@ def _tougaard_integral(xs, signal, C, D, variant, *, binding):
         if not binding:
             losses = -losses
         valid = losses > 0
-        values = np.where(valid, tougaard_kernel(np.where(valid, losses, 1.0), 1.0, C, D, variant=variant), 0.0)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            kernel = tougaard_kernel(np.where(valid, losses, 1.0), 1.0, C, D, variant=variant)
+        values = np.where(valid, kernel, 0.0)
+        if not np.all(np.isfinite(values)):
+            raise DataValidationError(_("The three-parameter Tougaard cross-section with D = 0 is infinite at "
+                                        "an energy loss on this grid; use D greater than 0."))
         integral[rows] = values @ signal
     return integral
 
@@ -471,8 +479,6 @@ def _tougaard(x, y, used, *, start=None, end=None, energy_scale="binding", varia
     else:
         reference = _end_intensity(values, last, average, -1)
         target = _end_intensity(values, first, average, +1)
-    if variant == "3" and not D > 0:
-        raise DataValidationError(_("The three-parameter Tougaard cross-section needs D greater than 0."))
     signal = (ys - reference) * widths
     integral = _tougaard_integral(xs, signal, C, D, variant, binding=energy_scale == "binding")
     if fit_B:

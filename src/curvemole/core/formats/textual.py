@@ -42,16 +42,23 @@ def _excerpt(line: str) -> str:
     return text if len(text) <= 40 else text[:39] + "…"
 
 
+#: Cells that stand for a missing value inside a data row.
+_MISSING_CELLS = frozenset({"", "-", "--", "na", "n/a", "null", "none", "?"})
+
+
 def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_comma: bool | None = None,
                   min_columns: int = 2, warnings: list[str] | None = None) -> np.ndarray:
-    """Parse the numeric rows of a data block (blank lines skipped).
+    """Parse the numeric rows of the first data block (blank lines skipped).
 
-    Leading text (headers) is skipped. After the first numeric row, every
-    numeric row is imported: a row that starts with a number but holds empty,
-    "--" or text cells keeps those cells as missing values (NaN), and text rows
-    between data rows are skipped. Both are reported in ``warnings`` instead of
-    truncating the table there. Text after the last data row (a footer) is
-    ignored.
+    Leading text (headers) is skipped. A data row starts with a number and has
+    at least one more number or missing-value cell (empty, "--", "NA"): its
+    missing or text cells, and the cells of a row shorter than the first one,
+    are imported as missing values (NaN). Other rows are text: between data
+    rows they are skipped, after the last data row (a footer) they are
+    ignored. When the rows after a text row restart X (a second block, such as
+    another scan), the table stops at the first block. Everything skipped or
+    imported as missing is reported in ``warnings`` instead of silently
+    changing the table.
     """
     rows: list[list[float]] = []
     delimiter = guess_delimiter(lines) if delimiter is None else delimiter
@@ -62,6 +69,7 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
     skipped: list[str] = []
     missing: list[str] = []
     truncated: list[str] = []
+    ignored_block: str | None = None
     for line in lines:
         if not line.strip():
             continue
@@ -74,11 +82,18 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
             if not complete:
                 continue  # Header or title lines before the data.
             width = len(values)
-        elif not values or values[0] is None:
+        elif (not values or values[0] is None
+              or not any(value is not None or part.strip().strip('"').casefold() in _MISSING_CELLS
+                         for part, value in zip(parts[1:], values[1:], strict=True))):
             pending_skipped.append(line)  # Text row; reported only if data rows follow.
             continue
-        elif not complete:
-            missing.append(line)
+        if pending_skipped and len(rows) >= 2:
+            direction = rows[-1][0] - rows[-2][0]
+            if direction and (values[0] - rows[-1][0]) * direction <= 0:
+                ignored_block = line  # X restarts after text: a further block, not more rows.
+                break
+        if len(values) < width or any(value is None for value in values[:width]):
+            missing.append(line)  # Cells past the first row's width are only reported as extra.
         if len(values) > width:
             truncated.append(line)
         values = [float("nan") if value is None else value for value in values]
@@ -109,6 +124,10 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
                 "{count} data rows have more values than the first data row; the extra values were ignored "
                 "(first: '{line}').",
                 len(truncated)).format(count=len(truncated), line=_excerpt(truncated[0])))
+        if ignored_block is not None:
+            warnings.append(_("Only the first data block was imported: the rows after '{text}' start "
+                              "again from X = {x:g} and were ignored.").format(
+                text=_excerpt(pending_skipped[-1]), x=number(fields(ignored_block, delimiter)[0], decimal_comma)))
     return np.asarray(rows, dtype=float)
 
 

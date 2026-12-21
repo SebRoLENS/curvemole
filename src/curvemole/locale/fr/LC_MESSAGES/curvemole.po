@@ -464,9 +464,6 @@ msgstr "Une ligne de base variant lentement est bien traitée par l’ALS. Dimin
 msgid "The background window must contain at least three data points."
 msgstr "La fenêtre de fond doit contenir au moins trois points de données."
 
-msgid "The three-parameter Tougaard cross-section needs D greater than 0."
-msgstr ""
-
 msgid "Window start"
 msgstr "Début de fenêtre"
 
@@ -490,6 +487,9 @@ msgstr "Un fond XRD lisse entre des réflexions nettes : une boule roulante lé
 
 msgid "A strong, broad fluorescence or scattering background is best followed by arPLS: it is robust to noise and needs only the smoothness λ. Increase λ if the baseline enters the peaks."
 msgstr "Un fond fort et large de fluorescence ou de diffusion est mieux suivi par arPLS : il est robuste au bruit et ne nécessite que le lissage λ. Augmentez λ si la ligne de base entre dans les pics."
+
+msgid "The three-parameter Tougaard cross-section with D = 0 is infinite at an energy loss on this grid; use D greater than 0."
+msgstr ""
 
 msgid "ALS (asymmetric least squares)"
 msgstr "ALS (moindres carrés asymétriques)"
@@ -2600,7 +2600,15 @@ msgid "Reading HDF5/NeXus files requires the 'h5py' package."
 msgstr "La lecture de fichiers HDF5/NeXus nécessite le paquet 'h5py'."
 
 #, python-brace-format
-msgid "HDF5 dataset '{name}' stores its values in other files; CurveMole only reads data stored inside the opened file."
+msgid "HDF5 dataset '{name}' reads its values from a file outside the folder of the opened file; CurveMole only reads data stored in that folder or below it."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' keeps non-numeric values in external files."
+msgstr ""
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' is truncated: its external file holds fewer values than declared."
 msgstr ""
 
 #, python-brace-format
@@ -2618,6 +2626,10 @@ msgstr "L’axe NeXus « {axis} » ne correspond pas à la longueur du signal.
 #, python-brace-format
 msgid "The file has no dataset or NXdata group '{table}'. Available: {names}."
 msgstr "Le fichier n’a aucun ensemble de données ni groupe NXdata « {table} ». Disponibles : {names}."
+
+#, python-brace-format
+msgid "HDF5 dataset '{name}' has an unreadable virtual source: {exc}"
+msgstr ""
 
 msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
 msgstr "Le fichier JASCO n’a aucun flux 'Y-Data' ou 'DataInfo'."
@@ -2903,6 +2915,10 @@ msgid "{count} data row has more values than the first data row; the extra value
 msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
 msgstr[0] ""
 msgstr[1] ""
+
+#, python-brace-format
+msgid "Only the first data block was imported: the rows after '{text}' start again from X = {x:g} and were ignored."
+msgstr ""
 
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr "Aucun marqueur '>>>>>Begin Spectral Data<<<<<' n’a été trouvé."

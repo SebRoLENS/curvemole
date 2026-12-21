@@ -128,3 +128,31 @@ def test_cubic_interpolation_errors_match_the_dense_spline_response(extrapolate)
     expected_plus = np.sqrt(np.sum((weights * np.where(weights < 0, errors[0], errors[1])) ** 2, axis=1))
     np.testing.assert_allclose(actual[0], expected, rtol=1e-12, equal_nan=True)
     np.testing.assert_allclose(actual[1], expected_plus, rtol=1e-12, equal_nan=True)
+
+
+def test_an_unknown_operand_error_stays_local_with_cubic_interpolation(monkeypatch) -> None:
+    """One knot without a usable error makes only nearby cubic errors unknown,
+    independently of the window used to evaluate the spline response."""
+    from curvemole.core import data as data_module
+    from curvemole.core.data import align_operand_with_errors
+
+    source_x = np.linspace(0., 100., 1003)
+    source_y = np.sin(source_x / 7)
+    errors = np.full((2, len(source_x)), 0.1)
+    errors[:, 500] = np.nan
+    target_x = np.linspace(0., 100., 1000)
+    _values, cubic = align_operand_with_errors(target_x, source_x, source_y, method="cubic",
+                                               extrapolate=False, errors=errors)
+    unknown = np.flatnonzero(np.isnan(cubic[0]))
+    assert 2 <= len(unknown) <= 40
+    assert np.all(np.abs(target_x[unknown] - source_x[500]) < 2.)
+    monkeypatch.setattr(data_module, "_CUBIC_REACH", 40)
+    _values, narrower = align_operand_with_errors(target_x, source_x, source_y, method="cubic",
+                                                  extrapolate=False, errors=errors)
+    np.testing.assert_array_equal(np.isnan(narrower[0]), np.isnan(cubic[0]))
+    np.testing.assert_allclose(narrower, cubic, rtol=1e-12, equal_nan=True)
+    _values, linear = align_operand_with_errors(target_x, source_x, source_y, method="linear",
+                                                extrapolate=False, errors=errors)
+    right = np.clip(np.searchsorted(source_x, target_x), 1, len(source_x) - 1)
+    touches = (right == 500) | ((right == 501) & (target_x != source_x[501]))
+    np.testing.assert_array_equal(np.isnan(linear[0]), touches & (target_x != source_x[499]))
