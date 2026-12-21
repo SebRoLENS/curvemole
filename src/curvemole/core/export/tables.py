@@ -834,9 +834,15 @@ def mcmc_dataframe(project: Project) -> pd.DataFrame:
 def value_with_error(value: float, error: float | None) -> str:
     if error is None or not math.isfinite(error) or error <= 0:
         return f"{value:.10g}"
-    exponent = math.floor(math.log10(abs(error)))
-    digits = max(0, 1 - exponent)
-    return f"{value:.{digits}f} ± {error:.{digits}f}"
+    # Two significant figures of the error, decided after rounding it (0.0996
+    # rounds to 0.10, not 0.100); the value is rounded at the same position,
+    # also left of the decimal point for large errors (56800 ± 1200).
+    places = 1 - math.floor(math.log10(error))
+    rounded = round(error, places)
+    places = 1 - math.floor(math.log10(rounded))
+    digits = max(0, places)
+    shown_value = round(value, places) + 0.0 if math.isfinite(value) else value  # no "-0.00"
+    return f"{shown_value:.{digits}f} ± {round(error, places):.{digits}f}"
 
 
 def export_dataframe(frame: pd.DataFrame, path: str | Path, *, delimiter: str = ",") -> Path:

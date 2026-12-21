@@ -327,3 +327,16 @@ def test_full_report_reproducibility_section_is_structured_json(tmp_path):
         "small": [0.0, 1.0, 2.0],
         "large": {"array": {"shape": [20000], "dtype": "<f8", "values": "stored in the project file"}},
         "x": "Infinity"}
+
+
+@pytest.mark.parametrize(("value", "error", "text"), [
+    (1.23456, 0.0996, "1.23 ± 0.10"),
+    (56789.0, 1234.0, "56800 ± 1200"),
+    (4.0, 0.0023, "4.0000 ± 0.0023"),
+    (-0.0004, 0.05, "0.000 ± 0.050"),
+    (12.5, None, "12.5"),
+])
+def test_value_with_error_rounds_to_two_significant_figures_of_the_error(value, error, text):
+    from curvemole.core.export.tables import value_with_error
+
+    assert value_with_error(value, error) == text
