@@ -119,6 +119,14 @@ def resume_sequence(window: Any) -> None:
     # propagating fitter deliberately skips the first curve and starts at the next one.
     source_id = window.active_curve_id or result.paused_curve_id
     existing_ids = {curve.id for curve in window.project.curves}
+    if source_id != result.paused_curve_id and source_id in existing_ids and (
+        source_id in plan.curve_ids[start + 1:]
+        or window.project.dataset.curve(source_id).state != CurveState.FITTED
+    ):
+        # Browsing a queued or unfitted spectrum during the pause does not make
+        # it the source: only a fitted spectrum outside the queue can replace
+        # the approved paused one.
+        source_id = result.paused_curve_id
     if source_id not in existing_ids:
         window._notify(window.tr("Activate the corrected source spectrum first."), warning=True)
         return
