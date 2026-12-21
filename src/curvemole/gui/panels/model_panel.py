@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.background_status import background_component_status
 from curvemole.core.data import CurveState
+from curvemole.core.errors import CurveMoleError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry
@@ -879,8 +880,18 @@ class ModelPanel(QWidget):
                 baseline = baseline.to_dict(arrays=False)
             background_note = background_uncertainty_note(baseline)
             treatment = background_uncertainty_record(baseline)
+            from curvemole.core.export.records import parameter_uncertainty_is_current
+
+            curve = self.project.dataset.curve(self.curve_id)
+            stale_fit = curve.state != CurveState.FITTED
+            # Stored errors describe the current values only while the fit is current.
+            try:
+                errors_current = parameter_uncertainty_is_current(self.project, curve)
+            except CurveMoleError:
+                # Unresolvable links (shown elsewhere): the fit cannot be checked.
+                errors_current = False
             outdated = (not background_uncertainty_is_current(self.project, treatment) if treatment
-                        else self.project.dataset.curve(self.curve_id).state != CurveState.FITTED)
+                        else stale_fit)
             provenance = _(DISPLAY_METHODS[chosen]) if chosen else self.tr("No analysis selected")
             if confidence is not None:
                 provenance = self.tr("{method} ({confidence} confidence)").format(
@@ -893,8 +904,13 @@ class ModelPanel(QWidget):
                 value.setData(Qt.ItemDataRole.UserRole, (component.id, name, "value"))
                 self.parameters.setItem(row, 1, value)
                 error = QTableWidgetItem(
-                    "—" if parameter.standard_error is None else f"{parameter.standard_error:.5g}"
+                    "—" if parameter.standard_error is None or not errors_current
+                    else f"{parameter.standard_error:.5g}"
                 )
+                if parameter.standard_error is not None and not errors_current:
+                    # The data or model changed after the fit that produced this error.
+                    error.setToolTip(self.tr(
+                        "Historical result. The spectrum or model has changed since this analysis."))
                 error.setFlags(error.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.parameters.setItem(row, 2, error)
                 path = model.parameter_path(self.curve_id, component.id, name)
@@ -1096,6 +1112,8 @@ class ModelPanel(QWidget):
                 value = float(item.text()) if item.text().strip() else math.inf
             else:
                 value = float(item.text())
+                if not math.isfinite(value):
+                    raise ValueError(item.text())
         except ValueError:
             QMessageBox.warning(self, self.tr("Parameter"), self.tr("Enter a valid number."))
             self.refresh_parameters()

@@ -7,11 +7,33 @@ PlotWorkspace keeps delegating methods with the historical names.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import QObject
+
+
+def view_to_data(value: float, log: bool) -> float:
+    """Map one view coordinate to data units (pyqtgraph log axes store log10)."""
+    value = float(value)
+    if not log:
+        return value
+    try:
+        return 10.0 ** value
+    except OverflowError:
+        return math.inf if value > 0 else 0.0
+
+
+def data_to_view(value: Any, log: bool) -> Any:
+    """Map data units to view coordinates; non-positive values have no log position."""
+    if not log:
+        return value
+    array = np.asarray(value, dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        result = np.where(array > 0, np.log10(np.where(array > 0, array, 1.0)), np.nan)
+    return float(result) if np.ndim(result) == 0 else result
 
 
 class ViewState(QObject):
@@ -29,6 +51,22 @@ class ViewState(QObject):
             0,
         )
         return index * workspace.x_offset.value(), index * workspace.y_offset.value()
+
+    def _log_axes(self) -> tuple[bool, bool]:
+        ctrl = self.workspace.plot.ctrl
+        return bool(ctrl.logXCheck.isChecked()), bool(ctrl.logYCheck.isChecked())
+
+    def _view_x(self, x: Any) -> Any:
+        return data_to_view(x, self._log_axes()[0])
+
+    def _view_y(self, y: Any) -> Any:
+        return data_to_view(y, self._log_axes()[1])
+
+    def _data_x(self, x: float) -> float:
+        return view_to_data(x, self._log_axes()[0])
+
+    def _data_y(self, y: float) -> float:
+        return view_to_data(y, self._log_axes()[1])
 
     def _from_display_coordinates(self, x: float, y: float) -> tuple[float, float]:
         workspace = self.workspace
@@ -122,7 +160,7 @@ class ViewState(QObject):
                 widths = y_error_widths(curve)
                 if widths is not None:
                     minus, plus = widths
-                    keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus > 0) & (plus > 0)
+                    keep = valid & np.isfinite(minus) & np.isfinite(plus) & (minus >= 0) & (plus >= 0) & ((minus > 0) | (plus > 0))
                     range_y.extend((y[keep]-minus[keep], y[keep]+plus[keep]))
                 if curve.current_sigma_x is not None:
                     sx = curve.current_sigma_x

@@ -93,7 +93,8 @@ def capture_plot_snapshot(workspace) -> PlotSnapshot:
     # Regions already contain the waterfall x offset, just like the traces.
     for item in workspace.plot.items:
         if type(item).__name__ == "LinearRegionItem" and item.isVisible():
-            masked_ranges.append(tuple(item.getRegion()))
+            # Regions are in view coordinates (log10 on logarithmic axes).
+            masked_ranges.append(data_range(item.getRegion(), log_x))
     view = workspace.plot.viewRange()
     residual_view = workspace.residual_plot.viewRange()
     return PlotSnapshot(

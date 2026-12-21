@@ -500,3 +500,19 @@ def test_gamma_only_peak_fallback_width_is_twice_the_half_width():
     points = editable_points(component, registry)
     xs = [x for x, _y in points]
     assert min(xs) == pytest.approx(4.0) and max(xs) == pytest.approx(6.0)
+
+
+def test_width_fallback_treats_gamma_as_half_width():
+    from curvemole.core.functions import FunctionDefinition, ParameterSpec
+    from curvemole.core.registry import FunctionRegistry
+    from curvemole.gui.edit_function_points import editable_points
+
+    definition = FunctionDefinition(
+        "half_width_peak", "Half-width peak", "peak",
+        lambda x, p, _metadata: 1.0 / (1.0 + ((x - p["center"]) / p["gamma"]) ** 2),
+        (ParameterSpec("center", 0.0), ParameterSpec("gamma", 1.0, minimum=0.0)))
+    registry = FunctionRegistry()
+    registry.register(definition)
+    component = Component.create("half_width_peak", registry=registry, initial={"gamma": 2.0})
+    points = editable_points(component, registry)
+    assert points[0][0] == pytest.approx(-4.0) and points[-1][0] == pytest.approx(4.0)

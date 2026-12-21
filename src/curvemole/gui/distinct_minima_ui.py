@@ -9,6 +9,7 @@ one undoable model edit; refit locally to update errors and statistics.
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from PySide6.QtGui import QAction, QColor
@@ -138,14 +139,19 @@ def apply_minimum(window: Any, curve_ids: list[str], values: dict[str, float]) -
         if model is None:
             continue
         parameters = model.parameter_map(curve_id)
-        changed = {path: value for path, value in values.items() if path in parameters}
+        # The minimum may predate edits: apply only finite values of parameters
+        # that are still free, within their current bounds.
+        changed = {path: float(value) for path, value in values.items()
+                   if path in parameters and parameters[path].is_free and math.isfinite(float(value))}
         if not changed:
             continue
         before[curve_id] = model_state(model)
         trial = model.clone()
         for path, parameter in trial.parameter_map(curve_id).items():
             if path in changed:
-                parameter.value = float(changed[path])
+                parameter.value = min(max(changed[path], parameter.minimum), parameter.maximum)
+                parameter.standard_error = parameter.ci_low = parameter.ci_high = None
+                parameter.validate()
         after[curve_id] = model_state(trial)
     if not after:
         window._notify(window.tr("The spectra of this minimum are no longer in the project."), warning=True)

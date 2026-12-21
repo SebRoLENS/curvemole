@@ -2465,6 +2465,8 @@ class MainWindow(QMainWindow):
         parameter = self.project.model_for(curve_id).component(component_id).parameters[name]
         old = getattr(parameter, field)
         try:
+            if field == "value" and not math.isfinite(float(value)):
+                raise ValueError(self.tr("Use a finite initial value and valid limits."))
             setattr(parameter, field, value)
             parameter.validate()
             self._validate_all_links()
@@ -2474,13 +2476,18 @@ class MainWindow(QMainWindow):
             self._show_error(self.tr("Parameter constraint"), exc)
             self.model_panel.refresh_parameters()
             return
-        def assign(value):
+        # A new value invalidates the fit's error and interval for it (Undo restores them).
+        old_errors = (parameter.standard_error, parameter.ci_low, parameter.ci_high)
+        new_errors = (None, None, None) if field == "value" and value != old else old_errors
+
+        def assign(value, errors):
             target = self.project.model_for(curve_id).component(component_id).parameters[name]
             setattr(target, field, value)
+            target.standard_error, target.ci_low, target.ci_high = errors
         self._push_change(
             self.tr("Edit parameter"),
-            lambda: assign(value),
-            lambda: assign(old),
+            lambda: assign(value, new_errors),
+            lambda: assign(old, old_errors),
             modified_curve_ids={curve_id},
         )
 
@@ -2683,7 +2690,7 @@ class MainWindow(QMainWindow):
         self.fit_controller.set_resume_available(available)
 
     def cancel_task(self) -> None:
-        if self.task_runner.cancel():
+        if self.task_runner.cancel(by_user=True):
             self._notify(self.tr("Cancellation requested…"), warning=True)
 
     def rename_function(self, curve_id: str, component_id: str) -> None:
@@ -2981,13 +2988,18 @@ class MainWindow(QMainWindow):
         # A plugin or model Undo can reconstruct parameters between executions.
         # Keep stable paths in the command, rather than retaining old instances.
         paths = {id(parameter): path for path, parameter in self.project.parameter_map().items()}
-        edits = [(paths[id(parameter)].split(".", 2), old, new)
+        # A dragged value invalidates the fit's error and interval for it (Undo restores them).
+        edits = [(paths[id(parameter)].split(".", 2), old, new,
+                  (parameter.standard_error, parameter.ci_low, parameter.ci_high))
                  for parameter, old, new in changes]
 
         def assign(position):
-            for (curve_id, component_id, name), old, new in edits:
+            for (curve_id, component_id, name), old, new, errors in edits:
                 parameter = self.project.model_for(curve_id).component(component_id).parameters[name]
                 parameter.value = (old, new)[position]
+                if new != old:
+                    parameter.standard_error, parameter.ci_low, parameter.ci_high = (
+                        errors if position == 0 else (None, None, None))
 
         try:
             assign(1)
@@ -2999,7 +3011,7 @@ class MainWindow(QMainWindow):
             return
         assign(0)
         self._push_change(text, lambda: assign(1), lambda: assign(0),
-                          modified_curve_ids={key[0] for key, _old, _new in edits})
+                          modified_curve_ids={key[0] for key, *_ in edits})
 
     def _set_data_point_edit_mode(self, enabled: bool) -> None:
         editor = self.plot_workspace.point_editor
@@ -3409,7 +3421,23 @@ class MainWindow(QMainWindow):
             modified_curve_ids=set(),
         )
 
+    def _refuse_read_only_display_change(self) -> bool:
+        """Explain a refused change and redraw the tree that already shows it."""
+        try:
+            self.project.ensure_editable()  # raises before anything is changed
+        except PermissionError:
+            QMessageBox.information(
+                self,
+                self.tr("Read-only project"),
+                self.tr("This project is locked by another instance. Use Save As to create an editable copy."),
+            )
+            self.refresh_all()
+            return True
+        return False
+
     def _set_curve_colour(self, curve_id: str, colour: str) -> None:
+        if self._refuse_read_only_display_change():
+            return
         curve = self.project.dataset.curve(curve_id)
         curve.colour = colour.upper()
         self.project.touch()
@@ -3791,6 +3819,8 @@ class MainWindow(QMainWindow):
         self.refresh_all()
 
     def _set_visibility(self, curve_id: str, visible: bool) -> None:
+        if self._refuse_read_only_display_change():
+            return
         curve = self.project.dataset.curve(curve_id)
         curve.visible = visible
         self.project.touch()
@@ -3798,7 +3828,7 @@ class MainWindow(QMainWindow):
 
     def _rename_curve(self, curve_id: str, name: str) -> None:
         name = name.strip()
-        if not name:
+        if not name or self._refuse_read_only_display_change():
             self.refresh_all()
             return
         self.project.dataset.curve(curve_id).name = name
@@ -3849,11 +3879,23 @@ class MainWindow(QMainWindow):
         self,
         modified_curve_ids: set[str] | None = None,
         preserve_curve_ids: set[str] | None = None,
+        *,
+        curve_states: tuple[dict[str, CurveState], dict[str, CurveState]] | None = None,
     ) -> None:
         try:
             self.project.touch()
         except PermissionError as exc:
             self._show_error(self.tr("Read-only project"), exc)
+        if curve_states is not None:
+            # Undo: a curve whose state is still the one the change left behind
+            # returns to its state before the change; others are invalidated.
+            before, after = curve_states
+            restored = set()
+            for curve in self.project.curves:
+                if curve.id in before and curve.id in after and curve.state == after[curve.id]:
+                    curve.state = before[curve.id]
+                    restored.add(curve.id)
+            preserve_curve_ids = set(preserve_curve_ids or ()) | restored
         if modified_curve_ids is None:
             modified_curve_ids = self.curve_tree.selected_curve_ids() or (
                 {self.active_curve_id} if self.active_curve_id else set()
@@ -3881,6 +3923,9 @@ class MainWindow(QMainWindow):
             self._notify(self.tr("Another task is already running."), warning=True)
             return
         self.plot_workspace.point_editor.finish()
+        # A component placed while the task runs could not be committed and
+        # would be lost: end graphical placement before the task starts.
+        self.plot_workspace.cancel_placement()
         self.task_runner.start(operation, finished, partial)
         self.progress.setRange(0, 100)
         self.progress.setValue(0)
@@ -3936,22 +3981,30 @@ class MainWindow(QMainWindow):
             text = self.tr("Evaluation {count}").format(count=evaluation.group(1))
         self.statusBar().showMessage(text)
 
+    def _task_was_cancelled(self, details: str) -> bool:
+        """A user cancellation or a FitCancelled exception, independent of the UI language."""
+        if getattr(self.task_runner, "cancelled_by_user", False):
+            return True
+        lines = str(details or "").strip().splitlines()
+        return bool(lines) and lines[-1].split(":", 1)[0].rsplit(".", 1)[-1] == "FitCancelled"
+
     def _task_failed(self, message: str, details: str) -> None:
         self.fit_lifecycle.abort()
         self.plot_workspace._live_parameter_values = None
         self._log(details)
+        cancelled = self._task_was_cancelled(details)
         task = getattr(self, "_uncertainty_task", None)
         from curvemole.core.uncertainty import is_timeout_message
 
         timeout = is_timeout_message(message)
-        if task and (timeout or (task.get("background_treatment") and "cancelled" not in message.lower())):
+        if task and (timeout or (task.get("background_treatment") and not cancelled)):
             failures = self.project.results.setdefault(ResultKey.UNCERTAINTY_FAILURES_BY_CURVE, {})
             for curve_id in task["curve_ids"] - task["completed"]:
                 failures.setdefault(curve_id, {})[task["method"]] = {
                     "message": message, "reason": "timeout" if timeout else "background_analysis",
                 }
             self.project.touch()
-        if "cancelled" in message.lower():
+        if cancelled:
             self._notify(self.tr("Task cancelled; the previous valid result was retained."), warning=True)
         else:
             if getattr(self, "_fit_task_active", False):

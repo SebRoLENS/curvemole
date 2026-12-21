@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from contextlib import suppress
 from typing import Any
 
@@ -74,10 +75,13 @@ def _install_plot_display() -> None:
         x_offset: float,
         y_offset: float,
     ) -> None:
-        x_value = float(position.x() - x_offset)
+        # Handle positions are view coordinates (log10 on logarithmic axes).
+        x_value = workspace._data_x(float(position.x())) - x_offset
         baseline = _background_at_x(workspace, component_id, x_value)
         if baseline:
-            position = QPointF(float(position.x()), float(position.y()) - baseline)
+            view_y = workspace._view_y(workspace._data_y(float(position.y())) - baseline)
+            if math.isfinite(view_y):
+                position = QPointF(float(position.x()), view_y)
         original_emit_peak(workspace, component_id, position, x_offset, y_offset)
 
     PlotWorkspace._emit_peak = emit_peak

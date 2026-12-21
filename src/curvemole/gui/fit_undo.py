@@ -31,6 +31,8 @@ def _capture(window, curve_ids=None):
         "paused": getattr(window, "_paused_result", None),
         "sequence_pause": getattr(window, "_sequential_pause_result", None),
         "pause_source_ids": getattr(window, "_sequential_pause_source_ids", ()),
+        "dirty": window.project.dirty,
+        "revision": window.project.revision,
     }
 
 
@@ -79,7 +81,8 @@ def _restore_results(current, saved, curve_ids):
     return restored
 
 
-def _restore(window, state, curve_ids=None):
+def _restore(window, state, curve_ids=None, *, discard=False):
+    """Apply ``state``; ``discard`` reverts an aborted fit, which is not an edit."""
     for curve_id in state["scope"] - state["models"].keys():
         window.project.models.pop(curve_id, None)
     for curve_id, (model, saved, refs) in state["models"].items():
@@ -98,7 +101,13 @@ def _restore(window, state, curve_ids=None):
     window._sequential_pause_result = state["sequence_pause"]
     window._sequential_pause_source_ids = state["pause_source_ids"]
     window.resume_action.setEnabled(bool(state["paused"] or state["sequence_pause"]))
-    window.project.touch()
+    if discard:
+        # The project is back to its state before the fit: keep its saved/modified
+        # flag, and do not count the fit's own revisions as outside changes.
+        window.project.dirty = state.get("dirty", True)
+        window.undo_service.discard_revisions_since(state.get("revision"))
+    else:
+        window.project.touch()
     window.refresh_all()
 
 
@@ -139,19 +148,23 @@ class FitLifecycleController:
     def complete(self, result):
         window = self.window
         before = getattr(window, "_fit_undo_before", None)
-        window._fit_undo_before = None
         if before is not None:
             if result.success or result.curve_outputs or result.paused_curve_id:
-                window.undo_service.push_applied(FitUndoCommand(window, before, _capture(window, before["scope"])))
+                command = FitUndoCommand(window, before, _capture(window, before["scope"]))
+                # Keep the snapshot until the command is recorded: if this step
+                # fails, abort() can still restore the state before the fit.
+                window._fit_undo_before = None
+                window.undo_service.push_applied(command)
             else:
-                _restore(window, before)
+                window._fit_undo_before = None
+                _restore(window, before, discard=True)
 
     def abort(self):
         window = self.window
         before = getattr(window, "_fit_undo_before", None)
         window._fit_undo_before = None
         if before is not None:
-            _restore(window, before)
+            _restore(window, before, discard=True)
 
     def done(self):
         window = self.window

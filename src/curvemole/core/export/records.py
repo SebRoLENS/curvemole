@@ -157,7 +157,14 @@ def parameter_uncertainty_is_current(project: Project, curve: Curve, *, result: 
     if curve.state != CurveState.FITTED:
         return False
     if currency is None:
-        currency = FitCurrency(project)
+        from curvemole.core.errors import ConstraintError
+
+        try:
+            currency = FitCurrency(project)
+        except ConstraintError:
+            # Unresolvable links (e.g. while a link is being edited): nothing
+            # guarantees that the stored uncertainty still applies.
+            return False
     fit = recorded_fit(project, curve.id, result)
     return fit is None or bool(currency.is_current(curve, fit))
 

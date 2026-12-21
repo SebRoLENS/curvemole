@@ -175,3 +175,21 @@ def test_mcmc_analysis_runs_from_the_panel_and_round_trips(main_window, tmp_path
     second = main_window(restored)
     assert second.uncertainty_panel.mcmc_seed.value() == 3
     assert second.uncertainty_panel.mcmc_priors == {slope: GaussianPrior(2.0, 1.0)}
+
+
+def test_apply_minimum_respects_current_bounds_and_fixed_parameters(main_window):
+    project = Project("Stale minimum")
+    curve = Curve("Spectrum", np.linspace(0, 10, 21), np.ones(21))
+    project.add_curve(curve)
+    component = Component.create("gaussian", initial={"area": 1.0, "center": 5.0, "sigma": 1.0})
+    project.model_for(curve.id).add(component)
+    window = main_window(project)
+    prefix = f"{curve.id}.{component.id}."
+    component.parameters["center"].set_bounds(4.0, 6.0)
+    component.parameters["area"].fixed = True
+    assert apply_minimum(window, [curve.id], {prefix + "center": 9.0, prefix + "area": 3.0,
+                                              prefix + "sigma": 2.0})
+    component = project.model_for(curve.id).components[0]
+    assert component.parameters["center"].value == 6.0
+    assert component.parameters["area"].value == 1.0
+    assert component.parameters["sigma"].value == 2.0

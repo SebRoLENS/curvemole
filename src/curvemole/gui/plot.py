@@ -62,10 +62,20 @@ class MaskViewBox(pg.ViewBox):
         self.plugin_marker_callback = lambda scene_position: False
         self.quick_add_placement = False
         self.placement_editor = None
+        # Returns (log_x, log_y); pyqtgraph log axes keep log10 view coordinates.
+        self.log_axes = lambda: (False, False)
         self._context_menu_event = None
         self._context_menu_timer = QTimer(self)
         self._context_menu_timer.setSingleShot(True)
         self._context_menu_timer.timeout.connect(self._show_pending_context_menu)
+
+    def data_point(self, scene_position: Any) -> tuple[float, float]:
+        """Scene position in (display-offset) data units, undoing log axes."""
+        from curvemole.gui.plot_view_state import view_to_data
+
+        point = self.mapSceneToView(scene_position)
+        log_x, log_y = self.log_axes()
+        return view_to_data(point.x(), log_x), view_to_data(point.y(), log_y)
 
     def _show_pending_context_menu(self) -> None:
         event, self._context_menu_event = self._context_menu_event, None
@@ -95,8 +105,8 @@ class MaskViewBox(pg.ViewBox):
             event.accept()
             return
         if self.interaction_mode == "peak" and event.button() == Qt.MouseButton.LeftButton:
-            point = self.mapSceneToView(event.scenePos())
-            self.peakPlacementRequested.emit(float(point.x()), float(point.y()), 0.0)
+            x, y = self.data_point(event.scenePos())
+            self.peakPlacementRequested.emit(x, y, 0.0)
             event.accept()
             return
         if self.interaction_mode == "spline":
@@ -118,9 +128,9 @@ class MaskViewBox(pg.ViewBox):
                 event.accept()
                 return
         if self.mask_mode and event.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.RightButton):
-            point = self.mapSceneToView(event.scenePos())
+            x, _ = self.data_point(event.scenePos())
             signal = self.unmaskPointRequested if event.button() == Qt.MouseButton.LeftButton else self.maskPointRequested
-            signal.emit(float(point.x()))
+            signal.emit(x)
             event.accept()
             return
         if self.interaction_mode is None and event.double():
@@ -162,12 +172,12 @@ class MaskViewBox(pg.ViewBox):
             event.accept()
             return
         if self.interaction_mode == "peak" and event.button() == Qt.MouseButton.LeftButton:
-            start = self.mapSceneToView(event.buttonDownScenePos())
-            end = self.mapSceneToView(event.scenePos())
-            width = 2 * abs(float(end.x() - start.x()))
-            self.peakPlacementPreview.emit(float(start.x()), float(start.y()), width)
+            start_x, start_y = self.data_point(event.buttonDownScenePos())
+            end_x, _ = self.data_point(event.scenePos())
+            width = 2 * abs(end_x - start_x)
+            self.peakPlacementPreview.emit(start_x, start_y, width)
             if event.isFinish():
-                self.peakPlacementRequested.emit(float(start.x()), float(start.y()), width)
+                self.peakPlacementRequested.emit(start_x, start_y, width)
             event.accept()
             return
         if self.interaction_mode == "spline" and event.button() == Qt.MouseButton.LeftButton:
@@ -179,18 +189,18 @@ class MaskViewBox(pg.ViewBox):
             return
         if self.mask_mode and self.interaction_mode is None and event.button() == Qt.MouseButton.RightButton:
             if event.isFinish():
-                start = self.mapSceneToView(event.buttonDownScenePos())
-                end = self.mapSceneToView(event.scenePos())
-                if not math.isclose(float(start.x()), float(end.x())):
-                    self.maskRangeRequested.emit(float(start.x()), float(end.x()))
+                start, _ = self.data_point(event.buttonDownScenePos())
+                end, _ = self.data_point(event.scenePos())
+                if not math.isclose(start, end):
+                    self.maskRangeRequested.emit(start, end)
             event.accept()
             return
         if self.mask_mode and event.button() == Qt.MouseButton.LeftButton:
             if event.isFinish():
-                start = self.mapSceneToView(event.buttonDownScenePos())
-                end = self.mapSceneToView(event.scenePos())
-                if abs(end.x() - start.x()) > 0:
-                    self.unmaskRangeRequested.emit(float(start.x()), float(end.x()))
+                start, _ = self.data_point(event.buttonDownScenePos())
+                end, _ = self.data_point(event.scenePos())
+                if abs(end - start) > 0:
+                    self.unmaskRangeRequested.emit(start, end)
             event.accept()
             return
         if self.mask_mode and self.interaction_mode is None:
@@ -426,6 +436,12 @@ class PlotWorkspace(QWidget):
             row=0, col=0, viewBox=self.view_box,
             axisItems={side: ScientificAxisItem(side) for side in ("bottom", "left")},
         )
+        self.view_box.log_axes = self._log_axes
+        # Items other than PlotDataItem (mask regions, handles, labels, previews)
+        # are placed in view coordinates, so redraw them when an axis scale changes,
+        # also from pyqtgraph's own plot context menu.
+        self.plot.ctrl.logXCheck.toggled.connect(lambda *_: self.refresh())
+        self.plot.ctrl.logYCheck.toggled.connect(lambda *_: self.refresh())
         self.plot.autoBtn.clicked.disconnect()
         self.plot.autoBtn.clicked.connect(lambda: self.auto_range())
         self.plot.showGrid(x=True, y=True, alpha=0.15)
@@ -678,8 +694,8 @@ class PlotWorkspace(QWidget):
         modifiers = bool(Qt.KeyboardModifier.ControlModifier & QApplication.keyboardModifiers())
         self.peakDragged.emit(
             component_id,
-            float(position.x() - x_offset),
-            float(position.y() - y_offset),
+            self._data_x(float(position.x())) - x_offset,
+            self._data_y(float(position.y())) - y_offset,
             modifiers,
         )
 
@@ -702,7 +718,7 @@ class PlotWorkspace(QWidget):
         self.splineNodeDragged.emit(
             component_id,
             node,
-            float(position.y() - y_offset),
+            self._data_y(float(position.y())) - y_offset,
             modifiers,
         )
 
@@ -759,6 +775,21 @@ class PlotWorkspace(QWidget):
 
     def _from_display_coordinates(self, x: float, y: float) -> tuple[float, float]:
         return self.view_state._from_display_coordinates(x, y)
+
+    def _log_axes(self) -> tuple[bool, bool]:
+        return self.view_state._log_axes()
+
+    def _view_x(self, x: Any) -> Any:
+        return self.view_state._view_x(x)
+
+    def _view_y(self, y: Any) -> Any:
+        return self.view_state._view_y(y)
+
+    def _data_x(self, x: float) -> float:
+        return self.view_state._data_x(x)
+
+    def _data_y(self, y: float) -> float:
+        return self.view_state._data_y(y)
 
     def _active_x_span(self) -> float:
         return self.view_state._active_x_span()
@@ -849,14 +880,16 @@ class PlotWorkspace(QWidget):
         point = event[0]
         if not self.plot.sceneBoundingRect().contains(point):
             return
-        mapped = self.view_box.mapSceneToView(point)
-        text = f"x: {mapped.x():.8g}   y: {mapped.y():.8g}"
+        # Report data units: undo log axes, then the active waterfall offset.
+        x_value, y_value = self.view_box.data_point(point)
+        text = f"x: {x_value:.8g}   y: {y_value:.8g}"
         if self._project is not None and self._active_curve_id:
             curve = self._project.dataset.curve(self._active_curve_id)
+            target_x, _ = self._from_display_coordinates(x_value, y_value)
             finite = np.isfinite(curve.x) & np.isfinite(curve.y)
-            if np.any(finite):
+            if np.any(finite) and math.isfinite(target_x):
                 indices = np.flatnonzero(finite)
-                index = int(indices[np.argmin(np.abs(curve.x[finite] - mapped.x()))])
+                index = int(indices[np.argmin(np.abs(curve.x[finite] - target_x))])
                 text += f"   |   {curve.name}: ({curve.x[index]:.8g}, {curve.y[index]:.8g})"
         self.coordinate_label.setText(text)
 

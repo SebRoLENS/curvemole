@@ -25,7 +25,7 @@ import math
 import time
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject
+from PySide6.QtCore import QEvent, QObject, QTimer
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
@@ -119,6 +119,14 @@ def resume_sequence(window: Any) -> None:
     # propagating fitter deliberately skips the first curve and starts at the next one.
     source_id = window.active_curve_id or result.paused_curve_id
     existing_ids = {curve.id for curve in window.project.curves}
+    if source_id != result.paused_curve_id and source_id in existing_ids and (
+        source_id in plan.curve_ids[start + 1:]
+        or window.project.dataset.curve(source_id).state != CurveState.FITTED
+    ):
+        # Browsing a queued or unfitted spectrum during the pause does not make
+        # it the source: only a fitted spectrum outside the queue can replace
+        # the approved paused one.
+        source_id = result.paused_curve_id
     if source_id not in existing_ids:
         window._notify(window.tr("Activate the corrected source spectrum first."), warning=True)
         return
@@ -386,8 +394,10 @@ class FitController(QObject):
             # sequential queue or accidentally running a one-curve sequence.
             selected = {window.active_curve_id} if window.active_curve_id else selected
             settings = window.fit_settings
+        from curvemole.gui.dialogs.fit_plan_dialog import visible_fit_targets
         plan = FitPlan(
-            [curve.id for curve in window.project.curves if curve.id in selected],
+            visible_fit_targets(window.project,
+                                [curve.id for curve in window.project.curves if curve.id in selected]),
             FitMode.INDEPENDENT,
             settings=copy.deepcopy(settings),
         )
@@ -479,6 +489,9 @@ class FitController(QObject):
             window._run_background(operation, finished, window.tr("Fitting…"), partial=partial)
         except Exception:
             window.fit_lifecycle.abort()
+            if not window.task_running:
+                # Nothing started: drop the token and the "fit running" flags set above.
+                window._reset_task_state()
             window.fit_lifecycle.done()
             raise
 
@@ -524,7 +537,16 @@ class FitController(QObject):
             curve.state = CurveState.FAILED
         window.project.results[ResultKey.LAST_ATTEMPT] = result
         window.project.touch()
-        window.refresh_all()
+        # Coalesce redraws: one full refresh per streamed spectrum made a batch
+        # of N spectra cost N+1 complete refreshes.
+        timer = getattr(self, "_partial_refresh_timer", None)
+        if timer is None:
+            timer = self._partial_refresh_timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.setInterval(150)
+            timer.timeout.connect(window.refresh_all)
+        if not timer.isActive():
+            timer.start()
 
     def _apply_fit_result_to_project(self, result: FitResult) -> None:
         # Fitting runs in a worker thread. Commit the returned estimates explicitly

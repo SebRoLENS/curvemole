@@ -275,3 +275,21 @@ def test_point_inference_errors_keep_placement_editable_and_block_finish(configu
     assert not window.project.model_for(window.active_curve_id).components
     workspace._remove_spline_point(1., 2.)
     assert len(workspace._spline_points) == 1
+
+
+@pytest.mark.parametrize("amplitude", [1.0, 1e-6, 1e-9, 1e-12])
+def test_small_amplitude_estimates_are_scale_invariant(amplitude):
+    from curvemole.gui.point_initialisation import initialise_component_from_points
+
+    registry = default_registry()
+    x = np.linspace(-5, 5, 41)
+    y = amplitude * np.exp(-0.5 * ((x - 1.0) / 0.8) ** 2)
+    component = initialise_component_from_points(
+        Component.create("gaussian", registry=registry), list(zip(x[::2], y[::2], strict=True)), registry=registry)
+    assert component.parameters["center"].value == pytest.approx(1.0, abs=1e-3)
+    assert component.parameters["sigma"].value == pytest.approx(0.8, rel=1e-3)
+    start = Component.create("gaussian", registry=registry,
+                             initial={"area": amplitude, "center": 0.5, "sigma": 1.5})
+    estimated = estimate_initial_parameters(start, Curve("small", x, y), registry)
+    assert estimated.parameters["sigma"].value == pytest.approx(0.8, rel=1e-3)
+    assert estimated.parameters["center"].value == pytest.approx(1.0, abs=1e-3)

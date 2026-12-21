@@ -344,3 +344,14 @@ def test_dense_point_drag_disables_sorted_clipping_when_x_crosses_neighbors(poin
     assert curve.x[index] == pytest.approx(80)
     assert curve.y[index] == pytest.approx(3)
     assert main.undo_stack.count() == 1
+
+
+def test_point_editor_never_picks_masked_samples(point_window):
+    app, main, curve = point_window
+    curve.mask_point(4.0)
+    main.refresh_all()
+    editor = begin(app, main)
+    scene = main.plot_workspace.view_box.mapViewToScene(QPointF(4.0, 6.0))
+    assert editor.nearest_index(scene) is None
+    scene = main.plot_workspace.view_box.mapViewToScene(QPointF(3.0, 4.0))
+    assert editor.nearest_index(scene) == 3

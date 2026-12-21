@@ -276,16 +276,27 @@ def estimate_initial_parameters(component, curve, registry):
                     parameter.value = float(np.clip(seed.parameters[parameter.name].value, parameter.minimum, parameter.maximum))
     names = [p.name for p in free]
     values = {name: p.value for name, p in estimated.parameters.items()}
-    scale = max(float(np.max(np.abs(y))), 1.0)
+    from curvemole.gui.point_initialisation import residual_scale
+    scale = residual_scale(y)
+
+    def scaled_residual(vector):
+        mapping = dict(values, **dict(zip(names, vector, strict=True)))
+        return (np.asarray(definition.evaluate(x, mapping, estimated.metadata), dtype=float) - y) / scale
 
     def residual(vector):
-        mapping = dict(values, **dict(zip(names, vector, strict=True)))
-        result = (definition.evaluate(x, mapping, estimated.metadata) - y) / scale
-        if not np.all(np.isfinite(result)):
-            raise ValueError(_translate("The function produced non-finite values during estimation."))
-        return result
+        # A non-finite trial value is a penalty, not the end of the estimate.
+        try:
+            result = scaled_residual(vector)
+        except (ArithmeticError, ValueError, CurveMoleError):
+            return np.full(len(x), 1e12)
+        return result if np.all(np.isfinite(result)) else np.full(len(x), 1e12)
 
-    result = least_squares(residual, [p.value for p in free],
+    start = [p.value for p in free]
+    with np.errstate(all="ignore"):
+        start_finite = np.all(np.isfinite(scaled_residual(start)))
+    if not start_finite:
+        raise ValueError(_translate("The function produced non-finite values during estimation."))
+    result = least_squares(residual, start,
                            bounds=([p.minimum for p in free], [p.maximum for p in free]),
                            max_nfev=1000)
     if not result.success:

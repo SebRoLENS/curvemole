@@ -395,3 +395,15 @@ def test_mouse_wheel_zooms_in_and_out_in_mask_mode(window, locked):
     np.testing.assert_allclose(zoomed_out, before)
     assert workspace.view_box.mask_mode
     np.testing.assert_array_equal(curve.effective_mask, original_mask)
+
+
+def test_rounding_ticks_are_never_negative_zero():
+    from PySide6.QtWidgets import QApplication
+
+    from curvemole.gui.scientific_axis import ScientificAxisItem
+
+    QApplication.instance() or QApplication([])
+    axis = ScientificAxisItem("bottom")
+    axis.setRange(-1.0, 1.0)
+    labels = axis.tickStrings([-0.5, -1e-17, 0.5], 1.0, 0.5)
+    assert labels[1] == "0" and labels[0].startswith("-")

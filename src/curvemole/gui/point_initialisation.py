@@ -124,7 +124,7 @@ def initialise_component_from_points(
     upper = np.asarray([component.parameters[name].maximum for name in names], dtype=float)
     initial = np.minimum(np.maximum(initial, lower), upper)
 
-    scale = max(float(np.ptp(y)), float(np.max(np.abs(y))), 1.0)
+    scale = residual_scale(y)
 
     def residual(values: np.ndarray) -> np.ndarray:
         mapping = {name: float(value) for name, value in zip(names, values, strict=True)}
@@ -153,11 +153,33 @@ def initialise_component_from_points(
 _MANUAL_POINTS_KEY = "_manual_points"
 
 
+def residual_scale(y: Any) -> float:
+    """Residual unit for estimates from points or data: the signal's own size.
+
+    Never floor it at 1: currents in A or powers in W (~1e-9) would leave the
+    residuals far below the solver tolerances and stop it at the initial guess.
+    """
+    values = np.asarray(y, dtype=float)
+    values = values[np.isfinite(values)]
+    if not len(values):
+        return 1.0
+    scale = max(float(np.ptp(values)), float(np.max(np.abs(values))))
+    return scale if math.isfinite(scale) and scale > 0 else 1.0
+
+
 def _normalise_points(points: object) -> list[tuple[float, float]]:
     return sorted((float(x), float(y)) for x, y in list(points))
 
 
 def _stored_points(component: Component) -> list[tuple[float, float]]:
+    if component.function_id == "cubic_spline":
+        # The node parameters are the spline: a fit or a table edit changes
+        # them without updating the points saved at placement time.
+        nodes = list(component.metadata.get("x_nodes", []))
+        parameters = [component.parameters.get(f"y{index}") for index in range(len(nodes))]
+        if nodes and all(parameter is not None for parameter in parameters):
+            return [(float(x_value), float(parameter.value))
+                    for x_value, parameter in zip(nodes, parameters, strict=True)]
     raw = component.metadata.get(_MANUAL_POINTS_KEY)
     if raw:
         try:
@@ -274,7 +296,7 @@ def _generic_fit_component(
         lower = np.asarray([fitted.parameters[name].minimum for name in names], dtype=float)
         upper = np.asarray([fitted.parameters[name].maximum for name in names], dtype=float)
         initial = np.minimum(np.maximum(initial, lower), upper)
-    scale = max(float(np.ptp(y_values)), float(np.max(np.abs(y_values))), 1.0)
+    scale = residual_scale(y_values)
 
     def physical_values(values: np.ndarray) -> dict[str, float]:
         if coordinates is not None:

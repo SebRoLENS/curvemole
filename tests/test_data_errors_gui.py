@@ -100,3 +100,17 @@ def test_plot_bars_keep_raw_ci_and_toggle_does_not_change_fit_choice():
         project.dirty = False
         window.close()
         app.processEvents()
+
+
+def test_one_sided_error_bars_are_drawn():
+    from curvemole.gui.data_errors import error_bar_item
+
+    QApplication.instance() or QApplication([])
+    curve = Curve("one-sided", [0., 1., 2.], [5., 6., 7.],
+                  error_y_minus=[0., 1., 0.], error_y_plus=[2., 0., 0.])
+    item = error_bar_item(curve, curve.x, curve.y, np.ones(3, bool), "#000000")
+    _, y = item.getData()
+    finite = y[np.isfinite(y)]
+    # Point 0 reaches 7, point 1 reaches 5; point 2 has no interval.
+    assert 7. in finite and 5. in finite
+    assert len(finite) == 12  # two bars, each a line and two caps

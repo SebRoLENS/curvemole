@@ -176,14 +176,23 @@ class PlacementController(QObject):
         if workspace._placement_mode == "peak" and workspace._peak_preview is not None:
             centre, height, fwhm = workspace._peak_preview
             width = fwhm if fwhm > 0 else workspace._default_peak_width()
+            # Regions and lines live in view coordinates (log10 on log axes);
+            # the "+" marker is a PlotDataItem and takes data coordinates.
+            view_centre = workspace._view_x(centre + x_offset)
+            if not math.isfinite(view_centre):
+                return
+            view_lower = workspace._view_x(centre + x_offset - width / 2)
+            view_upper = workspace._view_x(centre + x_offset + width / 2)
+            if not math.isfinite(view_lower):
+                view_lower = 2 * view_centre - view_upper
             region = pg.LinearRegionItem(
-                values=(centre + x_offset - width / 2, centre + x_offset + width / 2),
+                values=(view_lower, view_upper),
                 movable=False,
                 brush=pg.mkBrush(0, 158, 115, 38),
                 pen=pg.mkPen(0, 158, 115, 130),
             )
             centre_line = pg.InfiniteLine(
-                pos=centre + x_offset,
+                pos=view_centre,
                 angle=90,
                 movable=False,
                 pen=pg.mkPen("#009E73", width=2),
