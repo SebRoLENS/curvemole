@@ -418,3 +418,20 @@ def test_tidy_table_keeps_the_mask_flag_out_of_the_numeric_quantities():
     tidy = tidy_dataframe(project)
     assert "masked" not in set(tidy["quantity"])
     assert tidy["masked"].any()
+
+
+def test_multi_spectrum_figures_label_every_distinct_axis():
+    from curvemole.core.figure_export import _snapshot_for_curves
+
+    x = np.linspace(0, 1, 5)
+    raman = Curve("a", x, x, x_label="Raman shift", x_unit="cm^-1", y_label="Intensity", y_unit="counts")
+    same = Curve("b", x, x, x_label="Raman shift", x_unit="cm^-1", y_label="Intensity", y_unit="counts")
+    other = Curve("c", x, x, x_label="Wavelength", x_unit="nm", y_label="Intensity", y_unit="a.u.")
+    options = dict(registry=Fitter().registry, parameter_values={}, include_components=False,
+                   include_residuals=False, include_error_bars=False, theme="light")
+    snapshot = _snapshot_for_curves([raman, same], {}, **options)
+    assert (snapshot.x_label, snapshot.y_label) == ("Raman shift [cm^-1]", "Intensity [counts]")
+    snapshot = _snapshot_for_curves([raman, other], {}, **options)
+    assert snapshot.x_label == "Raman shift [cm^-1] / Wavelength [nm]"
+    assert snapshot.y_label == "Intensity [counts] / Intensity [a.u.]"
+    assert snapshot.residual_label == "Residual (data - fit) [counts / a.u.]"
