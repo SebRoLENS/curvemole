@@ -138,13 +138,33 @@ def test_parameter_scales_ignore_non_finite_values_and_dotted_curve_ids():
     assert np.all(np.isfinite(scales)) and np.all(scales > 0)
 
 
-def test_archive_validation_rejects_dotted_curve_identifiers():
-    from curvemole.core.archive_validation import validate_manifest
+def test_project_with_a_dotted_curve_identifier_fits_saves_and_reloads(tmp_path):
+    # Curve ids are a public field and 1.7.0 saved dotted ones: they must still
+    # fit, save and load (parameter paths resolve the longest curve id).
+    from curvemole.core.data import Series
+    from curvemole.core.project import Project, ResultKey
+    from curvemole.core.serialization import load_project, save_project
 
-    names = {"data/a.b/original_x.npy", "data/a.b/original_y.npy"}
-    manifest = {"project": {"id": "p", "curves": {"a.b": {"id": "a.b", "name": "A"}}}}
-    errors = validate_manifest(manifest, names)
-    assert any("Invalid curve identifier" in error for error in errors)
+    x = np.linspace(0, 10, 51)
+    y = 3 * np.exp(-(x - 4) ** 2 / 2) + np.random.default_rng(0).normal(0, 0.01, x.size)
+    curve = Curve("dotted", x, y, id="sample.1")
+    project = Project("p")
+    project.add_series(Series("s", [curve]))
+    project.model_for(curve.id).add(Component.create("gaussian", initial={"center": 4.3}))
+    result = Fitter().fit_single(curve, project.models[curve.id])
+    assert result.success
+    project.results[ResultKey.LAST_FIT] = result
+
+    path = tmp_path / "dotted.fitproj"
+    save_project(project, path)
+    loaded = load_project(path)
+    assert list(loaded.models) == ["sample.1"]
+    centre = next(value for key, value in loaded.models["sample.1"].parameter_map("sample.1").items()
+                  if key.endswith(".center"))
+    assert centre.value == pytest.approx(4.0, abs=0.01)
+    assert loaded.results[ResultKey.LAST_FIT].success
+    save_project(loaded, tmp_path / "again.fitproj")
+    assert list(load_project(tmp_path / "again.fitproj").models) == ["sample.1"]
 
 
 def test_differential_evolution_bounds_start_from_the_clipped_value():
