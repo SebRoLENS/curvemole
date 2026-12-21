@@ -104,3 +104,23 @@ def test_scalar_division_by_zero_in_a_formula_is_an_undefined_trial_point():
         problem.residual(trial, report=False)
     problem.allow_nonfinite = True
     assert not np.any(np.isfinite(problem.residual(trial, report=False)))
+
+
+@pytest.mark.parametrize("loss", ["soft_l1", "cauchy"])
+def test_robust_fit_at_the_domain_edge_keeps_its_covariance(loss):
+    # The optimum c sits just below min(x) = 0. A robust loss recomputes the
+    # Jacobian for the covariance after the solve; its probe c + h is undefined
+    # there and must fall back to the defined side instead of failing the fit.
+    registry = FunctionRegistry()
+    registry.extend(builtin_definitions())
+    registry.register(formula_definition(
+        "edge_sqrt", "edge_sqrt", "a*sqrt(x - c)", defaults={"a": 1.0, "c": -2.0},
+        bounds={"a": (0.01, 50.0), "c": (-10.0, 8.0)}), replace=True)
+    x = np.linspace(0, 10, 101)
+    y = 2 * np.sqrt(x) + np.random.default_rng(0).normal(0, 0.05, x.size)
+    component = Component.create("edge_sqrt", registry=registry, initial={"a": 1.0, "c": -2.0})
+    result = Fitter(registry).fit_single(Curve("k", x, y), Model(components=[component]),
+                                         FitSettings(solver="trf", loss=loss))
+    assert result.success, result.message
+    assert component.parameters["c"].value == pytest.approx(0.0, abs=1e-4)
+    assert component.parameters["a"].standard_error is not None
