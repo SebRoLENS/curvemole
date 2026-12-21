@@ -270,14 +270,19 @@ class Transformation:
             formula = str(p.get("formula", ""))
             if axis not in {"x", "y"}:
                 raise DataValidationError(_("Custom formula target must be x or y."))
-            values = SafeExpression.compile(formula).evaluate({axis: x_new if axis == "x" else y_new})
+            source = x_new if axis == "x" else y_new
+            with np.errstate(all="ignore"):
+                values = SafeExpression.compile(formula).evaluate({axis: source})
             result = np.asarray(values, dtype=np.float64)
             if result.ndim == 0:
                 result = np.full(len(x_new), float(result), dtype=np.float64)
             if result.shape != x_new.shape:
                 raise DataValidationError(_("Custom formula must return one value per data point."))
-            if not np.all(np.isfinite(result)):
+            # Missing input values stay missing; other non-finite results are errors.
+            missing = ~np.isfinite(source)
+            if not np.all(np.isfinite(result) | missing):
                 raise DataValidationError(_("Custom formula returned non-finite values."))
+            result[missing] = np.nan
             if axis == "x":
                 x_new = result
             else:

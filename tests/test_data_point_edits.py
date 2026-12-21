@@ -209,3 +209,22 @@ def test_rebase_point_moves_keeps_displacement_when_an_earlier_step_is_removed()
     assert len(curve) == 20
     # Removing nothing returns the same steps.
     assert rebase_point_moves(curve, remaining) == remaining
+
+
+def test_formulas_keep_missing_values_missing_instead_of_failing() -> None:
+    """Audit DAT-3: one NaN in the data made every X/Y and column formula fail."""
+    from curvemole.core.calculator import apply_column_formula
+
+    y = np.array([1., 2., np.nan, 4., 5.])
+    curve = Curve("missing", np.arange(5.), y.copy(), sigma_y=np.full(5, 0.1))
+    apply_column_formula(curve, "y", "2*y+1")
+    np.testing.assert_allclose(curve.y, [3., 5., np.nan, 9., 11.])
+    np.testing.assert_allclose(curve.current_sigma_y[[0, 1, 3, 4]], 0.2)
+    plain = Curve("plain", np.arange(5.), y.copy())
+    plain.apply_transformation(Transformation("custom_formula", {"axis": "y", "formula": "y**2"}))
+    np.testing.assert_allclose(plain.y, [1., 4., np.nan, 16., 25.])
+    finite = Curve("finite", np.arange(5.), np.array([1., 2., 0., 4., 5.]))
+    with pytest.raises(DataValidationError):
+        finite.apply_transformation(Transformation("custom_formula", {"axis": "y", "formula": "1/y"}))
+    with pytest.raises(DataValidationError):
+        apply_column_formula(finite, "y", "log(y)")

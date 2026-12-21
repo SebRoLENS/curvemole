@@ -48,8 +48,19 @@ def evaluate_columns(formula, target, x, y, columns, labels, axes):
         result = np.asarray(expression.evaluate(environment, references), dtype=np.float64)
     if result.ndim == 0:
         result = np.full(len(x), float(result))
-    if result.shape != x.shape or not np.all(np.isfinite(result)):
+    if result.shape != x.shape:
         raise DataValidationError(_("Column formula must return one finite value per row."))
+    # Rows with a missing input value stay missing; any other non-finite result is an error.
+    missing = np.zeros(x.shape, dtype=bool)
+    for value in [*(environment[name] for name in expression.variables),
+                  *(references[label] for label in expression.references)]:
+        value = np.asarray(value)
+        if value.shape == x.shape and value.dtype.kind == "f":
+            missing |= ~np.isfinite(value)
+    if not np.all(np.isfinite(result) | missing):
+        raise DataValidationError(_("Column formula must return one finite value per row."))
+    if missing.any():
+        result = np.where(missing, np.nan, result)
     if destination in columns:
         columns[destination] = result.copy()
     if target == "x" or destination == axes.get("x"):
