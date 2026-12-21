@@ -178,7 +178,7 @@ def _definition_from_builder(panel: FunctionBuilderPanel, identifier: str) -> An
         panel.formula.toPlainText(),
         kind=kind,
         derived_formulas=_derived_formulas(panel, roles),
-        validate_derived=True,
+        strict=True,
     )
     if kind == "peak":
         # Store the key even when empty. Its presence means the user explicitly

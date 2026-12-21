@@ -56,9 +56,9 @@ def test_derived_formulas_with_unknown_symbols_or_zero_division_give_no_value():
     assert definition.derived_values({"a": 0.0, "w": 1.0}) == {"area": None, "FWHM": None}
     with pytest.raises(ExpressionError, match="unknown symbol"):
         formula_definition("bad_derived", "Bad", "a*exp(-x**2/w)", derived_formulas={"area": "a*q"},
-                           validate_derived=True)
+                           strict=True)
     good = formula_definition("good_derived", "Good", "a*exp(-x**2/w)",
-                              derived_formulas={"area": "a*sqrt(pi*w)"}, validate_derived=True)
+                              derived_formulas={"area": "a*sqrt(pi*w)"}, strict=True)
     assert good.derived_values({"a": 2.0, "w": 1.0})["area"] == pytest.approx(2 * math.sqrt(math.pi))
 
 
@@ -173,3 +173,16 @@ def test_bwf_and_fano_far_form_matches_the_direct_form():
     expected = (g**5 + 2.69269 * g**4 * lo + 2.42843 * g**3 * lo**2 + 4.47163 * g**2 * lo**3
                 + 0.07842 * g * lo**4 + lo**5) ** 0.2
     assert total == pytest.approx(expected, rel=1e-14)
+
+
+def test_function_names_are_refused_as_parameter_names_in_new_definitions():
+    """FUN-9: a parameter named like a function failed only at evaluation."""
+    from curvemole.core.errors import ExpressionError
+    from curvemole.core.functions import formula_definition
+
+    with pytest.raises(ExpressionError, match="erf"):
+        formula_definition("f", "F", "a*erf*x", strict=True)
+    formula_definition("f", "F", "a*erf(x)", strict=True)
+    # Saved definitions still load; constants pi/e/inf are documented as constants.
+    assert formula_definition("f", "F", "a*erf*x").parameter_specs[0].name == "a"
+    assert [spec.name for spec in formula_definition("f", "F", "a*e*x", strict=True).parameter_specs] == ["a"]

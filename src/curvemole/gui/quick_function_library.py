@@ -591,7 +591,7 @@ def _builder_add(panel: FunctionBuilderPanel) -> None:
             panel.formula.toPlainText(),
             kind=str(panel.kind.currentData()),
             derived_formulas=derived,
-            validate_derived=True,
+            strict=True,
         )
     except Exception as exc:
         QMessageBox.warning(panel, panel.tr("Function Builder"), str(exc))

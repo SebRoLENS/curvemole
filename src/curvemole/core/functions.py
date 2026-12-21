@@ -414,14 +414,26 @@ def formula_definition(
     defaults: Mapping[str, float] | None = None,
     bounds: Mapping[str, tuple[float, float]] | None = None,
     derived_formulas: Mapping[str, str] | None = None,
-    validate_derived: bool = False,
+    strict: bool = False,
 ) -> FunctionDefinition:
     """A user formula function.
 
-    ``validate_derived`` rejects derived formulas that use symbols other than the
-    parameters (for new definitions; saved ones still load and give no value).
+    ``strict`` (for new definitions; saved ones still load) rejects a function
+    name used as a parameter name, and derived formulas that use symbols other
+    than the parameters (otherwise they give no value).
     """
     expression = SafeExpression.compile(formula)
+    if strict:
+        import ast
+
+        from curvemole.core.expressions import _FUNCTIONS
+
+        called = {id(node.func) for node in ast.walk(expression._tree) if isinstance(node, ast.Call)}
+        bare = sorted({node.id for node in ast.walk(expression._tree)
+                       if isinstance(node, ast.Name) and node.id in _FUNCTIONS and id(node) not in called})
+        if bare:
+            raise ExpressionError(_("'{name}' is a mathematical function, not a parameter: call it as "
+                                    "{name}(…) or choose another parameter name.").format(name=bare[0]))
     parameter_names = tuple(name for name in expression.variables if name != "x")
     default_values = defaults or {}
     parameter_bounds = bounds or {}
@@ -442,7 +454,7 @@ def formula_definition(
     for quantity, derived_source in (derived_formulas or {}).items():
         compiled = SafeExpression.compile(derived_source)
         unknown = sorted(set(compiled.variables) - set(parameter_names)) + list(compiled.references)
-        if validate_derived and unknown:
+        if strict and unknown:
             raise ExpressionError(_("Derived formula '{quantity}' uses unknown symbol(s): {symbols}. "
                                     "It may use only the function's parameters.").format(
                 quantity=quantity, symbols=", ".join(unknown)))
