@@ -408,3 +408,13 @@ def test_bundle_re_export_removes_outdated_covariance_files(tmp_path):
     assert not (root / "function_parameters_covariance").exists()
     assert not any(name.startswith("function_parameters_covariance/")
                    for name in project.export_config["owned_files"])
+
+
+def test_tidy_table_keeps_the_mask_flag_out_of_the_numeric_quantities():
+    from curvemole.core.export.tables import tidy_dataframe
+
+    project, (curve,) = _project()
+    curve.mask_interval(1.0, 2.0)
+    tidy = tidy_dataframe(project)
+    assert "masked" not in set(tidy["quantity"])
+    assert tidy["masked"].any()

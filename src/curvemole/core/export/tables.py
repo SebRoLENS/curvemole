@@ -127,6 +127,8 @@ def tidy_dataframe(
             for column in wide.columns:
                 if column in {x_column, roles.get("original_x")}:
                     continue
+                if column == "masked" and wide[column].dtype == bool:
+                    continue  # the per-row "masked" column already carries the flag
                 component, quantity = _tidy_column(column)
                 frames.append(
                     pd.DataFrame(
