@@ -279,10 +279,22 @@ def _spline(x: np.ndarray, p: Mapping[str, float], metadata: Mapping[str, Any]) 
         # N_ (not _): evaluator code must not reference the translation state, or provenance cannot verify it.
         raise DataValidationError(N_("Spline x nodes must be finite and strictly increasing."))
     y_nodes = np.asarray([p[f"y{index}"] for index in range(len(x_nodes))], dtype=float)
+    x = np.asarray(x, dtype=float)
     if len(x_nodes) == 2:
-        return np.interp(x, x_nodes, y_nodes)
+        slope = (y_nodes[1] - y_nodes[0]) / (x_nodes[1] - x_nodes[0])
+        return y_nodes[0] + slope * (x - x_nodes[0])
     from scipy.interpolate import CubicSpline
-    return CubicSpline(x_nodes, y_nodes, bc_type="natural", extrapolate=True)(x)
+    spline = CubicSpline(x_nodes, y_nodes, bc_type="natural", extrapolate=True)
+    shape = x.shape
+    x = np.atleast_1d(x)
+    values = np.asarray(spline(x), dtype=float)
+    # A natural spline has zero curvature at its end nodes and continues as a
+    # straight line: extrapolating the end cubics would diverge quickly.
+    slopes = spline(x_nodes[[0, -1]], 1)
+    below, above = x < x_nodes[0], x > x_nodes[-1]
+    values[below] = y_nodes[0] + slopes[0] * (x[below] - x_nodes[0])
+    values[above] = y_nodes[-1] + slopes[1] * (x[above] - x_nodes[-1])
+    return values.reshape(shape)
 
 
 def builtin_definitions() -> tuple[FunctionDefinition, ...]:

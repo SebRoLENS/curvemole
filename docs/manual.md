@@ -1893,9 +1893,11 @@ appropriate.
 #### Cubic spline
 
 Spline x nodes are metadata, rather than optimizer parameters. Their y values (`y0`, `y1`, and so on) are normal
-parameters that may be fitted, fixed, bounded, or linked. Two nodes produce linear
-interpolation. Three or more nodes produce a natural cubic spline, with extrapolation
-outside the node range.
+parameters that may be fitted, fixed, bounded, or linked. Two nodes produce a straight
+line. Three or more nodes produce a natural cubic spline. Outside the node range the
+spline continues as a straight line with the slope at the end node, as a natural spline
+does (its curvature is zero there), in both cases. Versions before 1.7.1 extended the end
+cubic (three or more nodes) or held the end value (two nodes).
 
 New graphically placed spline y nodes are fixed by default so an intentionally drawn
 baseline does not move when fitting begins. Uncheck **Fixed** for individual nodes, or
