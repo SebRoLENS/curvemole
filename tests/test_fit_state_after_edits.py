@@ -188,7 +188,7 @@ def test_quick_fit_rejects_cross_spectrum_links(fitted, monkeypatch):
     window.project.add_curve(other)
     linked = Component.create("gaussian", initial={"area": 1.0, "center": 0.0, "sigma": 0.6})
     window.project.model_for(other.id).add(linked)
-    linked.parameters["center"].link = "${%s.%s.center}" % (curve.id, component.id)
+    linked.parameters["center"].link = f"${{{curve.id}.{component.id}.center}}"
     runs = []
     monkeypatch.setattr(window, "_run_fit", runs.append)
     window._set_active_curve(other.id)

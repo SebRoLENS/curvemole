@@ -10,7 +10,6 @@ one undoable model edit; refit locally to update errors and statistics.
 from __future__ import annotations
 
 import math
-
 from typing import Any
 
 from PySide6.QtGui import QAction, QColor

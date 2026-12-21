@@ -285,7 +285,7 @@ def test_small_amplitude_estimates_are_scale_invariant(amplitude):
     x = np.linspace(-5, 5, 41)
     y = amplitude * np.exp(-0.5 * ((x - 1.0) / 0.8) ** 2)
     component = initialise_component_from_points(
-        Component.create("gaussian", registry=registry), list(zip(x[::2], y[::2])), registry=registry)
+        Component.create("gaussian", registry=registry), list(zip(x[::2], y[::2], strict=True)), registry=registry)
     assert component.parameters["center"].value == pytest.approx(1.0, abs=1e-3)
     assert component.parameters["sigma"].value == pytest.approx(0.8, rel=1e-3)
     start = Component.create("gaussian", registry=registry,
