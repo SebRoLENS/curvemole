@@ -5,15 +5,14 @@ msgstr ""
 "Project-Id-Version: CurveMole website\n"
 "Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
 "POT-Creation-Date: 2026-12-20 00:00+0000\n"
-"PO-Revision-Date: 2026-12-20 17:26+0000\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
-"Language-Team: Spanish <https://hosted.weblate.org/projects/curvemole/website/es/>\n"
+"PO-Revision-Date: 2026-12-20 00:00+0000\n"
+"Last-Translator: Weblate\n"
+"Language-Team: Español\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2027.1.0.dev0\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
 #. website:download.html:span
 msgid "01 / LINUX"
@@ -1451,6 +1450,7 @@ msgstr "PRIVACIDAD Y ANALÍTICA"
 msgid "PYTHON &amp; SOURCE"
 msgstr "PYTHON Y CÓDIGO FUENTE"
 
+#. website:app.js:script
 #. website:index.html:button
 msgid "Pause background Ⅱ"
 msgstr "Pausar la animación de fondo Ⅱ"
@@ -1932,8 +1932,8 @@ msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray remov
 msgstr "Cuadro de diálogo real de confirmación «Confiar en el plugin de Python» para la extensión de eliminación de rayos cósmicos"
 
 #. website:contact.html:p
-msgid "The reference below is for <strong>CurveMole 1.6.0</strong>. If you used another version, cite that release's own DOI."
-msgstr "La referencia siguiente corresponde a <strong>CurveMole 1.6.0</strong>. Si utilizaste otra versión, cita el DOI propio de esa versión."
+msgid "The reference below is for <strong>CurveMole 1.7.0</strong>. If you used another version, cite that release's own DOI."
+msgstr ""
 
 #. website:quick-start.html:p
 msgid "The reference downloads use the shorter names <code>fit-curves.csv</code> and <code>fit-curves-unmasked.csv</code>. To reproduce the plot outside CurveMole, keep <code>replot.py</code>, <code>fit-curves.csv</code> and <code>background-reference.csv</code> in one folder. With pandas and Matplotlib installed, run <code>python replot.py</code> there. It writes <code>replotted-fit.png</code> with the data, components, total fit and residuals; excluded points remain identified."
@@ -2069,8 +2069,8 @@ msgid "Using CurveMole in your research?"
 msgstr "¿Utilizas CurveMole en tu investigación?"
 
 #. website:contact.html:a
-msgid "Version DOI: 10.5281/zenodo.25307841 ↗"
-msgstr "DOI de la versión: 10.5281/zenodo.25307841 ↗"
+msgid "Version DOI: 10.5281/zenodo.25482764 ↗"
+msgstr ""
 
 #. website:index.html:a
 msgid "View documentation ↗"
@@ -2080,6 +2080,7 @@ msgstr "Ver documentación ↗"
 msgid "View full size ↗"
 msgstr "Ver a tamaño completo ↗"
 
+#. website:app.js:script
 #. website:index.html:span
 msgid "WATERFALL VIEW"
 msgstr "VISTA EN CASCADA"

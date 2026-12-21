@@ -3,10 +3,10 @@
 ## Research using CurveMole
 
 Cite the **exact version used** in your bibliography. The current stable reference
-is for **1.6.0**:
+is for **1.7.0**:
 
-> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.6.0) [Computer software]. Zenodo.
-> https://doi.org/10.5281/zenodo.25307841
+> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.7.0) [Computer software]. Zenodo.
+> https://doi.org/10.5281/zenodo.25482764
 
 [Download version BibTeX](citation.bib). For another version, open its
 [GitHub release](https://github.com/SebRoLENS/curvemole/releases) and use the verified **Zenodo DOI**
@@ -17,7 +17,7 @@ While archival is pending, cite that exact GitHub release URL instead.
 
 Name the software, state the version you actually used, and include its SciCrunch RRID:
 
-> Data were analysed with CurveMole version 1.6.0 (RRID:SCR_029214).
+> Data were analysed with CurveMole version 1.7.0 (RRID:SCR_029214).
 
 [RRID:SCR_029214](https://scicrunch.org/resolver/RRID:SCR_029214) identifies CurveMole independently of version.
 Use this methods sentence alongside the version-specific bibliographic reference.
