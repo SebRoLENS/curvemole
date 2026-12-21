@@ -371,8 +371,11 @@ def _snapshot_for_curves(
         snapshot.title, snapshot.caption = "No spectra to export", "CurveMole " + __version__
         return snapshot
     first = curves[0]
-    snapshot.x_label, snapshot.y_label = _label(first.x_label, first.x_unit), _label(first.y_label, first.y_unit)
-    snapshot.residual_label = _label("Residual (data - fit)", first.y_unit)
+    # Spectra with different axes must not all be labelled with the first one's.
+    snapshot.x_label = " / ".join(dict.fromkeys(_label(curve.x_label, curve.x_unit) for curve in curves))
+    snapshot.y_label = " / ".join(dict.fromkeys(_label(curve.y_label, curve.y_unit) for curve in curves))
+    snapshot.residual_label = _label("Residual (data - fit)",
+                                     " / ".join(dict.fromkeys(curve.y_unit for curve in curves if curve.y_unit)))
     snapshot.title = first.name if len(curves) == 1 else "Spectra and models"
     included_count, excluded_count = 0, 0
     operator_notes: dict[str, list[str]] = {}

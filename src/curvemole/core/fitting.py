@@ -1222,6 +1222,10 @@ class Fitter:
         if not least_squares.success:
             warnings.append(_("Solver did not converge: {message}").format(message=least_squares.message))
         warnings.extend(execution.get("global_search", {}).get("warnings", []))
+        # Per-execution outcome: a batch merges its spectra into one result, whose
+        # own counts and convergence flag then describe the whole batch.
+        execution["evaluations"] = int(least_squares.nfev)
+        execution["success"] = bool(least_squares.success)
         result = FitResult(
             success=bool(least_squares.success),
             mode=plan.mode,

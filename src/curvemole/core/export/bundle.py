@@ -169,6 +169,9 @@ def export_bundle(
         updated = {relative for relative in written
                    if relative not in before or before[relative] != _sha256(stage / relative)}
         _publish_bundle(stage, root, written, before, updated)
+        removed = _remove_stale_covariances(root, selection, previous_owned, written)
+        if removed:
+            config = {**config, "owned_files": sorted(set(config["owned_files"]) - removed)}
         project.export_config.update(config)
     except _BundleRollbackError:
         preserve_staging = True
@@ -185,6 +188,30 @@ def export_bundle(
         else:
             summary.unchanged.append(target)
     return summary
+
+
+def _remove_stale_covariances(root: Path, selection, previous_owned: set[str], written: list[str]) -> set[str]:
+    """Delete covariance files of an earlier export that this export no longer writes.
+
+    The covariance folder is regenerated as a whole, so a leftover index.csv or
+    matrix would describe fits that no longer exist. Only files this project
+    owns (the same authority that allows overwriting them) are removed.
+    """
+    if not selection.parameter_covariances:
+        return set()
+    removed = set()
+    for relative in sorted(previous_owned - set(written)):
+        if not relative.startswith("function_parameters_covariance/"):
+            continue
+        target = root / relative
+        if target.is_symlink() or not target.is_file():
+            continue
+        with suppress(OSError):
+            target.unlink()
+            removed.add(relative)
+    with suppress(OSError):
+        (root / "function_parameters_covariance").rmdir()  # only when now empty
+    return removed
 
 
 def _publish_bundle(stage, root, written, before, updated):
@@ -447,9 +474,12 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     if selection.project_copy:
         export_project = copy.copy(project)
         export_project.export_config = config
+        # Like every other bundle file, the copy names source files without the
+        # exporting machine's folders. The export directory stays: it lets a
+        # re-export from this copy update the same bundle.
         save_project(export_project, root / f"{base}.fitproj",
                      include_uncertainty_samples=include_uncertainty_samples,
-                     update_project_path=False)
+                     update_project_path=False, strip_source_paths=True)
 
     from curvemole.core.export.datapackage import datapackage_descriptor
 
