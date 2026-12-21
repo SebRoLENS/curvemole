@@ -1016,7 +1016,16 @@ class Fitter:
             # unweighted data. A common factor preserves the objective minimum.
             unweighted = not settings.use_data_errors or all(
                 not curve.has_y_errors and curve.current_weights is None for curve in curves)
-            residual_unit = max(characteristic_scale(data[1]) for data in problem._data.values()) if unweighted else 1.0
+            if unweighted:
+                residual_unit = max(characteristic_scale(data[1]) for data in problem._data.values())
+            else:
+                # Weighted residuals are already dimensionless, but weights or
+                # sigma not scaled with the data (sigma = 1 on data of order 1e-9)
+                # make them tiny and the absolute gtol stops the solver at the
+                # start. Shrink, never enlarge, the unit to the weighted data.
+                residual_unit = min(1.0, max(
+                    characteristic_scale(weighted_residual(data[1], data[2], problem.objective_weight(curve)))
+                    for curve in curves for data in [problem._data[curve.id]]))
             execution['residual_unit'] = residual_unit
             if problem._sigma_x:
                 execution['x_uncertainty'] = settings.x_uncertainty
