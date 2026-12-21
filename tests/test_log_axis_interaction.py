@@ -92,11 +92,21 @@ def test_log_x_mask_gestures_use_data_units(window):
     app, main, curve = window
     workspace = main.plot_workspace
     workspace.view_box.mask_mode = True
-    workspace.view_box.mouseDragEvent(
-        _Event(Qt.MouseButton.RightButton, _scene(workspace, 1000), down=_scene(workspace, 100))
-    )
+    emitted = []
+    workspace.view_box.maskRangeRequested.connect(lambda a, b: emitted.append((a, b)))
+    a, b = _scene(workspace, 100), _scene(workspace, 1000)
+    diag = dict(scene=(a.x(), a.y(), b.x(), b.y()), data=(workspace.view_box.data_point(a), workspace.view_box.data_point(b)),
+                log=workspace.view_box.log_axes(), interaction=workspace.view_box.interaction_mode,
+                active=main.active_curve_id, curve=curve.id, ids=[c.id for c in main.project.curves],
+                same=main.project.curves[0] is curve, targets=[c.id for c in main._mask_targets()],
+                offsets=workspace._active_display_offsets(), editable=main.project_read_only if hasattr(main, "project_read_only") else None,
+                vrange=workspace.view_box.viewRange(), geom=workspace.view_box.sceneBoundingRect().getRect())
+    workspace.view_box.mouseDragEvent(_Event(Qt.MouseButton.RightButton, b, down=a))
+    diag["emitted"] = emitted
+    diag["masked"] = int(curve.effective_mask.sum())
+    diag["masks"] = {k: (int(v.excluded.sum()), list(v.ranges)) for k, v in curve.masks.items()}
     expected = (curve.x >= 100 * (1 - 1e-9)) & (curve.x <= 1000 * (1 + 1e-9))
-    assert np.array_equal(curve.effective_mask, expected)
+    assert np.array_equal(curve.effective_mask, expected), repr(diag)
     workspace.view_box.mouseClickEvent(_Event(Qt.MouseButton.LeftButton, _scene(workspace, 300)))
     workspace.view_box.mask_mode = False
     index = int(np.argmin(np.abs(curve.x - 300)))
