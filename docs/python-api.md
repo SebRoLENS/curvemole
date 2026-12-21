@@ -861,7 +861,10 @@ spectra of the fit on a global-fit row, missing without a fit.
 most specific recorded fit. Statistics come from the spectrum's own residuals, so
 an independent-batch row equals a fit of that spectrum alone, `k` counts its own
 free parameters and, with known noise scales, the batch's joint AIC is the sum of
-the rows. Spectra of a global fit have empty `k`, `degrees_of_freedom`,
+the rows. `converged` and `evaluations` are likewise the spectrum's own (missing
+for batches recorded by releases before 1.7.1, where only the batch total is
+known), and a spectrum that converged in a partly failed batch keeps its
+chi-square and information criteria. Spectra of a global fit have empty `k`, `degrees_of_freedom`,
 `reduced_chi_square` and information criteria (parameters are shared); the
 global-fit row holds the joint values. `chi_square` falls back to the weighted
 residual sum when no likelihood is defined. `fit_current` is False when data,

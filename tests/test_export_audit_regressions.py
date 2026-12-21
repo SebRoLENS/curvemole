@@ -1,6 +1,7 @@
 """Regressions for the export and project-file items of the 1.7.1 audit."""
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from curvemole import Component, Curve, Fitter, Project, Series
@@ -12,11 +13,13 @@ from curvemole.core.fitting import FitMode, FitPlan
 from curvemole.core.results_store import ResultKey
 
 
-def _project(count=1, seed=0):
+def _project(count=1, seed=0, *, unfittable_last=False):
     rng = np.random.default_rng(seed)
     x = np.linspace(0, 10, 101)
     curves = [Curve(f"c{index}", x, 5 * np.exp(-(x - 4) ** 2 / 2) + rng.normal(0, 0.05, x.size))
               for index in range(count)]
+    if unfittable_last:
+        curves[-1] = Curve("broken", x, np.full(x.size, np.nan))
     project = Project("p")
     project.add_series(Series("s", curves))
     for curve in curves:
@@ -234,3 +237,51 @@ def test_autosave_publishes_durably_and_validates_each_copy_once(tmp_path, monke
     newest.write_bytes(b"damaged")
     assert newest not in manager.candidates(project.id)
     assert validations == [newest]
+
+
+def _mixed_batch(count=3):
+    project, curves = _project(count, unfittable_last=True)
+    plan = FitPlan([curve.id for curve in curves], FitMode.INDEPENDENT)
+    result = Fitter().fit(plan, curves, project.models)
+    project.results[ResultKey.LAST_FIT] = result
+    return project, curves, result
+
+
+def test_batch_rows_report_each_spectrum_own_evaluations_and_convergence():
+    project, curves = _project(3)
+    result = Fitter().fit(FitPlan([curve.id for curve in curves], FitMode.INDEPENDENT), curves, project.models)
+    project.results[ResultKey.LAST_FIT] = result
+    table = fit_statistics_table(project)
+    evaluations = [int(value) for value in table["evaluations"]]
+    assert sum(evaluations) == result.evaluations
+    assert all(value < result.evaluations for value in evaluations)
+    assert table["converged"].all()
+
+    from curvemole.core.fit_records import baseline_for_curve
+
+    assert [baseline_for_curve(result, curve.id).evaluations for curve in curves] == evaluations
+
+
+def test_converged_spectrum_of_a_partly_failed_batch_keeps_its_statistics():
+    project, curves, result = _mixed_batch()
+    assert not result.success
+    table = fit_statistics_table(project).set_index("curve_id")
+    for curve in curves[:-1]:
+        row = table.loc[curve.id]
+        assert bool(row["converged"])
+        for column in ("chi_square", "AIC", "AICc", "BIC"):  # unknown noise scale: no reduced chi-square
+            assert row[column] is not pd.NA and np.isfinite(float(row[column])), column
+    assert table.loc[curves[-1].id, "state"] == str(CurveState.FAILED)
+
+
+def test_legacy_batch_records_do_not_present_the_batch_total_as_per_spectrum():
+    from curvemole.core.fit_records import curve_outcome
+
+    project, curves = _project(2)
+    result = Fitter().fit(FitPlan([curve.id for curve in curves], FitMode.INDEPENDENT), curves, project.models)
+    for execution in result.provenance["executions"]:
+        execution.pop("evaluations")
+        execution.pop("success")
+    assert curve_outcome(result, curves[0].id) == (True, None)
+    result.success = False
+    assert curve_outcome(result, curves[0].id) == (None, None)
