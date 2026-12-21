@@ -4731,7 +4731,11 @@ separate streamed fit history; schema 4 also preserves independent-fit covarianc
 and correlation as block matrices. This reduces memory while preserving recorded
 fits and sample values. Schemas 1 through 3 remain readable. Newly saved projects
 require a reader supporting schema 4 block matrices; keep a backup when sharing
-with older installations. Model files remain at schema 2. The stable workflow
+with older installations. Infinite values in recorded results (open bounds,
+for example) are stored as the strings `"Infinity"`/`"-Infinity"` and read back as
+numbers; NaN is stored as `null`. A result text that is literally `Infinity` is
+stored escaped, so CurveMole 1.7.0 and earlier show it as a small dictionary
+instead of the text. Model files remain at schema 2. The stable workflow
 format is schema 2; 1.2.0 adds workflow schema 3 for batch imports and
 preprocessing while retaining support for legacy schema 1/2 recipes.
 
