@@ -79,6 +79,10 @@ msgstr ""
 msgid "Mismatched curve identifier: {identity}"
 msgstr ""
 
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr ""
+
 msgid "model must be an object"
 msgstr ""
 
@@ -2315,6 +2319,10 @@ msgid "Initial simplex must be a numeric matrix."
 msgstr ""
 
 #, python-brace-format
+msgid "Model for curve '{name}' returned non-finite values."
+msgstr ""
+
+#, python-brace-format
 msgid "Solver did not converge: {message}"
 msgstr ""
 
@@ -2344,10 +2352,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "Curve '{name}' has no model."
-msgstr ""
-
-#, python-brace-format
-msgid "Model for curve '{name}' returned non-finite values."
 msgstr ""
 
 #, python-brace-format
@@ -4522,6 +4526,9 @@ msgstr ""
 msgid "The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times the autocorrelation time (undetermined). Increase the maximum number of steps before interpreting the intervals."
 msgstr ""
 
+msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
+msgstr ""
+
 msgid "No posterior samples remained after burn-in and thinning."
 msgstr ""
 
@@ -5032,11 +5039,11 @@ msgid "Cannot copy a This spectrum link: its source function is missing from the
 msgstr ""
 
 #, python-brace-format
-msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
+msgid "Cannot resolve linked parameter '{path}': {exc}"
 msgstr ""
 
 #, python-brace-format
-msgid "Cannot resolve linked parameter '{path}': {exc}"
+msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
 msgstr ""
 
 #, python-brace-format
@@ -5260,7 +5267,7 @@ msgid "Cannot create loader for plugin source: {source}"
 msgstr ""
 
 #, python-brace-format
-msgid "Plugin module {name} has no Python source."
+msgid "Plugin module {name} is not part of the reviewed plugin files: {origin}"
 msgstr ""
 
 #, python-brace-format
@@ -5269,6 +5276,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Plugin {owner} failed and was disabled: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin module {name} has no reviewed source."
 msgstr ""
 
 msgid "Plugin entry point disappeared."
@@ -5910,6 +5921,9 @@ msgstr ""
 msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
 msgstr ""
 
+msgid "Replica returned no finite parameter sample."
+msgstr ""
+
 #, python-brace-format
 msgid "Profile point {count}/{points}"
 msgstr ""
@@ -5920,9 +5934,6 @@ msgstr ""
 
 #, python-brace-format
 msgid "{method}: {successful} successful, {attempts}/{maximum} attempts; stable checks {checks}/{required}"
-msgstr ""
-
-msgid "Replica returned no finite parameter sample."
 msgstr ""
 
 #, python-brace-format
@@ -6785,11 +6796,4 @@ msgstr ""
 
 #, python-brace-format
 msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."
-msgstr ""
-
-#, python-brace-format
-msgid "Invalid curve identifier: {identity}"
-msgstr ""
-
-msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
 msgstr ""

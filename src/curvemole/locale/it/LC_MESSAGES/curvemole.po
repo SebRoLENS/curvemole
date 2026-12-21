@@ -83,6 +83,10 @@ msgstr "Metadati della curva non validi: {identity}"
 msgid "Mismatched curve identifier: {identity}"
 msgstr "Identificatore della curva non corrispondente: {identity}"
 
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr "Identificatore di curva non valido: {identity}"
+
 msgid "model must be an object"
 msgstr "model deve essere un oggetto"
 
@@ -2319,6 +2323,10 @@ msgid "Initial simplex must be a numeric matrix."
 msgstr "Il simplex iniziale deve essere una matrice numerica."
 
 #, python-brace-format
+msgid "Model for curve '{name}' returned non-finite values."
+msgstr "Il modello della curva '{name}' ha restituito valori non finiti."
+
+#, python-brace-format
 msgid "Solver did not converge: {message}"
 msgstr "Il risolutore non è giunto a convergenza: {message}"
 
@@ -2349,10 +2357,6 @@ msgstr "Il peso dello spettro per '{curve_id}' deve essere finito e positivo."
 #, python-brace-format
 msgid "Curve '{name}' has no model."
 msgstr "La curva '{name}' non ha alcun modello."
-
-#, python-brace-format
-msgid "Model for curve '{name}' returned non-finite values."
-msgstr "Il modello della curva '{name}' ha restituito valori non finiti."
 
 #, python-brace-format
 msgid "Fit plan references unknown curve: {curve}"
@@ -4564,6 +4568,9 @@ msgstr "La catena MCMC non è arrivata a convergenza: {steps} passi sono meno di
 msgid "The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times the autocorrelation time (undetermined). Increase the maximum number of steps before interpreting the intervals."
 msgstr "La catena MCMC non è arrivata a convergenza: {steps} passi sono meno di {factor:g} volte il tempo di autocorrelazione (indeterminato). Aumenta il numero massimo di passi prima di interpretare gli intervalli."
 
+msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
+msgstr "Con incertezze su X la distribuzione a posteriori include il termine di normalizzazione -sum(log sigma_eff), che il chi quadro del fit non contiene: gli intervalli MCMC possono risultare spostati rispetto a quelli della covarianza o del ricampionamento."
+
 msgid "No posterior samples remained after burn-in and thinning."
 msgstr "Non è rimasto alcun campione della distribuzione a posteriori dopo burn-in e thinning."
 
@@ -5074,12 +5081,12 @@ msgid "Cannot copy a This spectrum link: its source function is missing from the
 msgstr "Impossibile copiare un collegamento Questo spettro: la funzione sorgente manca nello spettro di destinazione. Copia anche le funzioni necessarie."
 
 #, python-brace-format
-msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
-msgstr "Il valore collegato {value} per '{path}' viola [{minimum}, {maximum}]."
-
-#, python-brace-format
 msgid "Cannot resolve linked parameter '{path}': {exc}"
 msgstr "Impossibile risolvere il parametro collegato '{path}': {exc}"
+
+#, python-brace-format
+msgid "Linked value {value} for '{path}' violates [{minimum}, {maximum}]."
+msgstr "Il valore collegato {value} per '{path}' viola [{minimum}, {maximum}]."
 
 #, python-brace-format
 msgid "Parameter '{path}' value {value} violates its dynamic source bounds [{lower}, {upper}]."
@@ -5302,8 +5309,8 @@ msgid "Cannot create loader for plugin source: {source}"
 msgstr "Impossibile creare il caricatore per la sorgente del plugin: {source}"
 
 #, python-brace-format
-msgid "Plugin module {name} has no Python source."
-msgstr ""
+msgid "Plugin module {name} is not part of the reviewed plugin files: {origin}"
+msgstr "Il modulo del plugin {name} non fa parte dei file del plugin verificati: {origin}"
 
 #, python-brace-format
 msgid "Cannot read custom function '{source}': {exc}"
@@ -5312,6 +5319,10 @@ msgstr "Impossibile leggere la funzione personalizzata '{source}': {exc}"
 #, python-brace-format
 msgid "Plugin {owner} failed and was disabled: {exc}"
 msgstr "Il plugin {owner} ha generato un errore ed è stato disattivato: {exc}"
+
+#, python-brace-format
+msgid "Plugin module {name} has no reviewed source."
+msgstr "Il modulo del plugin {name} non ha una sorgente verificata."
 
 msgid "Plugin entry point disappeared."
 msgstr "Il punto di ingresso del plugin è scomparso."
@@ -5987,6 +5998,9 @@ msgstr "Una regione di confidenza raggiunge il bordo della scansione o un punto 
 msgid "Block bootstrap requires most fitted samples to be adjacent on a regular X or detector grid; the selected data is fragmented by gaps or irregular X steps."
 msgstr "Il bootstrap a blocchi richiede che la maggior parte dei campioni del fit sia adiacente su una griglia regolare in X o del rivelatore; i dati selezionati sono frammentati da lacune o passi in X irregolari."
 
+msgid "Replica returned no finite parameter sample."
+msgstr "La replica non ha restituito alcun campione finito dei parametri."
+
 #, python-brace-format
 msgid "Profile point {count}/{points}"
 msgstr "Punto del profilo {count}/{points}"
@@ -5998,9 +6012,6 @@ msgstr "Il ricampionamento di '{name}' richiede un modello per gli errori correl
 #, python-brace-format
 msgid "{method}: {successful} successful, {attempts}/{maximum} attempts; stable checks {checks}/{required}"
 msgstr "{method}: {successful} riusciti, {attempts}/{maximum} tentativi; controlli di stabilità {checks}/{required}"
-
-msgid "Replica returned no finite parameter sample."
-msgstr "La replica non ha restituito alcun campione finito dei parametri."
 
 #, python-brace-format
 msgid "{method}: fitting batch, {count}/{total} attempts complete"
@@ -6872,10 +6883,3 @@ msgstr "L'inizializzazione dei punti ha prodotto un parametro non finito."
 #, python-brace-format
 msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."
 msgstr "Versione dell'API dei plugin {value!r} non valida; atteso MAJOR o MAJOR.MINOR."
-
-#, python-brace-format
-msgid "Invalid curve identifier: {identity}"
-msgstr "Identificatore di curva non valido: {identity}"
-
-msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
-msgstr "Con incertezze su X la distribuzione a posteriori include il termine di normalizzazione -sum(log sigma_eff), che il chi quadro del fit non contiene: gli intervalli MCMC possono risultare spostati rispetto a quelli della covarianza o del ricampionamento."
