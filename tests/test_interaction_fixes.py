@@ -390,3 +390,24 @@ def test_pause_manual_quick_fit_parameter_edits_and_repeated_resumes(window, mon
     window.sequential_resume_button.click()
     assert window._sequential_pause_result is None
     assert window.sequential_resume_button.isHidden()
+
+
+@pytest.mark.parametrize("select_both", [True, False])
+def test_quick_fit_validates_link_scope_like_the_fit_dialog(window, monkeypatch, select_both):
+    """Audit GUI-5: a cross-spectrum link must be refused before Quick Fit runs."""
+    first, second = window.project.curves
+    target = window.project.model_for(second.id).components[0]
+    source = window.project.model_for(first.id).components[0]
+    target.parameters["slope"].link = f"${{{first.id}.{source.id}.slope}}"
+    if select_both:
+        window.curve_tree.select_all_curves()
+    window.active_curve_id = second.id
+    if not select_both:
+        monkeypatch.setattr(window.curve_tree, "selected_curve_ids", lambda: {second.id})
+    plans, errors = [], []
+    monkeypatch.setattr(window, "_run_fit", plans.append)
+    monkeypatch.setattr(window, "_show_error", lambda title, error: errors.append(str(error)))
+    window.quick_fit()
+    assert plans == []
+    assert len(errors) == 1
+    assert ("Global simultaneous" in errors[0]) if select_both else ("not selected" in errors[0])
