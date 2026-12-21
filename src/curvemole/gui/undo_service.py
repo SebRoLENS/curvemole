@@ -35,6 +35,9 @@ class UndoService(QObject):
         self.stack = stack
         self._accounted_revision = window.project.revision
         self._outside_changes = False
+        # Edits made while a task runs (display changes stay available); a
+        # reverted task must not hide them behind the pre-task saved state.
+        self.task_edits = 0
         stack.cleanChanged.connect(self._clean_changed)
 
     # -- recording -------------------------------------------------------
@@ -79,6 +82,7 @@ class UndoService(QObject):
         window = self.window
         if check_editable and not window._ensure_editable():
             return False
+        self.note_task_edit()
         modified = None if modified_curve_ids is None else set(modified_curve_ids)
         preserved = None if preserve_curve_ids is None else set(preserve_curve_ids)
         # Fit states before and after the change: Undo returns a fitted curve to
@@ -129,10 +133,20 @@ class UndoService(QObject):
         self.stack.clear()
         self.mark_saved()
 
-    def discard_revisions_since(self, revision: int | None) -> None:
-        """Forget revisions after ``revision`` made by an operation that was reverted."""
-        if revision is None or self._accounted_revision != revision:
-            # Untracked changes predate the reverted operation: keep counting them.
+    def note_task_edit(self) -> None:
+        """Record a change made while a task runs (see :meth:`discard_revisions_since`)."""
+        if getattr(self.window, "task_running", False):
+            self.task_edits += 1
+
+    def discard_revisions_since(self, revision: int | None, *, edited: bool = False) -> None:
+        """Forget revisions after ``revision`` made by an operation that was reverted.
+
+        ``edited``: other changes were made meanwhile (for example a spectrum
+        colour changed during a fit); they stay outside changes.
+        """
+        if edited or revision is None or self._accounted_revision != revision:
+            # Untracked changes predate the reverted operation, or were made
+            # while it ran: keep counting them.
             self._outside_changes = True
         self._accounted_revision = self.window.project.revision
 

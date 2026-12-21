@@ -3422,7 +3422,10 @@ class MainWindow(QMainWindow):
         )
 
     def _refuse_read_only_display_change(self) -> bool:
-        """Explain a refused change and redraw the tree that already shows it."""
+        """Explain a refused change and redraw the tree that already shows it.
+
+        An accepted change is recorded as a task edit when a task is running.
+        """
         try:
             self.project.ensure_editable()  # raises before anything is changed
         except PermissionError:
@@ -3433,6 +3436,8 @@ class MainWindow(QMainWindow):
             )
             self.refresh_all()
             return True
+        # Allowed while a task runs: a reverted task must keep these edits modified.
+        self.undo_service.note_task_edit()
         return False
 
     def _set_curve_colour(self, curve_id: str, colour: str) -> None:

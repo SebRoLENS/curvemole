@@ -33,6 +33,7 @@ def _capture(window, curve_ids=None):
         "pause_source_ids": getattr(window, "_sequential_pause_source_ids", ()),
         "dirty": window.project.dirty,
         "revision": window.project.revision,
+        "task_edits": window.undo_service.task_edits,
     }
 
 
@@ -102,10 +103,13 @@ def _restore(window, state, curve_ids=None, *, discard=False):
     window._sequential_pause_source_ids = state["pause_source_ids"]
     window.resume_action.setEnabled(bool(state["paused"] or state["sequence_pause"]))
     if discard:
-        # The project is back to its state before the fit: keep its saved/modified
-        # flag, and do not count the fit's own revisions as outside changes.
-        window.project.dirty = state.get("dirty", True)
-        window.undo_service.discard_revisions_since(state.get("revision"))
+        # The fit's own changes are reverted: keep the saved/modified flag of the
+        # state before the fit and do not count the fit's revisions as outside
+        # changes, unless something else (a colour, visibility or name change)
+        # was edited while the fit ran.
+        edited = window.undo_service.task_edits != state.get("task_edits", window.undo_service.task_edits)
+        window.project.dirty = state.get("dirty", True) or edited
+        window.undo_service.discard_revisions_since(state.get("revision"), edited=edited)
     else:
         window.project.touch()
     window.refresh_all()
