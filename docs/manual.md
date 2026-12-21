@@ -3763,7 +3763,9 @@ Two optional safeguards can pause a sequence:
 - normalized residual RMSE worsens by both a selected factor and a minimum fraction of
   the signal scale; defaults are 2.5 times and 2 percent;
 - a free parameter changes by more than a selected normalized amount; the default is
-  75 percent.
+  75 percent. The change is divided by the larger of the two magnitudes (or a
+  parameter-specific scale near zero), so it is at most 200 percent (reached when the
+  sign flips); the limit can be set up to that value.
 
 Specific source functions can be excluded from the parameter-change trigger while
 remaining fully copied, fitted, and included in the residual. If fitting or a safeguard
