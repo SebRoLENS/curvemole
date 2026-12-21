@@ -86,7 +86,7 @@ _KNOWN: dict[str, dict[str, tuple[str, str]]] = {
         "colour": ("string", "Display colour (#RRGGBB)."),
         "model_expression": ("string", "Readable model formula built from component names."),
         "operation_order": ("array", "JSON list of component_id in multiply/divide/convolve order."),
-        "fit_ranges": ("array", "JSON list of [low, high] X ranges."),
+        "fit_ranges": ("array", "JSON list of [low, high] X ranges; open ends are the strings \"-Infinity\"/\"Infinity\"."),
         "transformations": ("array", "JSON list of applied transformations."),
     },
     "python/peaks.csv": {

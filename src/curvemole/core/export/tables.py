@@ -259,8 +259,8 @@ def analysis_dataframes(
                 "operation_order": json.dumps([] if model is None else
                                               [component.id for component in model.ordered_operations
                                                if component.enabled]),
-                "fit_ranges": json.dumps(curve.fit_ranges),
-                "transformations": json.dumps([item.to_dict() for item in curve.transformations]),
+                "fit_ranges": _json_cell(curve.fit_ranges),
+                "transformations": _json_cell([item.to_dict() for item in curve.transformations]),
             })
             project_index += 1
     observations_frame = (pd.concat(observations, ignore_index=True) if observations
@@ -438,7 +438,7 @@ def _flatten(content: Mapping[str, Any], prefix: str = "") -> list[tuple[str, An
         if isinstance(value, Mapping):
             items.extend(_flatten(value, name + "."))
         elif isinstance(value, (list, tuple)):
-            items.append((name, json.dumps(value, default=str)))
+            items.append((name, _json_cell(value)))
         elif value is None or isinstance(value, (str, int, float, bool, np.generic)):
             items.append((name, value.item() if isinstance(value, np.generic) else value))
         else:
@@ -763,7 +763,7 @@ def fit_settings_dataframe(result: FitResult | None) -> pd.DataFrame:
         return pd.DataFrame(columns=columns)
     return pd.DataFrame([
         {"timestamp": result.timestamp, "curve_ids": ";".join(result.curve_outputs),
-         "mode": result.mode.value, "setting": name, "value": json.dumps(value)}
+         "mode": result.mode.value, "setting": name, "value": _json_cell(value)}
         for name, value in asdict(result.settings).items()
     ], columns=columns)
 
@@ -826,9 +826,20 @@ def mcmc_dataframe(project: Project) -> pd.DataFrame:
                          "converged": configuration.get("converged"), "walkers": configuration.get("walkers"),
                          "steps": configuration.get("steps"), "burn_in": configuration.get("burn_in"),
                          "thin": configuration.get("thin"),
-                         "priors": json.dumps(configuration.get("priors", {}).get(row["path"]))
+                         "priors": _json_cell(configuration.get("priors", {}).get(row["path"]))
                          if configuration.get("priors", {}).get(row["path"]) else ""})
     return pd.DataFrame(rows, columns=columns)
+
+
+def _json_cell(value: Any) -> str:
+    """Compact JSON for one table cell, valid for strict parsers.
+
+    Non-finite numbers are spelled as the strings ``"Infinity"``, ``"-Infinity"``
+    and ``"NaN"``, as in every other CurveMole JSON file, never as bare tokens.
+    """
+    from curvemole.core.export.common import _strict_json_value
+
+    return json.dumps(_strict_json_value(value), allow_nan=False, default=str)
 
 
 def value_with_error(value: float, error: float | None) -> str:

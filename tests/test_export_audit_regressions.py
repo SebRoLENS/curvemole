@@ -340,3 +340,20 @@ def test_value_with_error_rounds_to_two_significant_figures_of_the_error(value, 
     from curvemole.core.export.tables import value_with_error
 
     assert value_with_error(value, error) == text
+
+
+def test_curve_table_json_cells_have_no_bare_infinity_tokens():
+    import json
+    import math
+
+    from curvemole.core.export.tables import analysis_dataframes
+
+    project, (curve,) = _project()
+    curve.fit_ranges = [(-math.inf, 8.0)]
+    curves = analysis_dataframes(project)[2]
+    cell = curves.loc[0, "fit_ranges"]
+
+    def reject(token):
+        raise ValueError(token)
+
+    assert json.loads(cell, parse_constant=reject) == [["-Infinity", 8.0]]
