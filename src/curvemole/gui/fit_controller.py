@@ -25,7 +25,7 @@ import math
 import time
 from typing import Any
 
-from PySide6.QtCore import QEvent, QObject
+from PySide6.QtCore import QEvent, QObject, QTimer
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
@@ -511,7 +511,16 @@ class FitController(QObject):
             curve.state = CurveState.FAILED
         window.project.results[ResultKey.LAST_ATTEMPT] = result
         window.project.touch()
-        window.refresh_all()
+        # Coalesce redraws: one full refresh per streamed spectrum made a batch
+        # of N spectra cost N+1 complete refreshes.
+        timer = getattr(self, "_partial_refresh_timer", None)
+        if timer is None:
+            timer = self._partial_refresh_timer = QTimer(self)
+            timer.setSingleShot(True)
+            timer.setInterval(150)
+            timer.timeout.connect(window.refresh_all)
+        if not timer.isActive():
+            timer.start()
 
     def _apply_fit_result_to_project(self, result: FitResult) -> None:
         # Fitting runs in a worker thread. Commit the returned estimates explicitly

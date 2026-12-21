@@ -3905,6 +3905,9 @@ class MainWindow(QMainWindow):
             self._notify(self.tr("Another task is already running."), warning=True)
             return
         self.plot_workspace.point_editor.finish()
+        # A component placed while the task runs could not be committed and
+        # would be lost: end graphical placement before the task starts.
+        self.plot_workspace.cancel_placement()
         self.task_runner.start(operation, finished, partial)
         self.progress.setRange(0, 100)
         self.progress.setValue(0)

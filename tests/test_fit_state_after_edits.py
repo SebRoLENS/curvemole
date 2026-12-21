@@ -132,3 +132,29 @@ def test_user_cancellation_flag_is_reset_with_the_task(fitted):
     assert window._task_was_cancelled("")
     runner.reset()
     assert not window._task_was_cancelled("RuntimeError: boom")
+
+
+def test_starting_a_task_ends_graphical_placement(fitted, monkeypatch):
+    app, window, curve, _, _ = fitted
+    window.plot_workspace.begin_peak_placement("Gaussian")
+    assert window.plot_workspace._placement_mode == "peak"
+    monkeypatch.setattr(window.task_runner, "start", lambda *args: True)
+    type(window)._run_background(window, lambda *_: None, lambda *_: None, "Fitting…")
+    window._reset_task_state()
+    assert window.plot_workspace._placement_mode is None
+
+
+def test_streamed_fit_results_coalesce_refreshes(fitted, monkeypatch):
+    app, window, curve, _, _ = fitted
+    from curvemole import Fitter
+
+    result = Fitter(window.registry).fit(FitPlan([curve.id]), window.project.curves, window.project.models)
+    window._running_fit_plan = FitPlan([curve.id])
+    calls = []
+    monkeypatch.setattr(window, "refresh_all", lambda *args: calls.append(args))
+    for _ in range(5):
+        window.fit_controller._partial_fit_result((curve.id, result))
+    assert not calls
+    timer = window.fit_controller._partial_refresh_timer
+    timer.timeout.emit()
+    assert len(calls) == 1
