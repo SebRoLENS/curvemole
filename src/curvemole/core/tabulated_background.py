@@ -118,13 +118,29 @@ def excluded_points(curve, *, respect_masks: bool = True, respect_fit_ranges: bo
     return excluded
 
 
-def source_hash(curve) -> str:
+def source_hash(curve, excluded: np.ndarray | None = None) -> str:
+    """Digest of the data an estimate used: X, Y and (version 2) the excluded points."""
     digest = hashlib.sha256()
     for array in (curve.x, curve.y):
         values = np.ascontiguousarray(np.asarray(array, dtype=np.float64))
         digest.update(repr(values.shape).encode())
         digest.update(values.tobytes())
+    if excluded is not None:
+        digest.update(b"excluded")
+        digest.update(np.packbits(np.asarray(excluded, dtype=bool)).tobytes())
     return digest.hexdigest()
+
+
+#: Version of ``source_hash`` stored with new estimates; older ones hashed X and Y only.
+SOURCE_HASH_VERSION = 2
+
+
+def _component_source_hash(curve, metadata: Mapping[str, Any]) -> str:
+    if metadata.get("source_hash_version") != SOURCE_HASH_VERSION:
+        return source_hash(curve)  # Estimates saved before masks and fit ranges were hashed.
+    return source_hash(curve, excluded_points(
+        curve, respect_masks=bool(metadata.get("respect_masks", True)),
+        respect_fit_ranges=bool(metadata.get("respect_fit_ranges", True))))
 
 
 def estimate_for_curve(curve, method: str, parameters: Mapping[str, Any] | None = None, *,
@@ -155,7 +171,9 @@ def table_metadata(curve, baseline: np.ndarray, method: str, parameters: Mapping
         "algorithm_parameters": normalise_parameters(selected.identifier, parameters),
         "respect_masks": bool(respect_masks),
         "respect_fit_ranges": bool(respect_fit_ranges),
-        "source_hash": source_hash(curve),
+        "source_hash": source_hash(curve, excluded_points(
+            curve, respect_masks=respect_masks, respect_fit_ranges=respect_fit_ranges)),
+        "source_hash_version": SOURCE_HASH_VERSION,
         "x": xs,
         "y": ys,
     }
@@ -200,7 +218,8 @@ def component_status(curve, component) -> str:
 
     if background_component_subtracted(curve, component):
         return "subtracted"
-    return "current" if component.metadata.get("source_hash") == source_hash(curve) else "stale"
+    current = component.metadata.get("source_hash") == _component_source_hash(curve, component.metadata)
+    return "current" if current else "stale"
 
 
 def recompute_component(curve, component) -> None:
