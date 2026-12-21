@@ -54,7 +54,7 @@ def _number(value: Any) -> float | None:
     return number
 
 
-def _spectrum_statistics(fit: FitResult, curve_id: str) -> dict[str, Any]:
+def _spectrum_statistics(fit: FitResult, curve_id: str, converged: bool | None = None) -> dict[str, Any]:
     """Statistics of one spectrum of ``fit``, as if it had been fitted alone."""
     from curvemole.core.fitting import FitMode, _global_statistics
 
@@ -68,7 +68,9 @@ def _spectrum_statistics(fit: FitResult, curve_id: str) -> dict[str, Any]:
         # The record of this spectrum alone: the engine's own statistics.
         statistics = dict(fit.statistics)
     else:
-        statistics = _global_statistics({curve_id: output}, k, fit.settings.loss, infer=fit.success)
+        # A spectrum that converged keeps its statistics even if others of the batch failed.
+        infer = fit.success if converged is None else converged
+        statistics = _global_statistics({curve_id: output}, k, fit.settings.loss, infer=infer)
     if statistics.get("chi_square") is None:
         # Still report the weighted residual sum when no likelihood scale is known.
         statistics["chi_square"] = statistics.get("weighted_residual_sum_squares")
@@ -86,12 +88,16 @@ def _joint_statistics(fit: FitResult) -> dict[str, Any]:
 
 def fit_statistics_rows(project: Project, result: FitResult | None = None) -> list[dict[str, Any]]:
     """Rows of :func:`fit_statistics_table` as dictionaries keyed by :data:`COLUMNS`."""
-    from curvemole.core.export.records import fit_is_current, recorded_fit
+    from curvemole.core.data import CurveState
+    from curvemole.core.export.records import incompatible_curves, recorded_fit
+    from curvemole.core.fit_records import curve_outcome
     from curvemole.core.fitting import FitMode
 
     values: Mapping[str, float] = project.resolved_parameter_values()
     rows: list[dict[str, Any]] = []
     global_fits: dict[int, tuple[FitResult, str]] = {}
+    # One check per fit: a global fit covers many spectra (was quadratic).
+    incompatible: dict[int, set[str]] = {}
     for series in project.dataset.series:
         for curve in series.curves:
             fit = recorded_fit(project, curve.id, result)
@@ -99,10 +105,15 @@ def fit_statistics_rows(project: Project, result: FitResult | None = None) -> li
             row.update(series=series.name, spectrum=curve.name, curve_id=curve.id, scope="spectrum",
                        state=str(curve.state))
             if fit is not None and curve.id in fit.curve_outputs:
-                row.update(spectra=1, fit_current=fit_is_current(project, curve, fit, values),
+                if id(fit) not in incompatible:
+                    incompatible[id(fit)] = incompatible_curves(project, fit, values)
+                current = curve.state == CurveState.FITTED and curve.id not in incompatible[id(fit)]
+                converged, evaluations = (curve_outcome(fit, curve.id) if fit.mode != FitMode.GLOBAL
+                                          else (bool(fit.success), int(fit.evaluations)))
+                row.update(spectra=1, fit_current=current,
                            fit_mode=fit.mode.value, fit_timestamp=fit.timestamp,
-                           converged=bool(fit.success), evaluations=int(fit.evaluations))
-                row.update(_spectrum_statistics(fit, curve.id))
+                           converged=converged, evaluations=evaluations)
+                row.update(_spectrum_statistics(fit, curve.id, converged))
                 if fit.mode == FitMode.GLOBAL and len(fit.curve_outputs) > 1:
                     global_fits.setdefault(id(fit), (fit, series.name))
             rows.append(row)

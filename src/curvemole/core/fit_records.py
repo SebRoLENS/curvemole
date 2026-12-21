@@ -23,6 +23,20 @@ def plan_from_record(value: dict[str, Any]) -> FitPlan:
                    bool(value.get("equal_contribution", False)))
 
 
+def curve_execution(result: FitResult, curve_id: str) -> dict[str, Any] | None:
+    """The solver execution that fitted ``curve_id`` alone, when recorded."""
+    return next((item for item in result.provenance.get("executions", []) or []
+                 if list(item.get("curve_ids", [])) == [curve_id]), None)
+
+
+def curve_outcome(result: FitResult, curve_id: str) -> tuple[bool, int]:
+    """Success and evaluations of one spectrum: its own execution's in a batch."""
+    execution = curve_execution(result, curve_id) if len(result.curve_outputs) > 1 else None
+    if execution is not None and "evaluations" in execution:
+        return bool(execution.get("success", result.success)), int(execution["evaluations"])
+    return bool(result.success), int(result.evaluations)
+
+
 def baseline_for_curve(result: FitResult, curve_id: str) -> FitResult:
     """Extract one independent spectrum without losing its covariance block."""
     if curve_id not in result.curve_outputs:
@@ -40,9 +54,12 @@ def baseline_for_curve(result: FitResult, curve_id: str) -> FitResult:
                            if hasattr(matrix, "submatrix") else np.asarray(matrix)[np.ix_(indices, indices)])
     from curvemole.core.provenance import select_fit_record
     output = _shared_output(result.curve_outputs[curve_id])
+    success, evaluations = curve_outcome(result, curve_id)
     return replace(
         result,
         mode=FitMode.INDEPENDENT,
+        success=success if len(result.curve_outputs) > 1 else result.success,
+        evaluations=evaluations,
         parameters=copy.deepcopy({
             path: estimate for path, estimate in result.parameters.items()
             if path.startswith(curve_id + ".")

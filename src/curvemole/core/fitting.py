@@ -1224,6 +1224,9 @@ class Fitter:
         if not least_squares.success:
             warnings.append(_("Solver did not converge: {message}").format(message=least_squares.message))
         warnings.extend(execution.get("global_search", {}).get("warnings", []))
+        # Kept per execution so that one spectrum of a batch keeps its own outcome.
+        execution['evaluations'] = int(least_squares.nfev)
+        execution['success'] = bool(least_squares.success)
         result = FitResult(
             success=bool(least_squares.success),
             mode=plan.mode,
