@@ -306,3 +306,24 @@ def test_bundled_project_copy_does_not_carry_source_folders(tmp_path):
     # A regular save keeps the full source paths.
     saved = load_project(save_project(project, tmp_path / "full.fitproj", update_project_path=False))
     assert saved.curves[0].source == str(source)
+
+
+def test_full_report_reproducibility_section_is_structured_json(tmp_path):
+    import html
+    import json
+
+    from curvemole.core.export.reports import _reproducibility_record, generate_html_report
+
+    project, curves = _project(2)
+    result = Fitter().fit(FitPlan([curve.id for curve in curves], FitMode.INDEPENDENT), curves, project.models)
+    project.results[ResultKey.LAST_FIT] = result
+    text = generate_html_report(project, tmp_path / "report.html", result=result, full=True).read_text()
+    block = text.split("<h2>Reproducibility</h2>", 1)[1].split("<pre>", 1)[1].split("</pre>", 1)[0]
+    record = json.loads(html.unescape(block))
+    last_fit = record["results"][ResultKey.LAST_FIT]
+    assert isinstance(last_fit, dict) and set(last_fit["parameters"]) == set(result.parameters)
+    assert "array(" not in block and "FitResult(" not in block
+    assert _reproducibility_record({"small": np.arange(3.0), "large": np.zeros(20_000), "x": np.inf}) == {
+        "small": [0.0, 1.0, 2.0],
+        "large": {"array": {"shape": [20000], "dtype": "<f8", "values": "stored in the project file"}},
+        "x": "Infinity"}
