@@ -33,6 +33,8 @@ def apply_scalar(curve: Curve, operation: str, value: float | None = None) -> Tr
             raise DataValidationError(_("Operation '{operation}' requires a finite numeric value.").format(
                 operation=operation))
         parameters["value"] = float(value)
+        if operation == "x_multiply" and value == 0:
+            raise DataValidationError(_("Cannot multiply x by zero: every point would get the same X."))
     transformation = Transformation(
         operation,
         parameters,

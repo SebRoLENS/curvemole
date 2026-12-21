@@ -126,3 +126,17 @@ def test_resample_keeps_values_of_rows_with_invalid_errors(bad):
     resampled = resample_curve(curve, np.array([1.5, 2.0, 2.5]))
     np.testing.assert_allclose(resampled.y, [26.0, 50.0, 27.0])
     np.testing.assert_allclose(resampled.sigma_y[1], 0.5)
+
+
+def test_x_multiply_by_zero_is_refused():
+    """FUN-6."""
+    from curvemole.core.calculator import apply_scalar
+    from curvemole.core.workflow_steps import validate_preprocessing
+
+    curve = Curve("c", np.arange(5.0), np.ones(5))
+    with pytest.raises(DataValidationError):
+        apply_scalar(curve, "x_multiply", 0.0)
+    np.testing.assert_array_equal(curve.x, np.arange(5.0))
+    apply_scalar(curve, "x_multiply", -2.0)
+    errors = validate_preprocessing([{"transformations": [{"operation": "x_multiply", "value": 0}]}])
+    assert any("x_multiply" in error for error in errors)
