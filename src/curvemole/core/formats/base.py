@@ -12,6 +12,7 @@ import datetime as _dt
 import math
 import re
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -187,6 +188,25 @@ def clean_metadata(value: Any, *, depth: int = 0) -> Any:
     if value is None:
         return None
     return str(value)[:4000]
+
+
+def parse_xml(raw: bytes, parser: Any = None) -> Any:
+    """Parse an untrusted XML document, refusing entity declarations anywhere in it.
+
+    Checking only the first bytes is not enough: comments can push the document
+    type declaration further, and other encodings spell ``<!ENTITY`` differently.
+    """
+    import xml.parsers.expat
+    from xml.etree import ElementTree as ET
+
+    def refuse(*_args: Any) -> None:
+        raise FormatError(_("XML entity declarations are refused for safety."))
+
+    scanner = xml.parsers.expat.ParserCreate()
+    scanner.EntityDeclHandler = refuse
+    with suppress(xml.parsers.expat.ExpatError):  # Malformed: ElementTree reports it below.
+        scanner.Parse(raw, True)
+    return ET.fromstring(raw, parser=parser)
 
 
 def decode_text(raw: bytes, encodings: tuple[str, ...] = ("utf-8", "cp1252", "latin-1")) -> str:

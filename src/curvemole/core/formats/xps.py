@@ -27,6 +27,7 @@ from curvemole.core.formats.base import (
     check_size,
     check_spectra,
     head_text,
+    parse_xml,
     read_text,
     to_float,
 )
@@ -240,9 +241,7 @@ def _named_number(element: ET.Element, name: str) -> float | None:
 
 def read_specs(path: Path, config: Any = None) -> FormatResult:
     raw = path.read_bytes()
-    if b"<!ENTITY" in raw[:8192]:
-        raise FormatError(_("XML entity declarations are refused for safety."))
-    root = ET.fromstring(raw)
+    root = parse_xml(raw)
     spectra = []
     for region in root.iter():
         if region.get("type_name") != "RegionData":

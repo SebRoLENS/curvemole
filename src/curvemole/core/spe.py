@@ -162,7 +162,9 @@ def _read_spe3_layout(stream, h, file_size):
         raise DataValidationError(_("SPE 3.0 data or XML footer exceeds the import limit."))
     stream.seek(footer)
     try:
-        root = ET.fromstring(stream.read(file_size - footer), parser=ET.XMLParser(target=_SpeXmlTree()))
+        from curvemole.core.formats.base import parse_xml
+
+        root = parse_xml(stream.read(file_size - footer), parser=ET.XMLParser(target=_SpeXmlTree()))
     except ET.ParseError as exc:
         raise DataValidationError(_("Invalid or incomplete SPE 3.0 XML footer.")) from exc
     if root.tag not in {"SpeFormat", SPE3_NAMESPACE + "SpeFormat"} or root.get("version") != "3.0":

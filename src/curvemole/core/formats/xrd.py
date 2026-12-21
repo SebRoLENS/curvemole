@@ -29,6 +29,7 @@ from curvemole.core.formats.base import (
     decode_text,
     evenly_spaced,
     head_text,
+    parse_xml,
     read_text,
     suffix_matches,
     to_float,
@@ -45,9 +46,7 @@ def _local(tag: str) -> str:
 
 
 def _safe_xml(raw: bytes) -> ET.Element:
-    if b"<!ENTITY" in raw[:4096]:
-        raise FormatError(_("XML entity declarations are refused for safety."))
-    return ET.fromstring(raw)
+    return parse_xml(raw)
 
 
 def _find(element: ET.Element, name: str) -> ET.Element | None:
