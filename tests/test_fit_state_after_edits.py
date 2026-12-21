@@ -158,3 +158,21 @@ def test_streamed_fit_results_coalesce_refreshes(fitted, monkeypatch):
     timer = window.fit_controller._partial_refresh_timer
     timer.timeout.emit()
     assert len(calls) == 1
+
+
+def test_read_only_project_refuses_display_changes_before_mutating(fitted, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    _, window, curve, _, _ = fitted
+    shown = []
+    monkeypatch.setattr(QMessageBox, "information", lambda *args: shown.append(args))
+    window.project.read_only = True
+    try:
+        name, colour, visible = curve.name, curve.colour, curve.visible
+        window._rename_curve(curve.id, "Renamed")
+        window._set_curve_colour(curve.id, "#123456")
+        window._set_visibility(curve.id, not visible)
+        assert (curve.name, curve.colour, curve.visible) == (name, colour, visible)
+        assert len(shown) == 3
+    finally:
+        window.project.read_only = False

@@ -3421,7 +3421,21 @@ class MainWindow(QMainWindow):
             modified_curve_ids=set(),
         )
 
+    def _refuse_read_only_display_change(self) -> bool:
+        """Explain a refused change and redraw the tree that already shows it."""
+        if not self.project.read_only:
+            return False
+        QMessageBox.information(
+            self,
+            self.tr("Read-only project"),
+            self.tr("This project is locked by another instance. Use Save As to create an editable copy."),
+        )
+        self.refresh_all()
+        return True
+
     def _set_curve_colour(self, curve_id: str, colour: str) -> None:
+        if self._refuse_read_only_display_change():
+            return
         curve = self.project.dataset.curve(curve_id)
         curve.colour = colour.upper()
         self.project.touch()
@@ -3803,6 +3817,8 @@ class MainWindow(QMainWindow):
         self.refresh_all()
 
     def _set_visibility(self, curve_id: str, visible: bool) -> None:
+        if self._refuse_read_only_display_change():
+            return
         curve = self.project.dataset.curve(curve_id)
         curve.visible = visible
         self.project.touch()
@@ -3810,7 +3826,7 @@ class MainWindow(QMainWindow):
 
     def _rename_curve(self, curve_id: str, name: str) -> None:
         name = name.strip()
-        if not name:
+        if not name or self._refuse_read_only_display_change():
             self.refresh_all()
             return
         self.project.dataset.curve(curve_id).name = name
