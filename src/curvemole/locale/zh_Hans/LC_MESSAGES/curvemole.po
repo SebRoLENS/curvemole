@@ -6818,3 +6818,10 @@ msgstr "点初始化产生了非有限参数。"
 #, python-brace-format
 msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."
 msgstr "插件 API 版本 {value!r} 无效；预期为 MAJOR 或 MAJOR.MINOR。"
+
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr ""
+
+msgid "With X uncertainties the posterior includes the normalisation term -sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals can be shifted with respect to the covariance or resampling intervals."
+msgstr ""

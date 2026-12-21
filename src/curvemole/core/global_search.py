@@ -248,6 +248,8 @@ def _multistart_in_process(start):
     if problem is None:
         problem = fitting._Problem(curves, models, plan, fitting._FIT_WORKER_REGISTRY,
                                    fitting._ProcessCancellationToken(fitting._FIT_STOP_EVENT), None)
+        # Same tolerance of undefined trial points as the serial path in Fitter._solve.
+        problem.allow_nonfinite = True
         _MULTISTART_CONTEXT[5] = problem
     return _safe_local_fit(problem, plan.settings, np.asarray(start, dtype=float), scales, residual_unit)
 
@@ -422,11 +424,13 @@ def _dual_annealing(problem, settings, initial, scales, residual_unit, record, c
             progress(min(calls[0] / settings.da_maxfun, 1.0),
                      _("Dual annealing: {count} evaluations").format(count=calls[0]))
         try:
-            return _objective(problem.residual(z * scales, report=False) / residual_unit, loss)
+            value = _objective(problem.residual(z * scales, report=False) / residual_unit, loss)
         except FitCancelled:
             raise
         except _START_ERRORS:
             return float(np.finfo(float).max)
+        # Dual annealing stops on infinite energies: rank undefined points last.
+        return value if math.isfinite(value) else float(np.finfo(float).max)
 
     def minimiser(fun, x0, args=(), **_kwargs):
         vector, value, count, success, _message = _safe_local_fit(

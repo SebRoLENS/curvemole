@@ -271,6 +271,7 @@ class DynamicParameterCoordinates:
             elif path in self.free_index:
                 coordinate = float(vector[self.free_index[path]])
                 index = self.free_index[path]
+                coordinate = _within_rounding(coordinate, self.bounds[0][index], self.bounds[1][index])
                 if not self.bounds[0][index] <= coordinate <= self.bounds[1][index]:
                     raise ConstraintError(_("Fitting coordinate for '{path}' violates its bounds.").format(
                         path=path))
@@ -352,3 +353,16 @@ class DynamicParameterCoordinates:
                 return parameter.link_bounds(values[self.sources[path]])
             return parameter.minimum, parameter.maximum
         return self._current_bounds(path, values)
+
+
+def _within_rounding(coordinate: float, lower: float, upper: float) -> float:
+    """Clamp a coordinate that leaves its bounds only by rounding.
+
+    Solvers work on scaled coordinates, so ``(bound / scale) * scale`` can land
+    one ulp outside the bound; that must not fail the fit. Real violations and
+    NaN are returned unchanged for the caller to reject.
+    """
+    for bound, outside in ((lower, coordinate < lower), (upper, coordinate > upper)):
+        if outside and abs(coordinate - bound) <= 4 * np.spacing(max(abs(bound), abs(coordinate))):
+            return float(bound)
+    return coordinate

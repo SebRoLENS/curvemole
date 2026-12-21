@@ -304,7 +304,14 @@ class _Interpreter(ast.NodeVisitor):
                 and right > 0 and abs(left) > 1
                 and (abs(left).bit_length() - 1) * right > MAX_INTEGER_BITS):
             raise ExpressionError(_("Power exceeds the arithmetic-size limit."))
-        return operation(left, right)
+        try:
+            return operation(left, right)
+        except (ZeroDivisionError, OverflowError):
+            # Python scalars raise where the same operation on arrays gives
+            # inf/NaN (1/a with a == 0, 10.0**400): follow NumPy, so a fit can
+            # treat the point as undefined instead of aborting.
+            with np.errstate(all="ignore"):
+                return operation(np.float64(left), np.float64(right))
 
     def visit_UnaryOp(self, node: ast.UnaryOp) -> Any:
         operation = _UNARYOPS.get(type(node.op))

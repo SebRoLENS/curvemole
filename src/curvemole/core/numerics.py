@@ -1,6 +1,8 @@
 """Scale-aware numerical operations shared by fitting and error propagation."""
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from curvemole.i18n import _
@@ -18,16 +20,20 @@ def characteristic_scale(values):
 def parameter_scales(parameters, free_paths, curves, coordinates=None):
     data = {curve.id: (characteristic_scale(curve.x), characteristic_scale(curve.y))
             for curve in curves}
+    # Longest identifier first: a curve id may itself contain a dot.
+    identifiers = sorted(data, key=len, reverse=True)
     result = []
     for path in free_paths:
         parameter = parameters[path]
-        xs, ys = data[path.split('.', 1)[0]]
+        owner = next((identifier for identifier in identifiers if path.startswith(identifier + '.')),
+                     path.split('.', 1)[0])
+        xs, ys = data[owner]
         name = parameter.name.casefold()
         if coordinates is not None and coordinates.coordinate_kinds[path] == 'fraction':
             scale = 1.0
         elif name in {'center', 'centre', 'position', 'x0', 'mu'}:
             scale = xs
-        elif parameter.value:
+        elif parameter.value and math.isfinite(parameter.value):
             scale = abs(parameter.value)
         elif name in {'sigma', 'gamma', 'fwhm', 'width'}:
             scale = xs
@@ -39,7 +45,9 @@ def parameter_scales(parameters, free_paths, curves, coordinates=None):
             scale = parameter.maximum - parameter.minimum
         else:
             scale = ys
-        result.append(max(float(scale), np.finfo(float).tiny))
+        scale = float(scale)
+        # NaN would poison every derivative step; overflowed products too.
+        result.append(max(scale, np.finfo(float).tiny) if math.isfinite(scale) else 1.0)
     return np.asarray(result)
 
 
