@@ -67,7 +67,7 @@ exe = EXE(
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
-    upx=True,
+    upx=False,  # UPX-packed Qt DLLs break and trigger antivirus false positives
     console=False,
     icon=str(icon),
 )
@@ -77,7 +77,7 @@ if not onefile:
         a.binaries,
         a.datas,
         strip=False,
-        upx=True,
+        upx=False,
         name="CurveMole",
     )
 

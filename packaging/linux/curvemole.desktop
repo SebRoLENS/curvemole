@@ -8,4 +8,4 @@ Categories=Science;Education;
 Terminal=false
 StartupNotify=true
 StartupWMClass=CurveMole
-MimeType=application/x-curvemole-project;text/plain;text/csv;text/tab-separated-values;
+MimeType=application/x-curvemole-project;text/csv;text/tab-separated-values;
