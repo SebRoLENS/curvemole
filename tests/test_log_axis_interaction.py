@@ -137,3 +137,30 @@ def test_log_x_peak_handles_round_trip(window):
     lines[0].setValue(math.log10(150))
     lines[0].sigPositionChangeFinished.emit(lines[0])
     assert widths[-1][1] == pytest.approx(100, rel=1e-9)
+
+
+def test_log_y_peak_handle_over_background_round_trips(window):
+    from curvemole.core.models import component_height
+    from curvemole.gui.background_display import background_removed
+
+    app, main, curve = window
+    workspace = main.plot_workspace
+    workspace.set_log_x(False)
+    workspace.set_log_y(True)
+    model = main.project.model_for(curve.id)
+    background = Component.create("constant", initial={"offset": 1.0})
+    background.is_background = True
+    model.add(background)
+    component = Component.create("gaussian", initial={"area": 500.0, "center": 100.0, "sigma": 200.0})
+    model.add(component)
+    main._set_component(component.id)
+    workspace.refresh()
+    app.processEvents()
+    height = component_height(component, registry=main.registry)
+    baseline = 0.0 if background_removed(workspace, curve.id) else 1.0
+    handle = next(item for item in workspace._handles if type(item).__name__ == "TargetItem")
+    assert handle.pos().y() == pytest.approx(math.log10(height + baseline), rel=1e-6)
+    dragged = []
+    workspace.peakDragged.connect(lambda *values: dragged.append(values))
+    workspace._emit_peak(component.id, handle.pos(), 0.0, 0.0)
+    assert dragged[-1][2] == pytest.approx(height, rel=1e-6)

@@ -8,6 +8,7 @@ importing the main window, which formed an 11-module import cycle.
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -268,7 +269,9 @@ def _shift_selected_peak_handle(
     for handle in workspace._handles:
         if isinstance(handle, pg.TargetItem):
             position = handle.pos()
-            handle.setPos(float(position.x()), float(position.y()) + baseline)
+            view_y = workspace._view_y(workspace._data_y(float(position.y())) + baseline)
+            if math.isfinite(view_y):
+                handle.setPos(float(position.x()), view_y)
             break
 
 
@@ -307,6 +310,11 @@ def _apply_background_aware_display(
                     continue
                 position = _label_position(np.asarray(x_data), np.asarray(y_data))
                 if position is None:
+                    continue
+                # Labels are placed in view coordinates (log10 on log axes).
+                position = (workspace._view_x(position[0]), workspace._view_y(position[1]))
+                if not all(math.isfinite(value) for value in position):
+                    label.hide()
                     continue
                 label.setPos(*position)
                 specs.append((label, position[0], position[1]))
