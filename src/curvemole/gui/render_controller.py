@@ -91,6 +91,7 @@ def _render_lightweight_mask_boundaries(workspace: PlotWorkspace) -> None:
                 lo, hi = sorted((float(lower), float(upper)))
                 positions = (lo + x_offset,) if math.isclose(lo, hi) else (lo + x_offset, hi + x_offset)
                 for position in positions:
+                    position = workspace._view_x(position)
                     if not np.isfinite(position):
                         continue
                     key = round(position, 12)

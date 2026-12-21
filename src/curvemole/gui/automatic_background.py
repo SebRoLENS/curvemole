@@ -14,6 +14,7 @@ dialogs) call ``MainWindow.show_automatic_background``, which delegates to the
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable
 from typing import Any
 
@@ -450,6 +451,10 @@ class AutomaticBackgroundDialog(QDialog):
                                                brush=pg.mkBrush(213, 94, 0, 30))
             self._region.setZValue(-15)
             self._region.sigRegionChanged.connect(self._region_moved)
+            # The region lives in view coordinates (log10 on a log x axis).
+            if not getattr(self, "_log_x_connected", False):
+                plot.ctrl.logXCheck.toggled.connect(self._window_fields_changed)
+                self._log_x_connected = True
             plot.addItem(self._region)
             self.window.plot_workspace.persistent_items.add(self._region)
         self._window_fields_changed()
@@ -457,7 +462,8 @@ class AutomaticBackgroundDialog(QDialog):
     def _region_moved(self) -> None:
         if self._updating or self._region is None:
             return
-        low, high = self._region.getRegion()
+        workspace = self.window.plot_workspace
+        low, high = (workspace._data_x(value) for value in self._region.getRegion())
         self._updating = True
         try:
             for name, value in (("start", low), ("end", high)):
@@ -480,9 +486,13 @@ class AutomaticBackgroundDialog(QDialog):
                 bounds.append(float(text) if text else float(fallback(curve.x)) if curve is not None else 0.0)
             except ValueError:
                 return
+        workspace = self.window.plot_workspace
+        view = [workspace._view_x(value) for value in sorted(bounds)]
+        if not all(math.isfinite(value) for value in view):
+            return
         self._updating = True
         try:
-            self._region.setRegion(sorted(bounds))
+            self._region.setRegion(view)
         finally:
             self._updating = False
 

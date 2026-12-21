@@ -325,8 +325,8 @@ def _finish_control_point_drag(
         owner,
         component_id,
         point_index,
-        float(position.x() - x_offset),
-        float(position.y() - y_offset),
+        workspace._data_x(float(position.x())) - x_offset,
+        workspace._data_y(float(position.y())) - y_offset,
     )
 
 
@@ -371,8 +371,12 @@ def _install_live_manual_points() -> None:
 
         for index, (x_value, y_value) in enumerate(points):
             movable = _point_is_movable(component, index)
+            view_x = workspace._view_x(x_value + x_offset)
+            view_y = workspace._view_y(y_value + y_offset)
+            if not (math.isfinite(view_x) and math.isfinite(view_y)):
+                continue
             target = pg.TargetItem(
-                pos=(x_value + x_offset, y_value + y_offset),
+                pos=(view_x, view_y),
                 size=11,
                 movable=movable,
                 pen=pg.mkPen("#009E73", width=2),

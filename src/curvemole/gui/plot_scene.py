@@ -171,8 +171,15 @@ class SceneRenderer(QObject):
                 for lower, upper in mask.effective_ranges(curve.x):
                     if math.isclose(lower, upper):
                         continue
+                    view_lower = workspace._view_x(lower + index * x_step)
+                    view_upper = workspace._view_x(upper + index * x_step)
+                    if not math.isfinite(view_upper):
+                        continue
+                    if not math.isfinite(view_lower):
+                        # Log axis: the region starts at or below zero.
+                        view_lower = min(workspace.view_box.viewRange()[0][0], view_upper)
                     region = pg.LinearRegionItem(
-                        values=(lower + index * x_step, upper + index * x_step),
+                        values=(view_lower, view_upper),
                         movable=False,
                         brush=pg.mkBrush(120, 120, 120, 38),
                         pen=pg.mkPen(120, 120, 120, 70),
@@ -332,8 +339,10 @@ class SceneRenderer(QObject):
         tolerance = max(abs(maximum) * 1e-10, np.finfo(float).eps)
         maxima = finite_indices[np.isclose(values, maximum, rtol=1e-10, atol=tolerance)]
         index = int(maxima[len(maxima) // 2]) if len(maxima) else int(finite_indices[np.nanargmax(values)])
-        x_position = float(x[index])
-        y_position = float(y[index])
+        x_position = float(workspace._view_x(float(x[index])))
+        y_position = float(workspace._view_y(float(y[index])))
+        if not (math.isfinite(x_position) and math.isfinite(y_position)):
+            return None
         pool = getattr(workspace, "_label_pool", None)
         if pool:
             label = pool.pop()
@@ -405,8 +414,12 @@ class SceneRenderer(QObject):
                 parameter = component.parameters.get(f"y{index}")
                 if parameter is None:
                     continue
+                node_x = workspace._view_x(float(x_node) + x_offset)
+                node_y = workspace._view_y(parameter.value + y_offset)
+                if not (math.isfinite(node_x) and math.isfinite(node_y)):
+                    continue
                 target = pg.TargetItem(
-                    pos=(float(x_node) + x_offset, parameter.value + y_offset),
+                    pos=(node_x, node_y),
                     size=10,
                     movable=True,
                     pen=pg.mkPen("#009E73", width=2),
@@ -420,8 +433,8 @@ class SceneRenderer(QObject):
                 )
                 workspace.plot.addItem(target)
                 target.sigPositionChangeFinished.connect(
-                    lambda item, component_id=component.id, node=index, xo=float(x_node)
-                    + x_offset, yo=y_offset: workspace._emit_spline_node(
+                    lambda item, component_id=component.id, node=index, xo=node_x,
+                    yo=y_offset: workspace._emit_spline_node(
                         item, component_id, node, xo, yo
                     )
                 )
@@ -433,8 +446,12 @@ class SceneRenderer(QObject):
         if height is None:
             return
         centre = component.parameters["center"].value
+        handle_x = workspace._view_x(centre + x_offset)
+        handle_y = workspace._view_y(height + y_offset)
+        if not (math.isfinite(handle_x) and math.isfinite(handle_y)):
+            return
         target = pg.TargetItem(
-            pos=(centre + x_offset, height + y_offset),
+            pos=(handle_x, handle_y),
             size=12,
             movable=True,
             pen=pg.mkPen("#009E73", width=2),
@@ -452,8 +469,11 @@ class SceneRenderer(QObject):
         fwhm = derived.get("FWHM")
         if fwhm and fwhm > 0:
             for side in (-1, 1):
+                line_x = workspace._view_x(centre + x_offset + side * fwhm / 2)
+                if not math.isfinite(line_x):
+                    continue
                 line = pg.InfiniteLine(
-                    pos=centre + x_offset + side * fwhm / 2,
+                    pos=line_x,
                     angle=90,
                     movable=True,
                     pen=pg.mkPen("#009E73", width=1.2),
@@ -463,7 +483,7 @@ class SceneRenderer(QObject):
                 workspace.plot.addItem(line)
                 line.sigPositionChangeFinished.connect(
                     lambda item, component_id=component.id, c=centre + x_offset: workspace._emit_width(
-                        component_id, 2 * abs(float(item.value()) - c)
+                        component_id, 2 * abs(workspace._data_x(float(item.value())) - c)
                     )
                 )
                 workspace._handles.append(line)
