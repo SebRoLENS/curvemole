@@ -2124,6 +2124,10 @@ Trust and execute this plugin now?</source>
         <translation>Activa primero el espectro de origen corregido.</translation>
     </message>
     <message>
+        <source>Activate the paused spectrum, or a fitted spectrum earlier in this sequence, before continuing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Sequential fit completed: no remaining spectra.</source>
         <translation>Ajuste secuencial completado: no quedan espectros.</translation>
     </message>
@@ -2181,6 +2185,13 @@ Trust and execute this plugin now?</source>
     <message>
         <source>Sequential fit is paused. Resume when the current spectrum is satisfactory.</source>
         <translation>El ajuste secuencial está en pausa. Reanúdalo cuando el espectro actual sea satisfactorio.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own values and started from them, not from the previous spectrum. Remove them from the targets to propagate the source values.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
     </message>
     <message>
         <source>WARNING: {message}</source>
@@ -5076,6 +5087,10 @@ Las opciones de vista solo cambian la visualización.</translation>
     <message>
         <source>Data</source>
         <translation>Datos</translation>
+    </message>
+    <message>
+        <source>{verdict} {caveat}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Next: “{name}” with Δ{criterion} = {delta} ({support}) and ΔBIC = {bic} ({evidence}).</source>
