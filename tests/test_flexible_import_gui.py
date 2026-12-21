@@ -180,11 +180,16 @@ def test_import_dialog_shows_html_in_file_names_as_text_and_keeps_utf16(tmp_path
     from PySide6.QtWidgets import QLabel
 
     app = QApplication.instance() or QApplication([])
-    path = tmp_path / "<u>raw & co.txt"
+    import sys
+
+    # Windows file names cannot contain < or >; an entity still shows the escaping.
+    name, shown = (("&lt;u&gt;raw & co.txt", "&amp;lt;u&amp;gt;raw &amp; co.txt") if sys.platform == "win32"
+                   else ("<u>raw & co.txt", "&lt;u&gt;raw &amp; co.txt"))
+    path = tmp_path / name
     path.write_text("x\ty\n0\t1\n1\t2\n2\t3\n", encoding="utf-16")
     dialog = ImportMappingDialog(path)
     labels = [label.text() for label in dialog.findChildren(QLabel)]
-    assert "<b>&lt;u&gt;raw &amp; co.txt</b>" in labels
+    assert f"<b>{shown}</b>" in labels
     assert dialog.config().encoding == "utf-16"
     dialog.close()
     app.processEvents()
