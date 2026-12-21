@@ -753,3 +753,24 @@ def test_matlab_v73_is_read_through_hdf5(tmp_path):
     assert inspection.format_key == "matlab" and inspection.columns == ["spectrum[0]", "spectrum[1]"]
     curve = import_file(path, ColumnMapping(x=0, y=[1]), inspection.config)[0]
     np.testing.assert_allclose(curve.y, Y)
+
+
+def test_spectra_of_different_lengths_share_the_padded_table():
+    """Audit IMP-5: every curve used to copy every column of the padded table."""
+    from pathlib import Path
+
+    from curvemole.core.formats import registry
+    from curvemole.core.formats.base import FormatReader, FormatResult, Spectrum
+    from curvemole.core.importers import ImportConfig, _curves_from_frame, format_default_mapping
+
+    reader = FormatReader(key="t", label="t", category="x", extensions=(), sniff=lambda head, path: False,
+                          read=None)
+    spectra = [Spectrum(np.arange(50. - index), np.full(50 - index, float(index)), name=f"s{index}")
+               for index in range(20)]
+    frame = registry.result_frame(FormatResult(spectra), reader, Path("f.dat"))
+    result = _curves_from_frame(Path("f.dat"), format_default_mapping(frame), ImportConfig(), frame, [])
+    assert [len(curve.x) for curve in result] == [50 - index for index in range(20)]
+    np.testing.assert_allclose(result[7].y, 7.)
+    first, last = result[0].original_columns, result[-1].original_columns
+    key = next(iter(first))
+    assert np.shares_memory(first[key], last[key])

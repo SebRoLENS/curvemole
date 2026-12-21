@@ -414,7 +414,11 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                 column = getattr(spectrum, name)
                 if column is not None and _column_name(frame, column) in axes:
                     raise DataValidationError(_("An error/weight column is already assigned as X or Y."))
-    numeric_columns = {f"c{i}": _numeric(frame[name], selected.decimal)
+    # pandas deep-copies DataFrame.attrs (format metadata listing every
+    # spectrum) on each column access: read the columns from a bare view.
+    table = frame.copy(deep=False)
+    table.attrs = {}
+    numeric_columns = {f"c{i}": _numeric(table[name], selected.decimal)
                        for i, name in enumerate(frame.columns, 1)}
     rejected: dict[str, np.ndarray] = {}
     numeric_columns = ImmutableColumns(numeric_columns)
@@ -460,7 +464,7 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             "error_y_plus", "error_y_minus")]
         for name in dict.fromkeys(_column_name(frame, column) for column in used if column is not None):
             if name not in rejected:
-                rejected[name] = _unparsed_rows(frame[name], numeric_columns[column_keys[name]])
+                rejected[name] = _unparsed_rows(table[name], numeric_columns[column_keys[name]])
             rows = rejected[name]
             if len(rows):
                 non_numeric[name] = int(len(rows))
@@ -474,6 +478,11 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
         error_y_minus = numeric(spectrum.error_y_minus)
         curve_columns = numeric_columns
         if kept_rows is not None:
+            if kept_rows[-1] - kept_rows[0] + 1 == len(kept_rows):
+                # Padding sits at the end: slice views share the table instead of
+                # copying every column for every spectrum (quadratic in spectra).
+                kept_rows = slice(int(kept_rows[0]), int(kept_rows[-1]) + 1)
+
             def cut(values, rows=kept_rows):
                 return None if values is None else values[rows]
             x, y, sigma_x, sigma_y, weights = cut(x), cut(y), cut(sigma_x), cut(sigma_y), cut(weights)
