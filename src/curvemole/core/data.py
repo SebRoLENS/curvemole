@@ -1228,6 +1228,11 @@ def aligned_operand(
 
 #: Knot intervals over which a cubic-spline ordinate response is propagated.
 _CUBIC_REACH = 80
+#: Relative weight below which a knot with an unknown (NaN) error does not make
+#: a cubic-interpolated error unknown. Far knots weigh ~2**-distance; 1e-9 keeps
+#: an unknown error local (about 15 intervals) while any knot that measurably
+#: shapes the target still marks its error as unknown.
+_CUBIC_UNKNOWN_TOLERANCE = 1e-9
 
 
 def align_operand_with_errors(
@@ -1280,6 +1285,15 @@ def align_operand_with_errors(
             # spline system), so beyond _CUBIC_REACH intervals it is below
             # 2**-_CUBIC_REACH and those targets are skipped: O(N) instead of O(N²).
             interpolated_errors = np.zeros((2, len(target_x)))
+            # A knot with an unknown error (NaN) makes a target's error unknown
+            # only where its weight matters: every knot has a (tiny) non-zero
+            # weight on every target, so the reach of an unknown error must not
+            # depend on _CUBIC_REACH. Weights below _CUBIC_UNKNOWN_TOLERANCE
+            # times the largest weight of that target are ignored.
+            unknown_knots = ~np.all(np.isfinite(errors), axis=0)
+            known_errors = np.where(unknown_knots, 0., errors)
+            largest_weight = np.zeros(len(target_x))
+            largest_unknown = np.zeros(len(target_x))
             finite_targets = np.isfinite(target_x)
             order = np.flatnonzero(finite_targets)[np.argsort(target_x[finite_targets], kind="stable")]
             ordered_x = target_x[order]
@@ -1299,9 +1313,16 @@ def align_operand_with_errors(
                 basis = np.zeros((window.stop - window.start, len(indices)))
                 basis[indices - window.start, np.arange(len(indices))] = 1
                 weights = CubicSpline(sx[window], basis, extrapolate=extrapolate)(target_x[targets])
-                contributions = np.where(weights == 0, 0., _scale_interval(*errors[:, None, indices], weights))
+                contributions = _scale_interval(*known_errors[:, None, indices], weights)
                 interpolated_errors[:, targets] = np.hypot(
                     interpolated_errors[:, targets], np.hypot.reduce(contributions, axis=-1))
+                magnitude = np.abs(weights)
+                largest_weight[targets] = np.fmax(largest_weight[targets], magnitude.max(axis=-1))
+                if unknown_knots[indices].any():
+                    largest_unknown[targets] = np.fmax(
+                        largest_unknown[targets], magnitude[:, unknown_knots[indices]].max(axis=-1))
+            unknown = largest_unknown > _CUBIC_UNKNOWN_TOLERANCE * largest_weight
+            interpolated_errors[:, unknown] = np.nan
     else:
         raise DataValidationError(_("Unknown interpolation method: {method}").format(method=method))
     values[outside] = np.nan
