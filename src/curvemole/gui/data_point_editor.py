@@ -195,7 +195,8 @@ class DataPointEditor(QWidget):
         if not pixel_x or not pixel_y:
             return None
         distances = ((x - position.x()) / pixel_x) ** 2 + ((y - position.y()) / pixel_y) ** 2
-        distances[~np.isfinite(distances)] = np.inf
+        # Only the unmasked samples are drawn as editable markers.
+        distances[~np.isfinite(distances) | curve.effective_mask] = np.inf
         if not len(distances):
             return None
         index = int(np.argmin(distances))
