@@ -165,3 +165,19 @@ def test_positive_and_negative_peak_initialization_matches_preview_on_small_x_sp
             calculated = definition.evaluate(x, {n: p.value for n, p in component.parameters.items()}, component.metadata)
             np.testing.assert_allclose(calculated, y, rtol=1e-3, atol=1e-6)
             assert component.parameters["area"].value*sign > 0
+
+
+def test_spline_drag_after_a_fit_keeps_the_fitted_nodes():
+    registry = default_registry()
+    component = Component.create("cubic_spline", registry=registry, metadata={"x_nodes": [0.0, 1.0, 2.0]})
+    initialise_component_from_points(component, [(0.0, 1.0), (1.0, 2.0), (2.0, 3.0)], registry=registry)
+    _set_stored_points(component, [(0.0, 1.0), (1.0, 2.0), (2.0, 3.0)])
+    for parameter in component.parameters.values():
+        parameter.fixed = False
+    # A fit moves every node; the saved placement points are not updated.
+    for name, value in {"y0": 5.0, "y1": 6.0, "y2": 7.0}.items():
+        component.parameters[name].value = value
+    assert _stored_points(component) == [(0.0, 5.0), (1.0, 6.0), (2.0, 7.0)]
+    _, points = _fit_after_spline_point_drag(
+        component, _stored_points(component), 1, (1.0, 9.0), registry=registry)
+    assert points == [(0.0, 5.0), (1.0, 9.0), (2.0, 7.0)]

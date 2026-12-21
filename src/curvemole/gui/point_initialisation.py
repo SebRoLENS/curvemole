@@ -172,6 +172,14 @@ def _normalise_points(points: object) -> list[tuple[float, float]]:
 
 
 def _stored_points(component: Component) -> list[tuple[float, float]]:
+    if component.function_id == "cubic_spline":
+        # The node parameters are the spline: a fit or a table edit changes
+        # them without updating the points saved at placement time.
+        nodes = list(component.metadata.get("x_nodes", []))
+        parameters = [component.parameters.get(f"y{index}") for index in range(len(nodes))]
+        if nodes and all(parameter is not None for parameter in parameters):
+            return [(float(x_value), float(parameter.value))
+                    for x_value, parameter in zip(nodes, parameters, strict=True)]
     raw = component.metadata.get(_MANUAL_POINTS_KEY)
     if raw:
         try:
