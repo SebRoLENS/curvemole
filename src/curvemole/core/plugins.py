@@ -439,6 +439,18 @@ class PluginManager:
             candidates.append(PluginCandidate(metadata, str(manifest), "local"))
         return candidates
 
+    def local_candidate(self, manifest: str | Path) -> PluginCandidate | None:
+        """The candidate of one local manifest, without scanning its folder."""
+        manifest = Path(manifest)
+        if not manifest.name.endswith(".curvemole-plugin.json") or not manifest.is_file():
+            return None
+        try:
+            metadata = PluginMetadata.from_mapping(
+                json.loads(manifest.read_text(encoding="utf-8")), source=str(manifest.resolve()))
+        except (OSError, json.JSONDecodeError, CurveMoleError):
+            return None
+        return PluginCandidate(metadata, str(manifest), "local")
+
     def discover_entry_points(self) -> list[PluginCandidate]:
         result: list[PluginCandidate] = []
         for entry_point in importlib.metadata.entry_points(group="curvemole.functions"):

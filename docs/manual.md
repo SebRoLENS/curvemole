@@ -5395,6 +5395,11 @@ curvemole run workflow.yml \
   --trust-plugin org.example.lineshape
 ```
 
+Append `=FINGERPRINT` to pin the reviewed source (`--trust-plugin
+org.example.lineshape=<sha256>`): a plugin whose source changed is then refused.
+Trusting the bare identifier runs any source with that identifier, so `run` warns
+and reports the fingerprint to pin.
+
 Trust is never inferred merely because a manifest is present. Trusted plugins run
 under the permissions declared in their manifests, as in the desktop application
 (Section 18.4); an undeclared operation stops the plugin and the workflow reports
@@ -7629,7 +7634,7 @@ curvemole run workflow.yml --json
 
 `python -m curvemole` is an alternative to the `curvemole` executable. The global
 `--json` option may also appear before the subcommand. `run` accepts only the
-workflow path, repeated `--trust-plugin IDENTIFIER` options, and `--json` beyond
+workflow path, repeated `--trust-plugin IDENTIFIER[=FINGERPRINT]` options, and `--json` beyond
 the global options; it does not accept fit or export overrides.
 
 In 1.1.0, validation checks only the outer schema and container types. In 1.2.0, validation also checks supported keys and nested shapes in imports,
@@ -8651,7 +8656,10 @@ curvemole run workflow.yml --trust-plugin org.example.lab-tools --json
 ```
 
 The identifier above is a placeholder; replace it with the identifier declared
-inside your actual manifest. For the desktop runner, first review and enable the
+inside your actual manifest. Trusting an identifier runs whatever source carries
+it; `run` then warns and reports the source fingerprint. Pass
+`--trust-plugin IDENTIFIER=FINGERPRINT` to run only that reviewed source: a changed
+plugin is refused (exit code 6). For the desktop runner, first review and enable the
 same local plugin through **File > Plugin Manager**. The worker verifies that
 the approved manifest/source fingerprint still matches at launch. Merely placing
 a path in `plugins` does not authorise execution. Plugins run Python with the

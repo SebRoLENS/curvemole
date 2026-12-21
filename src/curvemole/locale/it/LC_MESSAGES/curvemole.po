@@ -6074,6 +6074,10 @@ msgid "Plugin manifest was not discovered: {manifest}"
 msgstr "Il manifest del plugin non è stato trovato: {manifest}"
 
 #, python-brace-format
+msgid "Plugin {identifier} was trusted by identifier, so any source with this identifier would run. Pin the reviewed source instead: --trust-plugin {identifier}={fingerprint}"
+msgstr ""
+
+#, python-brace-format
 msgid "imports[{item_index}] matched no files; allow_empty is true"
 msgstr "imports[{item_index}] non corrisponde ad alcun file; allow_empty è true"
 

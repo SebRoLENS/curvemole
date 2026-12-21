@@ -118,3 +118,36 @@ def test_plugin_approval_rechecked_inside_worker(workflow, tmp_path):
     module.write_text("raise RuntimeError('must not execute changed code')\n")
     assert run_job(request) == 1
     assert "Review and enable" in json.loads(request.with_suffix(".result.json").read_text())["error"]
+
+
+def test_worker_runs_only_the_approved_plugin_source(workflow, tmp_path, monkeypatch):
+    """PLG-3: run_job pins the approved fingerprints when the workflow loads its plugins."""
+    import sys
+
+    from curvemole.core import automation_job
+
+    module = tmp_path / "plugin.py"
+    module.write_text("SOURCE = 'approved'\ndef register(api): pass\n")
+    manifest = tmp_path / "plugin.curvemole-plugin.json"
+    manifest.write_text(json.dumps({"identifier": "pinned_job", "version": "1", "api_compatibility": "1",
+                                   "licence": "MIT", "capabilities": [], "module": "plugin.py"}))
+    workflow.write_text(workflow.read_text() + "\nplugins: [plugin.curvemole-plugin.json]\n")
+    manager = PluginManager()
+    manager.installed["pinned_job"] = {
+        "enabled": True, "fingerprint": manager._fingerprint(manager.local_candidate(manifest))}
+    request = tmp_path / "job.json"
+    request.write_text(json.dumps(prepare_job(workflow, manager)))
+    calls = []
+    original = automation_job.run_workflow
+
+    def recording(path, **options):
+        calls.append(options["trust_plugins"])
+        # The source changes after the worker's own check, before the workflow loads it.
+        module.write_text("SOURCE = 'changed'\ndef register(api): pass\n")
+        return original(path, **options)
+
+    monkeypatch.setattr(automation_job, "run_workflow", recording)
+    assert run_job(request) == 1
+    assert calls == [{"pinned_job": manager.installed["pinned_job"]["fingerprint"]}]
+    assert "source changed" in json.loads(request.with_suffix(".result.json").read_text())["error"]
+    assert "curvemole_plugin_pinned_job" not in sys.modules

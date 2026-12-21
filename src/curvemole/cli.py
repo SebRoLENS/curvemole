@@ -6,6 +6,7 @@ import argparse
 import json
 import logging
 import math
+import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -59,8 +60,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     run = subparsers.add_parser("run", help="Run a YAML workflow")
     run.add_argument("workflow", type=Path, help="YAML workflow file")
-    run.add_argument("--trust-plugin", action="append", default=[], metavar="PLUGIN",
-                     help="trust a plugin required by the workflow (repeatable)")
+    run.add_argument("--trust-plugin", action="append", default=[], metavar="PLUGIN[=FINGERPRINT]",
+                     help="trust a plugin required by the workflow (repeatable); with =FINGERPRINT "
+                          "only the reviewed source with that SHA-256 fingerprint may run")
     run.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
 
     fit = subparsers.add_parser("fit", help="Fit one imported curve")
@@ -238,7 +240,7 @@ def _dispatch(args: argparse.Namespace) -> Any:
             for definition in default_registry().values()
         ]
     if args.command == "run":
-        outcome = run_workflow(args.workflow, trust_plugins=set(args.trust_plugin))
+        outcome = run_workflow(args.workflow, trust_plugins=_trusted_plugins(args.trust_plugin))
         return {
             "project": outcome.project.name,
             "success": outcome.result.success if outcome.result else None,
@@ -418,6 +420,21 @@ def _parameter_labels(project: Project) -> dict[str, str]:
                 path = model.parameter_path(curve.id, component.id, name)
                 labels[path] = f"{curve.name} / {component.name} / {name}"
     return labels
+
+
+def _trusted_plugins(values: Sequence[str]) -> dict[str, str | None]:
+    """``IDENTIFIER`` or ``IDENTIFIER=FINGERPRINT`` options of ``run --trust-plugin``."""
+    trusted: dict[str, str | None] = {}
+    for value in values:
+        identifier, separator, fingerprint = value.partition("=")
+        fingerprint = fingerprint.strip().lower()
+        if not identifier.strip() or (separator and not re.fullmatch(r"[0-9a-f]{64}", fingerprint)):
+            raise UsageError(f"--trust-plugin expects IDENTIFIER or IDENTIFIER=SHA256, not {value!r}")
+        previous = trusted.get(identifier.strip())
+        if identifier.strip() in trusted and previous != (fingerprint or None):
+            raise UsageError(f"conflicting --trust-plugin options for {identifier.strip()}")
+        trusted[identifier.strip()] = fingerprint or None
+    return trusted
 
 
 def _column_value(value: str) -> str | int:
