@@ -1022,9 +1022,10 @@ class Fitter:
                 # sigma not scaled with the data (sigma = 1 on data of order 1e-9)
                 # make them tiny and the absolute gtol stops the solver at the
                 # start. Shrink, never enlarge, the unit to the weighted data.
+                # Spectrum weights are relative choices and stay out of it.
                 residual_unit = min(1.0, max(
-                    characteristic_scale(weighted_residual(data[1], data[2], problem.objective_weight(curve)))
-                    for curve in curves for data in [problem._data[curve.id]]))
+                    characteristic_scale(weighted_residual(data[1], data[2], 1.0))
+                    for data in problem._data.values()))
             execution['residual_unit'] = residual_unit
             if problem._sigma_x:
                 execution['x_uncertainty'] = settings.x_uncertainty

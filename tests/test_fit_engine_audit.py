@@ -40,6 +40,15 @@ def test_weighted_fit_of_ordinary_data_keeps_the_unit_residual_scale():
     assert peak.parameters["center"].value == pytest.approx(0.7007, abs=1e-3)
 
 
+def test_spectrum_weights_do_not_change_the_residual_unit():
+    from curvemole.core.fitting import FitMode, FitPlan
+
+    curve, model, _peak = _small_gaussian(1.0, sigma_y=np.full(201, 0.01))
+    plan = FitPlan([curve.id], FitMode.INDEPENDENT, FitSettings(), {curve.id: 1e-6}, equal_contribution=True)
+    result = Fitter().fit(plan, [curve], {curve.id: model})
+    assert result.provenance["executions"][0]["residual_unit"] == 1.0
+
+
 def _line_problem(curve=None, settings=None):
     from curvemole.core.fitting import CancellationToken, FitMode, FitPlan, _Problem
 
