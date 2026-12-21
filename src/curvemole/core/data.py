@@ -1221,6 +1221,10 @@ def aligned_operand(
                                      extrapolate=extrapolate)[0]
 
 
+#: Knot intervals over which a cubic-spline ordinate response is propagated.
+_CUBIC_REACH = 80
+
+
 def align_operand_with_errors(
     target_x: np.ndarray, source_x: np.ndarray, source_y: np.ndarray, *,
     method: str, extrapolate: bool, errors: np.ndarray | None = None,
@@ -1263,16 +1267,33 @@ def align_operand_with_errors(
         values = CubicSpline(sx, sy, extrapolate=extrapolate)(target_x)
         if errors is not None:
             # Cubic splines are linear in the ordinates. Evaluate the response
-            # to unit basis vectors in batches to bound peak memory.
+            # to unit basis vectors in batches to bound peak memory. A knot's
+            # response decays at least twofold per interval (diagonally dominant
+            # spline system), so beyond _CUBIC_REACH intervals it is below
+            # 2**-_CUBIC_REACH and those targets are skipped: O(N) instead of O(N²).
             interpolated_errors = np.zeros((2, len(target_x)))
+            finite_targets = np.isfinite(target_x)
+            order = np.flatnonzero(finite_targets)[np.argsort(target_x[finite_targets], kind="stable")]
+            ordered_x = target_x[order]
             for start in range(0, len(sx), 32):
                 indices = np.arange(start, min(start + 32, len(sx)))
-                basis = np.zeros((len(sx), len(indices)))
-                basis[indices, np.arange(len(indices))] = 1
-                weights = CubicSpline(sx, basis, extrapolate=extrapolate)(target_x)
+                low = max(0, start - _CUBIC_REACH)
+                high = min(len(sx) - 1, int(indices[-1]) + _CUBIC_REACH)
+                first = 0 if low == 0 else np.searchsorted(ordered_x, sx[low], side="left")
+                last = len(ordered_x) if high == len(sx) - 1 else np.searchsorted(ordered_x, sx[high], side="right")
+                targets = order[first:last]
+                if not len(targets):
+                    continue
+                # The spline of a window twice as wide has the same response
+                # there, up to the same negligible 2**-_CUBIC_REACH.
+                window = slice(max(0, start - 2 * _CUBIC_REACH),
+                               min(len(sx), int(indices[-1]) + 2 * _CUBIC_REACH + 1))
+                basis = np.zeros((window.stop - window.start, len(indices)))
+                basis[indices - window.start, np.arange(len(indices))] = 1
+                weights = CubicSpline(sx[window], basis, extrapolate=extrapolate)(target_x[targets])
                 contributions = _scale_interval(*errors[:, None, indices], weights)
-                interpolated_errors = np.hypot(
-                    interpolated_errors, np.hypot.reduce(contributions, axis=-1))
+                interpolated_errors[:, targets] = np.hypot(
+                    interpolated_errors[:, targets], np.hypot.reduce(contributions, axis=-1))
     else:
         raise DataValidationError(_("Unknown interpolation method: {method}").format(method=method))
     values[outside] = np.nan

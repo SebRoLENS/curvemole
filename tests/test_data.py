@@ -107,3 +107,24 @@ def test_custom_formula_rejects_other_symbols() -> None:
     curve = Curve("formula", np.arange(3.0), np.ones(3))
     with pytest.raises(DataValidationError, match="unknown symbol"):
         apply_custom_formula(curve, "x", "x + y")
+
+
+@pytest.mark.parametrize("extrapolate", [False, True])
+def test_cubic_interpolation_errors_match_the_dense_spline_response(extrapolate) -> None:
+    """Audit DAT-6: the local (O(N)) error propagation equals the full spline response."""
+    from scipy.interpolate import CubicSpline
+
+    from curvemole.core.data import align_operand_with_errors
+
+    rng = np.random.default_rng(5)
+    source_x = np.cumsum(rng.uniform(0., 1., 700) ** 4 + 1e-6)
+    source_y = np.sin(source_x)
+    errors = rng.uniform(0.05, 0.2, (2, 700))
+    target_x = np.r_[rng.uniform(source_x[0] - 1., source_x[-1] + 1., 900), np.nan]
+    _values, actual = align_operand_with_errors(target_x, source_x, source_y, method="cubic",
+                                                extrapolate=extrapolate, errors=errors)
+    weights = CubicSpline(source_x, np.eye(700), extrapolate=extrapolate)(target_x)
+    expected = np.sqrt(np.sum((weights * np.where(weights < 0, errors[1], errors[0])) ** 2, axis=1))
+    expected_plus = np.sqrt(np.sum((weights * np.where(weights < 0, errors[0], errors[1])) ** 2, axis=1))
+    np.testing.assert_allclose(actual[0], expected, rtol=1e-12, equal_nan=True)
+    np.testing.assert_allclose(actual[1], expected_plus, rtol=1e-12, equal_nan=True)
