@@ -25,7 +25,7 @@ from curvemole.core.fitting import (
 )
 from curvemole.core.models import Model
 from curvemole.core.parameters import Parameter, resolve_parameter_values
-from curvemole.i18n import _
+from curvemole.i18n import _, ngettext
 
 
 @dataclass(slots=True)
@@ -302,6 +302,9 @@ def _fit_sequential_propagating(
         if isinstance(plan, SequentialFitPlan):
             plan.copied_component_ids = copied_ids
     results: list[FitResult] = []
+    # Targets on which copied functions already existed: by design they keep their
+    # own values and constraints, so the source values were not propagated there.
+    kept_targets: list[str] = []
     completed = getattr(plan, "progress_completed", 0)
     total = getattr(plan, "progress_total", None) or max(1, len(curves) - 1)
 
@@ -322,6 +325,9 @@ def _fit_sequential_propagating(
             propagate_composition=propagate_composition,
         )
         if copied_ids is not None:
+            existing_ids = {item.id for item in (models.get(curve.id) or Model()).components}
+            if existing_ids & {item.id for item in propagated.components if item.id in set(copied_ids)}:
+                kept_targets.append(curve.id)
             try:
                 propagated = _merge_selected_components(
                     propagated, models.get(curve.id) or Model(), set(copied_ids), curve.id,
@@ -479,4 +485,16 @@ def _fit_sequential_propagating(
         )
     merged = _merge_results(results, FitMode.SEQUENTIAL, plan.settings)
     merged.message = _("Sequential propagation completed {count} spectrum fit(s).").format(count=len(results))
+    if kept_targets:
+        note = ngettext(
+            "On {count} spectrum the copied functions already existed: they kept their own values and "
+            "constraints, and their fit started from them rather than from the previous spectrum. Remove "
+            "those functions from the targets to propagate the source values.",
+            "On {count} spectra the copied functions already existed: they kept their own values and "
+            "constraints, and their fit started from them rather than from the previous spectrum. Remove "
+            "those functions from the targets to propagate the source values.",
+            len(kept_targets)).format(count=len(kept_targets))
+        merged.message = f"{merged.message} {note}"
+        merged.warnings.append(note)
+        merged.provenance["sequential_kept_existing"] = list(kept_targets)
     return merged

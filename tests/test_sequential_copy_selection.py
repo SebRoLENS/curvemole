@@ -65,3 +65,19 @@ def test_selection_preserves_local_functions_across_steps_and_resume():
         assert {c.id for c in components} == {locals_[index].id, peak.id}
         assert components[0].to_dict() == locals_[index].to_dict()
         assert components[1].parameters["center"].value == pytest.approx(.1 * index, abs=1e-4)
+
+
+def test_rerun_reports_targets_that_kept_their_existing_functions():
+    """Audit CMP-1: existing target functions are kept by design; say so instead of silently."""
+    x = np.linspace(-5, 5, 201)
+    curves = [Curve(str(i), x, 2 * np.exp(-.5 * ((x - .2 * i) / .7) ** 2)) for i in range(3)]
+    peak = Component.create("gaussian", initial={"area": 3., "center": 0., "sigma": .7})
+    models = {curves[0].id: Model(components=[peak]), curves[1].id: Model(), curves[2].id: Model()}
+    plan = SequentialFitPlan([c.id for c in curves], FitMode.SEQUENTIAL,
+                             monitor_residuals=False, monitor_parameters=False)
+    first = Fitter().fit(copy.deepcopy(plan), curves, models)
+    assert first.success and "sequential_kept_existing" not in first.provenance
+    second = Fitter().fit(copy.deepcopy(plan), curves, models)
+    assert second.success
+    assert second.provenance["sequential_kept_existing"] == [curves[1].id, curves[2].id]
+    assert "already existed" in second.message and any("already existed" in w for w in second.warnings)

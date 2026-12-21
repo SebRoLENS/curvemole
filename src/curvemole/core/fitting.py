@@ -742,6 +742,8 @@ class Fitter:
         result.elapsed_seconds = time.monotonic() - started
         if record is not None:
             record['executions'] = result.provenance.get('executions', [])
+            if 'sequential_kept_existing' in result.provenance:
+                record['sequential_kept_existing'] = result.provenance['sequential_kept_existing']
             result.provenance = record
         if progress and not result.paused_curve_id:
             progress(1.0, result.message)

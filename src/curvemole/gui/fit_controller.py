@@ -627,6 +627,12 @@ class FitController(QObject):
             window._notify(window.tr(
                 "Fit completed, but the global search found clearly different solutions of similar quality. "
                 "Open Fit > Distinct minima of the last fit to inspect them."), warning=True)
+        elif result.success and result.provenance.get("sequential_kept_existing"):
+            window._notify(window.tr(
+                "Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own "
+                "values and started from them, not from the previous spectrum. Remove them from the targets "
+                "to propagate the source values.", "",
+                len(result.provenance["sequential_kept_existing"])), warning=True)
         elif result.success:
             window._notify(self._completion_message(result))
         else:

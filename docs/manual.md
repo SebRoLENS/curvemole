@@ -3737,6 +3737,10 @@ and order during copying; the fit still respects their fixed/free state. A funct
 with the same internal identity is kept rather than duplicated. Distinct functions
 remain distinct even if their names match. Target-local functions are not carried
 into later spectra. The selection is also preserved when resuming a paused sequence.
+Running a sequential fit again over spectra that already received the copied functions
+therefore refits each spectrum from its own values, not from the previous spectrum;
+CurveMole says so when the fit completes. Remove the functions from the targets to
+propagate the source values again.
 This is independent of ignoring functions in the parameter-change pause monitor.
 
 For newly copied functions, parameter values and structure are propagated. The dialog
