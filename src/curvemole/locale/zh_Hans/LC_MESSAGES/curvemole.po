@@ -83,10 +83,6 @@ msgstr "曲线元数据无效：{identity}"
 msgid "Mismatched curve identifier: {identity}"
 msgstr "曲线标识符不匹配：{identity}"
 
-#, python-brace-format
-msgid "Invalid curve identifier: {identity}"
-msgstr ""
-
 msgid "model must be an object"
 msgstr "model 必须为对象"
 
