@@ -29,6 +29,9 @@ class ScientificAxisItem(pg.AxisItem):
         for value in values:
             number = value * scale
             plain = "0" if number == 0 else f"{number:.{places}f}"
+            if plain.startswith("-") and not plain.strip("-0."):
+                # A tick at ~-1e-17 from floating-point stepping is zero.
+                plain, number = "0", 0.0
             if metrics.horizontalAdvance(plain) > budget and number != 0 and math.isfinite(number):
                 # Retain enough significant digits to distinguish adjacent ticks.
                 precision = max(0, math.floor(math.log10(abs(number))) + places)
