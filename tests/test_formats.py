@@ -343,7 +343,31 @@ def test_numeric_table_footer_text_is_ignored_without_warning():
     assert warnings == []
     table = numeric_table(["1 2 3", "4 5", "6 7 8 9"], delimiter=None, warnings=warnings)
     assert table.shape == (3, 3) and np.isnan(table[1, 2])
-    assert len(warnings) == 1 and "extra values were ignored" in warnings[0]
+    # The short row is padded with a missing value, and that is reported too.
+    assert len(warnings) == 2 and "'4 5'" in warnings[0] and "extra values were ignored" in warnings[1]
+
+
+@pytest.mark.parametrize("lines, expected, messages", [
+    # A footer that starts with a number is text, not a point with a missing Y.
+    (["x y", "1 2", "3 4", "100 points acquired"], [[1, 2], [3, 4]], []),
+    # A lone number between data rows is not data with a missing value either.
+    (["1 2", "5", "3 4"], [[1, 2], [3, 4]], ["Skipped 1 non-numeric row"]),
+    # Missing-value markers keep the row; extra text past the first row's width is only extra.
+    (["1 2", "3 --", "5 NA", "7 8 note"], [[1, 2], [3, np.nan], [5, np.nan], [7, 8]],
+     ["2 data rows have empty", "more values than the first data row"]),
+    # Text between rows that continue X is skipped; a block that restarts X is not appended.
+    (["1 2", "3 4", "comment", "5 6"], [[1, 2], [3, 4], [5, 6]], ["Skipped 1 non-numeric row"]),
+    (["Scan 1", "1 2", "3 4", "Scan 2", "1 5", "3 6"], [[1, 2], [3, 4]], ["Only the first data block"]),
+    (["9 2", "8 4", "Scan 2", "9 5", "8 6"], [[9, 2], [8, 4]], ["Only the first data block"]),
+])
+def test_numeric_table_separates_data_text_and_further_blocks(lines, expected, messages):
+    from curvemole.core.formats.textual import numeric_table
+
+    warnings: list[str] = []
+    np.testing.assert_allclose(numeric_table(lines, delimiter=None, warnings=warnings), expected)
+    assert len(warnings) == len(messages)
+    for warning, message in zip(warnings, messages, strict=True):
+        assert message in warning
 
 
 def test_witec_graph_ascii(tmp_path):
@@ -540,6 +564,12 @@ def test_gsas_xye_and_chi(tmp_path):
     chi.write_text("title\n2-Theta Angle (Degrees)\nIntensity\n32\n" + "".join(f"{a} {b}\n" for a, b in zip(x, Y, strict=False)))
     curve = single(chi)
     assert (curve.x_label, curve.x_unit) == ("2θ", "°")
+    # A footer, even one starting with a number, does not change the declared point count.
+    chi.write_text("title\n2-Theta Angle (Degrees)\nIntensity\n32\n"
+                   + "".join(f"{a} {b}\n" for a, b in zip(x, Y, strict=False)) + "32 points written\nEnd\n")
+    curve = single(chi)
+    np.testing.assert_allclose(curve.x, x)
+    np.testing.assert_allclose(curve.y, Y)
 
 
 # ---------------------------------------------------------------------------
