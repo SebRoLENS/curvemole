@@ -56,7 +56,16 @@ def _symmetric_sigma(curve: Curve) -> np.ndarray | None:
 
 
 def _usable(curve: Curve) -> np.ndarray:
-    return ~curve.invalid
+    """Rows with a measured value. A missing or non-positive error does not
+    discard the value: only its propagated error becomes unknown (NaN)."""
+    return np.isfinite(curve.x) & np.isfinite(curve.y)
+
+
+def _valid_errors(errors: np.ndarray | None) -> np.ndarray | None:
+    if errors is None:
+        return None
+    errors = np.asarray(errors, dtype=float)
+    return np.where(np.isfinite(errors) & (errors > 0), errors, np.nan)
 
 
 def _same_grid(curves: Sequence[Curve]) -> bool:
@@ -81,10 +90,8 @@ def _overlap(curves: Sequence[Curve]) -> tuple[float, float]:
 def _interpolate(curve: Curve, grid: np.ndarray, method: str,
                  errors: np.ndarray | None) -> tuple[np.ndarray, np.ndarray | None]:
     usable = _usable(curve)
-    if errors is not None:
-        usable &= np.all(np.isfinite(errors) & (errors > 0), axis=0)
     x, y = curve.x[usable], curve.y[usable]
-    selected = None if errors is None else errors[:, usable]
+    selected = None if errors is None else _valid_errors(errors)[:, usable]
     if method in {"linear", "cubic", "nearest"}:
         return align_operand_with_errors(grid, x, y, method=method, extrapolate=False, errors=selected)
     if method != "pchip":
@@ -170,11 +177,13 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
         for curve, sigma in zip(curves, sigmas, strict=True):
             usable = _usable(curve)
             values.append(np.where(usable, curve.y, np.nan))
-            errors.append(None if sigma is None else np.where(usable, sigma, np.nan))
+            errors.append(None if sigma is None else np.where(usable, _valid_errors(sigma), np.nan))
     data = np.vstack(values)
     present = np.isfinite(data)
     count = present.sum(axis=0)
-    if has_errors:
+    if method == "weighted":
+        # Only the weighted mean needs every used row's error; elsewhere a row
+        # with an unknown error keeps its value and only the propagated error is unknown.
         error_data = np.vstack(errors)
         present &= np.isfinite(error_data) & (error_data > 0)
         count = present.sum(axis=0)

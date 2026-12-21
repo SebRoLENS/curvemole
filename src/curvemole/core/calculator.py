@@ -112,12 +112,12 @@ def apply_curve_operation(
     if operation not in {"curve_add", "curve_subtract", "curve_multiply", "curve_divide"}:
         raise DataValidationError(_("Unknown curve-to-curve operation: {operation}").format(
             operation=operation))
-    usable = ~operand.effective_mask
+    usable = ~operand._excluded_rows(use_data_errors=False)
     scales = operand.y_error_scales(include_inverse_variance=True)
     if scales is not None:
-        errors = np.asarray(scales)
-        usable &= np.all(np.isfinite(errors) & (errors > 0), axis=0)
-        errors = errors[:, usable]
+        # A row without a usable error keeps its value; its propagated error is unknown (NaN).
+        errors = np.asarray(scales, dtype=float)
+        errors = np.where(np.isfinite(errors) & (errors > 0), errors, np.nan)[:, usable]
     else:
         errors = None
     source_x = operand.x[usable]

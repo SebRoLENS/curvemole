@@ -1256,6 +1256,9 @@ def align_operand_with_errors(
         if errors is not None:
             left_errors = _scale_interval(*errors[:, left], 1 - fraction)
             right_errors = _scale_interval(*errors[:, right], fraction)
+            # A point with zero weight contributes nothing, even if its error is unknown.
+            left_errors = np.where(1 - fraction == 0, 0., left_errors)
+            right_errors = np.where(fraction == 0, 0., right_errors)
             interpolated_errors = np.hypot(left_errors, right_errors)
     elif method == "nearest":
         right = np.clip(np.searchsorted(sx, target_x), 1, len(sx) - 1)
@@ -1296,7 +1299,7 @@ def align_operand_with_errors(
                 basis = np.zeros((window.stop - window.start, len(indices)))
                 basis[indices - window.start, np.arange(len(indices))] = 1
                 weights = CubicSpline(sx[window], basis, extrapolate=extrapolate)(target_x[targets])
-                contributions = _scale_interval(*errors[:, None, indices], weights)
+                contributions = np.where(weights == 0, 0., _scale_interval(*errors[:, None, indices], weights))
                 interpolated_errors[:, targets] = np.hypot(
                     interpolated_errors[:, targets], np.hypot.reduce(contributions, axis=-1))
     else:
