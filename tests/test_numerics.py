@@ -67,7 +67,8 @@ def test_local_derivative_is_accurate_and_rejects_non_finite_results():
     values = np.array([0.5, 2.0, 0.0])
     np.testing.assert_allclose(local_derivative(np.sin, values), np.cos(values), rtol=1e-9)
     with pytest.raises(DataValidationError):
-        local_derivative(lambda v: np.log(v), np.array([0.0]))
+        # Finite value, undefined derivative (sqrt at 0); a non-finite value is a missing row.
+        local_derivative(np.sqrt, np.array([0.0]))
 
 
 def test_scale_jacobian_dense_and_sparse_agree():
