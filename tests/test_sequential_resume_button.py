@@ -198,13 +198,18 @@ def test_resume_refuses_an_unrelated_or_unfitted_source(monkeypatch) -> None:
     runs, notices = [], []
     monkeypatch.setattr(window, "_run_fit", runs.append)
     monkeypatch.setattr(window, "_notify", lambda text, warning=False: notices.append(text))
+    # A fitted spectrum outside the sequence cannot seed it: refused with a notice.
+    outsider.state = CurveState.FITTED
     window.active_curve_id = outsider.id
     window.resume_sequence()
     assert runs == [] and notices
+    # Merely browsing an unfitted spectrum (GUI-9) resumes from the paused one.
     a.state = CurveState.NOT_FITTED
     window.active_curve_id = a.id
     window.resume_sequence()
-    assert runs == []
+    assert [r.curve_ids for r in runs] == [[b.id, c.id]]
+    runs.clear()
+    # A fitted spectrum earlier in the sequence may replace the paused source.
     a.state = CurveState.FITTED
     window.resume_sequence()
     assert [r.curve_ids for r in runs] == [[a.id, c.id]]
