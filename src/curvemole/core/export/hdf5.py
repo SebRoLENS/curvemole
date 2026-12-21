@@ -64,6 +64,13 @@ def _write_table(group: Any, frame: pd.DataFrame) -> None:
         _write_column(group, str(column), frame[column])
 
 
+def _rows_by_curve(frame: pd.DataFrame):
+    """Split ``frame`` by curve once; selecting with a mask per curve is quadratic."""
+    groups = dict(tuple(frame.groupby("curve_id", sort=False))) if len(frame) else {}
+    empty = frame.iloc[0:0]
+    return lambda curve_id: groups.get(curve_id, empty)
+
+
 def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None = None,
                 registry: FunctionRegistry | None = None) -> Path:
     import h5py
@@ -82,6 +89,8 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
     observations, components, curves = analysis_dataframes(project, registry=registry, result=result)
     grid, grid_components = model_grid_dataframes(project, registry=registry, result=result)
     stems = _curve_export_stems(project)
+    observations_of, components_of = _rows_by_curve(observations), _rows_by_curve(components)
+    grid_of, grid_components_of = _rows_by_curve(grid), _rows_by_curve(grid_components)
     with h5py.File(destination, "w", track_order=True) as handle:
         handle.attrs.update({
             "format": "CurveMole analysis", "schema_version": EXPORT_SCHEMA_VERSION,
@@ -95,14 +104,14 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
                 if value is None or value is _na():
                     value = ""
                 group.attrs[key] = value if isinstance(value, (bool, int, float, str, np.generic)) else str(value)
-            points = observations.loc[observations.curve_id == curve_id].drop(columns=["curve_id"])
+            points = observations_of(curve_id).drop(columns=["curve_id"])
             for column in points.columns:
                 _write_column(group, column, points[column].reset_index(drop=True))
                 unit = (record["x_unit"] if column in _X_COLUMNS else
                         record["y_unit"] if column in _Y_COLUMNS else "")
                 if unit:
                     group[column].attrs["unit"] = unit
-            parts = components.loc[components.curve_id == curve_id]
+            parts = components_of(curve_id)
             if len(parts):
                 component_root = group.create_group("components", track_order=True)
                 for component_id, part in parts.groupby("component_id", sort=False):
@@ -116,12 +125,12 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
                     })
                     for column in ("value", "display_value"):
                         item.create_dataset(column, data=part[column].to_numpy(dtype=float), track_times=False)
-            dense = grid.loc[grid.curve_id == curve_id]
+            dense = grid_of(curve_id)
             if len(dense):
                 grid_group = group.create_group("model_grid", track_order=True)
                 for column in dense.columns.drop(["curve_id", "grid_index"]):
                     grid_group.create_dataset(column, data=dense[column].to_numpy(dtype=float), track_times=False)
-                for component_id, part in grid_components.loc[grid_components.curve_id == curve_id].groupby(
+                for component_id, part in grid_components_of(curve_id).groupby(
                         "component_id", sort=False):
                     part = part.sort_values("grid_index")
                     item = grid_group.require_group("components").create_group(str(component_id))
