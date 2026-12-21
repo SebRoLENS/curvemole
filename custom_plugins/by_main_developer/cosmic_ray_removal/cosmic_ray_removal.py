@@ -143,9 +143,13 @@ def _groups(flags, grow, max_width):
             current = [int(index)]
     groups.append(current)
     result = []
+    # The flagged run of a strong spike also covers its shoulders, so its length
+    # grows with the amplitude: judge the width on the original signal instead
+    # (_peak_morphology), and only drop runs far wider than any accepted spike.
+    longest = 3 * max(int(max_width), 1) + 2 * grow
     for group in groups:
         start, end = max(0, group[0] - grow), min(len(flags) - 1, group[-1] + grow)
-        if end - start + 1 <= max_width:
+        if end - start + 1 <= longest:
             result.append((start, end))
     return result
 
@@ -177,15 +181,22 @@ def _peak_morphology(y, start, end, max_width, peaks=None):
     return peak, width
 
 
+#: Widest event (half-height width, in points) preselected as Safe in a single spectrum.
+SINGLE_SAFE_WIDTH = 1.2
+
+
 def _confidence(score, threshold, width, max_width, repeated=False):
     """Classify an event from independent strength and line-width evidence."""
     width_fraction = width / max(float(max_width), 1.0)
     score_ratio = score / max(float(threshold), np.finfo(float).eps)
     safe_width = 0.75 if repeated else 0.60
     safe_score = 1.20 if repeated else 1.35
+    # A single spectrum cannot tell a spike a few points wide from a real but
+    # undersampled line (laser, plasma): only near single-point events are
+    # preselected there; repeated spectra provide the evidence for wider ones.
     if (
         width_fraction <= safe_width
-        and width <= (4.0 if repeated else 3.0)
+        and width <= (4.0 if repeated else SINGLE_SAFE_WIDTH)
         and score_ratio >= safe_score
     ):
         return "Safe"

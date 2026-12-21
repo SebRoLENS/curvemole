@@ -158,3 +158,54 @@ def test_saved_state_background_and_area_peak(tmp_path):
     for part in parts:
         project.add_component(curve.id, part)
     assert np.isfinite(project.model_for(curve.id).evaluate(curve.x, curve_id=curve.id)).all()
+
+
+def test_hostile_expressions_are_skipped_not_crashing(tmp_path):
+    """Audit PLG-11: complex powers and deep nesting become warnings, not crashes."""
+    source = tmp_path / "hostile.fit"
+    nested = "(" * 400 + "1" + ")" * 400
+    source.write_text(
+        "# Fityk 1.3.1\n"
+        "X[0]=0, Y[0]=1, S[0]=1, A[0]=1\n"
+        "X[1]=1, Y[1]=2, S[1]=1, A[1]=1\n"
+        "$neg = (-8)^0.5\n"
+        f"$deep = {nested}\n"
+        "%a = Gaussian($neg, 0, 1)\n"
+        "%b = Gaussian($deep, 0, 1)\n"
+        "F = %a + %b\n", encoding="utf-8",
+    )
+    prepared, warnings = plugin.parse_project(source)
+    assert len(prepared) == 1
+    assert len(warnings) >= 1
+
+
+def test_hash_inside_a_quoted_title_is_not_a_comment(tmp_path):
+    source = tmp_path / "title.fit"
+    source.write_text(
+        "# Fityk 1.3.1\n"
+        "@0: title = 'Sample #3'  # comment\n"
+        "X[0]=0, Y[0]=1, S[0]=1, A[0]=1\n"
+        "X[1]=1, Y[1]=2, S[1]=1, A[1]=1\n", encoding="utf-8",
+    )
+    prepared, _warnings = plugin.parse_project(source)
+    assert prepared[0][0].name == "Sample #3"
+
+
+def test_external_data_errors_do_not_echo_file_content(tmp_path):
+    (tmp_path / "secret.dat").write_text("password hunter2\n")
+    source = tmp_path / "project.fit"
+    source.write_text("# Fityk 1.3\n@0 < '_SCRIPT_DIR_/secret.dat:1:2::'\n")
+    with pytest.raises(ValueError) as error:
+        plugin.parse_project(source)
+    assert "hunter2" not in str(error.value)
+
+
+def test_compressed_project_size_is_limited(tmp_path, monkeypatch):
+    import gzip
+
+    source = tmp_path / "big.fit.gz"
+    with gzip.open(source, "wt", encoding="utf-8") as stream:
+        stream.write("# Fityk 1.3\n" + "#" * 5000 + "\n")
+    monkeypatch.setattr(plugin, "MAX_PROJECT_BYTES", 1000)
+    with pytest.raises(ValueError, match="too large"):
+        plugin.parse_project(source)

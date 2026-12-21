@@ -6,11 +6,9 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n > 1;\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: French <https://hosted.weblate.org/projects/curvemole/plugin-"
-"fityk-importer/fr/>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: French <https://hosted.weblate.org/projects/curvemole/plugin-fityk-importer/fr/>\n"
 "PO-Revision-Date: 2026-12-20 14:39+0000\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
@@ -38,6 +36,9 @@ msgstr "Au moins deux points sont requis"
 msgid "Choose a Fityk .fit project"
 msgstr "Choisir un projet Fityk .fit"
 
+msgid "The Fityk project is too large to import."
+msgstr ""
+
 msgid "This is not a Fityk project (.fit saved state or script)"
 msgstr "Ce n’est pas un projet Fityk (état enregistré .fit ou script)"
 
@@ -49,6 +50,9 @@ msgstr "Spectres, masques actifs et modèles de pics/fond pris en charge"
 
 msgid "Spline requires at least two X/Y nodes"
 msgstr "La spline requiert au moins deux nœuds X/Y"
+
+msgid "The data file does not contain readable numeric columns."
+msgstr ""
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."
@@ -76,8 +80,7 @@ msgstr "Ignoré : {warnings}"
 
 #, python-brace-format
 msgid "Transformation or zero-shift was not applied: {command}"
-msgstr ""
-"La transformation ou le décalage du zéro n’a pas été appliqué : {command}"
+msgstr "La transformation ou le décalage du zéro n’a pas été appliqué : {command}"
 
 #, python-brace-format
 msgid "@{index}: fewer than two points"
@@ -103,5 +106,4 @@ msgstr "La forme PseudoVoigtA doit être dans [0, 1]"
 
 #, python-brace-format
 msgid "@{index}: data file unavailable or unsupported ({error})"
-msgstr ""
-"@{index} : fichier de données indisponible ou non pris en charge ({error})"
+msgstr "@{index} : fichier de données indisponible ou non pris en charge ({error})"

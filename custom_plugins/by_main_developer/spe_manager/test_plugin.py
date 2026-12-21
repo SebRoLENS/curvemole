@@ -110,6 +110,15 @@ def test_laser_from_spe3_xml_is_best_effort():
     assert spe.laser_from_xml("not xml") is None
 
 
+def test_laser_power_is_not_taken_for_the_wavelength():
+    """A 500 mW laser is not a 500 nm laser (audit PLG-8)."""
+    assert spe.laser_from_xml("<a><LaserPower>500</LaserPower></a>") is None
+    assert spe.laser_from_xml("<a><Laser power='500' wavelength='785'/></a>") == 785.0
+    assert spe.laser_from_xml("<a><LaserPower>500</LaserPower><LaserWavelength>532</LaserWavelength></a>") == 532.0
+    assert spe.laser_from_xml("<a><ExcitationLine units='nm' value='633'/></a>") == 633.0
+    assert spe.laser_from_xml("<a><Laser>785</Laser></a>") == 785.0
+
+
 # -- reading and files -----------------------------------------------------------------
 
 def test_read_spectra_and_rejections(folder):

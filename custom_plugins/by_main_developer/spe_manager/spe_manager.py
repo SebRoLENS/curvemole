@@ -160,6 +160,20 @@ def plausible_laser(value):
     return value if math.isfinite(value) and 100.0 <= value <= 20000.0 else None
 
 
+#: Laser/excitation settings that are not a wavelength (e.g. ``<LaserPower>500</LaserPower>``).
+NOT_WAVELENGTH = ("power", "energy", "intensity", "current", "temperature", "time", "duration",
+                  "frequency", "rate", "width", "count", "shutter", "mode", "id", "index")
+
+
+def _local_name(tag):
+    return str(tag).rsplit("}", 1)[-1].casefold()
+
+
+def _wavelength_name(name):
+    """Whether an element or attribute name can hold a wavelength."""
+    return "wavelength" in name or name in {"nm", "value"} or not any(word in name for word in NOT_WAVELENGTH)
+
+
 def laser_from_xml(text):
     """Best-effort excitation wavelength from an SPE 3.0 XML footer (None if absent)."""
     try:
@@ -167,11 +181,13 @@ def laser_from_xml(text):
     except ET.ParseError:
         return None
     for element in root.iter():
-        name = element.tag.rsplit("}", 1)[-1].casefold()
+        name = _local_name(element.tag)
         if "laser" in name or "excitation" in name:
-            children = [child.text for child in element
-                        if "wavelength" in child.tag.rsplit("}", 1)[-1].casefold()]
-            for candidate in (element.text, *element.attrib.values(), *children):
+            children = [child.text for child in element if "wavelength" in _local_name(child.tag)]
+            own = [element.text] if _wavelength_name(name) else []
+            attributes = [value for key, value in element.attrib.items()
+                          if "wavelength" in _local_name(key) or _local_name(key) in {"nm", "value"}]
+            for candidate in (*own, *attributes, *children):
                 if (value := plausible_laser(str(candidate).strip())) is not None:
                     return value
     return None

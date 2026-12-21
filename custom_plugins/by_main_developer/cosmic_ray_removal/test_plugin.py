@@ -86,6 +86,35 @@ def test_two_pixel_flat_topped_cosmic_ray_is_still_detected():
     assert candidates[0].end >= 101
 
 
+def _narrow_line(amplitude, fwhm, seed):
+    rng = np.random.default_rng(seed)
+    x = np.arange(400.0)
+    y = 100 + rng.normal(0, 1, x.size)
+    centre = 250 + rng.uniform(-0.5, 0.5)
+    return x, y + amplitude * np.exp(-0.5 * ((x - centre) / (fwhm / 2.3548)) ** 2), centre
+
+
+@pytest.mark.parametrize("fwhm", [1.5, 2.0, 3.0])
+def test_detection_of_a_narrow_line_does_not_stop_as_it_gets_stronger(fwhm):
+    """Audit PLG-7: a stronger event must never become invisible."""
+    found = []
+    for amplitude in (40, 80, 150, 1000):
+        hits = 0
+        for seed in range(10):
+            x, y, centre = _narrow_line(amplitude, fwhm, seed)
+            hits += any(c.start <= round(centre) <= c.end for c in cosmic.detect_single(x, y))
+        found.append(hits)
+    assert found == sorted(found) and found[-1] == 10
+
+
+@pytest.mark.parametrize("fwhm", [1.5, 2.0, 3.0])
+def test_single_spectrum_never_preselects_line_shaped_events(fwhm):
+    """A real but undersampled line (laser, plasma) is shown for review, not repaired by default."""
+    for seed in range(10):
+        x, y, _centre = _narrow_line(150, fwhm, seed)
+        assert not any(candidate.accepted for candidate in cosmic.detect_single(x, y))
+
+
 def test_repeated_spectrum_reference_repairs_cosmic_ray_on_real_peak():
     x, clean = smooth_spectrum()
     target_y = clean.copy()

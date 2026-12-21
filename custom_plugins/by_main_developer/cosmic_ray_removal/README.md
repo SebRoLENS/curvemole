@@ -80,7 +80,11 @@ aligned median reference. No correction is committed during preview.
 
 Candidates are colour coded by the independent evidence from anomaly strength
 and measured line width: green is **Safe**, yellow is **Possible**, and red is
-**Uncertain**. Only green candidates are selected by default. The panel provides
+**Uncertain**. Only green candidates are selected by default. In a single
+spectrum only events about one point wide can be **Safe**: a spike a few points
+wide looks like a real but undersampled line (a laser or plasma line), so it is
+listed for review but not selected; repeated spectra provide the evidence to
+mark such events **Safe**. The panel provides
 shortcuts to select only safe events or all events, including uncertain ones;
 the final **Accept modifications** action is still required.
 
