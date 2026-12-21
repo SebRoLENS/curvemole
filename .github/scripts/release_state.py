@@ -19,6 +19,9 @@ FILES = (
     "docs/quick-start.md", "docs/releasing.md", "examples/folder_workflow.yml",
     "website/dist/index.html", "website/dist/contact.html",
     "website/dist/citation.bib", "website/dist/concept-citation.bib",
+    "website/locale/website.pot", "website/locale/es/LC_MESSAGES/website.po",
+    "website/locale/fr/LC_MESSAGES/website.po", "website/locale/it/LC_MESSAGES/website.po",
+    "website/locale/zh_Hans/LC_MESSAGES/website.po",
 )
 
 

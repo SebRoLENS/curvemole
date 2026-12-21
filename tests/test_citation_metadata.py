@@ -40,10 +40,12 @@ def test_future_release_never_reuses_the_previous_version_doi():
 
 
 def test_refresh_is_idempotent_and_updates_the_manual_after_archival(tmp_path):
-    for name in ("README.md", "docs/manual.md", "website/dist/contact.html", "CITATION.cff"):
+    for name in ("README.md", "docs/manual.md", "CITATION.cff"):
         target = tmp_path / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, target)
+    for name in ("website/dist", "website/locale", "website/scripts"):
+        shutil.copytree(ROOT / name, tmp_path / name)
     cff = tmp_path / "CITATION.cff"
     text = cff.read_text(encoding="utf-8")
     text = re.sub(r"^version:.*$", 'version: "9.8.7"', text, flags=re.M)
@@ -83,3 +85,19 @@ def test_independent_website_copy_actions():
     if node is None:
         pytest.skip("Node.js is needed to exercise browser JavaScript")
     subprocess.run([node, "--test", str(ROOT / "tests/citation_actions.cjs")], check=True)
+
+
+def test_new_release_citation_keeps_website_catalogs_current(tmp_path):
+    # Stable release 1.7.0 failed validation because the prepared contact page
+    # carried new citation strings that the Weblate catalogs did not.
+    for name in ("website/dist", "website/locale", "website/scripts"):
+        shutil.copytree(ROOT / name, tmp_path / name)
+    data = citations["metadata"]((ROOT / "CITATION.cff").read_text(encoding="utf-8"), "9.8.7")
+    citations["write_website"](tmp_path, data)
+    assert "CurveMole 9.8.7" in (tmp_path / "website/dist/contact.html").read_text(encoding="utf-8")
+    localizer = run_path(str(tmp_path / "website/scripts/localize_website.py"), run_name="localize_website")
+    assert localizer["update_catalogs"](tmp_path / "website/dist", tmp_path / "website/locale", check=True) == 0
+    release_state = run_path(str(ROOT / ".github/scripts/release_state.py"))
+    assert set(citations["WEBSITE_CATALOGS"]) <= set(release_state["FILES"])
+    assert set(citations["WEBSITE_CATALOGS"]) <= set(citations["GENERATED"])
+    assert all((ROOT / name).exists() for name in citations["WEBSITE_CATALOGS"])

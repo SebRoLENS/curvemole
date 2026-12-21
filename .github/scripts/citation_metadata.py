@@ -15,10 +15,18 @@ from runpy import run_path
 
 ROOT = Path(__file__).resolve().parents[2]
 replace_section = run_path(str(Path(__file__).with_name("readme_sections.py")))["replace_section"]
+# The website citation section is translatable, so rewriting it changes the
+# extracted strings: the Weblate catalogs are regenerated alongside it.
+WEBSITE_CATALOGS = (
+    "website/locale/website.pot",
+    *(f"website/locale/{language}/LC_MESSAGES/website.po"
+      for language in ("es", "fr", "it", "zh_Hans")),
+)
 GENERATED = (
     "README.md", "docs/manual.md", "docs/citing.md", "docs/citation.bib",
     "docs/concept-citation.bib", "website/dist/contact.html",
     "website/dist/citation.bib", "website/dist/concept-citation.bib",
+    *WEBSITE_CATALOGS,
 )
 
 
@@ -246,6 +254,17 @@ def write_website(root: Path, data: dict) -> None:
         index.write_text(source, encoding="utf-8")
         (dist / "citation.bib").write_text(bibtex(data), encoding="utf-8")
         (dist / "concept-citation.bib").write_text(bibtex(data, project=True), encoding="utf-8")
+        refresh_website_catalogs(root)
+
+
+def refresh_website_catalogs(root: Path) -> None:
+    """Keep the website translation catalogs in step with the regenerated pages."""
+    localizer = root / "website/scripts/localize_website.py"
+    locale = root / "website/locale"
+    if not (localizer.exists() and locale.exists()):
+        return
+    module = run_path(str(localizer), run_name="localize_website")
+    module["update_catalogs"](root / "website/dist", locale)
 
 
 def write_extras(root: Path, data: dict) -> None:
