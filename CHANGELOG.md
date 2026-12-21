@@ -5,6 +5,12 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+### Documentation
+
+- fix(website): expect localized pages in sitemap test. ([`5fb2931d`](https://github.com/SebRoLENS/curvemole/commit/5fb2931d4d37991d5fac512b997ead28b3db0c48))
+<!-- END AUTOMATED CHANGES -->
+
 ## [1.7.1] - 2026-12-21
 
 ### Added
