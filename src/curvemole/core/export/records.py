@@ -40,10 +40,12 @@ def recorded_fit(project: Project, curve_id: str, result: FitResult | None = Non
     return None
 
 
-def _curve_matches(project: Project, fit: FitResult, curve_id: str, values: Mapping[str, float]) -> bool:
+def _curve_matches(project: Project, fit: FitResult, curve_id: str, values: Mapping[str, float],
+                   curves: Mapping[str, Curve] | None = None) -> bool:
     from curvemole.core.fit_records import fit_model_matches
 
-    curves = {curve.id: curve for curve in project.curves}
+    if curves is None:
+        curves = {curve.id: curve for curve in project.curves}
     curve, model = curves.get(curve_id), project.models.get(curve_id)
     output = fit.curve_outputs.get(curve_id)
     if curve is None or model is None or output is None:
@@ -67,8 +69,9 @@ def incompatible_curves(project: Project, fit: FitResult, values: Mapping[str, f
 
     A coupled global fit is invalid as a whole once any of its spectra changed.
     """
+    curves = {curve.id: curve for curve in project.curves}
     incompatible = {curve_id for curve_id in fit.curve_outputs
-                    if not _curve_matches(project, fit, curve_id, values)}
+                    if not _curve_matches(project, fit, curve_id, values, curves)}
     if incompatible and fit.mode == FitMode.GLOBAL:
         incompatible.update(fit.curve_outputs)
     return incompatible
