@@ -405,10 +405,14 @@ def save_project(
                 "project": encoded,
             }
             _write_json(archive, "manifest.json", manifest)
+        # Make the bytes durable before the rename can publish them: otherwise a
+        # power cut may leave a renamed but empty or truncated project.
+        _fsync_file(temporary)
         validate_project_archive(temporary)
         if pre_commit_check is not None:
             pre_commit_check()
         os.replace(temporary, destination)
+        fsync_directory(destination.parent)
         if update_project_path:
             project.mark_saved(destination)
         return destination
@@ -1008,6 +1012,25 @@ def _load_model_candidates(value, curve_values, *, partial_recovery=False, failu
         return {}
 
 
+def _fsync_file(path: Path) -> None:
+    with open(path, "rb+") as stream:
+        os.fsync(stream.fileno())
+
+
+def fsync_directory(path: Path) -> None:
+    """Persist a rename inside ``path`` (POSIX); a no-op where directories cannot be opened."""
+    try:
+        descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_DIRECTORY", 0))
+    except OSError:
+        return  # Windows: directories cannot be opened; NTFS journals the rename.
+    try:
+        os.fsync(descriptor)
+    except OSError:
+        pass  # Some file systems (e.g. network shares) reject directory fsync.
+    finally:
+        os.close(descriptor)
+
+
 def math_is_nan(value: float) -> bool:
     return value != value
 
@@ -1022,6 +1045,7 @@ def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
             stream.flush()
             os.fsync(stream.fileno())
         os.replace(temporary_name, path)
+        fsync_directory(path.parent)
     except Exception:
         with suppress(OSError):
             os.close(descriptor)

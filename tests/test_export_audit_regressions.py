@@ -169,3 +169,68 @@ def test_open_profile_interval_exports_after_reopening(tmp_path):
     loaded = _saved_and_loaded(project, tmp_path)
     assert recorded_analysis_error(loaded, loaded.curves[0].id, path) is None
     export_function_parameters(loaded, tmp_path / "parameters.csv")
+
+
+def _record_sync_calls(monkeypatch):
+    import os
+    import stat
+
+    events = []
+    fsync, replace = os.fsync, os.replace
+
+    def recording_fsync(descriptor):
+        events.append("fsync-dir" if stat.S_ISDIR(os.fstat(descriptor).st_mode) else "fsync-file")
+        return fsync(descriptor)
+
+    def recording_replace(source, destination, *args, **kwargs):
+        events.append("replace")
+        return replace(source, destination, *args, **kwargs)
+
+    monkeypatch.setattr(os, "fsync", recording_fsync)
+    monkeypatch.setattr(os, "replace", recording_replace)
+    return events
+
+
+def test_project_save_is_durable_before_and_after_the_rename(tmp_path, monkeypatch):
+    import sys
+
+    from curvemole.core.serialization import _atomic_json, save_project
+
+    project, _curves = _project()
+    events = _record_sync_calls(monkeypatch)
+    save_project(project, tmp_path / "a.fitproj")
+    directory_sync = [] if sys.platform == "win32" else ["fsync-dir"]
+    assert events == ["fsync-file", "replace", *directory_sync]
+    events.clear()
+    _atomic_json(tmp_path / "settings.json", {"a": 1})
+    assert events == ["fsync-file", "replace", *directory_sync]
+
+
+def test_autosave_publishes_durably_and_validates_each_copy_once(tmp_path, monkeypatch):
+    import sys
+
+    from curvemole.core import recovery
+
+    manager = recovery.RecoveryManager(tmp_path, keep=3)
+    project = Project("p")
+    validations = []
+    original = recovery.validate_project_archive
+    monkeypatch.setattr(recovery, "validate_project_archive",
+                        lambda path, **kwargs: validations.append(path) or original(path, **kwargs))
+    for index in range(6):
+        project.notebook.notes = str(index)
+        project.touch()
+        assert manager.autosave(project)
+    assert len(manager.candidates(project.id)) == 3
+    assert validations == []  # every published copy was already validated by save_project
+
+    events = _record_sync_calls(monkeypatch)
+    project.touch()
+    manager.autosave(project)
+    if sys.platform != "win32":
+        assert events[-2:] == ["replace", "fsync-dir"]
+
+    newest = manager.candidates(project.id)[0]
+    newest.write_bytes(b"damaged")
+    assert newest not in manager.candidates(project.id)
+    assert validations == [newest]
