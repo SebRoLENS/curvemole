@@ -501,6 +501,8 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                     "error_confidence_level": spectrum.error_confidence_level,
                     "as_separated_files": mapping.as_separated_files or bool(mapping.spectra),
                     "warnings": curve_warnings,
+                    **({"data_warnings": list(format_info["data_warnings"])}
+                       if format_info.get("data_warnings") else {}),
                     **({"non_numeric_values": non_numeric} if non_numeric else {}),
                     **({"format": format_info.get("label"), "format_key": format_info.get("key"),
                         "format_provenance": format_info.get("provenance")} if format_info else {}),
@@ -514,7 +516,8 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
 
 
 def non_numeric_summary(curves: Iterable[Curve]) -> str | None:
-    """One user-facing sentence about cells skipped as non-numeric, if any."""
+    """One user-facing sentence about cells or rows skipped as non-numeric, if any."""
+    curves = list(curves)
     total = 0
     names = []
     for curve in curves:
@@ -522,11 +525,17 @@ def non_numeric_summary(curves: Iterable[Curve]) -> str | None:
         if counts:
             total += sum(counts.values())
             names.append(curve.name)
-    if not total:
+    # Rows a format reader skipped or imported as missing, once per distinct message.
+    skipped = list(dict.fromkeys(
+        str(message) for curve in curves
+        for message in curve.metadata.get("import", {}).get("data_warnings", [])))
+    if not total and not skipped:
         return None
+    if not total:
+        return " ".join(skipped)
     listed = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
-    return (f"{total} non-numeric value(s) were treated as missing and excluded from "
-            f"{len(names)} curve(s): {listed}. See each curve's import details.")
+    return " ".join([f"{total} non-numeric value(s) were treated as missing and excluded from "
+                     f"{len(names)} curve(s): {listed}. See each curve's import details.", *skipped])
 
 
 def import_many(
@@ -562,7 +571,7 @@ def _read_frame(
         if reader is not None:
             result = read_format(path, config, reader)
             frame = result_frame(result, reader, path)
-            return (frame if nrows is None else frame.head(nrows)), list(result.warnings)
+            return (frame if nrows is None else frame.head(nrows)), [*result.warnings, *result.data_warnings]
     from tempfile import SpooledTemporaryFile
 
     comments = 0

@@ -85,6 +85,8 @@ class FormatResult:
     tables: list[str] = field(default_factory=list)
     table: str | None = None
     warnings: list[str] = field(default_factory=list)
+    #: Rows or values the reader skipped or imported as missing; shown to the user.
+    data_warnings: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True, slots=True)

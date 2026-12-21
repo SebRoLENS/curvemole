@@ -251,6 +251,40 @@ def test_labspec_text_single_and_series(tmp_path):
     np.testing.assert_allclose(result[2].y, Y + 10)
 
 
+def test_labspec_text_keeps_rows_after_a_missing_value_and_warns(tmp_path):
+    """Audit A2: a "--" cell or a text row must not truncate the table silently."""
+    from curvemole.core.importers import non_numeric_summary
+
+    header = ("#Acq. time (s)=\t10\n#Accumulations=\t2\n#Range (cm-¹)=\t100...1000\n#Laser (nm)=\t532.17\n"
+              "#Grating=\t600\n#Date=\t28.11.2026 10:20\n#Instrument=\tLabRAM HR Evolution\n")
+    rows = [f"{a}\t{b}" for a, b in zip(X[:10], Y[:10], strict=False)]
+    rows[5] = f"{X[5]}\t--"
+    rows.insert(8, "comment inside the data")
+    path = tmp_path / "gap.txt"
+    path.write_text(header + "\n".join(rows) + "\n", encoding="utf-8")
+    curve = single(path)
+    assert len(curve.x) == 10
+    np.testing.assert_allclose(curve.x, X[:10])
+    assert np.isnan(curve.y[5])
+    np.testing.assert_allclose(np.delete(curve.y, 5), np.delete(Y[:10], 5))
+    warnings = curve.metadata["import"]["data_warnings"]
+    assert len(warnings) == 2 and "comment inside the data" in warnings[0] and "--" in warnings[1]
+    summary = non_numeric_summary([curve])
+    assert summary is not None and "Skipped 1 non-numeric row" in summary
+
+
+def test_numeric_table_footer_text_is_ignored_without_warning():
+    from curvemole.core.formats.textual import numeric_table
+
+    warnings: list[str] = []
+    table = numeric_table(["title", "1 2", "3 4", "end of data"], delimiter=None, warnings=warnings)
+    np.testing.assert_allclose(table, [[1, 2], [3, 4]])
+    assert warnings == []
+    table = numeric_table(["1 2 3", "4 5", "6 7 8 9"], delimiter=None, warnings=warnings)
+    assert table.shape == (3, 3) and np.isnan(table[1, 2])
+    assert len(warnings) == 1 and "extra values were ignored" in warnings[0]
+
+
 def test_witec_graph_ascii(tmp_path):
     path = tmp_path / "w.txt"
     path.write_text("[Header]\nFileName = C:\\data\\x.wip\nGraphName = Spectrum 1\nIntegrationTime = 0.5\n"
