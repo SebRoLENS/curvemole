@@ -229,6 +229,9 @@ def _linear(x: np.ndarray, p: Mapping[str, float], _: Mapping[str, Any]) -> np.n
 def _point_polynomial_degree(x: np.ndarray, y: np.ndarray) -> int:
     if len(np.unique(x)) != len(x):
         raise DataValidationError(_("Polynomial points must have distinct x coordinates."))
+    if len(x) > 51:
+        raise DataValidationError(_("A polynomial through points has degree = points − 1, at most 50: "
+                                    "use at most 51 points, or fit a polynomial of lower degree."))
     return len(x) - 1
 
 

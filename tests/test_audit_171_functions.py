@@ -194,3 +194,13 @@ def test_parser_stack_overflow_is_an_expression_error():
 
     with pytest.raises(ExpressionError):
         SafeExpression.compile("-" * 16000 + "x")
+
+
+def test_polynomial_from_too_many_points_says_why():
+    """FUN-14."""
+    from curvemole.core.registry import default_registry
+
+    definition = default_registry().get("polynomial")
+    x = np.linspace(0, 1, 60)
+    with pytest.raises(DataValidationError, match="51 points"):
+        definition.configuration_from_points(x, x**2, {})
