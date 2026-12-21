@@ -5,7 +5,9 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 from collections.abc import Mapping
+from contextlib import suppress
 from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -667,6 +669,7 @@ def export_parameter_covariances(
     directory = destination.with_name(destination.stem + "_covariance")
     records = project.results.get(ResultKey.FIT_BY_CURVE, {})
     written: list[Path] = []
+    previous = None if _dry_run else _previous_covariance_files(directory, delimiter)
     manifest: list[tuple[str, str, str, str, str, str, int]] = []
     seen: set[tuple[str, str]] = set()
     names = {curve.id: curve.name for curve in project.curves}
@@ -734,12 +737,45 @@ def export_parameter_covariances(
         write_matrix(paths, covariance, "analysis", method,
                      "global fit" if global_key is not None else "spectrum",
                      len(samples))
+    if not _dry_run:
+        # Matrices of an earlier export that this one did not write again would
+        # otherwise stay beside the new index and describe outdated fits.
+        current = {path.name for path in written}
+        for name in (previous or set()) - current:
+            with suppress(OSError):
+                (directory / name).unlink()
+        if not manifest and previous is not None:
+            with suppress(OSError):
+                (directory / "index.csv").unlink()
     if manifest and not _dry_run:
         with (directory / "index.csv").open("w", encoding="utf-8", newline="") as stream:
             writer = csv.writer(stream, delimiter=delimiter, lineterminator="\n")
-            writer.writerow(["curve", "curve_id", "scope", "source", "method", "file", "samples"])
+            writer.writerow(_COVARIANCE_INDEX_HEADER)
             writer.writerows(manifest)
     return written
+
+
+_COVARIANCE_INDEX_HEADER = ["curve", "curve_id", "scope", "source", "method", "file", "samples"]
+_COVARIANCE_FILE = re.compile(r"^\d{3}_[A-Za-z0-9_]+\.csv$")
+
+
+def _previous_covariance_files(directory: Path, delimiter: str) -> set[str] | None:
+    """Matrix files listed by a CurveMole covariance index in ``directory``; None without one."""
+    index = directory / "index.csv"
+    if index.is_symlink() or not index.is_file():
+        return None
+    try:
+        text = index.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    for separator in dict.fromkeys((delimiter, ",", ";", "\t")):
+        rows = list(csv.reader(text.splitlines(), delimiter=separator))
+        if rows and rows[0] == _COVARIANCE_INDEX_HEADER:
+            position = _COVARIANCE_INDEX_HEADER.index("file")
+            return {row[position] for row in rows[1:] if len(row) > position
+                    and _COVARIANCE_FILE.match(row[position])
+                    and not (directory / row[position]).is_symlink()}
+    return None
 
 
 def _write_labeled_matrix(

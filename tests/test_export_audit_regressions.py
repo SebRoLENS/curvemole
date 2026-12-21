@@ -369,3 +369,42 @@ def test_workbook_distinguishes_unbounded_limits_from_missing_values(tmp_path):
                                                       "missing": math.nan, "value": 1.5}]})
     rows = list(openpyxl.load_workbook(path).active.iter_rows(values_only=True))
     assert rows[1] == ("-inf", "inf", None, 1.5)
+
+
+def _fitted_for_covariance():
+    project, (curve,) = _project()
+    result = Fitter().fit_single(curve, project.models[curve.id])
+    project.results[ResultKey.LAST_FIT] = result
+    return project, curve
+
+
+def test_function_parameter_export_removes_its_outdated_covariance_files(tmp_path):
+    from curvemole.core.export.tables import export_function_parameters
+
+    project, curve = _fitted_for_covariance()
+    target = tmp_path / "parameters.csv"
+    export_function_parameters(project, target, include_covariance=True)
+    folder = tmp_path / "parameters_covariance"
+    assert {path.name for path in folder.iterdir()} == {"index.csv", "001_fit_covariance.csv"}
+    (folder / "notes.txt").write_text("mine")
+
+    project.invalidate_fits({curve.id})  # no current fit: no matrix to write
+    export_function_parameters(project, target, include_covariance=True)
+    assert {path.name for path in folder.iterdir()} == {"notes.txt"}
+
+
+def test_bundle_re_export_removes_outdated_covariance_files(tmp_path):
+    from curvemole.core.export.bundle import export_bundle
+    from curvemole.core.export.common import BundleExportSelection
+
+    project, curve = _fitted_for_covariance()
+    selection = BundleExportSelection.none(function_parameters=True, parameter_covariances=True)
+    root = tmp_path / "bundle"
+    export_bundle(project, root, selection=selection)
+    assert (root / "function_parameters_covariance" / "index.csv").is_file()
+
+    project.invalidate_fits({curve.id})
+    export_bundle(project, root, selection=selection, overwrite=True)
+    assert not (root / "function_parameters_covariance").exists()
+    assert not any(name.startswith("function_parameters_covariance/")
+                   for name in project.export_config["owned_files"])
