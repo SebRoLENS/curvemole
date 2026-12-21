@@ -167,6 +167,14 @@ def _imports(value: Any, errors: list[str]) -> None:
                 for name in ("decimal", "encoding"):
                     if name in config and not _string(config[name]):
                         errors.append(_("{prefix}.config.{name} must be a nonempty string").format(prefix=prefix, name=name))
+                if _string(config.get("encoding")):
+                    import codecs
+
+                    try:
+                        codecs.lookup(config["encoding"])
+                    except LookupError:
+                        errors.append(_("{prefix}.config.encoding '{encoding}' is not a known text encoding").format(
+                            prefix=prefix, encoding=config["encoding"]))
                 for name in ("table", "format"):
                     if name in config and config[name] is not None and not _string(config[name]):
                         errors.append(_("{prefix}.config.{name} must be a nonempty string or null").format(prefix=prefix, name=name))
