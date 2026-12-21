@@ -176,12 +176,17 @@ def test_windows_helper_keeps_new_executable_and_removes_every_old_release(tmp_p
     parent_pid = 2_000_000_000
     current = tmp_path / "CurveMole-0.12.3-windows-x86_64.exe"
     stale = tmp_path / "CurveMole-0.12.2-windows-x86_64.exe"
+    stale_beta = tmp_path / "CurveMole-0.12.5-beta.2-windows-x86_64.exe"
+    newer = tmp_path / "CurveMole-0.13.0-beta.1-windows-x86_64.exe"
+    unversioned = tmp_path / "CurveMole-custom-windows-x86_64.exe"
     destination = tmp_path / "CurveMole-0.12.5-windows-x86_64.exe"
     helper = tmp_path / "CurveMole-update-test.ps1"
     log_path = Path(tempfile.gettempdir()) / f"CurveMole-update-{parent_pid}.log"
     log_path.unlink(missing_ok=True)
     current.write_bytes(b"old executable")
     stale.write_bytes(b"older executable")
+    for path in (stale_beta, newer, unversioned):
+        path.write_bytes(b"other executable")
     destination.write_bytes(b"new executable")
     digest = hashlib.sha256(destination.read_bytes()).hexdigest()
     helper.write_text(
@@ -228,7 +233,9 @@ def test_windows_helper_keeps_new_executable_and_removes_every_old_release(tmp_p
         )
     assert destination.read_bytes() == b"new executable"
     assert not current.exists()
-    assert not stale.exists()
+    assert not stale.exists() and not stale_beta.exists()
+    # Like the start-up cleanup: newer releases and unknown names stay.
+    assert newer.exists() and unversioned.exists()
     assert not helper.exists()
 
 
@@ -446,3 +453,32 @@ def test_windows_helper_replaces_a_portable_executable_in_place(tmp_path: Path) 
     assert current.read_bytes() == b"new executable"
     assert not source.exists()
     assert sorted(path.name for path in folder.iterdir()) == ["CurveMole.exe"]
+
+
+def test_windows_helper_removes_only_releases_older_than_the_installed_one(tmp_path: Path) -> None:
+    import re
+
+    from curvemole.gui.updates_windows import _WINDOWS_RELEASE_PATTERN, _windows_release_version
+
+    destination = tmp_path / "CurveMole-1.7.1-windows-x86_64.exe"
+    script = windows_update_script(tmp_path / "CurveMole-1.7.0-windows-x86_64.exe", destination,
+                                   destination, parent_pid=123, source_preinstalled=True)
+    assert "$installedKey = @(1, 7, 1, 1, 0)" in script
+    assert "if ($older) { Remove-WithRetry $_.FullName 30 }" in script
+    # The PowerShell pattern reads the same versions as the start-up cleanup.
+    for name in ("CurveMole-1.7.0-windows-x86_64.exe", "CurveMole-v1.6.9b2-windows-x86_64.exe",
+                 "CurveMole-1.8.0-beta.1-windows-x86_64.exe", "CurveMole-custom-windows-x86_64.exe",
+                 "CurveMole-1.7-windows-x86_64.exe"):
+        match = re.match(_WINDOWS_RELEASE_PATTERN, name)
+        version = _windows_release_version(Path(name))
+        assert (match is None) == (version is None)
+        if match is not None:
+            beta = match[4] is not None
+            assert (int(match[1]), int(match[2]), int(match[3]), not beta, int(match[4] or 0)) == (
+                version.major, version.minor, version.patch, version.final, version.beta)
+
+
+def test_windows_helper_without_a_versioned_destination_removes_no_release(tmp_path: Path) -> None:
+    current = tmp_path / "CurveMole.exe"
+    script = windows_update_script(current, current, tmp_path / "source.exe", parent_pid=123)
+    assert "Remove-WithRetry $_.FullName" not in script

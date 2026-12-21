@@ -5295,7 +5295,7 @@ msgid "Cannot create loader for plugin source: {source}"
 msgstr "无法为插件源创建加载器：{source}"
 
 #, python-brace-format
-msgid "Plugin module {name} has no Python source."
+msgid "Plugin module {name} is not part of the reviewed plugin files: {origin}"
 msgstr ""
 
 #, python-brace-format
@@ -5305,6 +5305,10 @@ msgstr "无法读取自定义函数“{source}”：{exc}"
 #, python-brace-format
 msgid "Plugin {owner} failed and was disabled: {exc}"
 msgstr "插件 {owner} 失败并已被禁用：{exc}"
+
+#, python-brace-format
+msgid "Plugin module {name} has no reviewed source."
+msgstr ""
 
 msgid "Plugin entry point disappeared."
 msgstr "插件入口点已消失。"

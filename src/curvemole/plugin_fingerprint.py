@@ -9,9 +9,10 @@ def fingerprint(folder: Path, *, excluded_paths=(), included_paths=None, sources
     """SHA-256 of the plugin files below *folder*.
 
     Cached bytecode (``__pycache__``, ``*.pyc``) is not hashed, so plugin loaders
-    must never execute it. When *sources* is a dict, it receives the exact bytes
-    hashed for every ``.py`` file (keyed by path), so a loader can execute what was
-    fingerprinted instead of reading the file again.
+    must never execute it. When *sources* is a dict, it receives every hashed file
+    (keyed by path): the exact bytes hashed for a ``.py`` file, so a loader can
+    execute what was fingerprinted instead of reading the file again, and None
+    for any other file.
     """
     digest = hashlib.sha256()
     paths = folder.rglob("*") if included_paths is None else included_paths
@@ -34,4 +35,6 @@ def fingerprint(folder: Path, *, excluded_paths=(), included_paths=None, sources
                         captured.append(chunk)
             if captured is not None:
                 sources[path] = b"".join(captured)
+            elif sources is not None:
+                sources[path] = None
     return digest.hexdigest()

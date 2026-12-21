@@ -283,8 +283,12 @@ class PluginManager:
             yield identifier, success
 
     def _fingerprint(self, candidate: PluginCandidate, *,
-                     sources: dict[Path, bytes] | None = None) -> str:
-        """Fingerprint of a plugin's source; *sources* receives the hashed ``.py`` bytes."""
+                     sources: dict[Path, bytes | None] | None = None) -> str:
+        """Fingerprint of a plugin's source.
+
+        *sources* receives every hashed file: the hashed bytes of ``.py`` files,
+        None for other files.
+        """
         if candidate.kind != "local":
             return candidate.metadata.version
         manifest = Path(candidate.reference)
@@ -486,7 +490,7 @@ class PluginManager:
         from curvemole.core.extensions import PluginAPI
         # Execute exactly the bytes that were fingerprinted: a file replaced
         # after the check is never run (and neither is cached bytecode).
-        sources: dict[Path, bytes] = {}
+        sources: dict[Path, bytes | None] = {}
         fingerprint = self._fingerprint(candidate, sources=sources)
         if expected_fingerprint is not None and fingerprint != expected_fingerprint:
             raise CurveMoleError(_("Plugin source changed; review and trust it again."))
@@ -556,7 +560,7 @@ class PluginManager:
         return metadata
 
     def _load_local(self, candidate: PluginCandidate,
-                    sources: Mapping[Path, bytes] | None = None) -> ModuleType:
+                    sources: Mapping[Path, bytes | None] | None = None) -> ModuleType:
         manifest = Path(candidate.reference)
         module_name = candidate.metadata.module
         if not module_name:
@@ -564,10 +568,13 @@ class PluginManager:
         source = _local_source(manifest, module_name)
         if not source.is_file() or source.suffix != ".py":
             raise CurveMoleError(_("Plugin source does not exist or is not a Python file: {source}").format(source=source))
-        sources = sources or {}
+        if sources is None:
+            sources = {}
+            self._fingerprint(candidate, sources=sources)
         _pin_plugin_sources(manifest.parent, sources)
         name = f"curvemole_plugin_{candidate.metadata.identifier}"
-        code = next((data for path, data in sources.items() if _normalised(path) == _normalised(source)), None)
+        code = next((data for path, data in sources.items()
+                     if data is not None and _normalised(path) == _normalised(source)), None)
         if code is None:
             code = source.read_bytes()
         spec = importlib.util.spec_from_file_location(
@@ -617,10 +624,24 @@ class _PinnedSourceLoader(importlib.machinery.SourceFileLoader):
         raise OSError("plugin bytecode is never used")
 
 
-# Resolved local plugin folders (with the fingerprinted bytes of their Python
-# files): modules imported from them are compiled from source, never bytecode.
-# Replaced as a whole, so the import hook reads it without a lock.
-_plugin_sources: dict[str, dict[str, bytes]] = {}
+@dataclass(frozen=True)
+class _PinnedRoot:
+    """The fingerprinted files of one local plugin folder.
+
+    ``files`` maps every hashed file to its hashed bytes (``.py``) or None (other
+    files, such as declared native extensions). ``libraries`` are folders below
+    the root that hold CurveMole or Python libraries; they import normally.
+    """
+
+    files: Mapping[str, bytes | None]
+    libraries: tuple[str, ...] = ()
+
+
+# Resolved local plugin folders (with a trailing separator) and their pinned
+# files: modules imported from them are compiled from the fingerprinted source,
+# never bytecode, and files outside the fingerprint are refused. Replaced as a
+# whole, so the import hook reads it without a lock.
+_plugin_sources: dict[str, _PinnedRoot] = {}
 _plugin_sources_lock = threading.Lock()
 
 
@@ -628,19 +649,21 @@ def _normalised(path: str | os.PathLike[str]) -> str:
     return os.path.normcase(os.path.realpath(path))
 
 
-def _pin_plugin_sources(folder: Path, sources: Mapping[Path, bytes]) -> None:
+def _pin_plugin_sources(folder: Path, sources: Mapping[Path, bytes | None]) -> None:
     global _plugin_sources
     root = os.path.join(_normalised(folder), "")
     package = os.path.join(os.path.dirname(os.path.dirname(_normalised(__file__))), "")
+    # A plugin folder may hold CurveMole itself or Python libraries (a virtual
+    # environment, the user site-packages below a home folder): those subtrees
+    # keep importing normally, everything else below the root is pinned.
     libraries = {os.path.join(_normalised(entry), "")
-                 for entry in (sys.prefix, sys.base_prefix, *sys.path) if entry}
-    if package.startswith(root) or any(entry.startswith(root) and entry != root for entry in libraries):
-        # A folder holding CurveMole or Python libraries: only the entry module
-        # (loaded directly) is pinned; libraries keep their bytecode.
-        return
+                 for entry in (sys.prefix, sys.base_prefix, *sys.path) if entry} | {package}
+    nested = tuple(sorted(entry for entry in libraries if entry.startswith(root) and entry != root))
     with _plugin_sources_lock:
         pinned = dict(_plugin_sources)
-        pinned[root] = {**pinned.get(root, {}), **{_normalised(path): data for path, data in sources.items()}}
+        previous = pinned.get(root, _PinnedRoot({}))
+        files = {**previous.files, **{_normalised(path): data for path, data in sources.items()}}
+        pinned[root] = _PinnedRoot(files, tuple(sorted(set(previous.libraries) | set(nested))))
         _plugin_sources = pinned
         if _PluginSourceFinder not in sys.meta_path:
             finders = [getattr(finder, "__name__", "") for finder in sys.meta_path]
@@ -649,7 +672,7 @@ def _pin_plugin_sources(folder: Path, sources: Mapping[Path, bytes]) -> None:
 
 
 class _PluginSourceFinder:
-    """Make helper modules found in plugin folders load like the entry module."""
+    """Load modules found in plugin folders only from their fingerprinted files."""
 
     @classmethod
     def find_spec(cls, fullname: str, path: Any = None, target: Any = None) -> Any:
@@ -659,16 +682,27 @@ class _PluginSourceFinder:
         spec = importlib.machinery.PathFinder.find_spec(fullname, path, target)
         origin = getattr(spec, "origin", None)
         if spec is None or not isinstance(origin, str) or not spec.has_location:
-            return None
+            return None  # Namespace packages and built-ins carry no plugin code.
         resolved = _normalised(origin)
         roots = [root for root in pinned if resolved.startswith(root)]
         if not roots:
             return None
-        if isinstance(spec.loader, importlib.machinery.SourcelessFileLoader):
-            raise ImportError(_("Plugin module {name} has no Python source.").format(name=fullname),
-                              name=fullname)
+        pinned_root = pinned[max(roots, key=len)]
+        if any(resolved.startswith(library) for library in pinned_root.libraries):
+            return None
+        if resolved not in pinned_root.files or isinstance(
+                spec.loader, importlib.machinery.SourcelessFileLoader):
+            # A native extension, cached bytecode or any other file that was not
+            # fingerprinted would run unreviewed code in place of the plugin's.
+            raise ImportError(
+                _("Plugin module {name} is not part of the reviewed plugin files: {origin}").format(
+                    name=fullname, origin=origin), name=fullname, path=origin)
         if isinstance(spec.loader, importlib.machinery.SourceFileLoader):
-            spec.loader = _PinnedSourceLoader(fullname, origin, pinned[max(roots, key=len)].get(resolved))
+            source = pinned_root.files[resolved]
+            if source is None:
+                raise ImportError(_("Plugin module {name} has no reviewed source.").format(name=fullname),
+                                  name=fullname, path=origin)
+            spec.loader = _PinnedSourceLoader(fullname, origin, source)
         return spec
 
 

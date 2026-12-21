@@ -114,6 +114,10 @@ the manifest, the module, its local helper modules and the files listed in `file
 Changing any of them, including the manifest's `permissions`, disables automatic
 loading with "Plugin source changed; review and trust it again." An update that
 requests different permissions also requires your review before it runs.
+Modules imported from the plugin folder run exactly the fingerprinted source, never
+cached bytecode; a module file that is not part of the fingerprint (a compiled
+extension next to a flat plugin, a helper added later) is refused at import. Declare
+compiled extensions you ship in `files` so they are fingerprinted.
 
 Trusting a plugin lets it run inside CurveMole's process whenever it is enabled:
 at start-up, from its menu entries, panels, solvers, hooks and import processors.

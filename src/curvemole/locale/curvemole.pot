@@ -79,6 +79,10 @@ msgstr ""
 msgid "Mismatched curve identifier: {identity}"
 msgstr ""
 
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr ""
+
 msgid "model must be an object"
 msgstr ""
 
@@ -5263,7 +5267,7 @@ msgid "Cannot create loader for plugin source: {source}"
 msgstr ""
 
 #, python-brace-format
-msgid "Plugin module {name} has no Python source."
+msgid "Plugin module {name} is not part of the reviewed plugin files: {origin}"
 msgstr ""
 
 #, python-brace-format
@@ -5272,6 +5276,10 @@ msgstr ""
 
 #, python-brace-format
 msgid "Plugin {owner} failed and was disabled: {exc}"
+msgstr ""
+
+#, python-brace-format
+msgid "Plugin module {name} has no reviewed source."
 msgstr ""
 
 msgid "Plugin entry point disappeared."

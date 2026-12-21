@@ -83,6 +83,10 @@ msgstr "Metadati della curva non validi: {identity}"
 msgid "Mismatched curve identifier: {identity}"
 msgstr "Identificatore della curva non corrispondente: {identity}"
 
+#, python-brace-format
+msgid "Invalid curve identifier: {identity}"
+msgstr "Identificatore di curva non valido: {identity}"
+
 msgid "model must be an object"
 msgstr "model deve essere un oggetto"
 
@@ -5305,8 +5309,8 @@ msgid "Cannot create loader for plugin source: {source}"
 msgstr "Impossibile creare il caricatore per la sorgente del plugin: {source}"
 
 #, python-brace-format
-msgid "Plugin module {name} has no Python source."
-msgstr ""
+msgid "Plugin module {name} is not part of the reviewed plugin files: {origin}"
+msgstr "Il modulo del plugin {name} non fa parte dei file del plugin verificati: {origin}"
 
 #, python-brace-format
 msgid "Cannot read custom function '{source}': {exc}"
@@ -5315,6 +5319,10 @@ msgstr "Impossibile leggere la funzione personalizzata '{source}': {exc}"
 #, python-brace-format
 msgid "Plugin {owner} failed and was disabled: {exc}"
 msgstr "Il plugin {owner} ha generato un errore ed è stato disattivato: {exc}"
+
+#, python-brace-format
+msgid "Plugin module {name} has no reviewed source."
+msgstr "Il modulo del plugin {name} non ha una sorgente verificata."
 
 msgid "Plugin entry point disappeared."
 msgstr "Il punto di ingresso del plugin è scomparso."

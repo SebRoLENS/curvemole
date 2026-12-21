@@ -67,12 +67,14 @@ def windows_update_script(
     For normal versioned releases the verified new executable is staged at its
     final filename *before* the GUI exits.  The helper therefore only has to
     wait for the old PyInstaller process tree to release the previous file,
-    remove every obsolete versioned CurveMole executable, and restart the new
-    one.  This avoids leaving a dot-prefixed partial download beside the app.
+    remove the versioned CurveMole executables older than the installed one
+    (newer copies are kept, as at start-up), and restart the new one.  This
+    avoids leaving a dot-prefixed partial download beside the app.
     """
     parent = current.parent
     same_destination = _same_path(current, destination)
     expected = expected_sha256.lower().removeprefix("sha256:")
+    installed = _windows_release_version(destination)
     lines = [
         "$ErrorActionPreference = 'Stop'",
         f"$parentPid = {int(parent_pid)}",
@@ -172,11 +174,7 @@ def windows_update_script(
         "",
         "  if (-not $sameDestination) { Remove-WithRetry $current 120 }",
         "",
-        f"  Get-ChildItem -LiteralPath $workingDirectory -Filter {_powershell_quote(_WINDOWS_RELEASE_GLOB)} -File -ErrorAction SilentlyContinue | ForEach-Object {{",
-        "    if (-not [string]::Equals($_.FullName, $destination, [System.StringComparison]::OrdinalIgnoreCase)) {",
-        "      Remove-WithRetry $_.FullName 30",
-        "    }",
-        "  }",
+        *_older_release_cleanup(installed),
         "  Get-ChildItem -LiteralPath $workingDirectory -Filter '.CurveMole-*.download-*' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue",
         "  Get-ChildItem -LiteralPath $workingDirectory -Filter '.curvemole-update-*' -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue",
     ]
@@ -228,6 +226,46 @@ def _cleanup_stale_update_files(current: Path | None) -> None:
                 continue
             with suppress(OSError):
                 path.unlink(missing_ok=True)
+
+
+# The PowerShell counterpart of _windows_release_version() and ReleaseVersion.parse():
+# the groups are major, minor, patch and the optional beta number.
+_WINDOWS_RELEASE_PATTERN = (r"^CurveMole-\s*v?(\d+)\.(\d+)\.(\d+)(?:(?:-beta\.|b)(\d+))?\s*"
+                            r"-windows-x86_64\.exe$")
+
+
+def _older_release_cleanup(installed: ReleaseVersion | None) -> list[str]:
+    """PowerShell removing the versioned executables older than ``installed``.
+
+    The same policy as :func:`_cleanup_stale_update_files` at start-up: newer
+    versions (for example a downloaded release not yet started) and names that
+    are not a release version stay. Without a versioned installed executable
+    (``CurveMole.exe``) nothing is compared, so nothing is removed.
+    """
+    if installed is None:
+        return []
+    key = (installed.major, installed.minor, installed.patch, int(installed.final), installed.beta)
+    return [
+        f"  $installedKey = @({', '.join(str(part) for part in key)})",
+        f"  $releasePattern = {_powershell_quote(_WINDOWS_RELEASE_PATTERN)}",
+        "  Get-ChildItem -LiteralPath $workingDirectory -Filter "
+        f"{_powershell_quote(_WINDOWS_RELEASE_GLOB)} -File -ErrorAction SilentlyContinue | ForEach-Object {{",
+        "    if ([string]::Equals($_.FullName, $destination, [System.StringComparison]::OrdinalIgnoreCase)) { return }",
+        "    $match = [regex]::Match($_.Name, $releasePattern)",
+        "    if (-not $match.Success) { return }",
+        "    try {",
+        "      $beta = $match.Groups[4].Success",
+        "      $key = @([int64]$match.Groups[1].Value, [int64]$match.Groups[2].Value, [int64]$match.Groups[3].Value,",
+        "               $(if ($beta) { 0 } else { 1 }), $(if ($beta) { [int64]$match.Groups[4].Value } else { 0 }))",
+        "    } catch { return }",
+        "    $older = $false",
+        "    for ($index = 0; $index -lt $installedKey.Count; $index++) {",
+        "      if ($key[$index] -lt $installedKey[$index]) { $older = $true; break }",
+        "      if ($key[$index] -gt $installedKey[$index]) { break }",
+        "    }",
+        "    if ($older) { Remove-WithRetry $_.FullName 30 }",
+        "  }",
+    ]
 
 
 def _windows_release_version(path: Path) -> ReleaseVersion | None:

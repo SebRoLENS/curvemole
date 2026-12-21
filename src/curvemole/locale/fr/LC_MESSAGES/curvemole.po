@@ -5305,7 +5305,7 @@ msgid "Cannot create loader for plugin source: {source}"
 msgstr "Impossible de créer un chargeur pour la source du plugin : {source}"
 
 #, python-brace-format
-msgid "Plugin module {name} has no Python source."
+msgid "Plugin module {name} is not part of the reviewed plugin files: {origin}"
 msgstr ""
 
 #, python-brace-format
@@ -5315,6 +5315,10 @@ msgstr "Impossible de lire la fonction personnalisée « {source} » : {exc}"
 #, python-brace-format
 msgid "Plugin {owner} failed and was disabled: {exc}"
 msgstr "Le plugin {owner} a échoué et a été désactivé : {exc}"
+
+#, python-brace-format
+msgid "Plugin module {name} has no reviewed source."
+msgstr ""
 
 msgid "Plugin entry point disappeared."
 msgstr "Le point d’entrée du plugin a disparu."
