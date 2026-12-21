@@ -124,7 +124,9 @@ class SafeExpression:
         rewritten = _REFERENCE.sub(replace, source)
         try:
             tree = ast.parse(rewritten, mode="eval")
-        except RecursionError as exc:
+        except (RecursionError, MemoryError) as exc:
+            # CPython reports a too deeply nested source as MemoryError
+            # ("Parser stack overflowed").
             raise ExpressionError(_("Expression exceeds the parser complexity limit.")) from exc
         except SyntaxError as exc:
             raise ExpressionError(_("Invalid expression at column {column}: {error}").format(

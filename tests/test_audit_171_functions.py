@@ -186,3 +186,11 @@ def test_function_names_are_refused_as_parameter_names_in_new_definitions():
     # Saved definitions still load; constants pi/e/inf are documented as constants.
     assert formula_definition("f", "F", "a*erf*x").parameter_specs[0].name == "a"
     assert [spec.name for spec in formula_definition("f", "F", "a*e*x", strict=True).parameter_specs] == ["a"]
+
+
+def test_parser_stack_overflow_is_an_expression_error():
+    """FUN-8: '-'*16000 + 'x' raised MemoryError from the parser."""
+    from curvemole.core.errors import ExpressionError
+
+    with pytest.raises(ExpressionError):
+        SafeExpression.compile("-" * 16000 + "x")
