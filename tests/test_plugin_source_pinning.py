@@ -1,6 +1,7 @@
 """Plugins run the fingerprinted source: never cached bytecode, never a later swap (audit A4, PLG-1/3/13)."""
 from __future__ import annotations
 
+import importlib
 import importlib.util
 import json
 import py_compile
@@ -111,3 +112,115 @@ def test_local_module_outside_the_plugin_folder_is_refused(tmp_path):
     item = PluginManager().discover_local(folder)[0]
     with pytest.raises(CurveMoleError, match="escapes"):
         PluginManager(FunctionRegistry()).load(item, trust=True)
+
+
+def _importer(folder, name):
+    """Plugin source that imports *name* from its folder and records the outcome."""
+    return ("import importlib, sys, pathlib\n"
+            "sys.path.insert(0, str(pathlib.Path(__file__).parent))\n"
+            "try:\n"
+            f"    module = importlib.import_module({name!r})\n"
+            "except ImportError as exc:\n"
+            "    OUTCOME = 'refused: ' + str(exc)\n"
+            "else:\n"
+            "    OUTCOME = getattr(module, 'SOURCE', 'imported')\n"
+            "finally:\n"
+            "    sys.path.remove(str(pathlib.Path(__file__).parent))\n"
+            "def register(api):\n    pass\n")
+
+
+@pytest.fixture
+def forget_modules():
+    names = ("pinned_native", "pinned_other", "pinned_late", "pinned_pkg", "pinned_lib")
+    yield
+    for name in [name for name in sys.modules if name.split(".")[0] in names]:
+        del sys.modules[name]
+
+
+def test_planted_native_extension_never_shadows_a_reviewed_helper(tmp_path, forget_modules):
+    import importlib.machinery
+
+    folder = tmp_path / "plugin"
+    folder.mkdir()
+    (folder / "pinned_native.py").write_text("SOURCE = 'reviewed'\n")
+    # The import system prefers an extension module over the .py of the same
+    # name; this one is not part of the fingerprint, so it must not load at all.
+    (folder / f"pinned_native{importlib.machinery.EXTENSION_SUFFIXES[0]}").write_bytes(b"not a library")
+    item = _plugin(folder, _importer(folder, "pinned_native"))
+    PluginManager(FunctionRegistry()).load(item, trust=True)
+    outcome = sys.modules["curvemole_plugin_pinned"].OUTCOME
+    assert outcome.startswith("refused") and "not part of the reviewed plugin files" in outcome
+
+
+def test_declared_native_extension_is_not_refused_as_unreviewed(tmp_path, forget_modules):
+    import importlib.machinery
+
+    folder = tmp_path / "plugin"
+    folder.mkdir()
+    native = f"pinned_native{importlib.machinery.EXTENSION_SUFFIXES[0]}"
+    (folder / native).write_bytes(b"not a library")
+    item = _plugin(folder, _importer(folder, "pinned_native"))
+    manifest = folder / "pinned.curvemole-plugin.json"
+    manifest.write_text(json.dumps({**json.loads(manifest.read_text()), "files": [native]}))
+    item = PluginManager().discover_local(folder)[0]
+    PluginManager(FunctionRegistry()).load(item, trust=True)
+    # Fingerprinted, so the import system tries it (and fails on the fake bytes).
+    assert "not part of the reviewed plugin files" not in sys.modules["curvemole_plugin_pinned"].OUTCOME
+
+
+def test_python_files_outside_the_fingerprint_are_refused(tmp_path, forget_modules):
+    folder = tmp_path / "plugin"
+    # Another plugin's entry module in a shared folder is not part of this
+    # plugin's fingerprint unless this plugin imports it statically.
+    _plugin(folder, "SOURCE = 'other'\ndef register(api):\n    pass\n", name="pinned_other")
+    item = _plugin(folder, _importer(folder, "pinned_" + "other"))
+    PluginManager(FunctionRegistry()).load(item, trust=True)
+    assert sys.modules["curvemole_plugin_pinned"].OUTCOME.startswith("refused")
+
+
+def test_helper_added_after_loading_is_refused(tmp_path, forget_modules):
+    folder = tmp_path / "plugin"
+    body = ("import sys, pathlib\n"
+            "FOLDER = str(pathlib.Path(__file__).parent)\n"
+            "def late():\n"
+            "    sys.path.insert(0, FOLDER)\n"
+            "    try:\n"
+            "        import pinned_late\n"
+            "    finally:\n"
+            "        sys.path.remove(FOLDER)\n"
+            "def register(api):\n    pass\n")
+    item = _plugin(folder, body)
+    PluginManager(FunctionRegistry()).load(item, trust=True)
+    (folder / "pinned_late.py").write_text("SOURCE = 'unreviewed'\n")
+    with pytest.raises(ImportError, match="not part of the reviewed plugin files"):
+        sys.modules["curvemole_plugin_pinned"].late()
+
+
+def test_plugin_subpackages_load_from_their_reviewed_source(tmp_path, forget_modules):
+    folder = tmp_path / "plugin"
+    (folder / "pinned_pkg" / "inner").mkdir(parents=True)
+    (folder / "pinned_pkg" / "__init__.py").write_text("")
+    (folder / "pinned_pkg" / "inner" / "__init__.py").write_text("from . import deep\n")
+    (folder / "pinned_pkg" / "inner" / "deep.py").write_text("SOURCE = 'reviewed'\n")
+    _plant_bytecode(folder / "pinned_pkg" / "inner" / "deep.py", "SOURCE = 'planted'\n", tmp_path)
+    item = _plugin(folder, _importer(folder, "pinned_pkg.inner.deep"))
+    PluginManager(FunctionRegistry()).load(item, trust=True)
+    assert sys.modules["curvemole_plugin_pinned"].OUTCOME == "reviewed"
+    assert not (folder / "pinned_pkg" / "__pycache__").exists()
+
+
+def test_libraries_below_a_plugin_folder_still_import_normally(tmp_path, monkeypatch, forget_modules):
+    folder = tmp_path / "plugin"
+    library = folder / "site-packages"
+    library.mkdir(parents=True)
+    monkeypatch.syspath_prepend(str(library))
+    (folder / "pinned_native.py").write_text("SOURCE = 'reviewed'\n")
+    _plant_bytecode(folder / "pinned_native.py", "SOURCE = 'planted'\n", tmp_path)
+    item = _plugin(folder, _importer(folder, "pinned_native"))
+    PluginManager(FunctionRegistry()).load(item, trust=True)
+    # The plugin's own helper is still pinned although the folder holds a library path...
+    assert sys.modules["curvemole_plugin_pinned"].OUTCOME == "reviewed"
+    # ...and a library installed there later is not refused as plugin code.
+    (library / "pinned_lib.py").write_text("SOURCE = 'library'\n")
+    importlib.invalidate_caches()
+    assert importlib.import_module("pinned_lib").SOURCE == "library"
