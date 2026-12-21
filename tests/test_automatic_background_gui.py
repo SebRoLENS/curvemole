@@ -252,3 +252,21 @@ def test_function_picker_offers_the_automatic_background_dialog():
 
     item.action(Window())
     assert calls == [True]
+
+
+def test_window_region_on_log_x_axis_with_a_zero_start(window):
+    """x starts at 0: on a log axis the region starts at the left of the view."""
+    app, win = window
+    win.log_x_action.setChecked(True)
+    app.processEvents()
+    win.show_automatic_background()
+    dialog = win.automatic_background.dialog
+    dialog.select_algorithm("shirley")
+    low, high = dialog._region.getRegion()
+    assert high == pytest.approx(np.log10(100.0))
+    assert low <= win.plot_workspace.view_box.viewRange()[0][0] + 1e-9
+    assert low < high
+    # Moving the region writes data units, not log10 values or 10**(data).
+    dialog._region.setRegion((np.log10(20.0), np.log10(80.0)))
+    assert float(dialog._editors["start"].text()) == pytest.approx(20.0)
+    assert float(dialog._editors["end"].text()) == pytest.approx(80.0)
