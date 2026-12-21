@@ -1930,7 +1930,7 @@ msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray remov
 msgstr ""
 
 #. website:contact.html:p
-msgid "The reference below is for <strong>CurveMole 1.6.0</strong>. If you used another version, cite that release's own DOI."
+msgid "The reference below is for <strong>CurveMole 1.7.0</strong>. If you used another version, cite that release's own DOI."
 msgstr ""
 
 #. website:quick-start.html:p
@@ -2067,7 +2067,7 @@ msgid "Using CurveMole in your research?"
 msgstr ""
 
 #. website:contact.html:a
-msgid "Version DOI: 10.5281/zenodo.25307841 ↗"
+msgid "Version record (GitHub) ↗"
 msgstr ""
 
 #. website:index.html:a
