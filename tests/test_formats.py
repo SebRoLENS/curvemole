@@ -653,28 +653,90 @@ def test_excel_sheets_header_detection_and_mapping(tmp_path):
     assert float(explicit.preview.iloc[0, 0]) == X[0]
 
 
-def test_hdf5_external_and_virtual_storage_is_refused(tmp_path):
-    """Audit IMP-8: external storage made the reader copy arbitrary local files into the project."""
+def _hdf5_pair(path, make_x):
+    """A NeXus file whose NXdata axis "x" is made by ``make_x`` in the NXdata group."""
     import h5py
 
-    secret = tmp_path / "secret.bin"
-    secret.write_bytes(np.arange(16, dtype="<f8").tobytes())
-    path = tmp_path / "external.h5"
     with h5py.File(path, "w") as handle:
-        handle.create_dataset("x", shape=(16,), dtype="<f8", external=[(str(secret), 0, 128)])
-        handle.create_dataset("y", data=np.arange(16.))
-    with pytest.raises(DataValidationError, match="other files"):
-        curves(path)
-    source = tmp_path / "source.h5"
-    with h5py.File(source, "w") as handle:
-        handle["data"] = np.vstack([X, Y])
-    layout = h5py.VirtualLayout(shape=(2, len(X)), dtype="f8")
-    layout[:] = h5py.VirtualSource(str(source), "data", shape=(2, len(X)))
-    virtual = tmp_path / "virtual.h5"
-    with h5py.File(virtual, "w") as handle:
-        handle.create_virtual_dataset("table", layout)
-    with pytest.raises(DataValidationError, match="other files"):
-        curves(virtual)
+        group = handle.create_group("data")
+        group.attrs.update({"NX_class": "NXdata", "signal": "y", "axes": "x"})
+        make_x(group)
+        group.create_dataset("y", data=np.asarray(Y, dtype=float))
+    return path
+
+
+def test_hdf5_storage_in_other_files_is_read_only_inside_the_file_folder(tmp_path, monkeypatch):
+    """Audit IMP-8: external storage, virtual datasets and external links read other files.
+
+    They are read only when every such file lies in the opened file's folder
+    tree, resolved relative to the HDF5 file (not to the working directory).
+    """
+    import h5py
+
+    folder, outside = tmp_path / "data", tmp_path / "outside"
+    (folder / "raw").mkdir(parents=True)
+    outside.mkdir()
+    values = np.asarray(X, dtype="<f8")
+    (folder / "raw" / "x.bin").write_bytes(values.tobytes())
+    (outside / "x.bin").write_bytes((values + 1000).tobytes())
+    with h5py.File(folder / "source.h5", "w") as handle:
+        handle["x"] = values
+    with h5py.File(outside / "source.h5", "w") as handle:
+        handle["x"] = values + 1000
+    # The working directory holds decoys with the relative names used below.
+    (outside / "raw").mkdir()
+    (outside / "raw" / "x.bin").write_bytes((values + 1000).tobytes())
+    monkeypatch.chdir(outside)
+    count = len(values)
+
+    def virtual(source, dataset="x"):
+        def make(handle):
+            layout = h5py.VirtualLayout(shape=(count,), dtype="f8")
+            layout[:] = h5py.VirtualSource(source, dataset, shape=(count,))
+            handle.create_virtual_dataset("x", layout)
+        return make
+
+    allowed = {
+        "external_relative": lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                        external=[("raw/x.bin", 0, 8 * count)]),
+        "external_absolute_inside": lambda h: h.create_dataset(
+            "x", shape=(count,), dtype="<f8", external=[(str(folder / "raw" / "x.bin"), 0, 8 * count)]),
+        "virtual_relative": virtual("source.h5"),
+        "virtual_same_file": lambda h: (h.create_dataset("stored", data=values),
+                                        h.create_virtual_dataset("x", _same_file_layout(h5py, count))),
+        "external_link": lambda h: h.__setitem__("x", h5py.ExternalLink("source.h5", "x")),
+    }
+    for name, make in allowed.items():
+        curve = single(_hdf5_pair(folder / f"{name}.h5", make))
+        np.testing.assert_allclose(curve.x, values, err_msg=name)
+    refused = {
+        "external_outside": lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                       external=[(str(outside / "x.bin"), 0, 8 * count)]),
+        "external_parent": lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                      external=[("../outside/x.bin", 0, 8 * count)]),
+        "virtual_outside": virtual(str(outside / "source.h5")),
+        "virtual_parent": virtual("../outside/source.h5"),
+        # Missing next to the file: HDF5 would fall back to the working directory's decoy.
+        "virtual_missing": virtual("raw/x_source.h5"),
+        "external_link_outside": lambda h: h.__setitem__("x", h5py.ExternalLink(str(outside / "source.h5"), "x")),
+    }
+    with h5py.File(outside / "raw" / "x_source.h5", "w") as handle:
+        handle["x"] = values + 1000
+    # A virtual source inside the folder that is itself virtual and points outside.
+    _hdf5_pair(folder / "chained.h5", virtual(str(outside / "source.h5")))
+    refused["virtual_chain"] = virtual("chained.h5", "/data/x")
+    (folder / "link.bin").symlink_to(outside / "x.bin")
+    refused["external_symlink"] = lambda h: h.create_dataset("x", shape=(count,), dtype="<f8",
+                                                             external=[("link.bin", 0, 8 * count)])
+    for name, make in refused.items():
+        with pytest.raises(DataValidationError, match="outside the folder"):
+            single(_hdf5_pair(folder / f"{name}.h5", make))
+
+
+def _same_file_layout(h5py, count):
+    layout = h5py.VirtualLayout(shape=(count,), dtype="f8")
+    layout[:] = h5py.VirtualSource(".", "/data/stored", shape=(count,))
+    return layout
 
 
 def test_hdf5_nexus_and_generic(tmp_path):
