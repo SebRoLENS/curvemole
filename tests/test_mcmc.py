@@ -280,6 +280,7 @@ def test_x_uncertainty_posterior_includes_the_effective_variance_normalisation(m
     assert slope.std() == pytest.approx(width, rel=0.1)
     assert abs(slope.mean() - mean) < 0.2 * abs(slope.mean() - moments["without"][0])
     assert result.configuration["x_uncertainty_likelihood"].startswith(method)
+    assert any("-sum(log sigma_eff)" in warning for warning in result.configuration["warnings"])
 
 
 def test_likelihood_without_x_uncertainty_has_no_normalisation_term():
@@ -287,3 +288,4 @@ def test_likelihood_without_x_uncertainty_has_no_normalisation_term():
     result = run_mcmc(fit, plan, [curve], {curve.id: model},
                       settings=McmcSettings(max_steps=100, check_interval=50, seed=1))
     assert result.configuration["x_uncertainty_likelihood"] is None
+    assert not any("sigma_eff" in warning for warning in result.configuration["warnings"])

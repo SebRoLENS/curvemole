@@ -491,6 +491,12 @@ def run_mcmc(
         warnings.append(_("The mean acceptance fraction {fraction:.2f} is above 0.9: the posterior "
                           "may be flat (improper) in some direction. Add bounds or priors.").format(
                               fraction=mean_acceptance))
+    if posterior.x_normalisation:
+        # Deliberate (see _Posterior): the likelihood is normalised, the fit's
+        # chi-square is not, so the two need not agree. Say so next to the result.
+        warnings.append(_("With X uncertainties the posterior includes the normalisation term "
+                          "-sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals "
+                          "can be shifted with respect to the covariance or resampling intervals."))
     flat = sampler.get_chain(discard=burn_in, thin=thin, flat=True)
     if not len(flat):
         raise FitError(_("No posterior samples remained after burn-in and thinning."))
