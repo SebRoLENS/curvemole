@@ -488,8 +488,11 @@ class AutomaticBackgroundDialog(QDialog):
                 return
         workspace = self.window.plot_workspace
         view = [workspace._view_x(value) for value in sorted(bounds)]
-        if not all(math.isfinite(value) for value in view):
+        if not math.isfinite(view[1]):
             return
+        if not math.isfinite(view[0]):
+            # Log axis: the window starts at or below zero (as for mask regions).
+            view[0] = min(workspace.view_box.viewRange()[0][0], view[1])
         self._updating = True
         try:
             self._region.setRegion(view)

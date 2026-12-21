@@ -7286,6 +7286,10 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation>自由参数变化很大时暂停</translation>
     </message>
     <message>
+        <source>The normalized change cannot exceed 200 %; at 200 % this monitor never pauses.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Maximum normalized parameter change</source>
         <translation>归一化参数最大变化</translation>
     </message>

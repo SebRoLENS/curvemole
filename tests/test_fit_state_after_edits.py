@@ -249,3 +249,32 @@ def test_fit_completion_failure_can_still_be_aborted(fitted, monkeypatch):
     monkeypatch.setattr(fit_undo, "_capture", original)
     window.fit_lifecycle.abort()
     assert centre.value == value
+
+
+@pytest.mark.parametrize("edit", ["colour", "visibility"])
+def test_cancelled_fit_keeps_display_edits_made_while_it_ran(fitted, monkeypatch, edit):
+    _, window, curve, _component, _ = fitted
+    assert not window.project.dirty
+    window.fit_lifecycle.begin(FitPlan([curve.id]))
+    monkeypatch.setattr(window.task_runner, "thread", object())  # a task is running
+    if edit == "colour":
+        # As the colour dialog does: an undoable display change allowed during tasks.
+        old = curve.colour
+        window.undo_service.push("Change spectrum colour",
+                                 lambda: window._set_curve_colour(curve.id, "#00AA00"),
+                                 lambda: window._set_curve_colour(curve.id, old),
+                                 refresh=False, check_editable=False)
+    else:
+        window._set_visibility(curve.id, False)
+    monkeypatch.setattr(window.task_runner, "thread", None)
+    window.fit_lifecycle.abort()  # the user cancelled the fit
+    assert window.project.dirty
+    assert window.undo_service._outside_changes
+
+
+def test_cancelled_fit_without_other_edits_stays_unmodified(fitted):
+    _, window, curve, _component, _ = fitted
+    window.fit_lifecycle.begin(FitPlan([curve.id]))
+    window.project.touch()  # the fit's own streamed result
+    window.fit_lifecycle.abort()
+    assert not window.project.dirty

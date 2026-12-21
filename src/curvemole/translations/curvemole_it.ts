@@ -7325,6 +7325,10 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
         <translation>Metti in pausa quando un parametro libero cambia molto</translation>
     </message>
     <message>
+        <source>The normalized change cannot exceed 200 %; at 200 % this monitor never pauses.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Maximum normalized parameter change</source>
         <translation>Variazione massima normalizzata dei parametri</translation>
     </message>

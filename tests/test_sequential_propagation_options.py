@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pytest
 
 from curvemole import Component, Curve, Model
 from curvemole.core.sequential_fit import (
@@ -129,3 +130,19 @@ def test_parameter_change_limit_cannot_exceed_the_largest_possible_change() -> N
     curve = Curve("c", np.linspace(0, 1, 5), np.ones(5))
     jump, *_rest = _largest_parameter_jump(source, fitted, curve)
     assert jump <= 2.0 + 1e-12 and math.isfinite(jump)
+
+
+def test_parameter_change_limit_of_200_percent_never_pauses() -> None:
+    """Saved 1.7.0 limits above 200 % are capped to 200 % and must keep not pausing."""
+    from curvemole.core.sequential_fit import _largest_parameter_jump, _parameter_jump_exceeds
+
+    source = Model(components=[Component.create("gaussian", initial={"center": 1.0})])
+    fitted = Model.from_dict(source.to_dict())
+    fitted.components[0].parameters["center"].value = -1.0  # sign flip: the largest change
+    curve = Curve("c", np.linspace(0, 0.01, 5), np.ones(5))
+    jump, *_rest = _largest_parameter_jump(source, fitted, curve)
+    assert jump == pytest.approx(2.0)
+    assert not _parameter_jump_exceeds(jump, 2.0)
+    assert not _parameter_jump_exceeds(jump, 10.0)
+    assert _parameter_jump_exceeds(jump, 1.99)
+    assert _parameter_jump_exceeds(0.75, 0.75)  # the limit itself still pauses below 200 %
