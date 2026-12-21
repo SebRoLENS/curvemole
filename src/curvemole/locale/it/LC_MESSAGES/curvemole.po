@@ -83,10 +83,6 @@ msgstr "Metadati della curva non validi: {identity}"
 msgid "Mismatched curve identifier: {identity}"
 msgstr "Identificatore della curva non corrispondente: {identity}"
 
-#, python-brace-format
-msgid "Invalid curve identifier: {identity}"
-msgstr "Identificatore di curva non valido: {identity}"
-
 msgid "model must be an object"
 msgstr "model deve essere un oggetto"
 
