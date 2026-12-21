@@ -122,6 +122,15 @@ def resume_sequence(window: Any) -> None:
     if source_id not in existing_ids:
         window._notify(window.tr("Activate the corrected source spectrum first."), warning=True)
         return
+    if source_id != result.paused_curve_id and (
+            source_id not in plan_template.curve_ids[:start]
+            or window.project.dataset.curve(source_id).state != CurveState.FITTED):
+        # Only the paused spectrum or an already fitted spectrum of this
+        # sequence can seed the rest of it.
+        window._notify(window.tr(
+            "Activate the paused spectrum, or a fitted spectrum earlier in this sequence, "
+            "before continuing."), warning=True)
+        return
     remaining = [
         curve_id for curve_id in plan.curve_ids[start + 1:]
         if curve_id in existing_ids and curve_id != source_id
