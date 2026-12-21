@@ -115,7 +115,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
 
     table = getattr(config, "table", None)
     rows, name, names = _rows(path, table)
-    if table is None or getattr(config, "header", None) is None:
+    if getattr(config, "header", None) is None:  # Explicit header/skip rows win, with or without a sheet.
         layout = _layout(rows)
         header, skip = layout["header"], layout["skip_rows"]
     else:

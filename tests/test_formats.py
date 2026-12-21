@@ -610,6 +610,17 @@ def test_excel_sheets_header_detection_and_mapping(tmp_path):
     assert curve.metadata["import"]["table"] == "Data"
     with pytest.raises(DataValidationError, match="no sheet named"):
         inspect_file(path, ImportConfig(table="Missing"))
+    # Audit IMP-11: explicit header and skip rows apply without naming the sheet too.
+    first_sheet = tmp_path / "single.xlsx"
+    single_book = Workbook()
+    single_book.active.append(["note"])
+    single_book.active.append(["x", "y"])
+    for a, b in zip(X, Y, strict=False):
+        single_book.active.append([float(a), float(b)])
+    single_book.save(first_sheet)
+    explicit = inspect_file(first_sheet, ImportConfig(format="excel", header=False, skip_rows=2))
+    assert explicit.columns == ["Column 1", "Column 2"]
+    assert float(explicit.preview.iloc[0, 0]) == X[0]
 
 
 def test_hdf5_external_and_virtual_storage_is_refused(tmp_path):
