@@ -1321,7 +1321,10 @@ non-uniform and unsorted X (on a uniform grid they equal SciPy's
 `savgol_filter` with `mode="interp"`, including the edges). The moving average
 shrinks its window symmetrically at the edges; the Gaussian filter uses a sigma
 in X units, truncated at 4 sigma and renormalised at the edges. Rows with a
-non-finite X or Y are left out. All are linear filters: Y uncertainties
+non-finite X or Y are left out. Masks do not apply: masked points are filtered
+like the others, so a masked spike still spreads into its neighbours (and a masked
+spike can set the scale of a normalisation). Delete such points, or replace them,
+before smoothing or normalising. All are linear filters: Y uncertainties
 (symmetric, asymmetric or inverse-variance weights) are propagated exactly, and
 the results are marked as having **correlated** Y errors, because neighbouring
 points now share the same measurements. Fits of such data report point estimates,
