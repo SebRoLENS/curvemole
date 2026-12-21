@@ -38,6 +38,21 @@ class ReleaseAsset:
     size: int = 0
 
 
+def release_asset(raw: Any, suffix: str) -> ReleaseAsset | None:
+    """Validate one release-API asset entry for automatic installation."""
+    if not isinstance(raw, dict):
+        return None
+    name = str(raw.get("name", ""))
+    url = str(raw.get("browser_download_url", ""))
+    try:
+        size = int(raw.get("size", 0) or 0)
+    except (TypeError, ValueError):
+        return None
+    if not name.endswith(suffix) or not safe_asset_name(name) or not trusted_download_url(url) or size <= 0:
+        return None
+    return ReleaseAsset(name=name, url=url, digest=str(raw.get("digest", "") or ""), size=size)
+
+
 def semantic_version(value: str) -> tuple[int, int, int] | None:
     """Parse the supported three-component semantic version form."""
     match = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:[-+].*)?", value.strip())
@@ -86,7 +101,13 @@ def asset_suffixes(system: str, machine: str, binary: Path | None = None) -> tup
     return ()
 
 
-from curvemole.gui.update_platform import _running_desktop_binary, _sha256  # noqa: E402,F401
+from curvemole.gui.update_platform import (  # noqa: E402,F401
+    DOWNLOAD_HOSTS,
+    _running_desktop_binary,
+    _sha256,
+    safe_asset_name,
+    trusted_download_url,
+)
 
 
 class UpdateController(QObject):
@@ -119,6 +140,8 @@ class UpdateController(QObject):
         self._download_path: Path | None = None
         self._download_asset: ReleaseAsset | None = None
         self._download_version = ""
+        self._download_received = 0
+        self._download_oversized = False
         self._latest_payload: dict[str, Any] | None = None
         self._latest_version: ReleaseVersion | None = None
 
@@ -341,28 +364,16 @@ class UpdateController(QObject):
             return None
         for suffix in suffixes:
             for raw in payload.get("assets", []):
-                name = str(raw.get("name", ""))
-                url = str(raw.get("browser_download_url", ""))
-                if name.endswith(suffix) and url:
-                    return ReleaseAsset(
-                        name=name,
-                        url=url,
-                        digest=str(raw.get("digest", "") or ""),
-                        size=int(raw.get("size", 0) or 0),
-                    )
+                asset = release_asset(raw, suffix)
+                if asset is not None:
+                    return asset
         return None
 
     def _windows_setup_asset(self, payload: dict[str, Any]) -> ReleaseAsset | None:
         for raw in payload.get("assets", []):
-            name = str(raw.get("name", ""))
-            url = str(raw.get("browser_download_url", ""))
-            if name.endswith("-windows-x86_64-setup.exe") and url:
-                return ReleaseAsset(
-                    name=name,
-                    url=url,
-                    digest=str(raw.get("digest", "") or ""),
-                    size=int(raw.get("size", 0) or 0),
-                )
+            asset = release_asset(raw, "-windows-x86_64-setup.exe")
+            if asset is not None:
+                return asset
         return None
 
     def _offer_windows_installer(self, payload: dict[str, Any], latest: str) -> None:
@@ -458,6 +469,10 @@ class UpdateController(QObject):
             )
             return
 
+        if not safe_asset_name(asset.name) or not trusted_download_url(asset.url):
+            QMessageBox.warning(self.window, self.window.tr("Update CurveMole"),
+                                self.window.tr("The release download is not a trusted GitHub release file."))
+            return
         download_path = current.parent / f".{asset.name}.download-{os.getpid()}"
         try:
             download_path.unlink(missing_ok=True)
@@ -475,6 +490,7 @@ class UpdateController(QObject):
         self._download_path = download_path
         self._download_asset = asset
         self._download_version = latest
+        self._download_received = 0
 
         self.window.progress.setRange(0, 100)
         self.window.progress.setValue(0)
@@ -492,6 +508,14 @@ class UpdateController(QObject):
             return
         data = bytes(self._download_reply.readAll())
         if data:
+            received = getattr(self, "_download_received", 0) + len(data)
+            self._download_received = received
+            asset = self._download_asset
+            if asset is not None and received > asset.size:
+                # Never write more than the release declares.
+                self._download_oversized = True
+                self._download_reply.abort()
+                return
             self._download_handle.write(data)
 
     def _download_progress(self, received: int, total: int) -> None:
@@ -512,6 +536,8 @@ class UpdateController(QObject):
                 self._download_handle.close()
                 self._download_handle = None
 
+            if getattr(self, "_download_oversized", False):
+                raise RuntimeError(self.window.tr("The downloaded update is larger than the release declares."))
             if reply.error() != QNetworkReply.NetworkError.NoError:
                 raise RuntimeError(reply.errorString())
             if path is None or asset is None:
@@ -528,6 +554,10 @@ class UpdateController(QObject):
                     raise RuntimeError(
                         self.window.tr("The downloaded update failed SHA-256 verification.")
                     )
+            if path.stat().st_size != asset.size:
+                raise RuntimeError(self.window.tr("The downloaded update does not have the size the release declares."))
+            if not trusted_download_url(reply.url().toString()):
+                raise RuntimeError(self.window.tr("The update was redirected away from GitHub's release servers."))
 
             self._install_download(path, asset, latest)
         except Exception as exc:
@@ -543,6 +573,8 @@ class UpdateController(QObject):
             self._download_path = None
             self._download_asset = None
             self._download_version = ""
+            self._download_received = 0
+            self._download_oversized = False
             reply.deleteLater()
             self.window.progress.setVisible(False)
             if not getattr(self.window, "task_running", False):
@@ -556,21 +588,23 @@ class UpdateController(QObject):
         current = _running_desktop_binary()
         if current is None:
             raise RuntimeError(self.window.tr("The running CurveMole executable could not be identified."))
+        if not safe_asset_name(asset.name):
+            raise RuntimeError(self.window.tr("The release download is not a trusted GitHub release file."))
         destination = current.parent / asset.name
         system = platform.system()
 
         if system == "Linux":
             if current.name == "CurveMole.AppImage":
                 destination = current
-            if destination.exists() and destination != current:
-                destination.unlink()
-            os.replace(downloaded, destination)
-            destination.chmod(
-                destination.stat().st_mode
+            # Make the verified download executable, then move it into place in
+            # one step; the previous AppImage is removed only afterwards.
+            downloaded.chmod(
+                downloaded.stat().st_mode
                 | stat.S_IXUSR
                 | stat.S_IXGRP
                 | stat.S_IXOTH
             )
+            os.replace(downloaded, destination)
             if current != destination and current.exists():
                 current.unlink()
             self.timer.stop()

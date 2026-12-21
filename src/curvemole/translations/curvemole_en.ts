@@ -8178,6 +8178,10 @@ Previous completed result retained: {summary}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The release download is not a trusted GitHub release file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The running CurveMole executable could not be identified.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8222,11 +8226,23 @@ Previous completed result retained: {summary}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The downloaded update is larger than the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The downloaded update could not be located.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The release has no supported SHA-256 digest. Download it manually from the release page instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The downloaded update does not have the size the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The update was redirected away from GitHub&apos;s release servers.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

@@ -8265,6 +8265,10 @@ Se conservó el resultado completado anterior: {summary}</translation>
         <translation>CurveMole no puede escribir en su carpeta de aplicación actual.</translation>
     </message>
     <message>
+        <source>The release download is not a trusted GitHub release file.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The running CurveMole executable could not be identified.</source>
         <translation>No se pudo identificar el ejecutable de CurveMole en ejecución.</translation>
     </message>
@@ -8309,12 +8313,24 @@ Se conservó el resultado completado anterior: {summary}</translation>
         <translation>Descargando CurveMole {version}…</translation>
     </message>
     <message>
+        <source>The downloaded update is larger than the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The downloaded update could not be located.</source>
         <translation>No se pudo localizar la actualización descargada.</translation>
     </message>
     <message>
         <source>The release has no supported SHA-256 digest. Download it manually from the release page instead.</source>
         <translation>La versión no tiene un resumen SHA-256 compatible. Descárgala manualmente desde la página de la versión.</translation>
+    </message>
+    <message>
+        <source>The downloaded update does not have the size the release declares.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The update was redirected away from GitHub&apos;s release servers.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Could not check for CurveMole updates: {error}</source>

@@ -15,7 +15,13 @@ from PySide6.QtCore import QUrl
 from PySide6.QtNetwork import QNetworkRequest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from curvemole.gui.update_platform import _running_desktop_binary, _sha256
+from curvemole.core.release_channels import ReleaseVersion
+from curvemole.gui.update_platform import (
+    _running_desktop_binary,
+    _sha256,
+    safe_asset_name,
+    trusted_download_url,
+)
 from curvemole.version import __version__
 
 if TYPE_CHECKING:
@@ -24,9 +30,15 @@ if TYPE_CHECKING:
 _WINDOWS_RELEASE_GLOB = "CurveMole-*-windows-x86_64.exe"
 
 
+# PowerShell ends a single-quoted string at any of these; doubling one escapes it.
+_POWERSHELL_SINGLE_QUOTES = "'\u2018\u2019\u201a\u201b"
+
+
 def _powershell_quote(value: str | Path) -> str:
     """Quote one literal value for a single-quoted PowerShell string."""
-    return "'" + str(value).replace("'", "''") + "'"
+    text = "".join(character * 2 if character in _POWERSHELL_SINGLE_QUOTES else character
+                   for character in str(value))
+    return "'" + text + "'"
 
 
 def _same_path(left: Path, right: Path) -> bool:
@@ -99,6 +111,19 @@ def windows_update_script(
         "  }",
         "  if (Test-Path -LiteralPath $path) { throw ('Could not remove old executable: ' + $path) }",
         "}",
+        "function Rename-WithRetry([string]$path, [string]$target, [int]$seconds = 30) {",
+        "  $deadline = (Get-Date).AddSeconds($seconds)",
+        "  while ($true) {",
+        "    try {",
+        "      Move-Item -LiteralPath $path -Destination $target -ErrorAction Stop",
+        "      return",
+        "    } catch {",
+        "      if ((Get-Date) -ge $deadline) { throw }",
+        "      Start-Sleep -Milliseconds 250",
+        "    }",
+        "  }",
+        "}",
+        "$staged = $destination",
         "$success = $false",
         "try {",
         "  Write-UpdateLog ('Starting update from ' + $current + ' to ' + $destination)",
@@ -114,18 +139,35 @@ def windows_update_script(
         "",
         "  if (-not $sourcePreinstalled) {",
         "    if (-not (Test-Path -LiteralPath $source)) { throw 'The verified update source is missing.' }",
-        "    if ($sameDestination) { Remove-WithRetry $current 30 }",
-        "    Copy-Item -LiteralPath $source -Destination $destination -Force -ErrorAction Stop",
+        "    # Copy and verify beside the destination first; the old executable stays until then.",
+        "    $staged = $destination + '.new'",
+        "    Copy-Item -LiteralPath $source -Destination $staged -Force -ErrorAction Stop",
         "  }",
-        "  if (-not (Test-Path -LiteralPath $destination)) { throw 'The new CurveMole executable is missing.' }",
+        "  if (-not (Test-Path -LiteralPath $staged)) { throw 'The new CurveMole executable is missing.' }",
         "  if ($expectedSha256) {",
         "    $sha256 = [System.Security.Cryptography.SHA256]::Create()",
         "    try {",
-        "      $stream = [System.IO.File]::OpenRead($destination)",
+        "      $stream = [System.IO.File]::OpenRead($staged)",
         "      try { $hashBytes = $sha256.ComputeHash($stream) } finally { $stream.Dispose() }",
         "    } finally { $sha256.Dispose() }",
         "    $actualSha256 = ([System.BitConverter]::ToString($hashBytes)).Replace('-', '').ToLowerInvariant()",
         "    if ($actualSha256 -ne $expectedSha256) { throw 'The staged update failed SHA-256 verification.' }",
+        "  }",
+        "  if ($staged -ne $destination) {",
+        "    # The old executable is only renamed, and restored if the new one cannot take its name.",
+        "    $previous = $destination + '.old'",
+        "    $hadPrevious = Test-Path -LiteralPath $destination",
+        "    if ($hadPrevious) {",
+        "      Remove-Item -LiteralPath $previous -Force -ErrorAction SilentlyContinue",
+        "      Rename-WithRetry $destination $previous 30",
+        "    }",
+        "    try {",
+        "      Rename-WithRetry $staged $destination 30",
+        "    } catch {",
+        "      if ($hadPrevious) { Move-Item -LiteralPath $previous -Destination $destination -ErrorAction SilentlyContinue }",
+        "      throw",
+        "    }",
+        "    Remove-Item -LiteralPath $previous -Force -ErrorAction SilentlyContinue",
         "  }",
         "",
         "  if (-not $sameDestination) { Remove-WithRetry $current 120 }",
@@ -147,6 +189,7 @@ def windows_update_script(
             "} catch {",
             "  Write-UpdateLog ('FAILED: ' + $_.Exception.Message)",
             "} finally {",
+            "  if ($staged -ne $destination) { Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue }",
             "  if (-not [string]::Equals($source, $destination, [System.StringComparison]::OrdinalIgnoreCase)) {",
             "    Remove-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue",
             "  }",
@@ -175,13 +218,25 @@ def _cleanup_stale_update_files(current: Path | None) -> None:
 
     # A successful update must leave exactly one versioned Windows executable in
     # the application folder.  Clean leftovers from older updater revisions on
-    # the next launch as an additional safety net.
-    if current.match(_WINDOWS_RELEASE_GLOB):
+    # the next launch as an additional safety net; newer copies kept beside this
+    # one (for example a downloaded release not yet started) are left alone.
+    running = _windows_release_version(current)
+    if running is not None:
         for path in parent.glob(_WINDOWS_RELEASE_GLOB):
-            if _same_path(path, current):
+            version = _windows_release_version(path)
+            if _same_path(path, current) or version is None or version >= running:
                 continue
             with suppress(OSError):
                 path.unlink(missing_ok=True)
+
+
+def _windows_release_version(path: Path) -> ReleaseVersion | None:
+    """Version of a ``CurveMole-<version>-windows-x86_64.exe`` file name."""
+    name = path.name
+    prefix, suffix = "CurveMole-", "-windows-x86_64.exe"
+    if not (name.startswith(prefix) and name.endswith(suffix)):
+        return None
+    return ReleaseVersion.parse(name[len(prefix):-len(suffix)])
 
 
 def _download_windows_update(
@@ -217,6 +272,10 @@ def _download_windows_update(
         )
         return
 
+    if not safe_asset_name(asset.name) or not trusted_download_url(asset.url):
+        QMessageBox.warning(controller.window, controller.window.tr("Update CurveMole"),
+                            controller.window.tr("The release download is not a trusted GitHub release file."))
+        return
     _cleanup_stale_update_files(current)
     download_path = _windows_temp_download_path(asset)
     try:
@@ -235,6 +294,7 @@ def _download_windows_update(
     controller._download_path = download_path
     controller._download_asset = asset
     controller._download_version = latest
+    controller._download_received = 0
 
     controller.window.progress.setRange(0, 100)
     controller.window.progress.setValue(0)
@@ -308,7 +368,8 @@ def _install_windows_download(
             else current.parent / f"CurveMole-{latest}-windows-x86_64.exe"
         )
         source_preinstalled = False
-        expected = ""
+        # The archive was verified; the helper re-checks the extracted executable.
+        expected = _sha256(source)
     else:
         destination = current.parent / Path(asset.name).name
         source = downloaded
