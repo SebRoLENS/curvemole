@@ -95,8 +95,11 @@ def test_log_x_mask_gestures_use_data_units(window):
     workspace.view_box.mouseDragEvent(
         _Event(Qt.MouseButton.RightButton, _scene(workspace, 1000), down=_scene(workspace, 100))
     )
-    expected = (curve.x >= 100 * (1 - 1e-9)) & (curve.x <= 1000 * (1 + 1e-9))
-    assert np.array_equal(curve.effective_mask, expected)
+    # Screen-to-data mapping is exact only up to rounding (window size differs
+    # between machines), so the points at the range ends may go either way.
+    inside = (curve.x >= 100 * (1 + 1e-9)) & (curve.x <= 1000 * (1 - 1e-9))
+    outside = (curve.x < 100 * (1 - 1e-9)) | (curve.x > 1000 * (1 + 1e-9))
+    assert curve.effective_mask[inside].all() and not curve.effective_mask[outside].any()
     workspace.view_box.mouseClickEvent(_Event(Qt.MouseButton.LeftButton, _scene(workspace, 300)))
     workspace.view_box.mask_mode = False
     index = int(np.argmin(np.abs(curve.x - 300)))
