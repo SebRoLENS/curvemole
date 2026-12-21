@@ -502,7 +502,7 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
         error_y_minus = numeric(spectrum.error_y_minus)
         curve_columns = numeric_columns
         if kept_rows is not None:
-            if kept_rows[-1] - kept_rows[0] + 1 == len(kept_rows):
+            if len(kept_rows) and kept_rows[-1] - kept_rows[0] + 1 == len(kept_rows):
                 # Padding sits at the end: slice views share the table instead of
                 # copying every column for every spectrum (quadratic in spectra).
                 kept_rows = slice(int(kept_rows[0]), int(kept_rows[-1]) + 1)

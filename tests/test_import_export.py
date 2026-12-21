@@ -340,3 +340,19 @@ def test_to_float_reads_whole_numbers_only():
     assert to_float("532.17 nm") == 532.17
     assert to_float("1.2.3") is None
     assert to_float("12,34.5") is None
+
+
+def test_an_empty_padded_spectrum_is_reported_not_crashing(tmp_path):
+    """A padded multi-spectrum table whose chosen columns hold no value at all."""
+    import pandas as pd
+
+    from curvemole.core.errors import DataValidationError
+    from curvemole.core.importers import _curves_from_frame
+
+    frame = pd.DataFrame({"x1": ["1", "2", "3"], "y1": ["4", "5", "6"], "x2": ["", "", ""], "y2": ["", "", ""]})
+    frame.attrs["padded"] = True
+    with pytest.raises(DataValidationError):
+        _curves_from_frame(tmp_path / "padded.txt", ColumnMapping(x="x2", y=["y2"]), ImportConfig(), frame, [])
+    [curve] = _curves_from_frame(tmp_path / "padded.txt", ColumnMapping(x="x1", y=["y1"]), ImportConfig(),
+                                 frame, [])
+    np.testing.assert_allclose(curve.y, [4, 5, 6])
