@@ -385,8 +385,10 @@ class FitController(QObject):
             # sequential queue or accidentally running a one-curve sequence.
             selected = {window.active_curve_id} if window.active_curve_id else selected
             settings = window.fit_settings
+        from curvemole.gui.dialogs.fit_plan_dialog import visible_fit_targets
         plan = FitPlan(
-            [curve.id for curve in window.project.curves if curve.id in selected],
+            visible_fit_targets(window.project,
+                                [curve.id for curve in window.project.curves if curve.id in selected]),
             FitMode.INDEPENDENT,
             settings=copy.deepcopy(settings),
         )

@@ -71,6 +71,9 @@ class FitPlanDialog(QDialog):
         self._series_rows = {}
         self._heading_rows = {}
         self.curves.setHorizontalHeaderLabels([self.tr("Use"), self.tr("Curve"), self.tr("Spectrum weight")])
+        initially_used = visible_fit_targets(
+            project, [curve.id for curve in project.curves
+                      if not selected_curve_ids or curve.id in selected_curve_ids])
         for series in project.dataset.series:
             row = self.curves.rowCount()
             self.curves.insertRow(row)
@@ -86,9 +89,7 @@ class FitPlanDialog(QDialog):
                 use = QTableWidgetItem()
                 use.setFlags(use.flags() | Qt.ItemFlag.ItemIsUserCheckable)
                 use.setCheckState(
-                    Qt.CheckState.Checked
-                    if not selected_curve_ids or curve.id in selected_curve_ids
-                    else Qt.CheckState.Unchecked
+                    Qt.CheckState.Checked if curve.id in initially_used else Qt.CheckState.Unchecked
                 )
                 use.setData(Qt.ItemDataRole.UserRole, curve.id)
                 self.curves.setItem(row, 0, use)
@@ -407,3 +408,11 @@ def validate_link_scope(project, plan: FitPlan, tr) -> None:
                                 "Choose Global simultaneous mode to apply those constraints."
                             )
                         )
+
+
+def visible_fit_targets(project, curve_ids) -> list[str]:
+    """Hidden spectra are left out of fit plans unless only hidden ones were chosen."""
+    curve_ids = list(curve_ids)
+    visible = {curve.id for curve in project.curves if curve.visible}
+    shown = [curve_id for curve_id in curve_ids if curve_id in visible]
+    return shown or curve_ids

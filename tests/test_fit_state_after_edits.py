@@ -191,3 +191,24 @@ def test_quick_fit_rejects_cross_spectrum_links(fitted, monkeypatch):
     window.curve_tree.clearSelection()
     window.quick_fit()
     assert not runs and errors
+
+
+def test_hidden_spectra_are_left_out_of_fit_plans(fitted, monkeypatch):
+    from curvemole.gui.dialogs import FitPlanDialog
+
+    _, window, curve, _, _ = fitted
+    hidden = Curve("Hidden", curve.x, curve.y)
+    window.project.add_curve(hidden)
+    hidden.visible = False
+    dialog = FitPlanDialog(window.project, set(), window.fit_settings, window)
+    assert dialog.plan().curve_ids == [curve.id]
+    dialog.deleteLater()
+    runs = []
+    monkeypatch.setattr(window, "_run_fit", runs.append)
+    monkeypatch.setattr(window.curve_tree, "selected_curve_ids", lambda: {curve.id, hidden.id})
+    window.quick_fit()
+    assert runs[-1].curve_ids == [curve.id]
+    # A hidden spectrum chosen on its own is still fitted.
+    monkeypatch.setattr(window.curve_tree, "selected_curve_ids", lambda: {hidden.id})
+    window.quick_fit()
+    assert runs[-1].curve_ids == [hidden.id]
