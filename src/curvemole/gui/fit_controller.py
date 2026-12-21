@@ -392,6 +392,10 @@ class FitController(QObject):
         )
         try:
             plan.validate()
+            # Same link checks as the Fit dialog: a cross-spectrum link cannot be
+            # honoured by an independent fit.
+            from curvemole.gui.dialogs.fit_plan_dialog import validate_link_scope
+            validate_link_scope(window.project, plan, window.tr)
         except Exception as exc:
             window._show_error(window.tr("Quick Fit"), exc)
             return

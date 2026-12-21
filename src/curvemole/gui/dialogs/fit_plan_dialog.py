@@ -344,31 +344,7 @@ class FitPlanDialog(QDialog):
         )
 
     def _validate_link_scope(self, plan: FitPlan) -> None:
-        selected = set(plan.curve_ids)
-        for curve_id in plan.curve_ids:
-            model = self.project.model_for(curve_id)
-            for component in model.components:
-                for parameter in component.parameters.values():
-                    if not parameter.link:
-                        continue
-                    for reference in SafeExpression.compile(parameter.link).references:
-                        source_curve_id = reference.split(".", 1)[0]
-                        if source_curve_id == curve_id:
-                            continue
-                        if source_curve_id not in selected:
-                            raise ValueError(
-                                self.tr(
-                                    "A linked parameter depends on another spectrum that is not selected. "
-                                    "Select both the source and target spectra."
-                                )
-                            )
-                        if plan.mode != FitMode.GLOBAL:
-                            raise ValueError(
-                                self.tr(
-                                    "This fit contains parameter links between different spectra. "
-                                    "Choose Global simultaneous mode to apply those constraints."
-                                )
-                            )
+        validate_link_scope(self.project, plan, self.tr)
 
     def _base_accept(self) -> None:
         try:
@@ -402,3 +378,32 @@ class FitPlanDialog(QDialog):
 
         sequential_plan_controls.update_sequential_controls(self)
         sequential_plan_controls.update_propagation_controls(self)
+
+
+def validate_link_scope(project, plan: FitPlan, tr) -> None:
+    """Reject cross-spectrum links the plan cannot honour (dialog and Quick Fit)."""
+    selected = set(plan.curve_ids)
+    for curve_id in plan.curve_ids:
+        model = project.model_for(curve_id)
+        for component in model.components:
+            for parameter in component.parameters.values():
+                if not parameter.link:
+                    continue
+                for reference in SafeExpression.compile(parameter.link).references:
+                    source_curve_id = reference.split(".", 1)[0]
+                    if source_curve_id == curve_id:
+                        continue
+                    if source_curve_id not in selected:
+                        raise ValueError(
+                            tr(
+                                "A linked parameter depends on another spectrum that is not selected. "
+                                "Select both the source and target spectra."
+                            )
+                        )
+                    if plan.mode != FitMode.GLOBAL:
+                        raise ValueError(
+                            tr(
+                                "This fit contains parameter links between different spectra. "
+                                "Choose Global simultaneous mode to apply those constraints."
+                            )
+                        )

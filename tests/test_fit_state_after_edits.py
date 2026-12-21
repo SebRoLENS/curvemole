@@ -176,3 +176,18 @@ def test_read_only_project_refuses_display_changes_before_mutating(fitted, monke
         assert len(shown) == 3
     finally:
         window.project.read_only = False
+
+
+def test_quick_fit_rejects_cross_spectrum_links(fitted, monkeypatch):
+    _, window, curve, component, errors = fitted
+    other = Curve("Other", curve.x, curve.y)
+    window.project.add_curve(other)
+    linked = Component.create("gaussian", initial={"area": 1.0, "center": 0.0, "sigma": 0.6})
+    window.project.model_for(other.id).add(linked)
+    linked.parameters["center"].link = "${%s.%s.center}" % (curve.id, component.id)
+    runs = []
+    monkeypatch.setattr(window, "_run_fit", runs.append)
+    window._set_active_curve(other.id)
+    window.curve_tree.clearSelection()
+    window.quick_fit()
+    assert not runs and errors
