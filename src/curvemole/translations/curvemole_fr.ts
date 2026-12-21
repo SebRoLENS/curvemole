@@ -6409,14 +6409,14 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
         <translation>Avertissement : ce plugin ne déclare aucune autorisation, il s’exécute donc sans restriction avec un accès complet à vos fichiers, au réseau et à d’autres programmes.</translation>
     </message>
     <message>
-        <source>Permissions: none. This plugin needs no system access.</source>
-        <translation>Autorisations : aucune. Ce plugin ne nécessite aucun accès au système.</translation>
+        <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Permissions requested:
-{permissions}</source>
-        <translation>Autorisations demandées :
-{permissions}</translation>
+{permissions}
+CurveMole enforces this list as a safety check, not as a security sandbox.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>The plugin plot session is no longer current.</source>
@@ -6527,8 +6527,8 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
         <translation>Sélectionnez au moins une mise à jour de plugin compatible.</translation>
     </message>
     <message>
-        <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
-        <translation>Autorisations : non répertoriées dans le catalogue ; affichées dans le Gestionnaire de plugins après l’installation.</translation>
+        <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6696,6 +6696,22 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
         <translation>Description</translation>
     </message>
     <message>
+        <source>Community plugins</source>
+        <translation>Plugins de la communauté</translation>
+    </message>
+    <message>
+        <source>Selected plugins installed and loaded.</source>
+        <translation>Plugins sélectionnés installés et chargés.</translation>
+    </message>
+    <message>
+        <source>Could not check plugin updates: {error}</source>
+        <translation>Impossible de vérifier les mises à jour des plugins : {error}</translation>
+    </message>
+    <message>
+        <source>No automatic update source: {plugins}</source>
+        <translation>Aucune source de mise à jour automatique : {plugins}</translation>
+    </message>
+    <message>
         <source>The new version of {plugin} asks for more access than the version you approved.
 
 Before:
@@ -6716,20 +6732,20 @@ Nouvelle version :
 Installer cette mise à jour et faire confiance à ses autorisations ?</translation>
     </message>
     <message>
-        <source>Community plugins</source>
-        <translation>Plugins de la communauté</translation>
+        <source>The catalog does not list the permissions of {plugin}. Its manifest declares:
+
+{requested}
+
+Install this plugin and trust its permissions?</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Selected plugins installed and loaded.</source>
-        <translation>Plugins sélectionnés installés et chargés.</translation>
+        <source>Could not load the catalog: {error}</source>
+        <translation>Impossible de charger le catalogue : {error}</translation>
     </message>
     <message>
-        <source>Could not check plugin updates: {error}</source>
-        <translation>Impossible de vérifier les mises à jour des plugins : {error}</translation>
-    </message>
-    <message>
-        <source>No automatic update source: {plugins}</source>
-        <translation>Aucune source de mise à jour automatique : {plugins}</translation>
+        <source>Installed {version}</source>
+        <translation>Installée {version}</translation>
     </message>
     <message>
         <source>Loading the selected community plugins executes Python code. Download and load the selection now?
@@ -6740,12 +6756,8 @@ Installer cette mise à jour et faire confiance à ses autorisations ?</transl
 {plugins}</translation>
     </message>
     <message>
-        <source>Could not load the catalog: {error}</source>
-        <translation>Impossible de charger le catalogue : {error}</translation>
-    </message>
-    <message>
-        <source>Installed {version}</source>
-        <translation>Installée {version}</translation>
+        <source>Installation cancelled: its permissions were not approved.</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>

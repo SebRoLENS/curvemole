@@ -6350,12 +6350,13 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Permissions: none. This plugin needs no system access.</source>
+        <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Permissions requested:
-{permissions}</source>
+{permissions}
+CurveMole enforces this list as a safety check, not as a security sandbox.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6467,7 +6468,7 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Permissions: not listed in the catalog; shown in the Plugin Manager after installation.</source>
+        <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6636,18 +6637,6 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The new version of {plugin} asks for more access than the version you approved.
-
-Before:
-{previous}
-
-New version:
-{requested}
-
-Install this update and trust its permissions?</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Community plugins</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6664,9 +6653,23 @@ Install this update and trust its permissions?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Loading the selected community plugins executes Python code. Download and load the selection now?
+        <source>The new version of {plugin} asks for more access than the version you approved.
 
-{plugins}</source>
+Before:
+{previous}
+
+New version:
+{requested}
+
+Install this update and trust its permissions?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The catalog does not list the permissions of {plugin}. Its manifest declares:
+
+{requested}
+
+Install this plugin and trust its permissions?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6675,6 +6678,16 @@ Install this update and trust its permissions?</source>
     </message>
     <message>
         <source>Installed {version}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Loading the selected community plugins executes Python code. Download and load the selection now?
+
+{plugins}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Installation cancelled: its permissions were not approved.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

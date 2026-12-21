@@ -162,7 +162,8 @@ def granted_paths(*paths: str | os.PathLike[str] | None) -> Iterator[None]:
     """Let plugin code write the files the user chose for it (e.g. an export target).
 
     A chosen folder grants everything inside it; a chosen file also grants the
-    siblings whose names start with its name, the temporary files of atomic saves.
+    siblings named after it followed by "." or "~", the temporary files of
+    atomic saves.
     """
     chosen = tuple(_normalise(path) for path in paths if path)
     token = _GRANTED.set(_GRANTED.get() + chosen)
@@ -333,9 +334,10 @@ def _granted(target: Path, granted: Path) -> bool:
     if target.is_relative_to(granted):  # The file itself, or inside a chosen folder.
         return True
     # Atomic saves write a sibling first ("out.csv.tmp", "out.csv~") and rename it
-    # onto the chosen file; allow such siblings of a chosen *file* only.
-    return (target.parent == granted.parent and target.name.startswith(granted.name)
-            and not os.path.isdir(granted))
+    # onto the chosen file; allow such siblings of a chosen *file* only. The name
+    # must continue with "." or "~": choosing "id" does not grant "id_rsa".
+    return (target.parent == granted.parent and target.name[len(granted.name):][:1] in (".", "~")
+            and target.name.startswith(granted.name) and not os.path.isdir(granted))
 
 
 def _sqlite_file(database: object) -> object | None:
