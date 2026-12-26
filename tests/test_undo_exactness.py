@@ -214,6 +214,8 @@ COMMANDS = {
     "remove spectra": remove,
     "merge series": lambda w: w.merge_series(sid(w), sid(w, 1)),
     "reorder spectra": lambda w: w.reorder_curves([cid(w)], 1),
+    "rename series": lambda w: w._rename_series(sid(w), "Renamed"),
+    "rename spectrum": lambda w: w._rename_curve(cid(w), "Renamed"),
     "new series": lambda w: w.create_series(),
     "move to series": lambda w: w.move_curves_to_series([cid(w)], sid(w, 1)),
     "delete uncertainty": lambda w: w.delete_uncertainty_analysis("covariance"),

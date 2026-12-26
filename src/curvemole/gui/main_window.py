@@ -247,6 +247,7 @@ class CurveTree(RowDragMixin, QTreeWidget):
         self._activation_click = QPersistentModelIndex()
         self._multiselection_click = QPersistentModelIndex()
         self._offscreen_active_name = ""
+        self._name_filter = ""
         self._active_visibility_timer = QTimer(self)
         self._active_visibility_timer.setSingleShot(True)
         self._active_visibility_timer.timeout.connect(self._update_active_visibility)
@@ -467,6 +468,8 @@ class CurveTree(RowDragMixin, QTreeWidget):
                             items[key].setSelected(True)
                 elif active_item is not None:
                     active_item.setSelected(True)
+                if self._name_filter:
+                    self._apply_name_filter()
                 if preserve:
                     self.verticalScrollBar().setValue(scroll_y)
                     self.horizontalScrollBar().setValue(scroll_x)
@@ -476,6 +479,23 @@ class CurveTree(RowDragMixin, QTreeWidget):
 
         self.mark_active_spectrum(active_curve_id)
         return self.selected_curve_ids()
+
+    def set_name_filter(self, text: str) -> None:
+        """Show only the spectra whose name contains ``text``, also after later refreshes."""
+        self._name_filter = text.casefold().strip()
+        self._apply_name_filter()
+
+    def _apply_name_filter(self) -> None:
+        query = self._name_filter
+        for top in range(self.topLevelItemCount()):
+            series = self.topLevelItem(top)
+            visible_children = 0
+            for child_index in range(series.childCount()):
+                child = series.child(child_index)
+                visible = not query or query in child.text(1).casefold()
+                child.setHidden(not visible)
+                visible_children += int(visible)
+            series.setHidden(bool(query) and visible_children == 0)
 
     def mark_active_spectrum(self, curve_id: str | None) -> None:
         item = self._items_by_key.get(("curve", curve_id)) if curve_id is not None else None
@@ -2123,7 +2143,8 @@ class MainWindow(QMainWindow):
                     include_uncertainty_samples=dialog.full_samples.isChecked(),
                     selection=dialog.selection(),
                 )
-                self.project.touch()
+                if not self.project.read_only:
+                    self.project.touch()
                 self._notify(
                     self.tr("Export complete: {created} created, {updated} updated.").format(
                         created=len(summary.created), updated=len(summary.updated))
@@ -2867,6 +2888,8 @@ class MainWindow(QMainWindow):
                           modified_curve_ids=changed)
 
     def set_mask_tolerance(self) -> None:
+        if not self._ensure_editable():
+            return
         value, ok = QInputDialog.getDouble(
             self,
             self.tr("Mask transfer tolerance"),
@@ -3298,6 +3321,8 @@ class MainWindow(QMainWindow):
         self.active_curve_id = curve_id
         # Keep the series header selected, including its multi-curve selection.
         self._selection_changed()
+        self.refresh_worksheet()
+        self._refresh_diagnostics()
 
     def _activate_tree_curve(self, curve_id: str | None) -> None:
         if curve_id != self.active_curve_id:
@@ -3598,8 +3623,14 @@ class MainWindow(QMainWindow):
         # GUI and external references, and also allows a merged-away series to be
         # restored as the very same object rather than a replacement with the same id.
         curve_map = {curve.id: curve for curve in self.project.curves}
+        current = {series.id: series for series in self.project.dataset.series}
         restored: list[Series] = []
         for series, name, metadata, curve_ids in snapshot:
+            # The layout is membership and order only: a series that still exists
+            # keeps the name and metadata it has now.
+            live = current.get(series.id)
+            if live is not None:
+                name, metadata = live.name, live.metadata
             series.name = name
             series.metadata = copy.deepcopy(metadata)
             series.curves = [curve_map[curve_id] for curve_id in curve_ids]
@@ -3839,9 +3870,18 @@ class MainWindow(QMainWindow):
         ):
             self.refresh_all()
             return
-        series.name = name
-        self.project.touch()
-        self.refresh_all()
+        old = series.name
+        if name == old:
+            self.refresh_all()
+            return
+
+        def assign(value: str) -> None:
+            for item in self.project.dataset.series:
+                if item.id == series_id:
+                    item.name = value
+
+        self.undo_service.push(self.tr("Rename series"), lambda: assign(name), lambda: assign(old),
+                               modified_curve_ids=set(), check_editable=False)
 
     def _set_visibility(self, curve_id: str, visible: bool) -> None:
         if self._refuse_read_only_display_change():
@@ -3856,9 +3896,22 @@ class MainWindow(QMainWindow):
         if not name or self._refuse_read_only_display_change():
             self.refresh_all()
             return
-        self.project.dataset.curve(curve_id).name = name
-        self.project.touch()
-        self.refresh_all()
+        old = self.project.dataset.curve(curve_id).name
+        if name == old:
+            self.refresh_all()
+            return
+
+        def assign(value: str) -> None:
+            self.project.dataset.curve(curve_id).name = value
+
+        if self.task_running:
+            # Allowed during a task, when Undo is not available.
+            assign(name)
+            self.project.touch()
+            self.refresh_all()
+            return
+        self.undo_service.push(self.tr("Rename data"), lambda: assign(name), lambda: assign(old),
+                               modified_curve_ids=set(), check_editable=False)
 
     def _set_component_on_curve(self, curve_id: str, component_id: str) -> None:
         model = self.project.models.get(curve_id)
@@ -4128,16 +4181,7 @@ class MainWindow(QMainWindow):
         self.worksheet.set_curve(curve)
 
     def _filter_curves(self, text: str) -> None:
-        query = text.casefold().strip()
-        for top in range(self.curve_tree.topLevelItemCount()):
-            series = self.curve_tree.topLevelItem(top)
-            visible_children = 0
-            for child_index in range(series.childCount()):
-                child = series.child(child_index)
-                visible = not query or query in child.text(1).casefold()
-                child.setHidden(not visible)
-                visible_children += int(visible)
-            series.setHidden(bool(query) and visible_children == 0)
+        self.curve_tree.set_name_filter(text)
 
     def _show_offscreen_active_spectrum(self, name: str) -> None:
         label = self.offscreen_active_spectrum
