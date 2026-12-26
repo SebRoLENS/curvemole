@@ -298,7 +298,8 @@ class DataPointEditor(QWidget):
         error_item = self.workspace._error_items.get(curve.id)
         if error_item is not None:
             from curvemole.gui.data_errors import error_bar_item
-            preview = error_bar_item(curve, xx + x_offset, display_y, keep, curve.colour)
+            preview = error_bar_item(curve, xx + x_offset, display_y, keep, curve.colour,
+                                     log=self.workspace._log_axes())
             if preview is not None:
                 ex, ey = preview.getOriginalDataset()
                 error_item.setData(ex, ey)

@@ -87,3 +87,27 @@ def test_an_invalid_x_uncertainty_does_not_hide_the_y_bar(shown, count):
     window, workspace = shown(curve)
     _, _, low, high = _finite_extent(workspace._error_items[curve.id])
     assert (low, high) == (-40.0, 40.0)
+
+
+@pytest.mark.parametrize("count", [101, 5000])
+def test_log_y_error_bars_reaching_zero_stay_visible(shown, count):
+    x = np.arange(count, dtype=float)
+    sigma = np.full(count, 0.5)
+    sigma[50] = 1.5
+    curve = Curve("d", x, np.ones(count), sigma_y=sigma)
+    window, workspace = shown(curve)
+    workspace.set_log_y(True)
+    workspace.auto_range()
+    if count > 4000:
+        workspace.view_box.setRange(xRange=(0, 100), padding=0)
+    _process()
+    view_low = workspace.view_box.viewRange()[1][0]
+    xx, yy = workspace._error_items[curve.id].getData()
+    at = np.flatnonzero(np.isclose(xx, 50) & np.isfinite(yy))
+    assert yy[at].max() == pytest.approx(np.log10(2.5))
+    assert yy[at].min() < view_low
+    # The framed range must still follow the data, not the open-ended bar.
+    assert view_low > -1
+    assert workspace._error_items[curve.id].dataBounds(1)[0] > -1
+    other = np.flatnonzero(np.isclose(xx, 60) & np.isfinite(yy))
+    assert yy[other].min() == pytest.approx(np.log10(0.5))

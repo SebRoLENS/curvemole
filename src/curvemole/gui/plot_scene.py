@@ -163,7 +163,8 @@ class SceneRenderer(QObject):
                 if background_removed(workspace, curve.id):
                     bar_y = y - background
                 errors = error_bar_item(curve, x, bar_y, unmasked,
-                    colour_with_opacity(curve.colour, int(appearance["data_opacity"])))
+                    colour_with_opacity(curve.colour, int(appearance["data_opacity"])),
+                    log=workspace._log_axes())
                 if errors is not None:
                     workspace.plot.addItem(errors)
                     workspace._error_items[curve.id] = errors

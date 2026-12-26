@@ -25,8 +25,34 @@ def drawable_widths(minus, plus):
             & ((minus > 0) | (plus > 0)))
 
 
-def error_bar_item(curve, x, y, valid, colour):
-    """Plot original CI half-widths (or legacy 1-sigma), never fit-scale widths."""
+def _open_ended(lower, upper, log):
+    """On a log axis, let a bar that reaches zero or below run off the plot.
+
+    Zero has no logarithm, and a missing end would hide the bar of the least
+    certain points. The end is only a drawing position far below any view.
+    """
+    if not log:
+        return lower
+    return np.where((lower <= 0) & (upper > 0), upper * 1e-30, lower)
+
+
+class _ErrorBars(pg.PlotDataItem):
+    """Error-bar segments whose open ends never widen an automatic range."""
+
+    def dataBounds(self, ax, frac=1.0, orthoRange=None):
+        low, high = super().dataBounds(ax, frac, orthoRange)
+        if low is None or not self.opts["logMode"][ax]:
+            return low, high
+        values = self.getOriginalDataset()[ax]
+        real = values[values > np.nanmax(values) * 1e-25]
+        return (float(np.log10(real.min())), high) if len(real) else (low, high)
+
+
+def error_bar_item(curve, x, y, valid, colour, *, log=(False, False)):
+    """Plot original CI half-widths (or legacy 1-sigma), never fit-scale widths.
+
+    ``log`` tells which axes (x, y) of the target plot are logarithmic.
+    """
     widths = y_error_widths(curve)
     if widths is None and curve.current_sigma_x is None:
         return None
@@ -40,7 +66,8 @@ def error_bar_item(curve, x, y, valid, colour):
     if widths is not None:
         minus, plus = widths
         keep = valid & drawable_widths(minus, plus)
-        xx, yy, low, high = x[keep], y[keep], y[keep] - minus[keep], y[keep] + plus[keep]
+        xx, low, high = x[keep], y[keep] - minus[keep], y[keep] + plus[keep]
+        low = _open_ended(low, high, log[1])
         gap = np.full(len(xx), np.nan)
         segments_x.append(np.column_stack((xx, xx, gap, xx-cap, xx+cap, gap, xx-cap, xx+cap, gap)).ravel())
         segments_y.append(np.column_stack((low, high, gap, low, low, gap, high, high, gap)).ravel())
@@ -49,12 +76,13 @@ def error_bar_item(curve, x, y, valid, colour):
         keep = valid & np.isfinite(sx) & (sx > 0)
         xx, yy = x[keep], y[keep]
         gap = np.full(len(xx), np.nan)
-        segments_x.append(np.column_stack((xx-sx[keep], xx+sx[keep], gap)).ravel())
+        left, right = xx - sx[keep], xx + sx[keep]
+        segments_x.append(np.column_stack((_open_ended(left, right, log[0]), right, gap)).ravel())
         segments_y.append(np.column_stack((yy, yy, gap)).ravel())
     if not segments_x or not any(len(values) for values in segments_x):
         return None
-    item = pg.PlotDataItem(np.concatenate(segments_x), np.concatenate(segments_y),
-                          pen=pg.mkPen(colour, width=1), connect="finite")
+    item = _ErrorBars(np.concatenate(segments_x), np.concatenate(segments_y),
+                      pen=pg.mkPen(colour, width=1), connect="finite")
     item.setZValue(1)
     return item
 
@@ -142,6 +170,10 @@ class DenseErrorBars(pg.PlotDataItem):
             right = np.maximum.reduceat(self._right[indices], starts)
             xx = (left + right) / 2
             yy = (low + high) / 2
+            single = np.diff(np.r_[starts, len(indices)]) == 1
+            yy[single] = self._source_y[indices[starts[single]]]
+            left = _open_ended(left, right, self.opts["logMode"][0])
+            low = _open_ended(low, high, self.opts["logMode"][1])
             gap = np.full(len(xx), np.nan)
             xs, ys = [], []
             if self._has_y:
