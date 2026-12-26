@@ -839,7 +839,8 @@ def test_clicking_the_chosen_unit_converts_spectra_loaded_by_curvemole(desktop, 
 
 
 def test_unknown_unit_is_never_guessed_and_can_be_declared(desktop, tmp_path, monkeypatch):
-    """An average made from a restored spectrum inherits its outdated tag."""
+    """An average of restored spectra has their outdated tag; once they are deleted, X values
+    that fit the detector both in nm and as a Raman shift settle nothing."""
     window, panel = desktop
     first, second = loaded(desktop, tmp_path, "raman", "a.spe", "b.spe")
     for curve in (first, second):
@@ -847,6 +848,8 @@ def test_unknown_unit_is_never_guessed_and_can_be_declared(desktop, tmp_path, mo
     average = combine_curves([first, second])
     assert average.metadata[spe.TAG_KEY]["x_unit"] == "raman"  # but its X is in nm
     add(window, average)
+    assert spe.state_of(average, window.project.curves) == ("nm", None)
+    window.project.dataset.series[0].curves.clear()
     assert spe.state_of(average, window.project.curves) is None
     panel.refresh()
     assert not panel.declare.isHidden() and "not known" in panel.shown_as.text()
@@ -1071,10 +1074,13 @@ def test_failed_writes_are_reported_by_name_and_tried_again(desktop, tmp_path, m
     monkeypatch.setattr(spe.time, "monotonic", lambda: clock[0])
     out = tmp_path / "out"
     start_auto(panel, out)
-    real, broken = spe.write_table, {"b"}
+    real, broken, stems = spe.write_table, {"b"}, []
+    reserve = spe._reserve
+    monkeypatch.setattr(spe, "_reserve", lambda folder, stem, *a: stems.append(stem) or reserve(
+        folder, stem, *a))
 
     def write_table(path, *args, **kwargs):
-        if any(path.name.startswith(f".{name}") for name in broken):
+        if stems[-1][0] in broken:
             path.write_text("half a fi")
             raise OSError(28, "No space left on device")
         return real(path, *args, **kwargs)
@@ -1156,3 +1162,91 @@ def test_new_unit_is_used_by_the_running_automatic_importer(desktop, tmp_path):
     (tmp_path / "watch" / "new.spe").write_bytes(spe_bytes(laser=LASER))
     acquisition, _, _, _ = run_processor(tmp_path / "watch" / "new.spe", panel.services.settings())
     assert spe.state_of(acquisition.curves[0]) == ("raman", LASER)
+
+
+# -- units of averages: from their sources, else only when the values are conclusive ------------
+
+@pytest.mark.parametrize("combine", ["average", "resample"])
+@pytest.mark.parametrize("deleted_sources", [False, True])
+@pytest.mark.parametrize("laser", [532.0, 632.8, 660.0, 692.0])
+def test_average_of_shifted_or_restored_spectra(desktop, tmp_path, combine, deleted_sources, laser):
+    """A small shift made nm look like a Raman shift, or an outdated Raman tag win."""
+    window, panel = desktop
+    path = tmp_path / "a.spe"
+    path.write_bytes(spe_bytes(nx=2000, laser=laser))
+    choose(panel, "raman")
+    panel._load([path])
+    source = window.project.curves[0]
+    source.restore_original()  # the tag still says Raman
+    apply_custom_formula(source, "x", "x + 0.05")
+    made = (combine_curves([source, source.duplicate("k")]) if combine == "average"
+            else resample_curve(source, source.x[3:-3]))
+    made.source = None
+    add(window, made)
+    if deleted_sources:
+        window.project.dataset.series[0].curves.clear()
+        assert spe.state_of(made, window.project.curves) in (None, ("nm", None))  # never Raman
+        return
+    assert spe.state_of(made, window.project.curves) == ("nm", None)
+    panel.refresh()
+    assert panel.declare.isHidden()
+    choose(panel, "cm-1")  # also when the source is converted first
+    np.testing.assert_allclose(window.project.dataset.curve(made.id).x, 1e7 / made.original_x)
+
+
+def test_average_keeps_its_unit_when_the_source_is_converted_or_restored_later():
+    source = spe_curve()
+    source.metadata[spe.TAG_KEY] = spe.tag_for("raman", 660.0, nm_range=spe._range(RAW))
+    apply_custom_formula(source, "x", spe.x_formula("raman", 660.0))
+    average = combine_curves([source, source.duplicate("k")])
+    apply_custom_formula(source, "x", spe.conversion_formula(("raman", 660.0), ("cm-1", None)))
+    assert spe.state_of(average, [source]) == ("raman", 660.0)
+    source.restore_original()
+    assert spe.state_of(average, [source]) == ("raman", 660.0)
+    second = combine_curves([average, average.duplicate("k")])  # an average of averages
+    assert spe.state_of(second, [source, average]) == ("raman", 660.0)
+
+
+@pytest.mark.parametrize("laser", [660.0, 632.8, 532.0, 532.1])
+def test_averages_converted_to_raman_by_version_1_4_are_recognised(laser):
+    old_tag = {"x_unit": "nm", "laser_nm": laser}
+    source = spe_curve(**{spe.TAG_KEY: old_tag})
+    average = combine_curves([source, source.duplicate("k")])
+    apply_custom_formula(average, "x", spe.conversion_formula(("nm", None), ("raman", laser)))
+    average.metadata[spe.TAG_KEY] = {"x_unit": "raman", "laser_nm": laser}
+    assert spe.state_of(average, [source]) == ("raman", laser)
+    del average.metadata["derived"]["source_curve_ids"]  # the values alone: nm fits, or ask
+    average.metadata[spe.TAG_KEY]["nm_range"] = [690.01, 690.5]
+    assert spe.state_of(average) == (None if laser == 660.0 else ("raman", laser))
+
+
+def test_values_without_a_known_range_are_not_judged():
+    """Raman shifts of 1310-2469 cm-1 are not wavelengths (deleted sources, old tag)."""
+    x = 1e7 / 632.8 - 1e7 / np.linspace(690, 750, 50)
+    curve = Curve("c", x, np.ones(50), metadata={
+        "import": {"format_key": "spe"}, "derived": {"created_at": "2026-01-01"},
+        spe.TAG_KEY: {"x_unit": "nm", "laser_nm": 632.8}})
+    assert spe.state_of(curve) is None
+
+
+def test_automatic_exporter_writes_a_spectrum_once_its_unit_is_set(desktop, tmp_path, monkeypatch):
+    window, panel = desktop
+    start_auto(panel, tmp_path / "out")
+    curve = spe_curve()
+    apply_custom_formula(curve, "x", "x / 1000")
+    add(window, curve)
+    for _ in range(3):
+        panel._next_check = 0.0
+        panel.refresh()
+    assert not (tmp_path / "out").exists()
+    assert panel.log.toPlainText().count("X axis is not known") == 1
+    monkeypatch.setattr(spe.QInputDialog, "getItem", lambda *a, **k: ("nm", True))
+    panel.declare_unit()
+    panel._next_check = 0.0
+    panel.refresh()
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["c.txt"]
+
+
+def test_long_names_are_written(tmp_path):
+    created, notes = spe.export_spectra([("x" * 250, NM, Y, None)], tmp_path, ["nm"], "txt")
+    assert len(created) == 1 and notes == [] and len(list(tmp_path.iterdir())) == 1
