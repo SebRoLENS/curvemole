@@ -55,10 +55,26 @@ def _symmetric_sigma(curve: Curve) -> np.ndarray | None:
     return np.sqrt((np.asarray(minus) ** 2 + np.asarray(plus) ** 2) / 2)
 
 
-def _usable(curve: Curve) -> np.ndarray:
-    """Rows with a measured value. A missing or non-positive error does not
-    discard the value: only its propagated error becomes unknown (NaN)."""
+def _measured(curve: Curve) -> np.ndarray:
     return np.isfinite(curve.x) & np.isfinite(curve.y)
+
+
+def _usable(curve: Curve) -> np.ndarray:
+    """Unmasked rows with a measured value. A missing or non-positive error does
+    not discard the value: only its propagated error becomes unknown (NaN)."""
+    return _measured(curve) & ~curve.masked_rows
+
+
+def _masked_gap(curve: Curve, grid: np.ndarray) -> np.ndarray:
+    """Grid positions inside a masked gap: interpolating there would invent data."""
+    masked = np.isfinite(curve.x) & curve.masked_rows
+    if not np.any(masked):
+        return np.zeros(len(grid), dtype=bool)
+    x = np.unique(curve.x[_usable(curve)])
+    # Number of usable points before each position; a masked point between the same
+    # two usable points as a grid position belongs to the gap around that position.
+    gaps = np.unique(np.searchsorted(x, curve.x[masked]))
+    return np.isin(np.searchsorted(x, grid), gaps) & ~np.isin(grid, x)
 
 
 def _valid_errors(errors: np.ndarray | None) -> np.ndarray | None:
@@ -89,6 +105,16 @@ def _overlap(curves: Sequence[Curve]) -> tuple[float, float]:
 
 def _interpolate(curve: Curve, grid: np.ndarray, method: str,
                  errors: np.ndarray | None) -> tuple[np.ndarray, np.ndarray | None]:
+    values, new_errors = _interpolate_usable(curve, grid, method, errors)
+    gap = _masked_gap(curve, grid)
+    if np.any(gap):
+        values = np.where(gap, np.nan, values)
+        new_errors = None if new_errors is None else np.where(gap, np.nan, new_errors)
+    return values, new_errors
+
+
+def _interpolate_usable(curve: Curve, grid: np.ndarray, method: str,
+                        errors: np.ndarray | None) -> tuple[np.ndarray, np.ndarray | None]:
     usable = _usable(curve)
     x, y = curve.x[usable], curve.y[usable]
     selected = None if errors is None else _valid_errors(errors)[:, usable]
@@ -142,7 +168,8 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
     extrapolation) onto the X values of the first one inside the common range.
     ``uncertainty``: ``propagate`` the input errors, ``scatter`` (standard
     error of the mean from the spread of the inputs), ``none``, or ``auto``
-    (propagate when every input has errors, otherwise scatter).
+    (propagate when every input has errors, otherwise scatter). Masked points
+    are left out: a mean uses the other spectra there, a sum stays empty.
     """
     p = normalise_combine_parameters(parameters)
     curves = list(curves)
@@ -161,7 +188,7 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
     if interpolated:
         lower, upper = _overlap(curves)
         first = curves[0]
-        x = first.x[_usable(first)]
+        x = first.x[_measured(first)]  # A point masked here may be good in the other spectra.
         grid = np.unique(x[(x >= lower) & (x <= upper)])
         if len(grid) < 2:
             raise DataValidationError(_("The common X range contains fewer than two points of the first spectrum."))
@@ -224,6 +251,8 @@ def combine_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | None
     record = {key: value for key, value in p.items() if key != "name"}
     record["uncertainty_used"] = mode
     record["interpolated"] = bool(interpolated)
+    if any(np.any(curve.masked_rows) for curve in curves):
+        record["masked_points_excluded"] = [int(np.count_nonzero(curve.masked_rows)) for curve in curves]
     metadata["derived"] = _provenance("combine", record, curves)
     correlated = sigma_out is not None and (
         interpolated or (mode == "propagate" and any(curve.has_correlated_y_errors for curve in curves)))
@@ -281,7 +310,7 @@ def common_grid(curves: Sequence[Curve], step: str | float = "median") -> np.nda
     if isinstance(step, str):
         spacings = []
         for curve in curves:
-            x = np.unique(curve.x[_usable(curve)])
+            x = np.unique(curve.x[_measured(curve)])  # A masked gap is not a coarser spacing.
             differences = np.diff(x)
             differences = differences[differences > 0]
             if len(differences):
@@ -306,7 +335,7 @@ def resample_curve(curve: Curve, grid: np.ndarray, method: str = "linear",
     """A new curve with the current data of ``curve`` interpolated onto ``grid``.
 
     Points of the grid outside the spectrum's own range stay empty (no
-    extrapolation). Y errors are propagated exactly for linear and cubic
+    extrapolation), and so do points inside a masked gap. Y errors are propagated exactly for linear and cubic
     interpolation (both are linear in Y) and approximated with linear weights
     for PCHIP; interpolated errors are marked as correlated. X uncertainties
     are interpolated; arbitrary (non inverse-variance) weights are dropped.
@@ -328,6 +357,8 @@ def resample_curve(curve: Curve, grid: np.ndarray, method: str = "linear",
     metadata = _derived_metadata(curve)
     record = {"method": method, **dict(parameters or {})}
     record["grid_points"] = len(grid)
+    if np.any(curve.masked_rows):
+        record["masked_points_excluded"] = int(np.count_nonzero(curve.masked_rows))
     metadata["derived"] = _provenance("resample", record, [curve])
     exact = np.isin(grid, curve.x)
     if new_errors is not None and not np.all(exact | ~np.isfinite(values)) or new_errors is not None and curve.has_correlated_y_errors:
@@ -361,7 +392,7 @@ def resample_curves(curves: Sequence[Curve], parameters: Mapping[str, Any] | Non
     if p["grid"] == "reference":
         if reference is None:
             raise DataValidationError(_("Choose the reference spectrum for the grid."))
-        grid = np.unique(reference.x[_usable(reference)])
+        grid = np.unique(reference.x[_measured(reference)])
         if len(grid) < 2:
             raise DataValidationError(_("The reference spectrum has fewer than two usable X values."))
         record = {"grid": "reference", "reference_curve_id": reference.id, "reference_curve_name": reference.name}

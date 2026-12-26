@@ -579,10 +579,17 @@ class Curve:
             return np.sqrt(values) if self.weights_are_inverse_variance else values
         return None
 
+    @property
+    def masked_rows(self) -> np.ndarray:
+        """Rows excluded by a mask, whatever their values and the fit ranges."""
+        masked = np.zeros(len(self), dtype=bool)
+        for mask in self.masks.values():
+            masked |= mask.excluded
+        return masked
+
     def _excluded_rows(self, *, use_data_errors: bool) -> np.ndarray:
         excluded = self.invalid if use_data_errors else ~np.isfinite(self._x) | ~np.isfinite(self._y)
-        for mask in self.masks.values():
-            excluded |= mask.excluded
+        excluded |= self.masked_rows
         if self.fit_ranges:
             in_range = np.zeros(len(self), dtype=bool)
             for lower, upper in self.fit_ranges:

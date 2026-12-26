@@ -1360,6 +1360,12 @@ spectrum's own range stay empty). There is no X crop: use masks or fit ranges to
 restrict fits. The new spectra record their origin (operation, parameters, source
 spectra, time and CurveMole version) in their metadata.
 
+Masked points are left out of averages, sums and resampling, so a masked spike does not
+come back in the new spectrum. A mean uses the other spectra at that X; a sum is empty
+there. Resampling and interpolation never bridge a masked gap: the grid points inside
+it stay empty. The origin record states how many masked points were left out. Fit
+ranges have no effect on these operations.
+
 Interpolation (here and in curve-to-curve arithmetic) needs one Y per X: when a
 spectrum repeats an X value, only the first of those points is used. Average or
 delete repeated points first if they are replicate measurements.
