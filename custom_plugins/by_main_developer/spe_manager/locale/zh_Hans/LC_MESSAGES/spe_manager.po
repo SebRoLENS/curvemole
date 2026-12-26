@@ -7,15 +7,19 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/"
-"projects/curvemole/plugin-spe-manager/zh_Hans/>\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Chinese (Simplified Han script) <https://hosted.weblate.org/projects/curvemole/plugin-spe-manager/zh_Hans/>\n"
 "PO-Revision-Date: 2026-12-20 14:40+0000\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
 msgstr "需要高于 1.4.3 的 CurveMole 版本（插件 API 1.3）。"
+
+msgid "the unit of its X axis is not known; select it and use “Set X unit…”"
+msgstr "其 X 轴单位未知；请选中它并使用“设置 X 单位…”"
+
+msgid "Computed as 10⁷/λ from the wavelengths as calibrated. If the calibration is in air, as is common, wavenumbers are about 0.03% too high (4 cm⁻¹ at 690 nm) and Raman shifts also change slightly. Intensities are not rescaled."
+msgstr "按 10⁷/λ 由校准后的波长直接计算。若校准采用空气中的波长（通常如此），波数约偏高 0.03%（690 nm 处为 4 cm⁻¹），拉曼位移也会略有变化。强度不作重新标度。"
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
 msgstr "输入激光波长 (nm)，以转换为拉曼位移。"
@@ -51,6 +55,10 @@ msgid "Choose at least one unit to export."
 msgstr "请至少选择一个要导出的单位。"
 
 #, python-brace-format
+msgid "{name}: not written ({reason})"
+msgstr "{name}：未写入（{reason}）"
+
+#, python-brace-format
 msgid "SPE Manager: {count} spectrum in {unit}."
 msgid_plural "SPE Manager: {count} spectra in {unit}."
 msgstr[0] "SPE Manager：{count} 条光谱，单位为 {unit}。"
@@ -76,11 +84,17 @@ msgstr "显示"
 msgid "not available"
 msgstr "不可用"
 
-msgid "Laser wavelength of the selected spectrum, in nm."
-msgstr "所选光谱的激光波长，单位为 nm。"
+msgid "Laser wavelength of the selected spectrum, in nm. A new value is given to every selected spectrum."
+msgstr "所选光谱的激光波长（nm）。新值将应用于所有选中的光谱。"
 
 msgid "Laser λ (nm)"
 msgstr "激光 λ (nm)"
+
+msgid "Set X unit…"
+msgstr "设置 X 单位…"
+
+msgid "Tell SPE Manager which unit the current X values of this spectrum are in. The values do not change."
+msgstr "告诉 SPE Manager 此光谱当前 X 值所用的单位。数值不会改变。"
 
 msgid "Load into CurveMole"
 msgstr "载入 CurveMole"
@@ -139,6 +153,12 @@ msgstr "SPE 文件 (*.spe *.SPE)"
 msgid "Load all SPE files in folder"
 msgstr "载入文件夹中的全部 SPE 文件"
 
+msgid "Set X unit"
+msgstr "设置 X 单位"
+
+msgid "SPE Manager: laser wavelength"
+msgstr "SPE Manager：激光波长"
+
 msgid "Folder with SPE files"
 msgstr "含 SPE 文件的文件夹"
 
@@ -186,17 +206,22 @@ msgstr "转换文件夹…"
 msgid "Convert files…"
 msgstr "转换文件…"
 
+msgid "Automatic export stopped: another project was opened."
+msgstr "自动导出已停止：打开了另一个项目。"
+
 msgid "Update CurveMole: this version cannot import files for plugins."
 msgstr "请更新 CurveMole：此版本无法为插件导入文件。"
 
 msgid "No supported SPE files to load."
 msgstr "没有受支持的 SPE 文件可载入。"
 
+#, python-brace-format
+msgid "{count} spectrum was left as it is because the unit of its X axis is not known: select it and use “Set X unit…”."
+msgid_plural "{count} spectra were left as they are because the unit of their X axis is not known: select each one and use “Set X unit…”."
+msgstr[0] "{count} 条光谱因 X 轴单位未知而保持不变：请逐一选中并使用“设置 X 单位…”。"
+
 msgid "Update CurveMole: this version cannot convert loaded spectra."
 msgstr "请更新 CurveMole：此版本无法转换已载入的光谱。"
-
-msgid "The laser wavelength must be between 100 and 20000 nm."
-msgstr "激光波长必须在 100 至 20000 nm 之间。"
 
 msgid "select an SPE spectrum"
 msgstr "选择一条 SPE 光谱"
@@ -217,13 +242,40 @@ msgstr "未找到 SPE 文件。"
 msgid "Not a folder: {folder}"
 msgstr "不是文件夹：{folder}"
 
-msgid "no laser wavelength, Raman shift not written"
-msgstr "没有激光波长，未写入拉曼位移"
+#, python-brace-format
+msgid "{name}: X uncertainties are not exported."
+msgstr "{name}：不导出 X 的不确定度。"
+
+#, python-brace-format
+msgid "{name}: fit weights are not exported."
+msgstr "{name}：不导出拟合权重。"
+
+#, python-brace-format
+msgid "{name}: the exported Y includes the processing done in CurveMole."
+msgstr "{name}：导出的 Y 包含在 CurveMole 中所做的处理。"
+
+#, python-brace-format
+msgid "{name}: no laser wavelength, Raman shift not written"
+msgstr "{name}：没有激光波长，未写入拉曼位移"
 
 #, python-brace-format
 msgid "Loaded {count} spectrum in {series} series ({unit})."
 msgid_plural "Loaded {count} spectra in {series} series ({unit})."
 msgstr[0] "已载入 {count} 条光谱，分布于 {series} 个系列（{unit}）。"
+
+#, python-brace-format
+msgid "The X values of {name} go from {low:.6g} to {high:.6g}. Which unit are they in?"
+msgstr "{name} 的 X 值范围为 {low:.6g} 至 {high:.6g}。它们使用什么单位？"
+
+#, python-brace-format
+msgid "{name}: X is in {unit}, as you set."
+msgstr "{name}：X 的单位为 {unit}（由您指定）。"
+
+msgid "The laser wavelength must be between 100 and 20000 nm."
+msgstr "激光波长必须在 100 至 20000 nm 之间。"
+
+msgid "The X unit of the selected spectrum is not known. It is not converted or exported until you set it."
+msgstr "所选光谱的 X 单位未知。在您设置之前，不会转换或导出该光谱。"
 
 #, python-brace-format
 msgid "Exported {count} file ({units}) to {folder}."
@@ -240,16 +292,21 @@ msgid_plural "Converted {count} files to {folder}."
 msgstr[0] "已将 {count} 个文件转换到 {folder}。"
 
 #, python-brace-format
-msgid "{name}: no laser wavelength, Raman shift not written"
-msgstr "{name}：没有激光波长，未写入拉曼位移"
-
-#, python-brace-format
 msgid "Spectra already loaded are not converted when you change the unit: {reason}"
 msgstr "更改单位时，不会转换已载入的光谱：{reason}"
 
 #, python-brace-format
 msgid "Skipped {name}: {reason}"
 msgstr "已跳过 {name}：{reason}"
+
+#, python-brace-format
+msgid "Warning: {count} converted spectrum has fit functions or a fit range set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit range before fitting again."
+msgid_plural "Warning: {count} converted spectra have fit functions or fit ranges set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit ranges before fitting again."
+msgstr[0] "警告：{count} 条已转换的光谱带有以先前单位设置的拟合函数或拟合范围。请撤销转换，或在重新拟合前检查位置、宽度、边界和拟合范围。"
+
+#, python-brace-format
+msgid "SPE Manager: X axis to {unit}"
+msgstr "SPE Manager：X 轴转换为 {unit}"
 
 #, python-brace-format
 msgid "Showing {count} spectrum in {unit}."
@@ -275,18 +332,47 @@ msgid "not an SPE spectrum"
 msgstr "不是 SPE 光谱"
 
 #, python-brace-format
+msgid "Exported {count} file to {folder}."
+msgid_plural "Exported {count} files to {folder}."
+msgstr[0] "已将 {count} 个文件导出到 {folder}。"
+
+#, python-brace-format
+msgid "{message}. No more attempts: export it by hand."
+msgstr "{message}。不再重试：请手动导出。"
+
+#, python-brace-format
+msgid "{message}. It will be tried again."
+msgstr "{message}。稍后将重试。"
+
+#, python-brace-format
 msgid "Watching {folder}"
 msgstr "正在监视 {folder}"
+
+#, python-brace-format
+msgid "“{text}” is not a number."
+msgstr "“{text}”不是数字。"
+
+#, python-brace-format
+msgid "“{text}” is ambiguous: write {decimal} or {whole}."
+msgstr "“{text}”含义不明确：请输入 {decimal} 或 {whole}。"
 
 #, python-brace-format
 msgid "Error: {error}"
 msgstr "错误：{error}"
 
 #, python-brace-format
-msgid "SPE Manager: X axis to {unit}"
-msgstr "SPE Manager：X 轴转换为 {unit}"
+msgid "The laser wavelength will be set for {count} selected spectra."
+msgstr "将为 {count} 条选中的光谱设置激光波长。"
+
+#, python-brace-format
+msgid "Selected spectrum: X in {unit}"
+msgstr "所选光谱：X 单位为 {unit}"
 
 #, python-brace-format
 msgid "{count} file has no laser wavelength and is shown in nm."
 msgid_plural "{count} files have no laser wavelength and are shown in nm."
 msgstr[0] "{count} 个文件没有激光波长，以 nm 显示。"
+
+#, python-brace-format
+msgid "{name}: written at a new attempt."
+msgstr "{name}：重试后已写入。"

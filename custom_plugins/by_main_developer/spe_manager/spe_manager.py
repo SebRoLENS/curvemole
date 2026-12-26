@@ -138,6 +138,10 @@ RETRY_DELAY = 5.0
 #: Spectra exported, and time spent on them, at each check: the interface stays responsive.
 EXPORT_BATCH = 20
 EXPORT_SECONDS = 0.3
+WAVENUMBER_NOTE = N_(
+    "Computed as 10⁷/λ from the wavelengths as calibrated. If the calibration is in air, as is "
+    "common, wavenumbers are about 0.03% too high (4 cm⁻¹ at 690 nm) and Raman shifts also change "
+    "slightly. Intensities are not rescaled.")
 LASER_NEEDED = N_("Enter the laser wavelength (nm) to convert to Raman shift.")
 
 
@@ -1127,6 +1131,8 @@ class SpePanel(QWidget):
         for key in UNITS:
             button = QRadioButton(_(UNIT_TEXT[key]), box)
             button.setChecked(key == self.config["x_unit"])
+            if key != "nm":
+                button.setToolTip(_(WAVENUMBER_NOTE))
             self.unit_buttons[key] = button
             row.addWidget(button)
         layout.addLayout(row)

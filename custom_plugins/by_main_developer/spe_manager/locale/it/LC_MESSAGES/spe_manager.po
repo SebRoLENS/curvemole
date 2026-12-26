@@ -6,21 +6,23 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "PO-Revision-Date: 2026-12-20 11:26+0000\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/plugin-"
-"spe-manager/it/>\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Italian <https://hosted.weblate.org/projects/curvemole/plugin-spe-manager/it/>\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
-msgstr ""
-"Richiede una versione di CurveMole più recente della 1.4.3 (API plugin 1.3)."
+msgstr "Richiede una versione di CurveMole più recente della 1.4.3 (API plugin 1.3)."
+
+msgid "the unit of its X axis is not known; select it and use “Set X unit…”"
+msgstr "l'unità del suo asse X non è nota; selezionalo e usa “Imposta unità X…”"
+
+msgid "Computed as 10⁷/λ from the wavelengths as calibrated. If the calibration is in air, as is common, wavenumbers are about 0.03% too high (4 cm⁻¹ at 690 nm) and Raman shifts also change slightly. Intensities are not rescaled."
+msgstr "Calcolato come 10⁷/λ dalle lunghezze d'onda così come sono calibrate. Se la calibrazione è in aria, come di solito, i numeri d'onda sono più alti di circa lo 0,03% (4 cm⁻¹ a 690 nm) e anche gli shift Raman cambiano leggermente. Le intensità non vengono riscalate."
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
-msgstr ""
-"Inserisci la lunghezza d'onda del laser (nm) per convertire in shift Raman."
+msgstr "Inserisci la lunghezza d'onda del laser (nm) per convertire in shift Raman."
 
 msgid "Raman shift"
 msgstr "Shift Raman"
@@ -53,6 +55,10 @@ msgid "Choose at least one unit to export."
 msgstr "Scegli almeno un'unità da esportare."
 
 #, python-brace-format
+msgid "{name}: not written ({reason})"
+msgstr "{name}: non scritto ({reason})"
+
+#, python-brace-format
 msgid "SPE Manager: {count} spectrum in {unit}."
 msgid_plural "SPE Manager: {count} spectra in {unit}."
 msgstr[0] "SPE Manager: {count} spettro in {unit}."
@@ -79,11 +85,17 @@ msgstr "Visualizzazione"
 msgid "not available"
 msgstr "non disponibile"
 
-msgid "Laser wavelength of the selected spectrum, in nm."
-msgstr "Lunghezza d'onda del laser dello spettro selezionato, in nm."
+msgid "Laser wavelength of the selected spectrum, in nm. A new value is given to every selected spectrum."
+msgstr "Lunghezza d'onda del laser dello spettro selezionato, in nm. Un nuovo valore viene assegnato a tutti gli spettri selezionati."
 
 msgid "Laser λ (nm)"
 msgstr "Laser λ (nm)"
+
+msgid "Set X unit…"
+msgstr "Imposta unità X…"
+
+msgid "Tell SPE Manager which unit the current X values of this spectrum are in. The values do not change."
+msgstr "Indica a SPE Manager in quale unità sono i valori X attuali di questo spettro. I valori non cambiano."
 
 msgid "Load into CurveMole"
 msgstr "Carica in CurveMole"
@@ -142,6 +154,12 @@ msgstr "File SPE (*.spe *.SPE)"
 msgid "Load all SPE files in folder"
 msgstr "Carica tutti i file SPE nella cartella"
 
+msgid "Set X unit"
+msgstr "Imposta unità X"
+
+msgid "SPE Manager: laser wavelength"
+msgstr "SPE Manager: lunghezza d'onda del laser"
+
 msgid "Folder with SPE files"
 msgstr "Cartella con file SPE"
 
@@ -163,12 +181,8 @@ msgstr "non è un file SPE supportato da CurveMole"
 #, python-brace-format
 msgid "SPE Manager: {count} spectrum shown in nm (no laser wavelength in the file)."
 msgid_plural "SPE Manager: {count} spectra shown in nm (no laser wavelength in the file)."
-msgstr[0] ""
-"SPE Manager: {count} spettro mostrato in nm (nessuna lunghezza d'onda del "
-"laser nel file)."
-msgstr[1] ""
-"SPE Manager: {count} spettri mostrati in nm (nessuna lunghezza d'onda del "
-"laser nel file)."
+msgstr[0] "SPE Manager: {count} spettro mostrato in nm (nessuna lunghezza d'onda del laser nel file)."
+msgstr[1] "SPE Manager: {count} spettri mostrati in nm (nessuna lunghezza d'onda del laser nel file)."
 
 msgid "Files…"
 msgstr "File…"
@@ -194,19 +208,23 @@ msgstr "Converti cartella…"
 msgid "Convert files…"
 msgstr "Converti file…"
 
+msgid "Automatic export stopped: another project was opened."
+msgstr "Esportazione automatica interrotta: è stato aperto un altro progetto."
+
 msgid "Update CurveMole: this version cannot import files for plugins."
-msgstr ""
-"Aggiorna CurveMole: questa versione non può importare file per i plugin."
+msgstr "Aggiorna CurveMole: questa versione non può importare file per i plugin."
 
 msgid "No supported SPE files to load."
 msgstr "Nessun file SPE supportato da caricare."
 
-msgid "Update CurveMole: this version cannot convert loaded spectra."
-msgstr ""
-"Aggiorna CurveMole: questa versione non può convertire gli spettri caricati."
+#, python-brace-format
+msgid "{count} spectrum was left as it is because the unit of its X axis is not known: select it and use “Set X unit…”."
+msgid_plural "{count} spectra were left as they are because the unit of their X axis is not known: select each one and use “Set X unit…”."
+msgstr[0] "{count} spettro è rimasto invariato perché l'unità del suo asse X non è nota: selezionalo e usa “Imposta unità X…”."
+msgstr[1] "{count} spettri sono rimasti invariati perché l'unità del loro asse X non è nota: selezionali uno per uno e usa “Imposta unità X…”."
 
-msgid "The laser wavelength must be between 100 and 20000 nm."
-msgstr "La lunghezza d'onda del laser deve essere compresa tra 100 e 20000 nm."
+msgid "Update CurveMole: this version cannot convert loaded spectra."
+msgstr "Aggiorna CurveMole: questa versione non può convertire gli spettri caricati."
 
 msgid "select an SPE spectrum"
 msgstr "seleziona uno spettro SPE"
@@ -218,8 +236,7 @@ msgid "Automatic export stopped."
 msgstr "Esportazione automatica interrotta."
 
 msgid "Automatic export stopped: choose a destination folder."
-msgstr ""
-"Esportazione automatica interrotta: scegli una cartella di destinazione."
+msgstr "Esportazione automatica interrotta: scegli una cartella di destinazione."
 
 msgid "No SPE files found."
 msgstr "Nessun file SPE trovato."
@@ -228,14 +245,41 @@ msgstr "Nessun file SPE trovato."
 msgid "Not a folder: {folder}"
 msgstr "Non è una cartella: {folder}"
 
-msgid "no laser wavelength, Raman shift not written"
-msgstr "nessuna lunghezza d'onda del laser, shift Raman non scritto"
+#, python-brace-format
+msgid "{name}: X uncertainties are not exported."
+msgstr "{name}: le incertezze su X non vengono esportate."
+
+#, python-brace-format
+msgid "{name}: fit weights are not exported."
+msgstr "{name}: i pesi del fit non vengono esportati."
+
+#, python-brace-format
+msgid "{name}: the exported Y includes the processing done in CurveMole."
+msgstr "{name}: la Y esportata include le elaborazioni fatte in CurveMole."
+
+#, python-brace-format
+msgid "{name}: no laser wavelength, Raman shift not written"
+msgstr "{name}: nessuna lunghezza d'onda del laser, shift Raman non scritto"
 
 #, python-brace-format
 msgid "Loaded {count} spectrum in {series} series ({unit})."
 msgid_plural "Loaded {count} spectra in {series} series ({unit})."
 msgstr[0] "Caricato {count} spettro in {series} serie ({unit})."
 msgstr[1] "Caricati {count} spettri in {series} serie ({unit})."
+
+#, python-brace-format
+msgid "The X values of {name} go from {low:.6g} to {high:.6g}. Which unit are they in?"
+msgstr "I valori X di {name} vanno da {low:.6g} a {high:.6g}. In quale unità sono?"
+
+#, python-brace-format
+msgid "{name}: X is in {unit}, as you set."
+msgstr "{name}: X è in {unit}, come hai indicato."
+
+msgid "The laser wavelength must be between 100 and 20000 nm."
+msgstr "La lunghezza d'onda del laser deve essere compresa tra 100 e 20000 nm."
+
+msgid "The X unit of the selected spectrum is not known. It is not converted or exported until you set it."
+msgstr "L'unità X dello spettro selezionato non è nota. Non viene convertito né esportato finché non la imposti."
 
 #, python-brace-format
 msgid "Exported {count} file ({units}) to {folder}."
@@ -254,17 +298,22 @@ msgstr[0] "Convertito {count} file in {folder}."
 msgstr[1] "Convertiti {count} file in {folder}."
 
 #, python-brace-format
-msgid "{name}: no laser wavelength, Raman shift not written"
-msgstr "{name}: nessuna lunghezza d'onda del laser, shift Raman non scritto"
-
-#, python-brace-format
 msgid "Spectra already loaded are not converted when you change the unit: {reason}"
-msgstr ""
-"Gli spettri già caricati non vengono convertiti quando cambi unità: {reason}"
+msgstr "Gli spettri già caricati non vengono convertiti quando cambi unità: {reason}"
 
 #, python-brace-format
 msgid "Skipped {name}: {reason}"
 msgstr "Saltato {name}: {reason}"
+
+#, python-brace-format
+msgid "Warning: {count} converted spectrum has fit functions or a fit range set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit range before fitting again."
+msgid_plural "Warning: {count} converted spectra have fit functions or fit ranges set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit ranges before fitting again."
+msgstr[0] "Attenzione: {count} spettro convertito ha funzioni di fit o un intervallo di fit impostati nell'unità precedente. Annulla la conversione, oppure controlla posizioni, larghezze, limiti e intervallo di fit prima di rifare il fit."
+msgstr[1] "Attenzione: {count} spettri convertiti hanno funzioni di fit o intervalli di fit impostati nell'unità precedente. Annulla la conversione, oppure controlla posizioni, larghezze, limiti e intervalli di fit prima di rifare il fit."
+
+#, python-brace-format
+msgid "SPE Manager: X axis to {unit}"
+msgstr "SPE Manager: asse X in {unit}"
 
 #, python-brace-format
 msgid "Showing {count} spectrum in {unit}."
@@ -276,8 +325,7 @@ msgstr[1] "Visualizzazione di {count} spettri in {unit}."
 msgid "{count} spectrum has no laser wavelength and stays in nm."
 msgid_plural "{count} spectra have no laser wavelength and stay in nm."
 msgstr[0] "{count} spettro non ha una lunghezza d'onda del laser e resta in nm."
-msgstr[1] ""
-"{count} spettri non hanno una lunghezza d'onda del laser e restano in nm."
+msgstr[1] "{count} spettri non hanno una lunghezza d'onda del laser e restano in nm."
 
 #, python-brace-format
 msgid "Laser wavelength set to {value} nm for {count} spectrum."
@@ -295,20 +343,49 @@ msgid "not an SPE spectrum"
 msgstr "non è uno spettro SPE"
 
 #, python-brace-format
+msgid "Exported {count} file to {folder}."
+msgid_plural "Exported {count} files to {folder}."
+msgstr[0] "Esportato {count} file in {folder}."
+msgstr[1] "Esportati {count} file in {folder}."
+
+#, python-brace-format
+msgid "{message}. No more attempts: export it by hand."
+msgstr "{message}. Nessun altro tentativo: esportalo a mano."
+
+#, python-brace-format
+msgid "{message}. It will be tried again."
+msgstr "{message}. Verrà fatto un nuovo tentativo."
+
+#, python-brace-format
 msgid "Watching {folder}"
 msgstr "Monitoraggio di {folder}"
+
+#, python-brace-format
+msgid "“{text}” is not a number."
+msgstr "“{text}” non è un numero."
+
+#, python-brace-format
+msgid "“{text}” is ambiguous: write {decimal} or {whole}."
+msgstr "“{text}” è ambiguo: scrivi {decimal} o {whole}."
 
 #, python-brace-format
 msgid "Error: {error}"
 msgstr "Errore: {error}"
 
 #, python-brace-format
-msgid "SPE Manager: X axis to {unit}"
-msgstr "SPE Manager: asse X in {unit}"
+msgid "The laser wavelength will be set for {count} selected spectra."
+msgstr "La lunghezza d'onda del laser verrà impostata per {count} spettri selezionati."
+
+#, python-brace-format
+msgid "Selected spectrum: X in {unit}"
+msgstr "Spettro selezionato: X in {unit}"
 
 #, python-brace-format
 msgid "{count} file has no laser wavelength and is shown in nm."
 msgid_plural "{count} files have no laser wavelength and are shown in nm."
 msgstr[0] "{count} file non ha una lunghezza d'onda del laser ed è mostrato in nm."
-msgstr[1] ""
-"{count} file non hanno una lunghezza d'onda del laser e sono mostrati in nm."
+msgstr[1] "{count} file non hanno una lunghezza d'onda del laser e sono mostrati in nm."
+
+#, python-brace-format
+msgid "{name}: written at a new attempt."
+msgstr "{name}: scritto con un nuovo tentativo."
