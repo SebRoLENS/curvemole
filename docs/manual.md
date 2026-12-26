@@ -4673,10 +4673,25 @@ free-parameter vector, so links and constraints are respected.
   `log L = -chi2 / 2`. When the noise level is not known (no calibrated errors, or
   "Estimate scale from residuals") a common noise scale factor `s` is sampled too,
   with `log L = -chi2 / (2 s^2) - N log s` and a Jeffreys prior on `s`. **Noise
-  scale** can force either behaviour. With X uncertainties (effective variance, or
-  Full ODR marginalised over the x shifts) `sigma_eff` depends on the model slope,
-  so the likelihood also contains the normalisation `-sum(log sigma_eff)`; it is
-  independent of `s`, so it is consistent with the sampled noise scale.
+  scale** can force either behaviour.
+- **X uncertainties**: `chi2` uses the effective variance
+  `sigma_eff^2 = sigma_y^2 + (f'(x) sigma_x)^2` (also after a Full ODR fit).
+  **X error model** states what the errors are. *Classical (measured X)*, the
+  default, means recorded X = true X + noise: the likelihood is `exp(-chi2 / 2)`,
+  as in the fit, in ODR and in Deming regression. *Berkson (nominal X)* means that
+  the recorded X are set points around which the true X scatter: the likelihood then
+  also contains `-sum(log sigma_eff)`. Do not use it for measured X: the term is
+  equivalent to a flat prior on every true X value and pulls slopes towards zero
+  however many points there are (Gull 1989; Bartlett and Desmond 2023,
+  arXiv:2309.00948; compare Hogg, Bovy and Lang 2010, eq. 32, arXiv:1008.4686).
+  In simulated straight lines with 95 % intervals (300 data sets each) and measured
+  X, the true slope was covered in 96 % (400 points, sigma_x = sigma_y = 0.3) and
+  95 % (100 points, sigma_x = 1) of the cases without the term, but only in 52 %
+  and 11 % with it; with Berkson errors the two likelihoods exchange roles. For
+  peaks the difference is small while sigma_x is well below the peak width; when
+  sigma_x approaches the width the linearised effective variance undercovers with
+  either choice. CurveMole 1.7.1 always included the term. Its saved results stay
+  readable and are marked in the assessment; run the analysis again to replace them.
 - **Priors**: uniform within the parameter bounds (flat and improper where a bound
   is infinite; set bounds for poorly constrained parameters). **Gaussian priors…**
   adds an optional normal prior per parameter, for example `center = 520.5 ± 0.3`
@@ -7231,12 +7246,17 @@ length. Batch callbacks are `progress(completed_job_count)` and
 cancellation=None, progress=None)` samples the Bayesian posterior with emcee
 (`curvemole.core.mcmc.run_mcmc`). `McmcSettings(walkers=0, max_steps=10000,
 check_interval=500, stop_when_converged=True, tau_factor=50.0, tau_tolerance=0.01,
-burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={})`
-uses 0 for automatic values; `priors` maps parameter paths to
+burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={},
+x_error_model="classical")` uses 0 for automatic values; `priors` maps parameter paths to
 `GaussianPrior(mean, sigma)`. The result is a `ResamplingResult` with
 `method == "mcmc"`, equal-tailed `intervals`, and `configuration` holding
 `median`, `hpd_intervals`, `derived`, `noise_scale`, `autocorrelation_time`,
-`converged`, `warnings` and a thinned `trace`. Linear loss and unit spectrum
+`converged`, `warnings` and a thinned `trace`. With `sigma_x` in the fit,
+`x_error_model="classical"` (measured X, the default) uses `exp(-chi2/2)` with the
+effective variance; `"berkson"` (nominal X) adds `-sum(log sigma_eff)`, which
+CurveMole 1.7.1 always did. `configuration["x_error_model"]` records the choice;
+`x_likelihood_convention(configuration)` returns `"legacy_normalised"` for 1.7.1
+results. Linear loss and unit spectrum
 weights are required. `mcmc_summary(result)` gives table rows;
 `curvemole.core.mcmc_plots.export_mcmc_figures` writes corner and trace PNGs.
 

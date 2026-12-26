@@ -235,6 +235,9 @@ class UncertaintyResults(QWidget):
         lines = [self.tr("Burn-in: {burn_in} steps; thinning: every {thin} steps; noise scale sampled: {noise}")
                  .format(burn_in=configuration.get("burn_in"), thin=configuration.get("thin"),
                          noise=configuration.get("noise_scale_sampled"))]
+        if configuration.get("x_uncertainty_likelihood"):
+            lines.append(self.tr("Likelihood with X uncertainties: {likelihood}").format(
+                likelihood=configuration["x_uncertainty_likelihood"]))
         for warning in configuration.get("warnings", []):
             lines.append(warning)
         lines.append(self.tr("Posterior median [equal-tailed] [HPD]:"))

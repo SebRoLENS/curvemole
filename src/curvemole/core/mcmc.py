@@ -8,13 +8,31 @@ Gaussian in the same weighted residuals the least-squares fit minimises:
 * otherwise a common noise scale factor ``s`` is sampled as well, with a
   Jeffreys prior (uniform in ``log s``): ``log L = -chi2 / (2 s^2) - N log s``.
 
-With X uncertainties (effective variance, or Full ODR marginalised over the
-x shifts) ``sigma_eff^2 = sigma_y^2 + (df/dx)^2 sigma_x^2`` depends on the
-parameters, so ``-sum(log(sigma_eff / sigma_y))`` is added in both cases.
+With X uncertainties chi2 uses ``sigma_eff^2 = sigma_y^2 + (df/dx)^2 sigma_x^2``,
+which depends on the parameters. Whether the normalisation
+``-sum(log sigma_eff)`` belongs in the likelihood depends on what the X errors
+are (``McmcSettings.x_error_model``):
+
+``classical`` (default)
+    Measurement errors: recorded x = true x + noise. The true abscissae are
+    unknown constants; maximising over them gives ``exp(-chi2 / 2)`` without the
+    normalisation, the likelihood of the fit, of ODR/Deming regression and of
+    Hogg, Bovy & Lang (2010, eq. 32). For a straight line of slope b,
+    ``r = eps - b delta`` gives ``E[r x] = -b sigma_x^2``, so the expected slope
+    derivative of chi2 vanishes at the true parameters. Adding the normalisation
+    is the same as a flat prior on every true abscissa; it contributes
+    ``-b sigma_x^2 / sigma_eff^2`` per point, a pull towards small slopes that
+    does not fade with N (Gull 1989; Bartlett & Desmond 2023, arXiv:2309.00948).
+``berkson``
+    The recorded x is a set point and the true x scatters around it. Then
+    ``y ~ N(f(x), sigma_eff^2)`` exactly (to first order in sigma_x) and the
+    normalisation is required. CurveMole 1.7.1 always used this likelihood.
 
 Priors are uniform within the parameter bounds (improper and flat where a
 bound is infinite), optionally multiplied by Gaussian priors on chosen
-parameters. Convergence is judged from the integrated autocorrelation time
+parameters. They are uniform in the physical parameters also when a relational
+bound makes the sampler move in a fraction of the current range: the Jacobian of
+that mapping is part of the posterior (CurveMole 1.7.1 and older omitted it). Convergence is judged from the integrated autocorrelation time
 ``tau`` (Goodman & Weare 2010; Foreman-Mackey et al. 2013): by default the run
 stops once the chain is longer than 50 tau and the tau estimate is stable;
 burn-in (2 tau) and thinning (tau / 2) are chosen automatically.
@@ -50,6 +68,7 @@ from curvemole.core.errors import (
 from curvemole.i18n import _
 
 MCMC_METHOD = "mcmc"
+X_ERROR_MODELS = ("classical", "berkson")
 _EVALUATION_ERRORS = (FitError, ConstraintError, DataValidationError, ExpressionError,
                       ValueError, ArithmeticError, np.linalg.LinAlgError)
 _LOG_SCALE_LIMIT = 50.0
@@ -88,6 +107,7 @@ class McmcSettings:
     initial_spread: float = 0.1      # walker ball, in standard errors
     noise_scale: str = "auto"        # auto, known or sample
     priors: dict[str, GaussianPrior] = field(default_factory=dict)
+    x_error_model: str = "classical"  # classical (measured x) or berkson (nominal x)
 
     def validate(self) -> None:
         for name, minimum in (("max_steps", 10), ("check_interval", 10)):
@@ -115,6 +135,8 @@ class McmcSettings:
             raise FitError(_("MCMC seed must be an integer between 0 and 4294967295."))
         if self.noise_scale not in {"auto", "known", "sample"}:
             raise FitError(_("MCMC noise scale must be auto, known or sample."))
+        if self.x_error_model not in X_ERROR_MODELS:
+            raise FitError(_("MCMC X error model must be classical or berkson."))
         for path, prior in self.priors.items():
             prior.validate(path)
 
@@ -156,17 +178,17 @@ def hpd_interval(samples: np.ndarray, level: float) -> tuple[float, float]:
 class _Posterior:
     """Log-posterior of the solver vector (plus log noise scale when sampled)."""
 
-    def __init__(self, problem, priors: Mapping[str, GaussianPrior], sample_noise: bool) -> None:
+    def __init__(self, problem, priors: Mapping[str, GaussianPrior], sample_noise: bool,
+                 x_error_model: str = "classical") -> None:
         self.problem = problem
         self.lower, self.upper = (np.asarray(side, dtype=float) for side in problem.bounds)
         self.size = len(problem.free_paths)
         self.priors = [(path, prior.mean, prior.sigma) for path, prior in priors.items()]
         self.sample_noise = sample_noise
         self.observations = sum(len(data[0]) for data in problem._data.values())
-        # With X uncertainties (effective variance, or Full ODR marginalised over the
-        # x shifts) sigma_eff depends on the model slope, so the Gaussian normalisation
-        # -sum(log sigma_eff) is no longer constant and must enter the likelihood.
-        self.x_normalisation = bool(getattr(problem, "_sigma_x", None))
+        # Only Berkson X errors make the parameter-dependent normalisation
+        # -sum(log sigma_eff) part of the likelihood (see the module docstring).
+        self.x_normalisation = x_error_model == "berkson" and bool(getattr(problem, "_sigma_x", None))
 
     def chi_square(self, vector: np.ndarray) -> float:
         residual = self.problem.residual(np.asarray(vector, dtype=float), report=False)
@@ -233,14 +255,14 @@ class _Posterior:
 _WORKER_POSTERIOR: _Posterior | None = None
 
 
-def _init_mcmc_worker(stop, formulas, curves, models, plan, priors, sample_noise):
+def _init_mcmc_worker(stop, formulas, curves, models, plan, priors, sample_noise, x_error_model):
     from curvemole.core import fitting
 
     global _WORKER_POSTERIOR
     fitting._init_fit_process(stop, formulas)
     problem = fitting._Problem(curves, models, plan, fitting._FIT_WORKER_REGISTRY,
                                fitting._ProcessCancellationToken(fitting._FIT_STOP_EVENT), None)
-    _WORKER_POSTERIOR = _Posterior(problem, priors, sample_noise)
+    _WORKER_POSTERIOR = _Posterior(problem, priors, sample_noise, x_error_model)
 
 
 def _worker_log_posterior(theta):
@@ -374,7 +396,7 @@ def run_mcmc(
             raise FitError(_("A Gaussian prior on the fixed parameter {path} has no effect; remove it.").format(
                 path=path))
     sample_noise = not _noise_is_known(settings, baseline, plan, curves)
-    posterior = _Posterior(problem, settings.priors, sample_noise)
+    posterior = _Posterior(problem, settings.priors, sample_noise, settings.x_error_model)
     centre = np.clip(problem.initial, posterior.lower, posterior.upper)
     size = len(centre)
     dimensions = size + int(sample_noise)
@@ -446,7 +468,7 @@ def run_mcmc(
         with managed_process_pool(ProcessPoolExecutor(
             max_workers=workers_used, mp_context=context, initializer=_init_mcmc_worker,
             initargs=(stop, formulas, analysis_curves, analysis_models, analysis_plan,
-                      settings.priors, sample_noise),
+                      settings.priors, sample_noise, settings.x_error_model),
         )) as executor:
             try:
                 sampler, steps, history, stopped_converged = sample(_ProcessMap(executor, workers_used))
@@ -491,12 +513,11 @@ def run_mcmc(
         warnings.append(_("The mean acceptance fraction {fraction:.2f} is above 0.9: the posterior "
                           "may be flat (improper) in some direction. Add bounds or priors.").format(
                               fraction=mean_acceptance))
+    uses_sigma_x = bool(problem._sigma_x)
     if posterior.x_normalisation:
-        # Deliberate (see _Posterior): the likelihood is normalised, the fit's
-        # chi-square is not, so the two need not agree. Say so next to the result.
-        warnings.append(_("With X uncertainties the posterior includes the normalisation term "
-                          "-sum(log sigma_eff), which the fit's chi-square omits: MCMC intervals "
-                          "can be shifted with respect to the covariance or resampling intervals."))
+        warnings.append(_("Berkson X errors were chosen: the posterior includes the normalisation "
+                          "-sum(log sigma_eff), which the fit omits. If the recorded X values are "
+                          "measurements, use classical X errors; otherwise slopes are underestimated."))
     flat = sampler.get_chain(discard=burn_in, thin=thin, flat=True)
     if not len(flat):
         raise FitError(_("No posterior samples remained after burn-in and thinning."))
@@ -585,9 +606,12 @@ def run_mcmc(
         "median": medians, "hpd_intervals": {path: list(value) for path, value in hpd.items()},
         "derived": derived,
         "noise_scale_sampled": sample_noise, "noise_scale": noise_summary,
+        "x_error_model": settings.x_error_model if uses_sigma_x else None,
         "x_uncertainty_likelihood": (
+            None if not uses_sigma_x else
             f"{plan.settings.x_uncertainty}: effective variance with -sum(log sigma_eff) normalisation"
-            if posterior.x_normalisation else None),
+            if posterior.x_normalisation else
+            f"{plan.settings.x_uncertainty}: exp(-chi2 / 2) with effective variance, no normalisation term"),
         "priors": {path: {"mean": prior.mean, "sigma": prior.sigma} for path, prior in settings.priors.items()},
         "uniform_prior_coordinates": "solver" if problem.coordinates is not None else "physical",
         "convergence_history": history, "warnings": warnings,
@@ -603,6 +627,20 @@ def run_mcmc(
         method=MCMC_METHOD, requested=walkers * settings.max_steps, completed=len(samples), failed=0,
         seed=seed, parameter_paths=paths, samples=samples, intervals=intervals,
         confidence_level=level, configuration=configuration, provenance=provenance)
+
+
+def x_likelihood_convention(configuration: Mapping[str, Any]) -> str | None:
+    """How a recorded MCMC result treated sigma_x.
+
+    ``classical`` or ``berkson`` as chosen, ``None`` when sigma_x was not used
+    (or not recorded), and ``legacy_normalised`` for results of CurveMole 1.7.1,
+    which always included ``-sum(log sigma_eff)`` and are therefore biased when
+    the X values are measurements.
+    """
+    model = configuration.get("x_error_model")
+    if model is not None:
+        return str(model)
+    return "legacy_normalised" if configuration.get("x_uncertainty_likelihood") else None
 
 
 def mcmc_summary(analysis: Mapping[str, Any] | Any) -> list[dict[str, Any]]:

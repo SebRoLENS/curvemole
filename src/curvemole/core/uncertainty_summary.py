@@ -11,6 +11,7 @@ from curvemole.core.background_uncertainty import (
     background_uncertainty_note,
     background_uncertainty_record,
 )
+from curvemole.core.mcmc import x_likelihood_convention
 from curvemole.i18n import N_, _
 
 METHOD_LABELS = {
@@ -128,6 +129,9 @@ def summarize(project, baseline, analysis, method, *, translate=True):
             if effective is not None and effective < 100:
                 flag(1, tr(N_("Only about {count:.0f} effective posterior samples; credible-interval endpoints "
                               "may be unstable.")).format(count=effective))
+            if x_likelihood_convention(configuration) == "legacy_normalised":
+                flag(1, tr(N_("Computed by CurveMole 1.7.1 with the X-error normalisation term, which biases slopes "
+                              "when the X values are measurements; run the MCMC analysis again.")))
             if configuration.get("priors", {}).get(path):
                 prior = configuration["priors"][path]
                 reasons.append(tr(N_("Gaussian prior {mean:.6g} ± {sigma:.6g} was applied.")).format(
