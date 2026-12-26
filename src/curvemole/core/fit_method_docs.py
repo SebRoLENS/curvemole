@@ -16,6 +16,11 @@ _LOCAL_PARAMETERS = {
     "x_scale": N_("Characteristic parameter scale; 'jac' adapts it to the Jacobian columns."),
 }
 
+_REFINEMENT_NOTE = (
+    N_("When it converges, a short TRF least-squares refinement follows, within the same bounds and links; "
+       "it is kept only when it does not worsen the objective."),
+)
+
 SOLVER_DOCS: dict[str, MethodDoc] = {
     "local": MethodDoc(
         title="Local least squares (automatic)",
@@ -131,7 +136,10 @@ SOLVER_DOCS: dict[str, MethodDoc] = {
         summary="Derivative-free simplex minimisation of the objective.",
         good_for=("Non-smooth objectives where derivatives are unreliable.",),
         avoid_when=("Many parameters: convergence is slow.",),
-        parameters={"nm_xatol": "Absolute parameter tolerance.", "nm_fatol": "Absolute objective tolerance."},
+        parameters={"nm_xatol": "Parameter tolerance, relative to each parameter's scale (its starting "
+                                "magnitude; the X range for positions).",
+                    "nm_fatol": "Objective tolerance, on residuals divided by the data range."},
+        notes=_REFINEMENT_NOTE,
     ),
     "powell": MethodDoc(
         title="Powell",
@@ -139,6 +147,7 @@ SOLVER_DOCS: dict[str, MethodDoc] = {
         good_for=("Objectives without reliable derivatives.",),
         avoid_when=("Many parameters or strongly correlated parameters.",),
         parameters={"powell_xtol": "Relative parameter tolerance.", "powell_ftol": "Relative objective tolerance."},
+        notes=_REFINEMENT_NOTE,
     ),
     "lbfgsb": MethodDoc(
         title="L-BFGS-B",
@@ -146,6 +155,7 @@ SOLVER_DOCS: dict[str, MethodDoc] = {
         good_for=("Large smooth problems with bounds.",),
         avoid_when=("Least-squares structure matters: TRF uses it directly and is usually faster.",),
         parameters={"lbfgsb_ftol": "Relative objective tolerance.", "lbfgsb_gtol": "Projected gradient tolerance."},
+        notes=_REFINEMENT_NOTE,
     ),
 }
 

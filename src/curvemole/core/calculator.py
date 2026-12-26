@@ -55,6 +55,7 @@ def apply_custom_formula(curve: Curve, axis: str, formula: str) -> Transformatio
         raise DataValidationError(_("Custom formula target must be x or y."))
     source = formula_source(formula, target)
     expression = SafeExpression.compile(source)
+    expression.check_argument_counts()
     unknown = set(expression.variables) - {target}
     if unknown:
         names = ", ".join(sorted(unknown))
@@ -114,7 +115,8 @@ def apply_curve_operation(
     if operation not in {"curve_add", "curve_subtract", "curve_multiply", "curve_divide"}:
         raise DataValidationError(_("Unknown curve-to-curve operation: {operation}").format(
             operation=operation))
-    usable = ~operand._excluded_rows(use_data_errors=False)
+    # The fit ranges of the operand select what is fitted, not what was measured.
+    usable = np.isfinite(operand.x) & np.isfinite(operand.y) & ~operand.masked_rows
     scales = operand.y_error_scales(include_inverse_variance=True)
     if scales is not None:
         # A row without a usable error keeps its value; its propagated error is unknown (NaN).
@@ -173,6 +175,9 @@ def _description(operation: str, value: float | None) -> str:
 
 
 def apply_column_formula(curve: Curve, target: str, formula: str) -> Transformation:
+    from curvemole.core.columns import compile_column_formula
+
+    compile_column_formula(formula, target).check_argument_counts()
     transformation = Transformation("column_formula", {"target": target, "formula": formula},
                                     description=f"Custom formula {target} = {formula}")
     curve.apply_transformation(transformation)
@@ -188,6 +193,7 @@ def apply_filter_operation(curve: Curve, operation: str, parameters: dict[str, A
     from curvemole.core.filters import (
         LINEAR_FILTER_OPERATIONS,
         NORMALIZATION_OPERATIONS,
+        check_filter_windows,
         describe,
         normalise_parameters,
     )
@@ -195,6 +201,11 @@ def apply_filter_operation(curve: Curve, operation: str, parameters: dict[str, A
     if operation not in LINEAR_FILTER_OPERATIONS | NORMALIZATION_OPERATIONS:
         raise DataValidationError(_("Unknown calculator operation: {operation}").format(operation=operation))
     values = normalise_parameters(operation, parameters)
+    # Projects replay their recorded steps when they are opened. These two rules
+    # therefore apply to new commands only, and old steps keep their numbers.
+    if operation == "normalize_interval_area":
+        values["interpolate_limits"] = True
+    check_filter_windows(curve.x, curve.y, operation, values)
     transformation = Transformation(operation, values, description=describe(operation, values))
     curve.apply_transformation(transformation)
     return transformation
