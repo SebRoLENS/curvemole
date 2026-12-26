@@ -162,9 +162,10 @@ on the process status. A failed fit can still produce exports for inspection.
 
 Run `validate` first: it lists all problems at once, including misspelt function
 IDs, parameter names and curve names (with a "Did you mean" suggestion), while
-`run` stops with exit code 3. Curve names are checked when every import declares
-`aliases` or `curve_ids`; functions supplied by plugins, column selectors and data
-are checked only by `run`.
+`run` stops with exit code 3. Curve names are checked when every import is a `path`
+with an entry in `aliases` for each of its curves and no `average` or `resample` step
+creates more; otherwise only `run` knows the names. Functions supplied by plugins,
+column selectors and data are checked only by `run`.
 
 For desktop use, select **Run automation** in the bottom **Automations** toolbar.
 The first run asks for a `.yml` or `.yaml`; subsequent runs remember that file.
@@ -921,7 +922,7 @@ execution are rejected. Keep formulas finite across the actual X domain.
 | `curves` | All imported curves | Nonempty selector list; 1.2.0+ also accepts `all`, `first`, `last` |
 | `curve`, `match` | Absent; 1.2.0+ | Alternative single-curve or wildcard selection; use only one selector |
 | `settings` | `{}` | `FitSettings` keyword arguments, listed below |
-| `spectrum_weights` | `{}` | Curve selector → finite positive weight |
+| `spectrum_weights` | `{}` | Curve selector → finite positive weight; two selectors for the same curve are an error, and a curve outside the plan gives a warning |
 | `equal_contribution` | `false` | Divide each curve's weighted residual by the square root of its retained point count |
 
 Independent fits use each curve's own model and starting parameters.
@@ -1181,7 +1182,8 @@ print(outcome.outputs)                      # list[pathlib.Path]
 Exact runner signature:
 `run_workflow(path, *, trust_plugins: set[str] | None = None,
 registry: FunctionRegistry | None = None) -> WorkflowOutcome`.
-Passing a registry permits caller-provided functions. `dump_workflow(project,
+Passing a registry permits caller-provided functions; check such a recipe with
+`validate_workflow(value, registry=registry)`. `dump_workflow(project,
 path) -> pathlib.Path` writes YAML containing imports and model/component
 specifications. Current dumping emits schema 3; the stable 1.1.0 dumper emits schema
 2. `WorkflowOutcome` has `project`, `result` (`FitResult | None`),

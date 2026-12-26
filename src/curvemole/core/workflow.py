@@ -39,6 +39,7 @@ class WorkflowOutcome:
     warnings: list[str] = field(default_factory=list)
     #: Per-spectrum model comparisons of the ``compare_models`` section.
     comparisons: list[Any] = field(default_factory=list)
+    #: ``SeriesSummary`` of ``compare_models``; ``None`` without that section.
     series_summary: Any = None
 
 
@@ -58,17 +59,18 @@ def load_workflow(path: str | Path) -> dict[str, Any]:
     return value
 
 
-def validate_workflow(value: Mapping[str, Any]) -> list[str]:
+def validate_workflow(value: Mapping[str, Any], *, registry: FunctionRegistry | None = None) -> list[str]:
     """Check fields, structures, safe expressions and references without I/O.
 
     Beyond the schema, function identifiers, parameter names and curve names are
     resolved as ``run`` would, so a typing error is reported before any data
-    are read or fitted.
+    are read or fitted. ``registry`` supplies the functions that ``run_workflow``
+    will receive; it is not modified.
     """
     errors = validate_workflow_structure(value)
     if errors:
         return errors
-    return _semantic_errors(value)
+    return _semantic_errors(value, registry if registry is not None else default_registry())
 
 
 def _suggest(name: str, choices) -> str:
@@ -78,9 +80,29 @@ def _suggest(name: str, choices) -> str:
     return _(" Did you mean '{name}'?").format(name=match[0]) if match else ""
 
 
-def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
+def _declared_curve_names(workflow: Mapping[str, Any]) -> list[str] | None:
+    """Every name a selector can use, or ``None`` when some are known only at run time.
+
+    Names come from the files unless ``aliases`` replaces all of them, and the
+    ``average`` and ``resample`` steps create further spectra.
+    """
+    if any(isinstance(step, Mapping) and step.keys() & {"average", "resample"}
+           for step in workflow.get("preprocess", [])):
+        return None
+    names: list[str] = []
+    for item in workflow.get("imports", []):
+        columns = item["columns"]
+        expected = sum(len(part.get("pairs") or part.get("y") or [])
+                       for part in columns.get("spectra") or [columns])
+        if "path" not in item or len(item.get("aliases", [])) < max(1, expected):
+            return None
+        names += [*item["aliases"], *item.get("curve_ids", [])]
+    return names
+
+
+def _semantic_errors(workflow: Mapping[str, Any], base_registry: FunctionRegistry) -> list[str]:
     errors: list[str] = []
-    registry = default_registry().copy()
+    registry = base_registry.copy()
     for custom in workflow.get("custom_functions", []):
         try:
             registry.register_custom(formula_definition(
@@ -121,9 +143,8 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
                                 label=label, key=key, name=name, function=function)
                             + _suggest(name, names)
                             + _(" Available: {names}").format(names=", ".join(names)))
-    imports = workflow.get("imports", [])
-    if imports and all("aliases" in item or "curve_ids" in item for item in imports):
-        declared = [name for item in imports for key in ("aliases", "curve_ids") for name in item.get(key, [])]
+    declared = _declared_curve_names(workflow)
+    if declared is not None:
         sections = [(f"models[{index}]", spec) for index, spec in enumerate(workflow.get("models", []))]
         sections += [(f"preprocess[{index}]", spec) for index, spec in enumerate(workflow.get("preprocess", []))
                      if isinstance(spec, Mapping)]
@@ -137,6 +158,8 @@ def _semantic_errors(workflow: Mapping[str, Any]) -> list[str]:
                 references.append(spec["curve"])
             if isinstance(spec.get("curves"), list):
                 references.extend(spec["curves"])
+            if label == "fit":
+                references.extend(spec.get("spectrum_weights", {}))
             for reference in references:
                 if reference not in declared:
                     errors.append(_("{label}: unknown curve '{reference}'.").format(
@@ -159,7 +182,7 @@ def run_workflow(
     """
     source = Path(path).resolve()
     workflow = load_workflow(source)
-    errors = validate_workflow(workflow)
+    errors = validate_workflow(workflow, registry=registry)
     if errors:
         raise DataValidationError(_("Invalid workflow: {errors}").format(errors="; ".join(errors)))
     root = source.parent
@@ -282,10 +305,7 @@ def run_workflow(
             selected,
             FitMode(fit_spec.get("mode", "independent")),
             settings,
-            {
-                _curve_id(key, curve_aliases, project): float(value)
-                for key, value in fit_spec.get("spectrum_weights", {}).items()
-            },
+            _spectrum_weights(fit_spec.get("spectrum_weights", {}), selected, curve_aliases, project, warnings),
             fit_spec.get("equal_contribution", False),
         )
         result = Fitter(registry).fit(plan, {curve.id: curve for curve in project.curves}, project.models)
@@ -304,14 +324,14 @@ def run_workflow(
     if project_output is not None:
         outputs.append(save_project(project, project_output))
     if "bundle" in export_spec:
-        summary = export_bundle(
+        exported = export_bundle(
             project,
             _resolve(root, export_spec["bundle"]),
             result=result,
             versioned=export_spec.get("versioned", False),
             overwrite=export_spec.get("overwrite", False),
         )
-        outputs.extend(summary.created + summary.updated)
+        outputs.extend(exported.created + exported.updated)
     return WorkflowOutcome(project, result, outputs, imported_files, warnings,
                            comparisons=comparisons, series_summary=summary)
 
@@ -568,6 +588,25 @@ def _resolve(root: Path, value: str | Path) -> Path:
 
 def _curve_id(value: str, aliases: Mapping[str, str], project: Project) -> str:
     return select_curve_ids(project, aliases, curve=value)[0]
+
+
+def _spectrum_weights(
+    specification: Mapping[str, Any], selected: Collection[str], aliases: Mapping[str, str],
+    project: Project, warnings: list[str],
+) -> dict[str, float]:
+    """Weights by curve ID; refuse two weights for one curve, report unused ones."""
+    weights: dict[str, float] = {}
+    keys: dict[str, str] = {}
+    for key, value in specification.items():
+        curve_id = _curve_id(key, aliases, project)
+        if curve_id in weights:
+            raise CurveMoleError(_("fit.spectrum_weights: '{first}' and '{second}' are the same curve.").format(
+                first=keys[curve_id], second=key))
+        weights[curve_id], keys[curve_id] = float(value), key
+        if curve_id not in selected:
+            warnings.append(_("fit.spectrum_weights: '{key}' is not among the fitted curves; "
+                              "its weight has no effect.").format(key=key))
+    return weights
 
 
 def _plan_dict(plan: FitPlan) -> dict[str, Any]:
