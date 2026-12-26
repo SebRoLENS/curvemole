@@ -190,3 +190,34 @@ def test_every_candidate_can_fail_without_losing_the_project(scans):
                    "compare_models": comparison(), "export": {"project": "out.fitproj"}}
     outcome = run_workflow(write(scans, empty_range))  # no data point is left
     assert len(outcome.failed_candidates) == 2 and (scans / "out.fitproj").exists()
+
+
+@pytest.mark.parametrize("step", [
+    {"normalize": {"method": []}}, {"normalize": {"method": {}}}, {"smooth": {"method": []}},
+    {"average": {3: 1, "x": 2}}, {"resample": {None: 1, "y": 1}}, {"smooth": {"window": 10 ** 400}},
+    {"smooth": {"order": 10 ** 400}}, {"background": {"method": "arpls", "lam": 10 ** 400}},
+    {"background": {"method": "arpls", "p": 10 ** 400}},
+    {"transformations": [{"operation": "smooth", "window": 10 ** 400}]},
+])
+def test_unusable_preprocessing_values_are_validation_errors(step):
+    errors = validate_workflow({"schema_version": 3, "imports": imports(1), "preprocess": [step]})
+    assert errors and all(error.startswith("preprocess[0]") for error in errors)
+
+
+def test_dumped_workflow_keeps_the_output_scale(scans):
+    from curvemole.core.workflow import dump_workflow, load_workflow
+
+    project = run_workflow(write(scans, {
+        "imports": imports(1), "models": [{"curves": "all", "components": [CONSTANT, gaussian()]}]})).project
+    curve = project.curves[0]
+    project.models[curve.id].components[1].output_scale = 1.25
+    dumped = dump_workflow(project, scans / "dump.yml")
+    components = load_workflow(dumped)["models"][0]["components"]
+    assert "output_scale" not in components[0] and components[1]["output_scale"] == 1.25
+    again = run_workflow(dumped).project
+    values = [item.models[item.curves[0].id].evaluate(curve.x, curve_id=item.curves[0].id) for item in (project, again)]
+    np.testing.assert_allclose(values[1], values[0])
+    for bad in ("2", float("inf"), 0, True):
+        value = {"schema_version": 3, "imports": imports(1),
+                 "models": [{"curves": "all", "components": [gaussian(output_scale=bad)]}]}
+        assert any("output_scale" in error for error in validate_workflow(value))

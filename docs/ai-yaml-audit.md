@@ -557,6 +557,7 @@ Each component supports:
 | `operator` | `add` | `add`, `subtract`, `multiply`, `divide`, or `convolve` |
 | `enabled` | `true` | Disabled components do not contribute to model evaluation |
 | `is_background` | `false` | Marks background components for relevant operations/exports |
+| `output_scale` | `1.0` | Finite nonzero factor on the function's output; written by `dump_workflow` when a joint background uncertainty analysis or a script set it (1.7.2+) |
 | `constraints` | `{}` | Parameter-specific bounds/fixed/link rules |
 
 Built-in function identifiers and parameters:

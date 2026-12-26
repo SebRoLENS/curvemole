@@ -482,6 +482,7 @@ def _build_components(
         component.id = component_spec.get("id", component.id)
         component.enabled = component_spec.get("enabled", True)
         component.is_background = component_spec.get("is_background", False)
+        component.output_scale = float(component_spec.get("output_scale", 1.0))
         for name, rules in component_spec.get("constraints", {}).items():
             parameter = component.parameters[name]
             if "minimum" in rules:
@@ -558,6 +559,8 @@ def dump_workflow(project: Project, path: str | Path) -> Path:
                             "is_background": component.is_background,
                             "operator": component.operator,
                             "metadata": component.metadata,
+                            **({"output_scale": component.output_scale}
+                               if component.output_scale != 1 else {}),
                             "parameters": {
                                 name: parameter.value for name, parameter in component.parameters.items()
                             },

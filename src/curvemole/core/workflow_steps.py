@@ -45,6 +45,10 @@ _BACKGROUND_OPTIONS = frozenset({
 _INTERVAL_KEYS = ("mask_intervals", "unmask_intervals", "fit_ranges")
 _FILTER_OPERATIONS = (LINEAR_FILTER_OPERATIONS | NORMALIZATION_OPERATIONS) - _NORMALIZATIONS
 
+#: Raised while checking parameters: unhashable or unsortable YAML values and
+#: integers too large for a float are user errors too, not program failures.
+_INVALID_VALUE = (CurveMoleError, TypeError, ValueError, OverflowError)
+
 
 def _validate_filter_step(name: str, value: Any) -> list[str]:
     """Validate a ``smooth``, ``derivative``, ``normalize``, ``average`` or ``resample`` mapping."""
@@ -53,7 +57,7 @@ def _validate_filter_step(name: str, value: Any) -> list[str]:
     try:
         if name == "normalize":
             method = value.get("method")
-            if method not in NORMALIZATION_METHODS:
+            if not isinstance(method, str) or method not in NORMALIZATION_METHODS:
                 return [_("method must be one of: {methods}").format(methods=", ".join(NORMALIZATION_METHODS))]
             normalise_filter_parameters(NORMALIZATION_METHODS[method],
                                         {key: item for key, item in value.items() if key != "method"})
@@ -63,17 +67,18 @@ def _validate_filter_step(name: str, value: Any) -> list[str]:
             normalise_resample_parameters(value)
         else:
             normalise_filter_parameters(name, value)
-    except CurveMoleError as exc:
+    except _INVALID_VALUE as exc:
         return [str(exc)]
     return []
 
 
-def _finite_number(value: Any) -> bool:
+def _number(value: Any, *, finite: bool = True) -> bool:
+    """Whether a YAML value is a real number (not a boolean, not NaN)."""
     if isinstance(value, bool) or not isinstance(value, Real):
         return False
     try:
-        return math.isfinite(value)
-    except OverflowError:
+        return math.isfinite(value) if finite else not math.isnan(value)
+    except (OverflowError, TypeError, ValueError):
         return False
 
 
@@ -86,7 +91,7 @@ def _validate_transformation(value: Any) -> list[str]:
     errors = []
     if operation in _SCALAR_OPERATIONS:
         allowed = {"operation", "value"}
-        if not _finite_number(value.get("value")):
+        if not _number(value.get("value")):
             errors.append(_("value must be a finite number"))
         elif operation == "y_divide" and value["value"] == 0:
             errors.append(_("y_divide requires a nonzero value"))
@@ -98,7 +103,7 @@ def _validate_transformation(value: Any) -> list[str]:
         allowed = set(value)
         try:
             normalise_filter_parameters(operation, {key: item for key, item in value.items() if key != "operation"})
-        except CurveMoleError as exc:
+        except _INVALID_VALUE as exc:
             errors.append(str(exc))
     elif operation in {"custom_formula", "column_formula"}:
         target_key = "axis" if operation == "custom_formula" else "target"
@@ -145,7 +150,7 @@ def _validate_background(value: Any) -> list[str]:
                   if key not in _BACKGROUND_OPTIONS | {"method", "name"}}
     try:
         normalise_parameters(method, parameters)
-    except CurveMoleError as exc:
+    except _INVALID_VALUE as exc:
         errors.append(str(exc))
     return errors
 
@@ -182,7 +187,7 @@ def validate_preprocessing(steps: Any) -> list[str]:
                 continue
             for number, pair in enumerate(intervals):
                 if (not isinstance(pair, (list, tuple)) or len(pair) != 2
-                        or not all(_finite_number(item) for item in pair)):
+                        or not all(_number(item) for item in pair)):
                     errors.append(_("{prefix}.{name}[{number}] must contain two finite numbers").format(prefix=prefix, name=name, number=number))
         if "background" in step:
             errors.extend(f"{prefix}.background: {error}" for error in _validate_background(step["background"]))

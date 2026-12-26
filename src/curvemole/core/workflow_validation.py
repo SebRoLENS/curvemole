@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping
 from dataclasses import fields
-from numbers import Real
 from typing import Any
 
 from curvemole.core.errors import CurveMoleError
@@ -15,7 +13,7 @@ from curvemole.core.functions import formula_definition
 from curvemole.core.importers import ColumnMapping, ImportConfig
 from curvemole.core.workflow_inputs import validate_import_source
 from curvemole.core.workflow_selection import SELECTOR_KEYS, validate_curve_selector
-from curvemole.core.workflow_steps import validate_preprocessing
+from curvemole.core.workflow_steps import _number, validate_preprocessing
 from curvemole.i18n import _
 from curvemole.version import WORKFLOW_SCHEMA_VERSION
 
@@ -30,7 +28,7 @@ _IMPORT_KEYS = {
 }
 _COMPONENT_KEYS = {
     "function", "id", "name", "parameters", "metadata", "operator", "enabled",
-    "is_background", "constraints",
+    "is_background", "constraints", "output_scale",
 }
 _RULE_KEYS = {
     "minimum", "maximum", "fixed", "link", "link_scope", "link_reference_scopes",
@@ -70,15 +68,6 @@ def _mapping(value: Any, prefix: str, allowed: set | frozenset, errors: list[str
 
 def _string(value: Any) -> bool:
     return isinstance(value, str) and bool(value.strip())
-
-
-def _number(value: Any, *, finite: bool = True) -> bool:
-    if isinstance(value, bool) or not isinstance(value, Real):
-        return False
-    try:
-        return math.isfinite(value) if finite else not math.isnan(value)
-    except (OverflowError, TypeError, ValueError):
-        return False
 
 
 def _selector(value: Any) -> bool:
@@ -309,6 +298,10 @@ def _components(model: Mapping[str, Any], prefix: str, errors: list[str]) -> Non
         for key in ("enabled", "is_background"):
             if key in component and not isinstance(component[key], bool):
                 errors.append(_("{label}.{key} must be a boolean").format(label=label, key=key))
+        if "output_scale" in component and (
+            not _number(component["output_scale"]) or component["output_scale"] == 0
+        ):
+            errors.append(_("{label}.output_scale must be a finite nonzero number").format(label=label))
         if "operator" in component:
             _enum(component["operator"], {"add", "subtract", "multiply", "divide", "convolve"}, f"{label}.operator", errors)
         if "metadata" in component and not isinstance(component["metadata"], Mapping):
