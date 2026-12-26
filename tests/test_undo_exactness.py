@@ -19,7 +19,7 @@ from curvemole import Component, Curve, Project
 from curvemole.core.data import CurveState, Series
 from curvemole.core.fitting import FitMode, FitPlan
 from curvemole.core.results_store import ResultKey
-from curvemole.gui.data_series_management import delete_selected_series, _duplicate_data
+from curvemole.gui.data_series_management import _duplicate_data, delete_selected_series
 
 
 def _plain(value):

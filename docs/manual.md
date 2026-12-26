@@ -497,7 +497,7 @@ and **State** columns.
   Up/Down navigation skips them. Click a hidden spectrum to inspect it, or check
   its visibility box to include it in navigation again.
 - Double-click an editable name, or right-click and choose **Rename data…** or
-  **Rename series…**. Series names must remain unique.
+  **Rename series…**. Series names must remain unique. A rename supports Undo/Redo.
 - Select one or more series headers and choose **Delete series…** or
   **Delete selected series…**. If any selected series contains data, one confirmation
   covers the entire selection. Undo restores the series, curves, models and results.
@@ -519,7 +519,8 @@ and **State** columns.
   one of the selected spectra and choose **Selected spectra palette**. The colours
   follow tree order even across series; only selected spectra change, without
   changing series palettes. The operation is a single Undo/Redo step.
-- Use the search field to filter curves by name without removing them.
+- Use the search field to filter curves by name without removing them. The filter stays
+  active while you edit or import data, until you clear the field.
 
 Curve states are:
 
@@ -1178,7 +1179,8 @@ requires an exact matching x value on transferred point masks.
 
 A graphical mask action is placed on the application Undo stack. Press **Ctrl+Z** to
 undo it or **Ctrl+Y** to redo it. The
-project also stores mask arrays and numeric mask intervals.
+project also stores mask arrays and numeric mask intervals. A mask that changes no data
+point, for example a range outside the data, leaves the fit current.
 
 Fits, including Quick Fit and sequential fitting, also support Undo/Redo. Undo
 restores the pre-fit models, parameter values, fit results, and sequential pause
@@ -1186,6 +1188,8 @@ state; Redo restores the completed fit without running the solver again. Cancell
 or failed worker operations restore the previous state. The Undo stack retains
 the latest 20 operations (fits and other edits combined); input data arrays are not
 duplicated for fit history. Undo/Redo are disabled while a worker is running.
+Undoing a fit or a removal keeps the uncertainty analyses run later on other spectra.
+An analysis of the undone fit itself is withdrawn with it and returns with Redo.
 
 Quick Fit is available before opening Fit…: its first run uses the default
 independent-fit settings on the selected curves, falling back to the active
@@ -1721,7 +1725,8 @@ removes the subtraction, so **Not subtracted** is then the expected status.
 The same dialog can apply the operation to every eligible spectrum, using the enabled
 functions already marked as background in each model. **Data > Revert background...**
 lists only spectra changed by this dedicated subtraction command and restores the
-selected ones, including the relevant function states. **View options > Background >
+selected ones, including the relevant function states. A spectrum is shown as fitted
+afterwards only if its recorded fit matches the restored data and model. **View options > Background >
 Remove fitted background in this view** instead removes the enabled marked background
 only from the plot; it never changes curve arrays, fit inputs, or exported values.
 
