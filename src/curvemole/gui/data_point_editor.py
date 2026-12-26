@@ -178,12 +178,7 @@ class DataPointEditor(QWidget):
         x_offset, y_offset = self.workspace._active_display_offsets()
         xx = np.asarray(x, dtype=float) + x_offset
         yy = np.asarray(y, dtype=float) - self._background(np.asarray(x)) + y_offset
-        with np.errstate(divide="ignore", invalid="ignore"):
-            if self.workspace.plot.ctrl.logXCheck.isChecked():
-                xx = np.log10(xx)
-            if self.workspace.plot.ctrl.logYCheck.isChecked():
-                yy = np.log10(yy)
-        return xx, yy
+        return self.workspace._view_x(xx), self.workspace._view_y(yy)
 
     def nearest_index(self, scene_position):
         curve = self._curve()
@@ -263,16 +258,11 @@ class DataPointEditor(QWidget):
         yy = drag["anchor"][1] + float(end.y()) - drag["start"][1]
         x_offset, y_offset = self.workspace._active_display_offsets()
         axes = self.axes.currentData()
-        try:
-            x = (10.0**xx if self.workspace.plot.ctrl.logXCheck.isChecked() else xx) - x_offset
-            if "x" not in axes:
-                x = drag["old"][0]
-            y = (10.0**yy if self.workspace.plot.ctrl.logYCheck.isChecked() else yy) - y_offset
-            y += float(self._background(np.array([x]))[0])
-            if "y" not in axes:
-                y = drag["old"][1]
-        except (OverflowError, ValueError):
+        x = self.workspace._data_x(xx) - x_offset if "x" in axes else drag["old"][0]
+        if not math.isfinite(x):
             return
+        y = (self.workspace._data_y(yy) - y_offset + float(self._background(np.array([x]))[0])
+             if "y" in axes else drag["old"][1])
         if not np.isfinite(x) or not np.isfinite(y):
             return
         drag["new"] = (x, y)
@@ -280,7 +270,7 @@ class DataPointEditor(QWidget):
         self._update_selection((x, y))
 
     def _preview_point(self, index, x, y):
-        from curvemole.gui.rendering import _optimise_plot_data_item
+        from curvemole.gui.rendering import _optimise_plot_data_item, unmasked_connections
 
         curve = self._curve()
         xx, yy = curve.x.copy(), curve.y.copy()
@@ -290,7 +280,7 @@ class DataPointEditor(QWidget):
         keep = ~curve.effective_mask
         item = self.workspace._data_items.get(curve.id)
         if item is not None:
-            item.setData(xx[keep] + x_offset, display_y[keep])
+            item.setData(xx[keep] + x_offset, display_y[keep], connect=unmasked_connections(~keep))
             _optimise_plot_data_item(item, adaptive=self.workspace.display_mode.currentIndex() != 0)
         if self._points is not None:
             self._points.setData(xx[keep] + x_offset, display_y[keep])
@@ -298,7 +288,8 @@ class DataPointEditor(QWidget):
         error_item = self.workspace._error_items.get(curve.id)
         if error_item is not None:
             from curvemole.gui.data_errors import error_bar_item
-            preview = error_bar_item(curve, xx + x_offset, display_y, keep, curve.colour)
+            preview = error_bar_item(curve, xx + x_offset, display_y, keep, curve.colour,
+                                     log=self.workspace._log_axes())
             if preview is not None:
                 ex, ey = preview.getOriginalDataset()
                 error_item.setData(ex, ey)

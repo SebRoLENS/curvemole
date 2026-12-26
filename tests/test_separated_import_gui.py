@@ -198,3 +198,14 @@ def test_normal_error_axes_conflict_and_missing_column(dialog_factory):
     dialog.y_columns.item(2).setCheckState(Qt.CheckState.Checked)
     with pytest.raises(ValueError, match="Select the error"):
         dialog.mapping()
+
+
+def test_header_changes_preserve_the_uncertainty_columns(dialog_factory):
+    dialog = dialog_factory("x,y,ex,ey", "0,10,3,2")
+    dialog.sigma_x.setCurrentIndex(dialog.sigma_x.findData("ex"))
+    dialog.uncertainty_kind.setCurrentIndex(1)
+    dialog.uncertainty_column.setCurrentIndex(dialog.uncertainty_column.findData("ey"))
+    for header, names in ((False, ("Column 3", "Column 4")), (True, ("ex", "ey"))):
+        dialog.header.setChecked(header)
+        mapping = dialog.mapping()
+        assert (mapping.sigma_x, mapping.sigma_y) == names

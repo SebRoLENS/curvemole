@@ -11,17 +11,25 @@ from pathlib import Path
 import numpy as np
 
 from curvemole.core.data import Curve, Series
+from curvemole.core.errors import ConstraintError, DataValidationError
 from curvemole.core.models import Component
 
 _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
+#: A saved data value: Fityk also writes nan, -nan and inf.
+_VALUE = rf"{_NUMBER}|[+-]?(?:nan|inf(?:inity)?)"
 _POINT = re.compile(
-    rf"X\[(\d+)\]\s*=\s*({_NUMBER})\s*,\s*Y\[\1\]\s*=\s*({_NUMBER})"
-    rf"\s*,\s*S\[\1\]\s*=\s*({_NUMBER})\s*,\s*A\[\1\]\s*=\s*([01])\s*$",
+    rf"X\[(\d+)\]\s*=\s*({_VALUE})\s*,\s*Y\[\1\]\s*=\s*({_VALUE})"
+    rf"\s*,\s*S\[\1\]\s*=\s*({_VALUE})\s*,\s*A\[\1\]\s*=\s*([01])\s*$",
     re.I,
 )
 _FUNC = re.compile(r"^%([\w]+)\s*=\s*([A-Za-z]\w*)\((.*)\)$")
 _VAR = re.compile(r"^\$([\w]+)\s*=\s*(.+)$")
-_MODEL = re.compile(r"^(?:@(\d+)\s*:\s*)?F\s*(\+?=)\s*(.*)$")
+_MODEL = re.compile(r"^(?:@(\d+|\*)\s*:\s*)?F\s*(\+?=)\s*(.*)$")
+#: Commands that change data or a model and are not converted.
+_UNSUPPORTED = re.compile(
+    r"^(?:@[\d*+]+\s*(?::|=(?!\s*0\s*$))|(?:guess|delete|copy)\b|%\w+\.\w+\s*=|[XYAS]\s*(?:\[.*?\])?\s*[-+*/]?=|[FZ]\b)")
+#: Longest expression evaluated; the ones Fityk saves are far shorter.
+MAX_EXPRESSION = 2000
 _TITLE = re.compile(r"^(?:@(\d+)\s*:\s*)?title\s*=\s*['\"](.*?)['\"]$")
 #: Largest (decompressed) project read; a small .fit.gz must not exhaust memory.
 MAX_PROJECT_BYTES = 256 * 1024 * 1024
@@ -77,11 +85,59 @@ def _split_arguments(value):
     return parts
 
 
+class FitykImportError(DataValidationError, ValueError):
+    """A file that cannot be imported: CurveMole reports it and keeps the plugin enabled."""
+
+
+class _Variables(dict):
+    """Fityk ``$variables``; each is evaluated once, however often it is used."""
+
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.values_known = {}
+
+
+def _split_domain(expr):
+    """``~5 [0:10]`` as ``("~5", "0", "10")``; the limits are None without a domain."""
+    expr = expr.strip()
+    start = expr.rfind("[")
+    if not expr.endswith("]") or start < 0:
+        return expr, None, None
+    lower, separator, upper = expr[start + 1:-1].partition(":")
+    return expr[:start].strip(), (lower.strip() if separator else None), (upper.strip() if separator else None)
+
+
+def _resolve(expr, variables):
+    """Follow plain references: ``(kind, text, variable)`` of a function argument.
+
+    ``kind`` is "free" for ``~number``, "derived" for an expression that depends on
+    a free variable, and "fixed" for a constant.
+    """
+    text, variable, seen = expr.strip(), None, set()
+    while re.fullmatch(r"\$\w+", text) and text[1:] in variables and text[1:] not in seen:
+        variable = text[1:]
+        seen.add(variable)
+        text = variables[variable].strip()
+    if text.startswith("~"):
+        return "free", text, variable
+    pending, visited = [text], set()
+    while pending:
+        part = pending.pop()
+        if "~" in part:
+            return "derived", text, variable
+        for name in re.findall(r"\$(\w+)", part):
+            if name not in visited and name in variables:
+                visited.add(name)
+                pending.append(variables[name])
+    return "fixed", text, variable
+
+
 def _numeric(expr, variables, seen=frozenset()):
     """Evaluate only arithmetic and named numeric variables; never execute Python."""
-    expr = expr.strip()
-    expr = re.sub(r"\[\s*[^]]*\s*\]$", "", expr)  # Fityk free-variable domain
-    expr = expr.strip("{}").lstrip("~").replace("^", "**")
+    if len(expr) > MAX_EXPRESSION:
+        raise ValueError(_("Unsupported Fityk expression"))
+    expr = _split_domain(expr)[0]  # without the domain of a free variable
+    expr = expr.lstrip("~").replace("{", "(").replace("}", ")").replace("^", "**")
     expr = re.sub(r"\$([A-Za-z_]\w*)", r"\1", expr)
     operators = {
         ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b,
@@ -102,7 +158,10 @@ def _numeric(expr, variables, seen=frozenset()):
                 return math.log(2)
             if node.id in seen or node.id not in variables:
                 raise ValueError(_("Unresolved Fityk variable: {name}").format(name=node.id))
-            return _numeric(variables[node.id], variables, seen | {node.id})
+            known = getattr(variables, "values_known", {})
+            if node.id not in known:
+                known[node.id] = _numeric(variables[node.id], variables, seen | {node.id})
+            return known[node.id]
         if isinstance(node, ast.UnaryOp) and type(node.op) in (ast.UAdd, ast.USub):
             v = visit(node.operand)
             return v if isinstance(node.op, ast.UAdd) else -v
@@ -119,7 +178,9 @@ def _numeric(expr, variables, seen=frozenset()):
     return result
 
 
-def _model_component(name, definition, variables):
+def _model_component(name, definition, variables, notes=None):
+    """The CurveMole component of a Fityk function; ``notes`` receives what is lost."""
+    notes = [] if notes is None else notes
     kind, arguments = definition
     names = {
         "Gaussian": ("height", "center", "hwhm"),
@@ -134,8 +195,9 @@ def _model_component(name, definition, variables):
         "Linear": ("intercept", "slope"),
     }.get(kind)
     polynomial = re.fullmatch(r"Polynomial([2-6])", kind)
-    if polynomial:
-        names = tuple(f"a{i}" for i in range(int(polynomial[1]) + 1))
+    order = {"Quadratic": 2, "Cubic": 3}.get(kind, int(polynomial[1]) if polynomial else None)
+    if order:
+        names = tuple(f"a{i}" for i in range(order + 1))
     if kind == "Spline":
         count = len(_split_arguments(arguments))
         if count < 4 or count % 2:
@@ -160,8 +222,15 @@ def _model_component(name, definition, variables):
     h = values.get("height", 0.0)
     width = values.get("hwhm", values.get("gwidth", 0.0))
     if kind in ("Gaussian", "GaussianA", "Lorentzian", "LorentzianA",
-                "PseudoVoigt", "PseudoVoigtA", "Voigt", "VoigtA") and width <= 0:
+                "PseudoVoigt", "PseudoVoigtA", "Voigt", "VoigtA") and width == 0:
         raise ValueError(_("Peak width must be positive"))
+    # Fityk fits can converge to a negative width. The height-based functions
+    # depend on its square; the area ones contain area/width, so the sign of the
+    # area changes with it.
+    sign = -1.0 if width < 0 else 1.0
+    width = abs(width)
+    if "area" in values:
+        values["area"] *= sign
     if kind == "Gaussian":
         fid = "gaussian"
         initial = {"area": h * width * math.sqrt(math.pi / math.log(2)),
@@ -209,7 +278,7 @@ def _model_component(name, definition, variables):
                        "sigma": sigma, "gamma": gamma}
     elif kind == "Constant":
         fid, initial = "constant", {"offset": h}
-    elif polynomial:
+    elif order:
         fid = "polynomial"
         initial = {f"c{i}": values[f"a{i}"] for i in range(len(names))}
     elif kind == "Spline":
@@ -217,72 +286,101 @@ def _model_component(name, definition, variables):
         initial = {f"y{i}": values[f"y{i}"] for i in range(len(names) // 2)}
     else:
         fid, initial = "linear", values
-    metadata = {"order": int(polynomial[1])} if polynomial else {}
+    metadata = {"order": order} if order else {}
     if kind == "Spline":
         metadata["x_nodes"] = [values[f"x{i}"] for i in range(len(names) // 2)]
+        if np.any(np.diff(metadata["x_nodes"]) <= 0):
+            raise ValueError(_("Spline X nodes must be strictly increasing"))
     component = Component.create(fid, name=name, initial=initial, metadata=metadata)
-    component.is_background = kind in ("Constant", "Linear", "Spline") or bool(polynomial)
+    component.is_background = kind in ("Constant", "Linear", "Spline") or bool(order)
     component.metadata["fityk"] = {"function": kind, "arguments": arguments}
-    # A literal number is fixed in Fityk; ~number is adjustable. A reference
-    # to a shared/derived variable is retained as provenance, not a live link.
+    # Which Fityk argument sets each parameter, with its conversion factor. The
+    # conversions that also depend on another argument (height -> area,
+    # shape -> gamma, shape -> eta of the height-based PseudoVoigt) are not here.
     if kind == "Constant":
-        source = {"offset": supplied["height"]}
+        source = {"offset": ("height", 1.0)}
     elif kind == "Linear":
-        source = {"intercept": supplied["intercept"], "slope": supplied["slope"]}
-    elif polynomial:
-        source = {f"c{i}": supplied[f"a{i}"] for i in range(len(names))}
+        source = {"intercept": ("intercept", 1.0), "slope": ("slope", 1.0)}
+    elif order:
+        source = {f"c{i}": (f"a{i}", 1.0) for i in range(len(names))}
     elif kind == "Spline":
-        source = {f"y{i}": supplied[f"y{i}"] for i in range(len(names) // 2)}
+        source = {f"y{i}": (f"y{i}", 1.0) for i in range(len(names) // 2)}
     else:
-        source = {"center": supplied["center"]}
+        source = {"center": ("center", 1.0)}
         if kind in ("Voigt", "VoigtA"):
-            source["sigma"] = supplied["gwidth"]
+            source["sigma"] = ("gwidth", sign / math.sqrt(2))
+        elif fid == "gaussian":
+            source["sigma"] = ("hwhm", sign / math.sqrt(2 * math.log(2)))
+        elif fid == "lorentzian":
+            source["gamma"] = ("hwhm", sign)
         else:
-            source[{"Gaussian": "sigma", "GaussianA": "sigma",
-                    "Lorentzian": "gamma", "LorentzianA": "gamma",
-                    "PseudoVoigt": "fwhm", "PseudoVoigtA": "fwhm"}[kind]] = supplied["hwhm"]
+            source["fwhm"] = ("hwhm", 2 * sign)
         if kind.endswith("A"):
-            source["area"] = supplied["area"]
+            source["area"] = ("area", sign)
         if kind == "PseudoVoigtA":
-            source["eta"] = supplied["shape"]
-    component.metadata["fityk"]["parameter_sources"] = source
-    for target, expr in source.items():
-        if re.fullmatch(_NUMBER, expr.strip()):
-            component.parameters[target].fixed = True
-        elif expr.startswith("$"):
-            variable = variables.get(expr[1:])
-            if variable is not None and not variable.strip().startswith("~"):
-                component.parameters[target].fixed = True
-        variable = variables.get(expr.strip().lstrip("$")) if expr.strip().startswith("$") else expr
-        domain = re.search(r"\[\s*([^]:]*)\s*:\s*([^]]*)\s*\]$", variable or "")
-        if domain and target in ("center", "sigma", "gamma", "fwhm"):
-            factor = (1 / math.sqrt(2) if kind in ("Voigt", "VoigtA") and target == "sigma" else
-                      1 / math.sqrt(2 * math.log(2)) if target == "sigma" else
-                      2 if target == "fwhm" else 1)
-            lower = _numeric(domain[1], variables) * factor if domain[1].strip() else -math.inf
-            upper = _numeric(domain[2], variables) * factor if domain[2].strip() else math.inf
-            parameter = component.parameters[target]
-            parameter.minimum = max(parameter.minimum, lower)
-            parameter.maximum = min(parameter.maximum, upper)
-            parameter.validate()
-    def fixed(expr):
-        if expr.startswith("$"):
-            expr = variables.get(expr[1:], "").strip()
-        return bool(expr) and not expr.startswith("~")
+            source["eta"] = ("shape", 1.0)
+    component.metadata["fityk"]["parameter_sources"] = {
+        target: supplied[argument] for target, (argument, _factor) in source.items()}
+    resolved = {argument: _resolve(supplied[argument], variables) for argument in names}
 
-    if kind in ("Gaussian", "Lorentzian", "PseudoVoigt", "Voigt"):
-        height_expr = supplied["height"].strip()
-        width_expr = supplied.get("hwhm", supplied.get("gwidth", "")).strip()
-        area_fixed = fixed(height_expr) and fixed(width_expr)
-        if kind in ("PseudoVoigt", "Voigt"):
-            area_fixed = area_fixed and fixed(supplied["shape"])
-        component.parameters["area"].fixed = area_fixed
-        if kind == "PseudoVoigt":
-            component.parameters["eta"].fixed = fixed(supplied["shape"])
-    if kind == "PseudoVoigtA":
-        component.parameters["eta"].fixed = fixed(supplied["shape"])
-    if kind in ("Voigt", "VoigtA") and fid == "voigt":
-        component.parameters["gamma"].fixed = fixed(supplied["gwidth"]) and fixed(supplied["shape"])
+    def note(text, argument):
+        notes.append(f"%{name}: " + text.format(parameter=argument, expression=supplied[argument][:60]))
+
+    # A literal number is fixed in Fityk; ~number is adjustable. An expression of
+    # adjustable variables keeps its value and becomes adjustable on its own.
+    for argument, (state, _text, _variable) in resolved.items():
+        if state == "derived":
+            note(_("{parameter} was computed from other parameters ({expression}); it is now independent"),
+                 argument)
+    for target, (argument, factor) in source.items():
+        state, text, _variable = resolved[argument]
+        parameter = component.parameters[target]
+        parameter.fixed = state == "fixed"
+        _value, low, high = _split_domain(text)
+        if state != "free" or (low is None and high is None):
+            continue
+        low = _numeric(low, variables) * factor if low else -math.inf * factor
+        high = _numeric(high, variables) * factor if high else math.inf * factor
+        low, high = max(parameter.minimum, min(low, high)), min(parameter.maximum, max(low, high))
+        # Fityk can save a value outside its domain; keep the value, not the limit.
+        if not low <= parameter.value <= high:
+            note(_("the limits of {parameter} exclude its saved value; they were not imported"), argument)
+        low, high = (low if low <= parameter.value else parameter.minimum,
+                     high if parameter.value <= high else parameter.maximum)
+        previous = parameter.minimum, parameter.maximum
+        parameter.minimum, parameter.maximum = low, high
+        try:
+            parameter.validate()
+        except ConstraintError:
+            parameter.minimum, parameter.maximum = previous
+            note(_("the limits of {parameter} are not valid; they were not imported"), argument)
+
+    converted = {argument for argument, _factor in source.values()}
+    indirect = [argument for argument in names if argument not in converted and argument[0] != "x"]
+    for argument in indirect:
+        state, text, _variable = resolved[argument]
+        # The default domain of a shape [0:1] is implied by eta and gamma >= 0.
+        if state == "free" and any(_split_domain(text)[1:]) and not (
+                argument == "shape" and _split_domain(text)[1:] == ("0", "1")):
+            note(_("the limits of {parameter} have no equivalent and were not imported"), argument)
+
+    def adjustable(target, *arguments):
+        """Free unless every argument is fixed; report a constraint that disappears."""
+        fixed = [argument for argument in arguments if resolved[argument][0] == "fixed"]
+        component.parameters[target].fixed = len(fixed) == len(arguments)
+        if len(fixed) < len(arguments) and arguments[0] in fixed:
+            note(_("{parameter} was fixed and has no equivalent; it can now change in a fit"), arguments[0])
+
+    if kind == "PseudoVoigt":
+        adjustable("eta", "shape")
+        adjustable("area", "height", "hwhm", "shape")
+    elif kind == "Voigt":
+        # With a fixed shape only, the shape itself is reported below.
+        adjustable("area", "height", "gwidth", *(["shape"] if fid == "voigt" else []))
+    elif kind in ("Gaussian", "Lorentzian"):
+        adjustable("area", "height", "hwhm")
+    if fid == "voigt":
+        adjustable("gamma", "shape", "gwidth")
     return component
 
 
@@ -291,8 +389,10 @@ def _load_external(spec, directory):
     words = shlex.split(spec)
     if not words:
         raise ValueError(_("Missing data path"))
-    fields = words[0].split(":")
-    file_name = fields[0].replace("_SCRIPT_DIR_", str(directory))
+    drive = re.match(r"[A-Za-z]:(?=[\\/])", words[0])  # C:\\data\\x.dat:1:2::
+    prefix = drive[0] if drive else ""
+    fields = words[0][len(prefix):].split(":")
+    file_name = (prefix + fields[0]).replace("_SCRIPT_DIR_", str(directory))
     source = Path(file_name)
     if not source.is_absolute():
         source = directory / source
@@ -328,54 +428,97 @@ def _strip_comment(line):
     return line.strip()
 
 
-def parse_project(path):
-    path = Path(path)
-    if path.suffix.lower() not in (".fit", ".gz"):
-        raise ValueError(_("Choose a Fityk .fit project"))
-    if path.suffix.lower() == ".gz":
-        import gzip
-        opener = gzip.open
-    else:
-        opener = open
-    with opener(path, "rt", encoding="utf-8-sig") as stream:
-        source = stream.read(MAX_PROJECT_BYTES + 1)
-    if len(source) > MAX_PROJECT_BYTES:
-        raise ValueError(_("The Fityk project is too large to import."))
-    if not re.match(r"\s*#\s*Fityk\b", source, re.I):
-        raise ValueError(_("This is not a Fityk project (.fit saved state or script)"))
-    datasets = {}
-    definitions, variables, models, warnings = {}, {}, {}, []
-    current = 0
-    datasets[0] = {"points": {}, "title": "Dataset 0", "external": None}
+def _commands(source):
+    """Commands of a script: lines, or parts of a line separated by ``;`` outside quotes."""
     for raw in source.splitlines():
         line = raw.strip()
         if not line or line.startswith("#"):
             continue
         # Strip inline comments outside quoted strings (Fityk state output).
-        line = _strip_comment(line)
-        if line.startswith("@+ ="):
-            current = max(datasets) + 1
-            datasets[current] = {"points": {}, "title": f"Dataset {current}", "external": None}
+        line, quote, start = _strip_comment(line), None, 0
+        for index, char in enumerate(line):
+            if quote:
+                quote = None if char == quote else quote
+            elif char in "'\"":
+                quote = char
+            elif char == ";":
+                yield line[start:index].strip()
+                start = index + 1
+        yield line[start:].strip()
+
+
+def _read_project(path):
+    """Text of the project and the warnings raised by reading it."""
+    if path.suffix.lower() == ".gz":
+        import gzip
+        opener = gzip.open
+    else:
+        opener = open
+    try:
+        with opener(path, "rb") as stream:
+            content = stream.read(MAX_PROJECT_BYTES + 1)
+    except (OSError, EOFError) as exc:
+        raise FitykImportError(_("The Fityk project cannot be read: {error}").format(error=exc)) from exc
+    if len(content) > MAX_PROJECT_BYTES:
+        raise FitykImportError(_("The Fityk project is too large to import."))
+    try:
+        return content.decode("utf-8-sig"), []
+    except UnicodeDecodeError:
+        # Only titles can hold other characters: numbers and commands are ASCII.
+        return content.decode("latin-1"), [_("The file is not UTF-8: check accented letters in titles.")]
+
+
+def parse_project(path):
+    path = Path(path)
+    if path.suffix.lower() not in (".fit", ".gz"):
+        raise FitykImportError(_("Choose a Fityk .fit project"))
+    source, warnings = _read_project(path)
+    if not re.match(r"\s*#\s*Fityk\b", source, re.I):
+        raise FitykImportError(_("This is not a Fityk project (.fit saved state or script)"))
+    datasets, expected = {}, {}
+    definitions, variables, models = {}, _Variables(), {}
+    current = 0
+
+    def dataset(index):
+        return datasets.setdefault(
+            index, {"points": {}, "title": f"Dataset {index}", "external": None})
+
+    dataset(0)
+    for line in _commands(source):
+        added = re.match(r"^@\+\s*([=<])\s*(.*)$", line)
+        if added:
+            first = datasets[0]
+            unused = len(datasets) == 1 and not first["points"] and not first["external"]
+            # In a script the first file goes to the initial, empty @0.
+            current = 0 if added[1] == "<" and unused else max(datasets) + 1
+            if added[1] == "<":
+                dataset(current)["external"] = added[2]
+            else:
+                dataset(current)
+                if added[2].strip() != "0":
+                    warnings.append(_("Command not imported: {command}").format(command=line[:70]))
             continue
         use = re.fullmatch(r"use\s+@(\d+)", line)
         if use:
             current = int(use[1])
-            datasets.setdefault(current, {"points": {}, "title": f"Dataset {current}", "external": None})
+            dataset(current)
             continue
         title = _TITLE.fullmatch(line)
         if title:
-            idx = int(title[1]) if title[1] else current
-            datasets.setdefault(idx, {"points": {}, "title": f"Dataset {idx}", "external": None})["title"] = title[2]
+            dataset(int(title[1]) if title[1] else current)["title"] = title[2]
             continue
         point = _POINT.fullmatch(line)
         if point:
-            datasets[current]["points"][int(point[1])] = (
+            dataset(current)["points"][int(point[1])] = (
                 float(point[2]), float(point[3]), float(point[4]), point[5] == "1")
+            continue
+        size = re.fullmatch(r"M\s*=\s*(\d+)", line)
+        if size:
+            expected[current] = int(size[1])
             continue
         external = re.match(r"^@(\d+)\s*<\s*(.*)$", line)
         if external:
-            idx = int(external[1])
-            datasets.setdefault(idx, {"points": {}, "title": f"Dataset {idx}", "external": None})["external"] = external[2]
+            dataset(int(external[1]))["external"] = external[2]
             continue
         variable = _VAR.fullmatch(line)
         if variable:
@@ -387,27 +530,47 @@ def parse_project(path):
             continue
         model = _MODEL.fullmatch(line)
         if model:
-            idx = int(model[1]) if model[1] else current
+            targets = (sorted(datasets) if model[1] == "*" else
+                       [int(model[1]) if model[1] else current])
             names = re.findall(r"%([A-Za-z_]\w*)", model[3])
-            if not names and model[3].strip() not in ("0", ""):
-                warnings.append(_("@{index}: inline model functions were not imported").format(index=idx))
-            models[idx] = models.get(idx, []) + names if model[2] == "+=" else names
+            rest = re.sub(r"%[A-Za-z_]\w*(?![\w.(])", "", model[3])
+            for idx in targets:
+                if rest.strip("+ \t") not in ("0", ""):
+                    warnings.append(_("@{index}: inline model functions were not imported").format(index=idx))
+                models[idx] = models.get(idx, []) + names if model[2] == "+=" else names
             continue
         if re.fullmatch(r"X\s*=\s*" + _NUMBER, line):
             continue  # saved-state sorting hint, not an axis transformation
-        if re.match(r"^(?:@\d+\s*:\s*)?(?:[XYASZ]\s*=|Z\s*\+?=)", line):
+        if re.match(r"^(?:@[\d*]+\s*:\s*)?(?:[XYASZ]\s*=|Z\s*\+?=)", line):
             warnings.append(_("Transformation or zero-shift was not applied: {command}")
                             .format(command=line[:70]))
+        elif _UNSUPPORTED.match(line):
+            warnings.append(_("Command not imported: {command}").format(command=line[:70]))
     prepared = []
     for idx, data in sorted(datasets.items()):
         points = data["points"]
         if points:
-            if list(sorted(points)) != list(range(len(points))):
-                raise ValueError(_("Dataset @{index} has missing point indices").format(index=idx))
+            missing = max(expected.get(idx, 0), max(points) + 1) - len(points)
+            if missing:
+                warnings.append(ngettext(
+                    "@{index}: {count} data point is missing from the file or unreadable",
+                    "@{index}: {count} data points are missing from the file or unreadable",
+                    missing).format(index=idx, count=missing))
             array = np.asarray([points[i][:3] for i in sorted(points)], dtype=float)
             x, y, sigma = array.T
             active = np.asarray([points[i][3] for i in sorted(points)], dtype=bool)
-            sigma = sigma if np.all(np.isfinite(sigma) & (sigma > 0)) else None
+            usable = np.isfinite(sigma) & (sigma > 0)
+            unusable = int(np.count_nonzero(~usable))
+            if not usable.any():
+                sigma = None
+                warnings.append(_("@{index}: no positive uncertainties; the spectrum is not weighted")
+                                .format(index=idx))
+            elif unusable:
+                # CurveMole leaves such rows out of the fit; the others keep their weight.
+                warnings.append(ngettext(
+                    "@{index}: {count} point without a positive uncertainty is left out of fits",
+                    "@{index}: {count} points without a positive uncertainty are left out of fits",
+                    unusable).format(index=idx, count=unusable))
         elif data["external"]:
             try:
                 x, y, sigma = _load_external(data["external"], path.parent)
@@ -416,6 +579,9 @@ def parse_project(path):
                                 .format(index=idx, error=exc))
                 continue
             active = np.ones(len(x), dtype=bool)
+            if sigma is None:
+                warnings.append(_("@{index}: the data file has no uncertainties. Fityk weights such data by "
+                                  "max(1, sqrt(y)); here the fit is not weighted").format(index=idx))
         else:
             continue
         if len(x) < 2:
@@ -433,25 +599,35 @@ def parse_project(path):
                        for start, stop in edges.reshape(-1, 2)]
         components = []
         for name in models.get(idx, []):
+            notes = []
             try:
-                components.append(_model_component(name, definitions[name], variables))
-            except (KeyError, ValueError, ArithmeticError, SyntaxError) as exc:
+                component = _model_component(name, definitions[name], variables, notes)
+            except (KeyError, ValueError, ArithmeticError, SyntaxError, DataValidationError,
+                    ConstraintError) as exc:
                 warnings.append(f"@{idx} %{name}: {exc}")
+                continue
+            components.append(component)
+            warnings.extend(f"@{idx} {text}" for text in notes)
+            nodes = component.metadata.get("x_nodes")
+            used = x[active & np.isfinite(x)]
+            if nodes and used.size and (used.min() < nodes[0] or used.max() > nodes[-1]):
+                warnings.append(_("@{index} %{name}: active data extend beyond the spline nodes, where "
+                                  "CurveMole continues the curve differently from Fityk")
+                                .format(index=idx, name=name))
         prepared.append((curve, components))
     if not prepared:
-        raise ValueError(_("No readable Fityk spectra found. {details}")
+        raise FitykImportError(_("No readable Fityk spectra found. {details}")
                          .format(details="; ".join(warnings[:3])))
     # A Fityk $variable used for the same CurveMole parameter in several
     # functions remains a shared, editable parameter. Derived conversions
     # (height -> area, gwidth*shape -> gamma) deliberately stay unlinked.
-    shared = {}
+    shared, uses = {}, {}
     for curve, components in prepared:
         for component in components:
-            for parameter_name, expr in component.metadata["fityk"]["parameter_sources"].items():
-                if not expr.startswith("$") or parameter_name not in component.parameters:
-                    continue
-                variable = expr[1:]
-                if not variables.get(variable, "").strip().startswith("~"):
+            sources = component.metadata["fityk"]["parameter_sources"]
+            for parameter_name, expr in sources.items():
+                state, _text, variable = _resolve(expr, variables)
+                if state != "free" or variable is None or parameter_name not in component.parameters:
                     continue
                 parameter = component.parameters[parameter_name]
                 key = (variable, parameter_name)
@@ -461,6 +637,17 @@ def parse_project(path):
                     parameter.validate()
                 else:
                     shared[key] = (f"{curve.id}.{component.id}.{parameter_name}", parameter.value)
+                    uses.setdefault(variable, []).append(parameter_name)
+            # Arguments without a parameter of their own cannot be linked.
+            for argument in _split_arguments(component.metadata["fityk"]["arguments"]):
+                expr = argument.split("=", 1)[-1].strip()
+                state, _text, variable = _resolve(expr, variables)
+                if state == "free" and variable is not None and expr not in sources.values():
+                    uses.setdefault(variable, []).append(None)
+    for variable, targets in uses.items():
+        if len(targets) > 1:
+            warnings.append(_("${variable} was shared by several parameters that are not all linked now")
+                            .format(variable=variable))
     return prepared, warnings
 
 
@@ -497,7 +684,11 @@ def import_fityk(context):
     if hide_errors:
         message.append(_("Error bars hidden; uncertainties retained."))
     if warnings:
-        message.append(_("Skipped: {warnings}").format(warnings="; ".join(warnings[:12])))
+        message.append(_("Not imported or changed: {warnings}").format(warnings="; ".join(warnings[:12])))
+        if len(warnings) > 12:
+            message.append(ngettext("{count} more message is stored in the project.",
+                                    "{count} more messages are stored in the project.",
+                                    len(warnings) - 12).format(count=len(warnings) - 12))
     return " ".join(message)
 
 

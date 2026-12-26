@@ -44,6 +44,12 @@ class PointPlacementEditor:
     def can_undo(self) -> bool:
         return bool(self._history)
 
+    def discard_history(self) -> None:
+        """Forget earlier states (their values belong to another function role)."""
+        self._history.clear()
+        self._drag_index = None
+        self._drag_before = None
+
     def record(self) -> None:
         self._history.append(list(self.workspace._spline_points))
 
@@ -73,31 +79,25 @@ class PointPlacementEditor:
     def data_position(self, position: QPointF, *, scene: bool = True) -> tuple[float, float]:
         w = self.workspace
         point = w.view_box.mapSceneToView(position) if scene else position
-        x, y = float(point.x()), float(point.y())
-        try:
-            if w.plot.ctrl.logXCheck.isChecked():
-                x = 10.0 ** x
-            if w.plot.ctrl.logYCheck.isChecked():
-                y = 10.0 ** y
-        except OverflowError:
+        x, y = w._from_display_coordinates(w._data_x(point.x()), w._data_y(point.y()))
+        if not (math.isfinite(x) and math.isfinite(y)):
             return math.nan, math.nan
-        return w._from_display_coordinates(x, y)
+        # Points hold the function's own values, without the background below it.
+        return x, w.placement.function_value(x, y)
 
     def _point_at(self, position: QPointF) -> int | None:
         """Use a fixed screen radius, independent of data range, zoom or offsets."""
+        return self.nearest(position, 12.0)
+
+    def nearest(self, position: QPointF, radius: float = math.inf) -> int | None:
+        """The point closest to a scene position, measured on the screen."""
         w = self.workspace
         x_offset, y_offset = w._active_display_offsets()
-        nearest, distance = None, 12.0 ** 2
-        for index, (x, y) in enumerate(w._spline_points):
-            x, y = x + x_offset, y + y_offset
-            if w.plot.ctrl.logXCheck.isChecked():
-                if x <= 0:
-                    continue
-                x = math.log10(x)
-            if w.plot.ctrl.logYCheck.isChecked():
-                if y <= 0:
-                    continue
-                y = math.log10(y)
+        nearest, distance = None, radius ** 2
+        for index, (x, y) in enumerate(w.placement.shown_points(w._spline_points)):
+            x, y = w._view_x(x + x_offset), w._view_y(y + y_offset)
+            if not (math.isfinite(x) and math.isfinite(y)):
+                continue
             point = w.view_box.mapViewToScene(QPointF(x, y))
             delta = point - position
             candidate = delta.x() ** 2 + delta.y() ** 2

@@ -10,6 +10,26 @@ from PySide6.QtWidgets import QApplication
 from curvemole.gui.task_runner import window_busy
 
 
+def open_external_project(window, projects, data=()) -> bool:
+    """Open the first project; report the others and, if it was not opened, the data files.
+
+    Returns whether the data files may be imported: they belong to the requested
+    project, never to the one the user decided to keep.
+    """
+    previous = getattr(window, "project", None)
+    window.open_project(projects[0])
+    if len(projects) > 1:
+        window._notify(window.tr(
+            "Ignored %n other project(s): only one project can be open at a time.", "", len(projects) - 1),
+            warning=True)
+    if previous is None or window.project is not previous:
+        return True
+    if data:
+        window._notify(window.tr(
+            "The project was not opened, so %n data file(s) were not imported.", "", len(data)), warning=True)
+    return False
+
+
 class ExternalImportBatch:
     def __init__(self, paths):
         self.paths = list(paths)
@@ -104,10 +124,8 @@ class ExternalFileController(QObject):
         self.activate()
         try:
             projects = [path for path in paths if Path(path).suffix.lower() == ".fitproj"]
-            if projects:
-                window.open_project(projects[0])
             data = [path for path in paths if Path(path).suffix.lower() != ".fitproj"]
-            if data:
+            if (not projects or open_external_project(window, projects, data)) and data:
                 batch = ExternalImportBatch(data)
                 window._external_import_batch = batch
                 try:

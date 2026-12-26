@@ -579,9 +579,14 @@ numeric coordinates. Current-view figure exports preserve the selected display
 positions, including waterfall offsets.
 
 The compact coordinate readout displays the pointer position on one line. Hover
-over it to see the full values and the nearest finite point from the active curve. Overlay and Waterfall views use adaptive peak-preserving
-downsampling and clip drawing to the visible range for dense spectra. Single view
-keeps the full display resolution. Descending x arrays may be reversed only in the
+over it to see the full values and the nearest finite point from the active curve.
+
+In every display mode, a spectrum with many more samples than the plot has pixels
+is drawn from a selection of its samples. Each pixel column of the plot, as
+displayed (also on logarithmic axes and with a variable step), keeps its first,
+lowest, highest and last sample, so peaks, isolated outliers and sparse regions
+are always visible in the Lines and Points styles; nothing is averaged or moved.
+Zoom in to see every sample. Descending x arrays may be reversed only in the
 temporary display copy so that fast clipping remains available. Fitting, project
 storage, and numeric export use full-resolution data, rather than that display
 copy. Fits use current transformed observations with the selected masks and fit
@@ -1029,9 +1034,9 @@ The import preview shows the supplied errors at their original confidence.
 
 The spectrum preview below the numeric table updates as you change X/Y columns,
 uncertainty mappings, delimiter, decimal separator, header or skipped rows. It plots
-the complete file, reusing the main graph's peak-preserving downsampling and clipping
+the complete file, reusing the main graph's extreme-preserving reduction and clipping
 rules. Parsed data are cached while changing columns. Descending X is reversed for
-display; nonmonotonic X is not clipped/downsampled. The view bounds always come from
+display; nonmonotonic X is not clipped or reduced. The view bounds always come from
 full-resolution finite X/Y pairs. With no selected Y or an invalid mapping, the
 preview clears and explains the problem. For batch import, it previews the file
 named in the mapping dialog.
@@ -1043,9 +1048,16 @@ reuses the first file's parsing and column mapping. Enable it only if all files 
 share a layout. CurveMole does not silently guess a new mapping for an incompatible
 file in the same batch.
 
-Separated-spectrum mappings reuse column positions, so files with the same
-layout can have different headers. Each spectrum keeps the Y name from its
-own file. Ordinary batch mappings continue to use the selected column names.
+If you keep the spectra proposed for an instrument format, every file of the batch
+uses its own spectra, so a file with more spectra or another column layout is
+imported completely and correctly. An edited instrument mapping is reused only for
+files with the same kinds of columns; CurveMole reopens the dialog for the others.
+In text tables, separated spectra are matched by column name. When only the headers
+were renamed and the layout is the same, the column positions are used, so each
+spectrum keeps the name found in its own file; if a column moved or the number of
+columns differs, CurveMole asks. Columns that a later file has in addition to the
+first one are listed in a warning. Ordinary batch mappings use the selected column
+names.
 
 Files are imported in natural filename order: `scan_2` precedes `scan_10`, regardless
 of the order returned by the file chooser.
@@ -1255,7 +1267,10 @@ invalid signal are rejected.
 
 All of them use every finite point, including masked ones, and propagate the Y
 uncertainties at first order (exactly for symmetric errors); the result has
-correlated errors. Min-max and SNV also subtract a data-dependent offset; the rows
+correlated errors. The area of an interval is the trapezoidal area between exactly the
+two limits, with Y interpolated linearly at both of them. Steps recorded by versions
+before 1.7.2 integrated from the first to the last point inside the interval; saved
+projects keep that result until you apply the operation again. Min-max and SNV also subtract a data-dependent offset; the rows
 that define the scale (minimum and maximum, or the reference point) get zero error.
 
 ##### Normalise to a value or peak at x
@@ -1351,6 +1366,10 @@ before smoothing or normalising. All are linear filters: Y uncertainties
 the results are marked as having **correlated** Y errors, because neighbouring
 points now share the same measurements. Fits of such data report point estimates,
 but covariance-based uncertainties and information criteria are not offered.
+A Savitzky-Golay window needs more distinct X values than the polynomial order; with
+too many repeated X values the operation is refused. A derivative has the unit of Y
+divided by the unit of X (squared for the second derivative), but the Y label and unit
+of the spectrum are not changed: edit them before exporting.
 
 > **Fit raw data.** Smoothing broadens peaks and biases fitted widths, areas and
 > chi-square. Use it mainly for display and peak finding; fit the original data.
@@ -1373,6 +1392,12 @@ spacing or a custom step, or the X values of a reference spectrum (points outsid
 spectrum's own range stay empty). There is no X crop: use masks or fit ranges to
 restrict fits. The new spectra record their origin (operation, parameters, source
 spectra, time and CurveMole version) in their metadata.
+
+Masked points are left out of averages, sums and resampling, so a masked spike does not
+come back in the new spectrum. A mean uses the other spectra at that X; a sum is empty
+there. Resampling and interpolation never bridge a masked gap: the grid points inside
+it stay empty. The origin record states how many masked points were left out. Fit
+ranges have no effect on these operations.
 
 Interpolation (here and in curve-to-curve arithmetic) needs one Y per X: when a
 spectrum repeats an X value, only the first of those points is used. Average or
@@ -1644,7 +1669,8 @@ is aligned to the target x grid by:
 - nearest-neighbor interpolation;
 - cubic spline interpolation.
 
-The operand uses its unmasked points with finite X and Y. A point whose Y error is
+The operand uses its unmasked points with finite X and Y, inside and outside its fit
+ranges. A point whose Y error is
 zero, negative or missing (or whose inverse-variance weight is zero) keeps its
 measured value; its propagated error becomes unknown (missing), so that row is not
 used by fits that rely on data errors. The same rule applies to Combine spectra
@@ -1835,9 +1861,11 @@ rejected by the fitter.
 
 ### 8.2 Built-in peak parameterization
 
-Every built-in peak uses signed integrated `area`, not peak height, as its intensity
-parameter. Negative areas produce negative peaks. This common parameterization makes
-areas comparable between different line shapes.
+The four peaks in this section (Gaussian, Lorentzian, Voigt and pseudo-Voigt) use signed
+integrated `area`, not peak height, as their intensity parameter. Negative areas produce
+negative peaks. This common parameterization makes areas comparable between line shapes.
+Most peaks of section 8.3a do the same; Breit-Wigner-Fano, Fano and Doniach-Šunjić use a
+height or amplitude instead, because their area is not finite.
 
 #### Gaussian
 
@@ -2426,14 +2454,16 @@ Doniach-Šunjić core-level line shape for metals (XPS), parametrised by amplitu
 
 **Parameters**
 
-- `amplitude`: Height of the alpha = 0 Lorentzian limit.
-- `center`: Line position.
+- `amplitude`: Height of the alpha = 0 Lorentzian limit (the maximum is higher).
+- `center`: Line position; for alpha > 0 the maximum lies at slightly higher x.
 - `gamma`: Lifetime half width.
 - `alpha`: Asymmetry (singularity index), 0 = Lorentzian. (typical: 0.05-0.2 for metals)
 
 **Notes**
 
 - The tail extends to higher x (binding-energy axis). For a kinetic-energy axis, reverse the axis.
+- With alpha = 0.1 the maximum lies 0.08 gamma above center and is 1.06 times amplitude; with alpha = 0.2, 0.18 gamma and 1.13 times.
+- The FWHM is searched within 200 gamma of center; above alpha of about 0.8 the upper half-maximum lies beyond it and no FWHM is reported.
 
 **References**
 
@@ -3068,6 +3098,18 @@ points as parameters. Point-derived configurations can declare their own minimum
 Polynomial starts with two distinct x positions and adapts its degree as points are
 added or removed. Cubic spline requires at least two distinct x positions.
 
+Points are read where you see them. When the model has a background and it is shown
+in the plot, a function that is added to the model is drawn on top of it: clicking
+points on the data therefore gives the function that, together with the background,
+passes through them. A subtracted function hangs from the background in the same way.
+With the background removed from the view, and for functions marked **Background** or
+used as a factor or convolution kernel, points are the function's own values. The
+saved points are always the function's own values, so projects from earlier versions
+are unchanged; only where the points are drawn differs. (Up to 1.7.1 the background
+was not taken into account, and points clicked on the data gave a function that was
+too high by the background.) If the background cannot be evaluated at the position
+you click, the point is refused with a message.
+
 The placement bar offers **Add points**, **Delete points** and **Move points**.
 Delete points removes the point you click; clicking empty space does nothing.
 Move points lets you click and drag a point to a new x/y position, with a live
@@ -3143,7 +3185,12 @@ control points. Unlock the relevant parameters before dragging a point in x and 
 For a spline, unlock that node's y parameter: dragging also updates its stored x
 position and keeps nodes sorted. For other functions, at least one parameter must
 be free; CurveMole refines those free values against the moved control points while
-retaining fixed and linked values. Each completed drag is undoable. Exact numeric
+retaining fixed and linked values. Handles are drawn on the curve they edit, on top
+of the background when it is shown, and follow linked parameters; a drag that a fixed
+or linked parameter does not allow puts the handle back. Dragging a handle of a
+background that was already subtracted recalculates that subtraction with the new
+function, like **Edit function points**: the data and the function change together and
+one **Undo** restores both. Each completed drag is undoable. Exact numeric
 parameter edits are available in the table.
 
 For normal peak centre/width handles, fixed values cannot normally be changed by
@@ -3264,7 +3311,8 @@ Options:
   irregular grids, for example near-duplicate X values next to wide gaps, that penalty
   becomes badly conditioned and the baseline can miss the data by far more than the
   noise. Resample such spectra to a uniform grid (see *Combining spectra and
-  resampling*) before estimating the background.
+  resampling*) before estimating the background. Rows that share an X value count as
+  repeated measurements of the same baseline point.
 - **Let fits adjust a scale factor** and **Let fits adjust an offset**. The background
   shape stays frozen; these make the `scale` and `offset` parameters free in fits.
 - **Replace the existing automatic background**. An automatic background that has not
@@ -3277,6 +3325,14 @@ Options:
 The estimate always describes the whole background of the data. When the model already
 contains another active background, the dialog and the notification say so: disable or
 delete one of them, otherwise the baseline is counted twice.
+
+An estimate that needs checking is reported in the dialog and in the message after
+adding it, and in the output of a workflow: arPLS that ignored a large part or one end
+of the spectrum, a Shirley background that did not converge or whose step goes against
+the energy scale, or three-parameter Tougaard constants that form a narrow resonance. A
+Shirley background that leaves the range of the data is refused. Choosing the
+three-parameter cross-section in the dialog fills in the published constants for
+polymers (B = 434, C = 551, D = 436 eV²) unless you have typed your own.
 
 **Add background** adds a model function called *Automatic background* (for example
 "arPLS background") marked as background. It is non-destructive: the data are not
@@ -3346,12 +3402,13 @@ A Whittaker smoother whose weights follow a logistic function of the residual, e
 
 - Raman with fluorescence when the noise is significant
 - FTIR, NIR and UV-Vis baselines with smooth curvature
-- A robust default for most smooth backgrounds
+- A good first choice for smooth backgrounds measured with visible noise
 
 **Avoid when**
 
 - Step-like backgrounds (XPS): use Shirley or Tougaard
 - Very dense, overlapping peaks that leave almost no baseline points
+- Data with little noise and a strongly curved background: a stiff baseline then ignores real background (a warning is shown); reduce λ or use ALS
 
 **Parameters**
 
@@ -3392,6 +3449,7 @@ A Whittaker smoother in which points above the baseline get zero weight and poin
 **Notes**
 
 - Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+- The stopping rule measures the signal from its minimum, so a constant detector offset does not change the result.
 
 **References**
 
@@ -3401,23 +3459,24 @@ Identifier: `airpls`.
 
 #### SNIP (statistics-sensitive non-linear iterative peak clipping)
 
-Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed; broader structure is kept as background.
+Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed. The passes add up: broader structure is lowered too, more so with a larger half width or a finer x step.
 
 **Good for**
 
 - XRF, gamma and other counting spectra with many peaks on a continuum
-- XRD patterns with an amorphous hump or air-scatter background
 - Fast estimates with a single intuitive width parameter
 
 **Avoid when**
 
 - Peaks are broader than the background structure
+- A broad hump must be kept as background (amorphous XRD halo): use a rolling ball with smoothing
+- Spectra measured with different x steps are to be compared
 - The background has sharp steps (XPS)
 
 **Parameters**
 
-- `half_width`: Clipping half-width in x units. Choose about the full width of the broadest peak (it is converted to points with the median spacing). (typical: 1 to 3 × the FWHM of the broadest peak)
-- `lls`: Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra. (typical: on for counts)
+- `half_width`: Clipping half-width in x units. Choose about the full width of the broadest peak (it is converted to points with the median spacing). (typical: about 1 × the FWHM of the broadest peak)
+- `lls`: Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra. It is meant for counts: on normalised or very small values it has almost no effect. (typical: on for counts)
 - `decreasing`: Run the window from wide to narrow instead of narrow to wide (smoother result for noisy data). (typical: off)
 - `smoothing`: Width of a moving average applied before clipping, in x units (0 = none). Without it the baseline follows the lower edge of the noise. (typical: 0 to the FWHM of the narrowest peak)
 
@@ -3483,8 +3542,8 @@ The background at each energy is proportional to the peak area on the high-kinet
 
 - `start`: Lower x end of the window (drag on the plot or type a value); empty = first point. (typical: a few eV below the peak)
 - `end`: Upper x end of the window; empty = last point. (typical: a few eV above the peak)
-- `energy_scale`: ‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. This sets on which side the loss step rises. (typical: binding)
-- `average`: Number of points averaged at each window end to reduce noise. (typical: 3 to 10)
+- `energy_scale`: ‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. It does not change the background, which joins both window ends whatever the scale; it only serves to warn when the step goes the wrong way. (typical: binding)
+- `average`: Number of points averaged at each window end to reduce noise (at most half the window). (typical: 3 to 10)
 - `max_iterations`: Maximum Shirley iterations. (typical: 10 to 50)
 
 **Notes**
@@ -3524,13 +3583,14 @@ A physical model of inelastic losses: the background at each energy is the integ
 - `C`: Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551). (typical: 1643 eV²)
 - `D`: Cross-section parameter D in eV² for the 3-parameter form (polymers: 436). (typical: 436 eV² (with C = 551))
 - `fit_B`: Choose B so that the background meets the data at the far window end. (typical: on)
-- `average`: Number of points averaged at each window end.
+- `average`: Number of points averaged at each window end (at most half the window).
 
 **Notes**
 
 - Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
 - x must be in eV for the default C and D values to apply.
 - With D = 4C the three-parameter form equals the two-parameter form.
+- The three-parameter form needs C and D that belong together. The initial D = 1 is only a placeholder: with C = 1643 it makes an artificial peak 40.5 eV from the line (a warning is shown). Published sets (B, C, D in eV²): polymers 434, 551, 436; SiO₂ 325, 542, 275.
 
 **References**
 
@@ -3907,6 +3967,15 @@ Evolution it limits the local refinement; generations/population control the glo
 search. Numerical Jacobian probes and L-BFGS-B numerical gradients may require
 additional model calls beyond the solver's reported evaluation budget.
 
+When Nelder-Mead, Powell or L-BFGS-B converges, CurveMole finishes with a short TRF
+least-squares refinement that respects the same bounds and links. These methods stop
+on small changes of the objective, which can happen several standard errors away from
+the minimum. The refined point is kept only when its objective is not worse; its
+evaluations are included in the reported count and the fit record stores the objective
+before and after it. `xatol` is relative to each parameter's scale (its starting
+magnitude, or the X range for a position) and `fatol` applies to residuals divided by
+the data range; neither is an absolute value in the units of the data.
+
 An iteration limit of `0` retains the minimizer's automatic limit. An optional
 Nelder-Mead simplex is a JSON matrix with N+1 rows and N columns in the fitter's
 free-parameter order (selected curve, component and parameter order, including
@@ -4114,14 +4183,16 @@ All three are reproducible with **Random seed** and can be cancelled.
 
 **Distinct minima.** Multi-start (and basin-hopping) group the solutions they find:
 two solutions are the same minimum when every parameter differs by less than
-`ms_cluster_tolerance` of its search interval. **Fit > Distinct minima of the last
+`ms_cluster_tolerance` of its search interval. Solutions that only swap interchangeable
+functions (same type, operator, role and limits, all parameters free, no links) count
+as one minimum. **Fit > Distinct minima of the last
 fit…** lists each minimum with its chi-square, the difference from the best one,
 the number of starts that reached it and the parameter values. When a clearly
 different minimum fits as well as the best one, with its chi-square difference, divided
 by the residual variance if the noise level was estimated, is below the chi-square
 quantile of the confidence level for one degree of freedom (3.84 at 95 %), the fit
 reports a warning: the data cannot decide between the solutions (for example two
-peaks exchanging roles). Select a row and **Apply selected minimum** to load its
+overlapping peaks whose areas and widths compensate each other). Select a row and **Apply selected minimum** to load its
 parameter values; Undo restores the previous ones. Refit with a local solver to
 update errors and statistics.
 
@@ -6295,7 +6366,7 @@ Import `FitMode` and `CancellationToken` from `curvemole.core.fitting`, and
 `SequentialFitPlan` from `curvemole.core.sequential_fit` (also exported by
 `curvemole.core`). The additional module-level helpers below are not root exports.
 `FunctionRegistry()` starts empty; `default_registry()` is a shared mutable
-registry containing the eight built-ins.
+registry containing the built-in functions (`curvemole functions list` prints them all).
 
 Choose Python for loops, conditionals, existing-project editing, transformations,
 masks, explicit uncertainty analysis, custom export selections, or acquisition
@@ -6584,6 +6655,9 @@ not `parameters`. Creation uses only valid function parameter specs: missing key
 use defaults, unknown initial keys are ignored, and values are clipped to spec
 bounds. Later explicit parameter validation rejects invalid values.
 
+The table lists the eight basic functions; `curvemole functions list` prints every
+built-in ID, and the manual (section 8) describes all of them.
+
 | Built-in ID | Parameters/defaults | Convention/metadata |
 | --- | --- | --- |
 | `gaussian` | `area=1`, `center=0`, `sigma=1` | Signed integrated area; Gaussian standard deviation; FWHM = `2.354820045*sigma` |
@@ -6596,9 +6670,9 @@ bounds. Later explicit parameter validation rejects invalid values.
 | `cubic_spline` | `y0=0` ... | Required `metadata={"x_nodes": [...]}`; at least two finite increasing nodes |
 
 Peak widths have lower bound `np.finfo(np.float64).tiny` (about 2.2e-308); area/center may be
-negative. Two-node splines use `np.interp` linear interpolation with constant
-endpoint tails. Splines with three or more nodes use natural cubic boundaries
-and cubic extrapolation. Components are not automatically marked as
+negative. Splines use natural cubic boundaries (two nodes give a straight line) and
+continue as a straight line outside the nodes, with the slope at the end node,
+whatever the number of nodes. Components are not automatically marked as
 background: set `.is_background=True`. Other component fields: `enabled=True`,
 `group=None`, `metadata`, `id`, `name`, `function_id`, `parameters`, `operator`,
 `output_scale=1.0` (multiplies the component output).
@@ -7069,7 +7143,8 @@ instrument noise.
 `FitResult` fields: `success`, `mode`, `message`, `status`, `evaluations`,
 `parameters`, `curve_outputs`, `statistics`, `warnings`, `settings`,
 `free_parameter_paths`, `covariance`, `correlation`, `timestamp`,
-`elapsed_seconds`, `cancelled`, `paused_curve_id`, `provenance`.
+`elapsed_seconds`, `cancelled`, `paused_curve_id`, `provenance`, `x_warnings`
+(the warnings about X uncertainties, also included in `warnings`).
 
 `parameters[path]` is `ParameterEstimate` with `path`, `value`, `standard_error`,
 `ci_low`, `ci_high`, `minimum`, `maximum`, `status`, `link`, `at_bound`, `fixed`,
@@ -8166,15 +8241,14 @@ Peak areas and centers are unbounded by default. Positive built-in width lower
 bounds are the float64 normal minimum (about `2.225e-308`). `Component.create` clamps initial values to the
 function's default bounds; explicit constraint bounds are subsequently validated
 against the resulting value. Set sensible positive initial widths and physically
-appropriate bounds explicitly. All eight functions are usable as any component
+appropriate bounds explicitly. All built-in functions are usable as any component
 role. Construction options are distinct from fitted parameters: polynomial
 `metadata.order` must be an actual integer from 0 through 50 (not `2.0`, a string,
 or a Boolean). Function-declared option defaults are inserted by
 `Component.create`; declared option types/ranges are validated before parameter
 construction. Python/plugin point-initialization callbacks are not YAML stages.
-Two spline nodes use linear interpolation between the nodes and constant
-endpoint values outside that interval; three or more use a natural cubic spline
-with extrapolation.
+A spline is a natural cubic spline (a straight line with two nodes). Outside the
+nodes it continues as a straight line with the slope at the end node.
 
 Global composition first sums all Add functions and subtracts all Subtract
 functions. Multiply, Divide and Convolve then act on that complete sum. Their
@@ -8273,7 +8347,8 @@ derivative, order: 1, ...}` or `{operation: normalize_snv}` (`normalize_peak`,
 `normalize_interval_area`, `normalize_interval_mean`, `normalize_minmax`,
 `normalize_snv` with the fields above). Smoothing and derivatives propagate Y
 uncertainties exactly and mark them as correlated; fit raw data when you need
-unbiased widths and χ². `average` adds its spectrum (default name “Average of N
+unbiased widths and χ². `normalize_interval_area` integrates between exactly the two
+limits. `average` and `resample` leave masked points out. `average` adds its spectrum (default name “Average of N
 spectra”) to the series of the first selected curve; `resample` adds a series
 “<series> (resampled)” per source series. Select the created spectra in later
 steps or models with `match` on their names, for example `match: "Average*"`.

@@ -6,30 +6,47 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=n > 1;\n"
-"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>"
-"\n"
-"Language-Team: French <https://hosted.weblate.org/projects/curvemole/plugin-"
-"ruby-fluorescence-pressure-monitor/fr/>\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Last-Translator: Sebastiano Romi <sebrolens@users.noreply.hosted.weblate.org>\n"
+"Language-Team: French <https://hosted.weblate.org/projects/curvemole/plugin-ruby-fluorescence-pressure-monitor/fr/>\n"
 "PO-Revision-Date: 2026-12-20 14:39+0000\n"
 "X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Pressure uncertainty excludes the instrument's wavelength calibration uncertainty."
-msgstr ""
-"L’incertitude de pression exclut l’incertitude d’étalonnage en longueur "
-"d’onde de l’instrument."
+msgstr "L’incertitude de pression exclut l’incertitude d’étalonnage en longueur d’onde de l’instrument."
+
+msgid "Same as λ₀ — no conversion"
+msgstr "Identique à λ₀ — aucune conversion"
+
+msgid "Vacuum, with λ₀ in air — convert R1 to air"
+msgstr "Vide, avec λ₀ dans l’air — convertir R1 dans l’air"
 
 msgid "1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
-msgstr ""
-"Incertitude d’ajustement 1σ uniquement ; exclut les incertitudes de "
-"température, d’étalonnage en longueur d’onde et d’échelle de pression. Un "
-"fond fixe est traité comme exact."
+msgstr "Incertitude d’ajustement 1σ uniquement ; exclut les incertitudes de température, d’étalonnage en longueur d’onde et d’échelle de pression. Un fond fixe est traité comme exact."
+
+msgid "sample temperature"
+msgstr "température de l’échantillon"
+
+msgid "reference temperature"
+msgstr "température de référence"
+
+msgid "reference wavelength λ₀"
+msgstr "longueur d’onde de référence λ₀"
+
+msgid "wavelength calibration"
+msgstr "étalonnage en longueur d’onde"
 
 msgid "Mao–Xu–Bell (1986) — up to 80 GPa"
 msgstr "Mao–Xu–Bell (1986) — jusqu’à 80 GPa"
 
+msgid "The Mao–Xu–Bell scale is assessed as accurate within ±5% (Hemley et al., 2005); this is not a 1σ fit uncertainty."
+msgstr "L’échelle Mao–Xu–Bell est évaluée comme exacte à ±5 % (Hemley et al., 2005) ; ce n’est pas une incertitude d’ajustement 1σ."
+
 msgid "IPPS Ruby2020 — room temperature, up to 150 GPa"
 msgstr "IPPS Ruby2020 — température ambiante, jusqu’à 150 GPa"
+
+msgid "Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% from 0 to 150 GPa; this is not a 1σ fit uncertainty."
+msgstr "Ruby2020 rapporte une incertitude maximale d’échelle de pression de ±2,5 % de 0 à 150 GPa ; ce n’est pas une incertitude d’ajustement 1σ."
 
 msgid "Ragan et al. (1992) — cubic, 15–600 K"
 msgstr "Ragan et al. (1992) — cubique, 15–600 K"
@@ -40,23 +57,18 @@ msgstr "Datchi et al. (2007) — par morceaux, 15–600 K"
 msgid "Datchi et al. (2007) — high-temperature cubic, 296–600 K"
 msgstr "Datchi et al. (2007) — cubique haute température, 296–600 K"
 
+#, python-brace-format
+msgid "Reference: λ₀ = {reference} nm at {temperature} K. X axis: {medium}."
+msgstr "Référence : λ₀ = {reference} nm à {temperature} K. Axe X : {medium}."
+
 msgid "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
-msgstr ""
-"Incertitude d’ajustement indisponible (R1 fixe ou covariance indisponible). "
-"Incertitude d’ajustement 1σ uniquement ; exclut les incertitudes de "
-"température, d’étalonnage en longueur d’onde et d’échelle de pression. Un "
-"fond fixe est traité comme exact."
+msgstr "Incertitude d’ajustement indisponible (R1 fixe ou covariance indisponible). Incertitude d’ajustement 1σ uniquement ; exclut les incertitudes de température, d’étalonnage en longueur d’onde et d’échelle de pression. Un fond fixe est traité comme exact."
 
 msgid "Contiguous blocks of background residuals were resampled. Peak intensities were held fixed during each replica to avoid counting peak-fit noise twice."
-msgstr ""
-"Des blocs contigus de résidus du fond ont été rééchantillonnés. Les "
-"intensités des pics ont été maintenues fixes pendant chaque réplique pour "
-"éviter de compter deux fois le bruit de l’ajustement des pics."
+msgstr "Des blocs contigus de résidus du fond ont été rééchantillonnés. Les intensités des pics ont été maintenues fixes pendant chaque réplique pour éviter de compter deux fois le bruit de l’ajustement des pics."
 
 msgid "Published accuracy applies within the pressure range and with the published scale coefficients."
-msgstr ""
-"L’exactitude publiée s’applique dans la plage de pression et avec les "
-"coefficients d’échelle publiés."
+msgstr "L’exactitude publiée s’applique dans la plage de pression et avec les coefficients d’échelle publiés."
 
 msgid "A current fit with an available R1 covariance is required. Check that R1 is free, refit the spectrum and press Recalculate."
 msgstr "Un ajustement à jour avec une covariance R1 disponible est requis. Vérifiez que R1 est libre, réajustez le spectre et appuyez sur Recalculer."
@@ -64,16 +76,8 @@ msgstr "Un ajustement à jour avec une covariance R1 disponible est requis. Vér
 msgid "Full uncertainty requires the linear least-squares loss for the background refit."
 msgstr "L’incertitude complète requiert la fonction de perte linéaire (moindres carrés) pour le réajustement du fond."
 
-msgid "Fit, background and pressure-scale standard uncertainties combined in quadrature assuming independent contributions. Temperature and reference wavelength uncertainties are excluded."
-msgstr ""
-"Incertitudes-types d’ajustement, de fond et d’échelle de pression combinées "
-"en quadrature en supposant des contributions indépendantes. Les incertitudes "
-"de température et de longueur d’onde de référence sont exclues."
-
 msgid "Combined uncertainty unavailable because a pressure-scale contribution is missing."
-msgstr ""
-"Incertitude combinée indisponible car une contribution de l’échelle de "
-"pression est manquante."
+msgstr "Incertitude combinée indisponible car une contribution de l’échelle de pression est manquante."
 
 msgid "Ruby fluorescence pressure monitor — settings"
 msgstr "Moniteur de pression par fluorescence du rubis — paramètres"
@@ -90,25 +94,50 @@ msgstr "Correction de température"
 msgid "Pressure scale"
 msgstr "Échelle de pression"
 
+msgid "Use the Mao–Xu–Bell λ₀ below for both scales"
+msgstr "Utiliser le λ₀ de Mao–Xu–Bell ci-dessous pour les deux échelles"
+
+msgid "The X axis and λ₀ must be wavelengths in the same medium. The default λ₀ values agree with wavelengths in air. An axis in vacuum, used without conversion, adds about 0.5 GPa."
+msgstr "L’axe X et λ₀ doivent être des longueurs d’onde dans le même milieu. Les valeurs par défaut de λ₀ correspondent à des longueurs d’onde dans l’air. Un axe dans le vide, utilisé sans conversion, ajoute environ 0,5 GPa."
+
+msgid "X axis wavelengths"
+msgstr "Longueurs d’onde de l’axe X"
+
 msgid "Fix the background after its initial fit (otherwise refine with the peaks)"
-msgstr ""
-"Fixer le fond après son ajustement initial (sinon l’affiner avec les pics)"
+msgstr "Fixer le fond après son ajustement initial (sinon l’affiner avec les pics)"
+
+msgid "A separately fitted line can be pulled by the peak tails or by a curved background. The result reports when refining it with the peaks would change the pressure."
+msgstr "Une droite ajustée séparément peut être décalée par les ailes des pics ou par un fond courbe. Le résultat signale si l’affiner avec les pics changerait la pression."
+
+msgid "Correct the fit uncertainty for correlated noise"
+msgstr "Corriger l’incertitude d’ajustement pour le bruit corrélé"
+
+msgid "Widens the 1σ fit uncertainty when neighbouring background points are correlated, for example by smoothing or by the detector's resolution. The pressure does not change."
+msgstr "Augmente l’incertitude d’ajustement 1σ lorsque des points voisins du fond sont corrélés, par exemple à cause d’un lissage ou de la résolution du détecteur. La pression ne change pas."
+
+msgid "λ₀ was measured with the same instrument (its calibration error mostly cancels)"
+msgstr "λ₀ a été mesuré avec le même instrument (son erreur d’étalonnage s’annule presque entièrement)"
 
 msgid "Calculate full pressure uncertainty"
 msgstr "Calculer l’incertitude complète de pression"
+
+msgid "Combine fit, background and pressure-scale uncertainties with those entered above. Quantities left at 0 are not included."
+msgstr "Combiner les incertitudes d’ajustement, de fond et d’échelle de pression avec celles saisies ci-dessus. Les grandeurs laissées à 0 ne sont pas incluses."
 
 msgid ""
 "η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
 "Ragan: 15–600 K. Piecewise Datchi: 15–50 K plateau, 50–296 K cubic, 296–600 K linear.\n"
 "High-temperature Datchi cubic: 296–600 K (source extends to 900 K). No thermal extrapolation.\n"
 "Both temperatures must be within the selected model range. λ₀ = 694.281 nm at 296 K\n"
-"is the Datchi (2007) reference; it is not derived from any imported spectrum."
+"is the Datchi (2007) reference; it is not derived from any imported spectrum.\n"
+"Shen et al. (2020) give the Ruby2020 λ₀ only as near 694.25 nm at ambient conditions, without a temperature."
 msgstr ""
 "η = 0 : gaussienne ; η = 1 : lorentzienne. Valeur par défaut 0,5, fixe pendant l’ajustement.\n"
 "Ragan : 15–600 K. Datchi par morceaux : 15–50 K plateau, 50–296 K cubique, 296–600 K linéaire.\n"
 "Cubique Datchi haute température : 296–600 K (la source s’étend jusqu’à 900 K). Pas d’extrapolation thermique.\n"
 "Les deux températures doivent être dans la plage du modèle sélectionné. λ₀ = 694,281 nm à 296 K\n"
-"est la référence Datchi (2007) ; elle n’est dérivée d’aucun spectre importé."
+"est la référence Datchi (2007) ; elle n’est dérivée d’aucun spectre importé.\n"
+"Shen et al. (2020) ne donnent le λ₀ de Ruby2020 que comme proche de 694,25 nm dans les conditions ambiantes, sans température."
 
 msgid "All coefficients (JSON)"
 msgstr "Tous les coefficients (JSON)"
@@ -117,11 +146,13 @@ msgid "Wait for the fit to finish."
 msgstr "Attendez la fin de l’ajustement."
 
 msgid "The current model must contain exactly two enabled pseudo-Voigt peaks."
-msgstr ""
-"Le modèle actuel doit contenir exactement deux pics pseudo-Voigt activés."
+msgstr "Le modèle actuel doit contenir exactement deux pics pseudo-Voigt activés."
 
 msgid "Ruby pressure uncertainty"
 msgstr "Incertitude de pression du rubis"
+
+msgid "Block length is capped within each uninterrupted background region. The combined 1σ uses the fit, background and published pressure-scale uncertainties, plus the temperature, λ₀ and wavelength-calibration uncertainties entered in “Calibration and fit settings…”. Those left at 0 are not included."
+msgstr "La longueur de bloc est plafonnée dans chaque région de fond ininterrompue. Le 1σ combiné utilise les incertitudes d’ajustement, de fond et d’échelle de pression publiée, plus celles de température, de λ₀ et d’étalonnage en longueur d’onde saisies dans « Paramètres d’étalonnage et d’ajustement… ». Celles laissées à 0 ne sont pas incluses."
 
 msgid "No ruby analysis is available."
 msgstr "Aucune analyse de rubis n’est disponible."
@@ -156,6 +187,21 @@ msgstr "Correction de température inconnue."
 msgid "Unknown pressure scale."
 msgstr "Échelle de pression inconnue."
 
+msgid "Standard uncertainties cannot be negative."
+msgstr "Les incertitudes-types ne peuvent pas être négatives."
+
+msgid "The correlated-noise correction must be on or off."
+msgstr "La correction du bruit corrélé doit être activée ou désactivée."
+
+msgid "The same-instrument option must be on or off."
+msgstr "L’option « même instrument » doit être activée ou désactivée."
+
+msgid "Unknown wavelength medium of the X axis."
+msgstr "Milieu des longueurs d’onde de l’axe X inconnu."
+
+msgid "The shared reference must be on or off."
+msgstr "La référence commune doit être activée ou désactivée."
+
 msgid "Full pressure uncertainty must be on or off."
 msgstr "L’incertitude complète de pression doit être activée ou désactivée."
 
@@ -166,17 +212,17 @@ msgid "Invalid search or peak-separation range."
 msgstr "Plage de recherche ou de séparation des pics non valide."
 
 msgid "Pressure-scale coefficients and reference wavelengths must be positive."
-msgstr ""
-"Les coefficients de l’échelle de pression et les longueurs d’onde de "
-"référence doivent être positifs."
+msgstr "Les coefficients de l’échelle de pression et les longueurs d’onde de référence doivent être positifs."
 
 msgid "Invalid peak-detection/background parameters."
 msgstr "Paramètres de détection des pics/fond non valides."
 
 msgid "Sample and reference temperatures must be between 15 and 600 K."
-msgstr ""
-"Les températures de l’échantillon et de référence doivent être entre 15 et "
-"600 K."
+msgstr "Les températures de l’échantillon et de référence doivent être entre 15 et 600 K."
+
+#, python-brace-format
+msgid "{model}: {temperature} K is outside the supported range; extrapolation is disabled."
+msgstr "{model} : {temperature} K est hors de la plage prise en charge ; l’extrapolation est désactivée."
 
 msgid "Invalid temperature-corrected peak center."
 msgstr "Centre de pic corrigé en température non valide."
@@ -190,20 +236,14 @@ msgstr "Pression négative : vérifiez la référence et la température."
 msgid "Above 20 GPa: pressure/temperature shift separability is not guaranteed; cross terms may matter."
 msgstr "Au-dessus de 20 GPa : la séparabilité des décalages pression/température n’est pas garantie ; les termes croisés peuvent ne pas être négligeables."
 
+msgid "Peaks strongly overlap: verify their identification and the R1 center."
+msgstr "Les pics se recouvrent fortement : vérifiez leur identification et le centre R1."
+
 msgid "Background bootstrap requires the additive ruby model with a single linear background."
-msgstr ""
-"Le bootstrap du fond requiert le modèle de rubis additif avec un seul fond "
-"linéaire."
+msgstr "Le bootstrap du fond requiert le modèle de rubis additif avec un seul fond linéaire."
 
 msgid "Background bootstrap requires a fit without links to other spectra."
-msgstr ""
-"Le bootstrap du fond requiert un ajustement sans liens vers d’autres "
-"spectres."
-
-msgid "The line is fitted with the peaks, so its uncertainty is already included in fit covariance."
-msgstr ""
-"La droite est ajustée avec les pics, donc son incertitude est déjà incluse "
-"dans la covariance de l’ajustement."
+msgstr "Le bootstrap du fond requiert un ajustement sans liens vers d’autres spectres."
 
 msgid "Background bootstrap requires working data without unknown preprocessing correlations and symmetric Y errors if weighted."
 msgstr "Le bootstrap du fond requiert des données de travail sans corrélations de prétraitement inconnues et, si l’ajustement est pondéré, des erreurs Y symétriques."
@@ -212,44 +252,53 @@ msgid "This acquisition has no recorded background region."
 msgstr "Cette acquisition n’a pas de région de fond enregistrée."
 
 msgid "Fewer than eight usable background points outside the current peak fit."
-msgstr ""
-"Moins de huit points de fond utilisables hors de l’ajustement actuel des "
-"pics."
+msgstr "Moins de huit points de fond utilisables hors de l’ajustement actuel des pics."
 
 msgid "There are too few contiguous background points for block resampling."
-msgstr ""
-"Il y a trop peu de points de fond contigus pour le rééchantillonnage par "
-"blocs."
+msgstr "Il y a trop peu de points de fond contigus pour le rééchantillonnage par blocs."
 
 msgid "The background line cannot be identified from its available points."
-msgstr ""
-"La droite de fond ne peut pas être identifiée à partir de ses points "
-"disponibles."
+msgstr "La droite de fond ne peut pas être identifiée à partir de ses points disponibles."
+
+msgid "The line is fitted with the peaks, so its uncertainty is already included in fit covariance."
+msgstr "La droite est ajustée avec les pics, donc son incertitude est déjà incluse dans la covariance de l’ajustement."
+
+#, python-brace-format
+msgid "Background bootstrap fits: {completed} of {requested} succeeded ({required} required)."
+msgstr "Ajustements du bootstrap du fond : {completed} réussis sur {requested} ({required} requis)."
+
+#, python-brace-format
+msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to estimate a standard uncertainty."
+msgstr "Exactitude publiée ±{percent} traitée comme une borne rectangulaire de type B pour estimer une incertitude-type."
+
+msgid "Fit, background and pressure-scale standard uncertainties combined in quadrature assuming independent contributions. Temperature and reference wavelength uncertainties are excluded."
+msgstr "Incertitudes-types d’ajustement, de fond et d’échelle de pression combinées en quadrature en supposant des contributions indépendantes. Les incertitudes de température et de longueur d’onde de référence sont exclues."
+
+msgid "Pressure uncertainty includes the wavelength calibration uncertainty entered in the settings."
+msgstr "L’incertitude de pression inclut l’incertitude d’étalonnage en longueur d’onde saisie dans les paramètres."
+
+#, python-brace-format
+msgid "The X axis is in {unit}: convert it to wavelength in nm first."
+msgstr "L’axe X est en {unit} : convertissez-le d’abord en longueur d’onde en nm."
 
 msgid "The wavelength axis must be increasing and expressed in nm."
 msgstr "L’axe des longueurs d’onde doit être croissant et exprimé en nm."
 
 msgid "Fewer than 30 valid points in the wavelength search range."
-msgstr ""
-"Moins de 30 points valides dans la plage de recherche en longueur d’onde."
+msgstr "Moins de 30 points valides dans la plage de recherche en longueur d’onde."
 
 msgid "Doublet unresolved or not detected: check the search range, separation limits and spectrum."
-msgstr ""
-"Doublet non résolu ou non détecté : vérifiez la plage de recherche, les "
-"limites de séparation et le spectre."
+msgstr "Doublet non résolu ou non détecté : vérifiez la plage de recherche, les limites de séparation et le spectre."
 
 msgid "Insufficient background points: increase the region margin or reduce peak exclusion."
-msgstr ""
-"Points de fond insuffisants : augmentez la marge de la région ou réduisez "
-"l’exclusion des pics."
+msgstr "Points de fond insuffisants : augmentez la marge de la région ou réduisez l’exclusion des pics."
+
+#, python-brace-format
+msgid "Doublet fit did not converge: {message}"
+msgstr "L’ajustement du doublet n’a pas convergé : {message}"
 
 msgid "Invalid R2/R1 peak order."
 msgstr "Ordre des pics R2/R1 non valide."
-
-msgid "Peaks strongly overlap: verify their identification and the R1 center."
-msgstr ""
-"Les pics se recouvrent fortement : vérifiez leur identification et le centre "
-"R1."
 
 msgid "Sample temperature [K]"
 msgstr "Température de l’échantillon [K]"
@@ -302,6 +351,18 @@ msgstr "Exclusion du fond : ± N × FWHM"
 msgid "Outer doublet margin [nm]"
 msgstr "Marge extérieure du doublet [nm]"
 
+msgid "1σ of the sample temperature [K]"
+msgstr "1σ de la température de l’échantillon [K]"
+
+msgid "1σ of the reference temperature [K]"
+msgstr "1σ de la température de référence [K]"
+
+msgid "1σ of the reference wavelength λ₀ [nm]"
+msgstr "1σ de la longueur d’onde de référence λ₀ [nm]"
+
+msgid "1σ of the wavelength calibration [nm]"
+msgstr "1σ de l’étalonnage en longueur d’onde [nm]"
+
 msgid "Bootstrap replicas"
 msgstr "Répliques bootstrap"
 
@@ -324,51 +385,56 @@ msgid "Use original fit limit"
 msgstr "Utiliser la limite d’ajustement d’origine"
 
 msgid "Update CurveMole to a version with plugin panel services."
-msgstr ""
-"Mettez CurveMole à jour vers une version avec les services de panneaux de "
-"plugins."
+msgstr "Mettez CurveMole à jour vers une version avec les services de panneaux de plugins."
 
 msgid "Requires CurveMole with File > Automatic folder import. See the plugin README."
 msgstr "Requiert CurveMole avec Fichier > Import automatique depuis un dossier. Voir le README du plugin."
 
 msgid "Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."
-msgstr ""
-"Deux pics pseudo-Voigt avec FWHM libre et eta fixe ; fond et échelle de "
-"pression du rubis sélectionnable corrigée en température."
+msgstr "Deux pics pseudo-Voigt avec FWHM libre et eta fixe ; fond et échelle de pression du rubis sélectionnable corrigée en température."
+
+#, python-brace-format
+msgid "{key}: require four finite coefficients, from constant to cubic."
+msgstr "{key} : requiert quatre coefficients finis, du constant au cubique."
 
 msgid "Nonpositive thermal wavenumber."
 msgstr "Nombre d’onde thermique non positif."
 
-msgid "Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% from 0 to 150 GPa; this is not a 1σ fit uncertainty."
-msgstr "Ruby2020 rapporte une incertitude maximale d’échelle de pression de ±2,5 % de 0 à 150 GPa ; ce n’est pas une incertitude d’ajustement 1σ."
+#, python-brace-format
+msgid "Above {limit} GPa: extrapolating the {scale} pressure scale."
+msgstr "Au-dessus de {limit} GPa : extrapolation de l’échelle de pression {scale}."
+
+msgid "Below 50 K the Ragan cubic turns back (up to 0.025 nm, about 0.07 GPa)."
+msgstr "En dessous de 50 K, la cubique de Ragan s’inverse (jusqu’à 0,025 nm, environ 0,07 GPa)."
+
+msgid "The Datchi correction jumps by 0.0095 nm (about 0.03 GPa) at 50 K."
+msgstr "La correction de Datchi présente un saut de 0,0095 nm (environ 0,03 GPa) à 50 K."
 
 #, python-brace-format
-msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to estimate a standard uncertainty."
-msgstr ""
-"Exactitude publiée ±{percent} traitée comme une borne rectangulaire de type "
-"B pour estimer une incertitude-type."
+msgid "Background bootstrap unavailable. {reason}"
+msgstr "Bootstrap du fond indisponible. {reason}"
+
+msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions."
+msgstr "Incertitudes d’ajustement, de fond, d’échelle de pression et saisies combinées en quadrature en supposant des contributions indépendantes."
 
 msgid "Background fit did not converge."
 msgstr "L’ajustement du fond n’a pas convergé."
 
-#, python-brace-format
-msgid "Combine fit, background and pressure-scale uncertainties. {note}"
-msgstr ""
-"Combiner les incertitudes d’ajustement, de fond et d’échelle de pression. "
-"{note}"
+msgid "unknown — not included"
+msgstr "inconnue — non incluse"
 
-msgid "Peaks strongly overlap: review their identification."
-msgstr "Les pics se recouvrent fortement : examinez leur identification."
+msgid "Used by “Calculate full pressure uncertainty”. Leave it at 0 if unknown: the result then states that this contribution is not included."
+msgstr "Utilisée par « Calculer l’incertitude complète de pression ». Laissez 0 si elle est inconnue : le résultat indique alors que cette contribution n’est pas incluse."
 
 #, python-brace-format
-msgid "Block length is capped within each uninterrupted background region. The combined 1σ uses the fit, background and published pressure-scale uncertainties. {note}"
-msgstr ""
-"La longueur de bloc est plafonnée dans chaque région de fond ininterrompue. "
-"Le 1σ combiné utilise les incertitudes d’ajustement, de fond et d’échelle de "
-"pression publiée. {note}"
+msgid "λ₀ in use: {reference} nm at {temperature} K."
+msgstr "λ₀ utilisé : {reference} nm à {temperature} K."
 
 msgid "Sample temperature"
 msgstr "Température de l’échantillon"
+
+msgid "Apply to the selected ruby and to new acquisitions. Temperature, λ₀ and wavelength-calibration uncertainties count only if entered in the settings."
+msgstr "Appliquer au rubis sélectionné et aux nouvelles acquisitions. Les incertitudes de température, de λ₀ et d’étalonnage en longueur d’onde ne comptent que si elles sont saisies dans les paramètres."
 
 msgid "Configure uncertainty"
 msgstr "Configurer l’incertitude"
@@ -397,11 +463,8 @@ msgstr "Démarrer"
 msgid "Stop"
 msgstr "Arrêter"
 
-#, python-brace-format
-msgid "{model}: {temperature} K is outside the supported range; extrapolation is disabled."
-msgstr ""
-"{model} : {temperature} K est hors de la plage prise en charge ; "
-"l’extrapolation est désactivée."
+msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues."
+msgstr "Modifiez ce spectre, lancez l’ajustement si nécessaire, puis cliquez sur Recalculer. La surveillance continue."
 
 #, python-brace-format
 msgid "Pressure: {value} ± ? GPa (calculating uncertainty…)"
@@ -412,27 +475,12 @@ msgid "Scale: ±{percent} maximum"
 msgstr "Échelle : ±{percent} maximum"
 
 #, python-brace-format
-msgid "Above {limit} GPa: extrapolating the {scale} pressure scale."
-msgstr ""
-"Au-dessus de {limit} GPa : extrapolation de l’échelle de pression {scale}."
+msgid "The separately fitted background may bias this result: with the line refined together with the peaks, P = {free} GPa instead of {current} GPa. Check the background, or turn off “Fix the background” in the settings."
+msgstr "Le fond ajusté séparément peut biaiser ce résultat : en affinant la droite avec les pics, P = {free} GPa au lieu de {current} GPa. Vérifiez le fond ou désactivez « Fixer le fond » dans les paramètres."
 
 #, python-brace-format
-msgid "Only {completed} of {requested} background bootstrap fit succeeded ({required} required)."
-msgid_plural "Only {completed} of {requested} background bootstrap fits succeeded ({required} required)."
-msgstr[0] ""
-"Seulement {completed} ajustement bootstrap du fond sur {requested} a réussi ("
-"{required} requis)."
-msgstr[1] ""
-"Seulement {completed} ajustements bootstrap du fond sur {requested} ont "
-"réussi ({required} requis)."
-
-#, python-brace-format
-msgid "Background bootstrap unavailable. {reason}"
-msgstr "Bootstrap du fond indisponible. {reason}"
-
-#, python-brace-format
-msgid "Doublet fit did not converge: {message}"
-msgstr "L’ajustement du doublet n’a pas convergé : {message}"
+msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions. Not entered and not included: {missing}."
+msgstr "Incertitudes d’ajustement, de fond, d’échelle de pression et saisies combinées en quadrature en supposant des contributions indépendantes. Non saisies et non incluses : {missing}."
 
 msgid "Configuration"
 msgstr "Configuration"
@@ -441,9 +489,7 @@ msgid "Invalid configuration"
 msgstr "Configuration non valide"
 
 msgid "Current model has not been refitted; fit uncertainty unavailable."
-msgstr ""
-"Le modèle actuel n’a pas été réajusté ; incertitude d’ajustement "
-"indisponible."
+msgstr "Le modèle actuel n’a pas été réajusté ; incertitude d’ajustement indisponible."
 
 msgid "No ruby pressure is available."
 msgstr "Aucune pression de rubis n’est disponible."
@@ -455,30 +501,28 @@ msgid "Select a ruby spectrum first."
 msgstr "Sélectionnez d’abord un spectre de rubis."
 
 #, python-brace-format
-msgid "{key}: require four finite coefficients, from constant to cubic."
-msgstr "{key} : requiert quatre coefficients finis, du constant au cubique."
-
-#, python-brace-format
 msgid "Pressure: {value} ± {uncertainty} GPa (combined 1σ)"
 msgstr "Pression : {value} ± {uncertainty} GPa (1σ combiné)"
 
 #, python-brace-format
+msgid "{peak}: {parameter} is at its bound; review the fit."
+msgstr "{peak} : {parameter} est à sa borne ; examinez l’ajustement."
+
+#, python-brace-format
+msgid "Neighbouring background residuals are correlated: the 1σ fit uncertainty was multiplied by {factor}."
+msgstr "Les résidus voisins du fond sont corrélés : l’incertitude d’ajustement 1σ a été multipliée par {factor}."
+
+#, python-brace-format
+msgid "Neighbouring background residuals are correlated (lag-1 r = {r}), by the noise itself or because the background is not straight: the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
+msgstr "Les résidus voisins du fond sont corrélés (r au décalage 1 = {r}), à cause du bruit lui-même ou parce que le fond n’est pas droit : l’incertitude d’ajustement 1σ, qui suppose un bruit indépendant, peut être environ {factor} fois trop petite. Les paramètres proposent une correction."
+
+#, python-brace-format
 msgid "File ignored: filename does not contain {text}. Set the same filename filter in the File menu."
-msgstr ""
-"Fichier ignoré : le nom de fichier ne contient pas {text}. Définissez le "
-"même filtre de nom de fichier dans le menu Fichier."
+msgstr "Fichier ignoré : le nom de fichier ne contient pas {text}. Définissez le même filtre de nom de fichier dans le menu Fichier."
 
 #, python-brace-format
 msgid "{spectrum}: R1 = {r1} nm | {result}"
 msgstr "{spectrum} : R1 = {r1} nm | {result}"
-
-#, python-brace-format
-msgid "Apply to the selected ruby and to new acquisitions. {note}"
-msgstr "Appliquer au rubis sélectionné et aux nouvelles acquisitions. {note}"
-
-#, python-brace-format
-msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues. {note}"
-msgstr "Modifiez ce spectre, lancez l’ajustement si nécessaire, puis cliquez sur Recalculer. La surveillance continue. {note}"
 
 msgid "Ruby fluorescence monitor"
 msgstr "Moniteur de fluorescence du rubis"
@@ -493,9 +537,7 @@ msgid "No ruby spectrum selected"
 msgstr "Aucun spectre de rubis sélectionné"
 
 msgid "⚠ Settings, fit or masks changed. Saved pressure needs recalculation."
-msgstr ""
-"⚠ Les paramètres, l’ajustement ou les masques ont changé. La pression "
-"enregistrée doit être recalculée."
+msgstr "⚠ Les paramètres, l’ajustement ou les masques ont changé. La pression enregistrée doit être recalculée."
 
 msgid "Pressure unavailable"
 msgstr "Pression indisponible"
@@ -513,12 +555,16 @@ msgid "Pressure: {value} ± {uncertainty} GPa (1σ, fit only)"
 msgstr "Pression : {value} ± {uncertainty} GPa (1σ, ajustement uniquement)"
 
 #, python-brace-format
-msgid "{peak}: {parameter} is at its bound; review the fit."
-msgstr "{peak} : {parameter} est à sa borne ; examinez l’ajustement."
-
-#, python-brace-format
 msgid "{spectrum}: analysis failed — {reason}"
 msgstr "{spectrum} : échec de l’analyse — {reason}"
+
+#, python-brace-format
+msgid "⚠ The two scales have different λ₀: this alone changes the pressure by about {effect} GPa when you switch scale. Best: measure λ₀ on a ruby at ambient pressure with the same instrument."
+msgstr "⚠ Les deux échelles ont des λ₀ différents : cela seul change la pression d’environ {effect} GPa quand on change d’échelle. Le mieux : mesurer λ₀ sur un rubis à pression ambiante avec le même instrument."
+
+#, python-brace-format
+msgid "New acquisitions use: T = {temperature} K; {scale}."
+msgstr "Les nouvelles acquisitions utilisent : T = {temperature} K ; {scale}."
 
 msgid "Another automatic import is running"
 msgstr "Un autre import automatique est en cours"
@@ -540,8 +586,7 @@ msgstr "Sélectionnez un spectre de rubis importé."
 msgid "Background block bootstrap: {completed}/{requested} replica completed"
 msgid_plural "Background block bootstrap: {completed}/{requested} replicas completed"
 msgstr[0] "Bootstrap par blocs du fond : {completed}/{requested} réplique terminée"
-msgstr[1] ""
-"Bootstrap par blocs du fond : {completed}/{requested} répliques terminées"
+msgstr[1] "Bootstrap par blocs du fond : {completed}/{requested} répliques terminées"
 
 #, python-brace-format
 msgid "Background 1σ = {uncertainty} GPa"
@@ -550,3 +595,7 @@ msgstr "Fond 1σ = {uncertainty} GPa"
 #, python-brace-format
 msgid "Pressure scale 1σ = {uncertainty} GPa"
 msgstr "Échelle de pression 1σ = {uncertainty} GPa"
+
+#, python-brace-format
+msgid "{quantity}: 1σ = {uncertainty} GPa"
+msgstr "{quantity} : 1σ = {uncertainty} GPa"

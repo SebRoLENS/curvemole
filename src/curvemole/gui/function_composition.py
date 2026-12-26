@@ -65,7 +65,8 @@ def set_operator(window, operator):
         raise ValueError("Unknown function composition: " + str(operator))
     window.settings.setValue(_SETTING, operator)
     if getattr(window.plot_workspace, "_quick_add_placement", False) and window._pending_component is not None:
-        window._pending_component.operator = operator
+        window.plot_workspace.placement.change_role(
+            lambda: setattr(window._pending_component, "operator", operator))
     sync_composition(window)
 
 
@@ -102,7 +103,8 @@ def sync_composition(window):
             ))
         checkbox.setToolTip(window.tr("Mark the added function as background. Background components support Add or Subtract only."))
         if getattr(window.plot_workspace, "_quick_add_placement", False) and window._pending_component is not None:
-            window._pending_component.is_background = checkbox.isChecked()
+            window.plot_workspace.placement.change_role(
+                lambda: setattr(window._pending_component, "is_background", checkbox.isChecked()))
 
 
 def install_composition_menu(window, button):

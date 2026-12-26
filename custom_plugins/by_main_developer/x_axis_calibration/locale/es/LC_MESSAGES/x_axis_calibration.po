@@ -106,6 +106,9 @@ msgstr "Cargar espectro del calibrante…"
 msgid "Read fitted peak centres"
 msgstr "Leer centros de picos ajustados"
 
+msgid "Take all known positions from the same kind of source: for wavelengths, all in air or all in vacuum."
+msgstr "Use posiciones conocidas del mismo tipo: para longitudes de onda, todas en aire o todas en vacío."
+
 msgid "Add reference"
 msgstr "Añadir referencia"
 
@@ -188,9 +191,6 @@ msgstr "Posición conocida"
 msgid "Residual"
 msgstr "Residuo"
 
-msgid "Use references spanning the spectrum."
-msgstr "Usa referencias que abarquen el espectro."
-
 msgid "Original X"
 msgstr "X original"
 
@@ -233,6 +233,10 @@ msgstr ""
 #, python-brace-format
 msgid "Project spectra: {counts}"
 msgstr "Espectros del proyecto: {counts}"
+
+#, python-brace-format
+msgid "Standard deviation allowing for the fitted coefficients: {deviation} {unit}; standard uncertainty of the calibration within the range: up to {uncertainty} {unit}, larger outside it."
+msgstr "Desviación estándar que tiene en cuenta los coeficientes ajustados: {deviation} {unit}; incertidumbre estándar de la calibración en el intervalo: hasta {uncertainty} {unit}, mayor fuera de él."
 
 msgid "Select a spectrum first."
 msgstr "Selecciona primero un espectro."

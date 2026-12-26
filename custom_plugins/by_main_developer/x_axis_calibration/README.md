@@ -1,12 +1,10 @@
 # X-axis calibration
 
 A standalone CurveMole plugin for reference-peak calibration. **No CurveMole core
-changes and no automatic import interception.** Tested with CurveMole 0.28.4.
+changes and no automatic import interception.** Tested with CurveMole 1.7.1 and 1.7.2.
 
-Version 1.0.1 reads settings directly on hosts that provide `services.settings()`;
-older hosts retain the existing snapshot fallback. The panel no longer retains
-its initial project snapshot. Calibration Undo also uses compact, shared project
-snapshots when the host provides them, preserving full data and result history.
+Undo and Redo change only the calibrated spectra and the saved profile. The
+project's file name, its name and later changes to other spectra are kept.
 
 ## Workflow
 
@@ -20,6 +18,12 @@ snapshots when the host provides them, preserving full data and result history.
 4. Choose offset, linear, quadratic or cubic correction and **Calculate and save
    calibration**. Inspect RMS and individual residuals (predicted minus reference).
    Use more references than the minimum and distribute them across the target range.
+   With redundant references the panel also shows the standard deviation
+   `sqrt(SS / (n - p))` of `n` references and `p` fitted coefficients, and the largest
+   standard uncertainty of the calibration within the reference range. The RMS
+   ignores the fitted coefficients: with 4 references and a quadratic it is about
+   half the actual error. The uncertainty assumes equal, independent errors of the
+   references; it grows quickly outside their range.
 5. Select a saved calibration and apply it to **ALL project spectra**, **selected
    spectra**, or the **active spectrum's series**. ALL includes the calibrant;
    choose selected/series if it should remain uncalibrated. Different groups may use
@@ -44,14 +48,23 @@ an explicit plugin operation. No import dialogs or native behaviour are replaced
 - A batch validates completely before it is committed, and has native Undo/Redo.
   Masks stay attached to points; mask/fit-range annotations follow the new axis.
   X uncertainties are scaled by the derivative (local first-order propagation).
-  Uncertainty of the fitted calibration itself is not included.
-- Existing fit results are invalidated and removed for affected spectra. Model
+  Uncertainty of the fitted calibration itself is not included in them; the panel
+  reports it separately.
+- Fit intervals reaching beyond the data are cut at the data limits while the
+  spectrum is calibrated, and return to their original limits when X is restored.
+- Existing fits of the calibrated spectra, and of spectra linked to them, become
+  outdated. Model
   parameters/bounds/backgrounds retain their old values: the plugin asks for
-  confirmation, and they must be reviewed before refitting. Undo restores results.
+  confirmation, and they must be reviewed before refitting. Undo restores the fits.
 - Increasing calibrations only; nonmonotonic polynomials are rejected across the
   entire target interval. Extrapolation requires explicit confirmation.
 - Offset needs 1 reference, linear 2, quadratic 3, cubic 4. Exact interpolation of
   the minimum number of references does not demonstrate calibration accuracy.
+- Take all reference positions from the same kind of source. Wavelengths in air and
+  in vacuum differ by about 0.03 % (0.2 nm at 700 nm): do not mix them, and compare
+  results only with values of the same kind.
+- The calibration sets the X unit but keeps the axis label. Rename a label such as
+  "Pixel" in the spectrum's axis settings if it no longer applies.
 - Units are explicit labels, not automatic unit conversion. Use profiles only with
   the input axis and instrument configuration they were constructed for.
 - Imported JSON contains reference pairs, never executable code or file-supplied

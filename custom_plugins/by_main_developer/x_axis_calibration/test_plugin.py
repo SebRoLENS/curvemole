@@ -211,3 +211,177 @@ def test_calibration_propagates_once_after_deletion_recompute_and_reopen(tmp_pat
     restored = load_project(path).curves[0]
     np.testing.assert_allclose(restored.sigma_x, .1)
     np.testing.assert_allclose(restored.current_sigma_x, .2)
+
+
+@pytest.mark.parametrize("degree", [2, 3])
+def test_points_on_the_edge_of_a_range_stay_inside_after_calibration(degree):
+    """1.7.2 audit PLG-MISC-15: rounding could leave the edge point out of the fit."""
+    rng = np.random.default_rng(0)
+    x = np.arange(1024.)
+    for _trial in range(40):
+        measured = np.linspace(20, 1000, 6) + rng.uniform(-9, 9, 6)
+        p = plugin.make_profile("n", measured, 400 + .3*measured + 2e-5*measured**2, degree=degree)
+        low, high = np.sort(rng.choice(1024, 2, replace=False))
+        c = Curve("c", x, np.ones(1024))
+        c.fit_ranges = [(x[low], x[high])]
+        np.testing.assert_array_equal(plugin.calibrated_curve(c, p).effective_mask, c.effective_mask)
+        c.fit_ranges = []
+        c.mask_interval(x[low], x[high])
+        mask = plugin.calibrated_curve(c, p).masks["Default"]
+        assert mask.effective_ranges(plugin.calibrated_curve(c, p).x) == list(mask.ranges)
+
+
+def test_restore_returns_the_original_ranges_even_beyond_the_data(tmp_path):
+    """1.7.2 audit PLG-MISC-25."""
+    c = Curve("c", np.arange(50.), np.ones(50))
+    c.fit_ranges = [(-5., 30.5), (40., 100.)]
+    c.masks["Default"].ranges = [(-3., 2.)]
+    once = plugin.calibrated_curve(c, plugin.make_profile("n", [0, 49], [500, 549]))
+    project = Project()
+    project.add_curve(once)
+    save_project(project, tmp_path / "ranges.fitproj")
+    once = load_project(tmp_path / "ranges.fitproj").curves[0]
+    twice = plugin.calibrated_curve(once, plugin.make_profile("m", [0, 49], [100, 198]))
+    np.testing.assert_allclose(twice.fit_ranges, [(100, 161), (180, 198)])
+    restored = plugin.calibrated_curve(twice, None)
+    assert restored.fit_ranges == c.fit_ranges
+    assert restored.masks["Default"].ranges == c.masks["Default"].ranges
+
+
+def test_calibration_uncertainty_allows_for_fitted_coefficients():
+    """1.7.2 audit PLG-MISC-17: the RMS was half the true error for four references and a quadratic."""
+    rng = np.random.default_rng(0)
+    measured = np.array([100., 400, 700, 1000])
+    variances, spread, claimed = [], [], []
+    for _trial in range(3000):
+        p = plugin.make_profile("a", measured, 500 + .5*measured + rng.normal(0, .05, 4), degree=2)
+        deviation, uncertainty = plugin.calibration_uncertainty(p)
+        variances.append(deviation**2)
+        claimed.append(uncertainty**2)
+        spread.append(plugin.evaluate(p, [100.])[0] - 550)
+    assert np.sqrt(np.mean(variances)) == pytest.approx(.05, rel=.05)
+    assert np.sqrt(np.mean(claimed)) == pytest.approx(np.std(spread), rel=.05)
+    assert plugin.calibration_uncertainty(plugin.make_profile("a", [0, 1], [0, 1])) is None
+    offset = plugin.make_profile("o", [0, 1, 2], [1, 2.1, 3.2], degree=0)
+    assert plugin.calibration_uncertainty(offset) == pytest.approx((.1, .1 / np.sqrt(3)))
+
+
+@pytest.mark.parametrize("content", [
+    "[]", '{"format": "curvemole-x-calibration", "version": 1}',
+    '{"format": "curvemole-x-calibration", "version": 1, "calibration": {}}',
+    '{"format": "curvemole-x-calibration", "version": 1, "calibration": '
+    '{"name": "a", "measured": [1, 2], "reference": [1, 2], "degree": true}}',
+    '{"format": "curvemole-x-calibration", "version": 1, "calibration": '
+    '{"name": "a", "measured": [1, "2"], "reference": [1, 2], "degree": 1}}'])
+def test_malformed_calibration_files_have_a_clear_message(tmp_path, content):
+    """1.7.2 audit PLG-MISC-26."""
+    path = tmp_path / "bad.json"
+    path.write_text(content)
+    with pytest.raises(ValueError, match="Invalid calibration record|Unsupported calibration file"):
+        plugin.import_profile(path)
+
+
+@pytest.fixture
+def real_window(tmp_path, monkeypatch):
+    from PySide6.QtCore import QSettings
+    from PySide6.QtWidgets import QApplication, QMessageBox
+
+    from curvemole.core.models import Component
+    from curvemole.gui.app import CurveMoleMainWindow
+
+    app = QApplication.instance() or QApplication([])
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr("curvemole.gui.main_window.QSettings", lambda *args: settings)
+    monkeypatch.setenv("CURVEMOLE_DISABLE_PLUGINS", "1")
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
+    entry = Contribution(plugin.OWNER, plugin.OWNER + ":calibration", "Calibration", "panels", plugin.create_panel)
+    monkeypatch.setattr(extensions, "entries", {entry.identifier: entry})
+    project = Project("Original name")
+    x = np.arange(50.)
+    for name in "ABC":
+        project.add_curve(Curve(name, x, np.exp(-(x - 20)**2 / 8) + .01))
+    first, second, _third = (c.id for c in project.curves)
+    peaks = [Component.create("gaussian", initial={"center": 20, "sigma": 2, "area": 5}) for _ in range(2)]
+    project.add_component(first, peaks[0])
+    project.add_component(second, peaks[1])
+    peaks[1].parameters["center"].link = f"${{{first}.{peaks[0].id}.center}}"
+    main = CurveMoleMainWindow(project)
+    app.processEvents()
+    for c in main.project.curves:
+        c.state = CurveState.FITTED
+    yield main
+    main.project.dirty = False
+    main.close()
+    main.deleteLater()
+    app.processEvents()
+
+
+def test_undo_keeps_the_current_project_file_and_later_changes(real_window, tmp_path):
+    """1.7.2 audit PLG-MISC-3: after Save as and Undo, Save overwrote the first file."""
+    main = real_window
+    project = main.project
+    project.path = tmp_path / "old.fitproj"
+    target = project.curves[0]
+    p = plugin.make_profile("T", [0, 10, 40], [100, 120, 180])
+    assert plugin.commit_calibration(main, [target.id], p)
+    np.testing.assert_allclose(main.project.curves[0].x[:3], [100, 102, 104])
+    main.project.path = tmp_path / "new.fitproj"
+    main.project.name = "Renamed"
+    main.project.ui_state["later"] = "kept"
+    main.undo_stack.undo()
+    for _step in range(2):
+        assert main.project.path == tmp_path / "new.fitproj"
+        assert main.project.name == "Renamed"
+        assert main.project.ui_state["later"] == "kept"
+        np.testing.assert_array_equal(main.project.curves[0].x, np.arange(50.))
+        assert not plugin.profiles(main.project)
+        main.undo_stack.redo()
+        assert main.project.path == tmp_path / "new.fitproj"
+        np.testing.assert_allclose(main.project.curves[0].x[:3], [100, 102, 104])
+        assert list(plugin.profiles(main.project)) == [p["id"]]
+        main.undo_stack.undo()
+
+
+def test_spectra_linked_to_a_calibrated_one_become_outdated(real_window):
+    """1.7.2 audit PLG-MISC-16."""
+    main = real_window
+    first = main.project.curves[0].id
+    plugin.commit_calibration(main, [first], plugin.make_profile("T", [0, 10, 40], [100, 120, 180]))
+    states = [CurveState.MODIFIED, CurveState.MODIFIED, CurveState.FITTED]
+    assert [c.state for c in main.project.curves] == states
+    main.undo_stack.undo()
+    assert {c.state for c in main.project.curves} == {CurveState.FITTED}
+
+
+def test_panel_never_shows_residuals_of_other_positions(real_window):
+    """1.7.2 audit PLG-MISC-24."""
+    from PySide6.QtWidgets import QTableWidgetItem
+
+    from curvemole.gui.plugin_services import PluginServices
+
+    main = real_window
+    main.active_curve_id = main.project.curves[0].id
+    panel = plugin.create_panel(SimpleNamespace(services=PluginServices(main.plugin_host, plugin.OWNER)))
+    try:
+        def fill():
+            panel.table.setRowCount(3)
+            for row, pair in enumerate([("0", "1"), ("10", "2.1"), ("40", "5")]):
+                for column, text in enumerate(pair):
+                    panel.table.setItem(row, column, QTableWidgetItem(text))
+        fill()
+        panel.save_profile()
+        assert all(panel.table.item(row, 2) for row in range(3))
+        assert "Standard deviation" in panel.quality.text()
+        panel.table.item(1, 1).setText("2")
+        assert not any(panel.table.item(row, 2) for row in range(3))
+        fill()
+        panel.save_profile()
+        panel.read_peaks()
+        assert panel.table.rowCount() == 1 and panel.table.item(0, 2) is None
+        main.undo_stack.undo()
+        main.undo_stack.undo()
+        panel.refresh()
+        assert panel.saved.count() == 0 and "RMS" not in panel.quality.text()
+    finally:
+        panel.close()
+        panel.deleteLater()

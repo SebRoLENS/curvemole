@@ -8,7 +8,6 @@ from PySide6.QtWidgets import QComboBox, QLabel
 
 from curvemole.gui.flow_layout import FlowLayout
 from curvemole.gui.plot import PlotWorkspace
-from curvemole.gui.plot_appearance import normalize_plot_appearance
 from curvemole.gui.plot_controls_style import CoordinateReadout, PlotControlStyle
 
 _ORIGINAL_INIT = PlotWorkspace.__init__
@@ -25,27 +24,6 @@ def _widgets(layout) -> list[Any]:
 
 def _insert_before_stretch(layout, widget) -> None:
     layout.insertWidget(max(0, layout.count() - 1), widget)
-
-
-def _sync_plot_style_control(self: PlotWorkspace) -> None:
-    """Synchronise the quick style selector with imported-data rendering."""
-    value = str(self._plot_appearance.get("data_style", "lines"))
-    index = self.function_style_mode.findData(value)
-    self.function_style_mode.blockSignals(True)
-    self.function_style_mode.setCurrentIndex(index if index >= 0 else 0)
-    self.function_style_mode.blockSignals(False)
-
-
-def _plot_style_changed(self: PlotWorkspace, *_: Any) -> None:
-    """Apply the quick style selector to experimental data, not fit functions."""
-    value = self.function_style_mode.currentData()
-    if value is None:
-        return
-    self._plot_appearance["data_style"] = str(value)
-    self._plot_appearance = normalize_plot_appearance(self._plot_appearance)
-    if self._project is not None:
-        self._project.ui_state["plot_appearance"] = dict(self._plot_appearance)
-    self.refresh()
 
 
 def _plot_workspace_init(self: PlotWorkspace, *args: Any, **kwargs: Any) -> None:
@@ -151,8 +129,4 @@ def _plot_workspace_init(self: PlotWorkspace, *args: Any, **kwargs: Any) -> None
     self._plot_control_style = PlotControlStyle(self.view_controls)
 
 
-# Install semantic methods before __init__ is called so the signal connection made
-# by PlotWorkspace.__init__ already targets the corrected data-style handler.
-PlotWorkspace._sync_function_style_control = _sync_plot_style_control
-PlotWorkspace._function_style_changed = _plot_style_changed
 PlotWorkspace.__init__ = _plot_workspace_init

@@ -145,6 +145,12 @@ msgstr "清除所有候选事件的选择，不改变光谱。"
 msgid "Remove the highlighted candidate from this review list."
 msgstr "从此检查列表中移除高亮的候选事件。"
 
+msgid "Mask repaired points"
+msgstr "屏蔽已修复的点"
+
+msgid "Repaired points are interpolated, not measured, and keep the uncertainty of the spike. Unless they are masked, a fit counts them as independent data."
+msgstr "已修复的点是插值得到的，并非测量值，并保留尖峰的不确定度。如不屏蔽，拟合会将其视为独立数据。"
+
 msgid "Accept modifications"
 msgstr "接受修改"
 
@@ -161,6 +167,11 @@ msgstr ""
 
 msgid "Manual candidate added; review and accept it if appropriate."
 msgstr "已添加手动候选事件；请检查，如合适请接受。"
+
+#, python-brace-format
+msgid "The spectrum has {count} point without a finite x or y value. Remove it first."
+msgid_plural "The spectrum has {count} points without a finite x or y value. Remove them first."
+msgstr[0] "谱图中有 {count} 个点的 x 或 y 不是有限值。请先将其移除。"
 
 #, python-brace-format
 msgid "{name}: x range does not cover the selected spectrum."
@@ -192,6 +203,12 @@ msgstr "分数"
 
 msgid "Source"
 msgstr "来源"
+
+msgid "Exclude the repaired points from fits through the active mask. They stay visible, and the same Undo step restores them."
+msgstr "通过当前掩膜将已修复的点排除在拟合之外。这些点仍然可见，同一步撤销即可恢复。"
+
+msgid "Requires CurveMole 1.7.2 or later. Mask the repaired intervals yourself before fitting."
+msgstr "需要 CurveMole 1.7.2 或更高版本。请在拟合前自行屏蔽已修复的区间。"
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
 msgstr "在主图中单击宇宙射线数据点，然后检查并接受候选事件。"
@@ -232,10 +249,11 @@ msgstr ""
 "手动检测：单击一个测量点以标记校正候选事件。右键拖动可平移；滚轮可缩放。“完成"
 "”或 Esc 结束检测。"
 
-#, python-brace-format
-msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
-msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
-msgstr[0] "已接受 {count} 项校正。使用撤销可恢复原始光谱。"
+msgid "The repaired points are masked."
+msgstr "已修复的点已被屏蔽。"
+
+msgid "The repaired points are not masked: mask them before fitting if they matter."
+msgstr "已修复的点未被屏蔽：如有影响，请在拟合前屏蔽它们。"
 
 msgid "No spectrum selected"
 msgstr "未选择光谱"
@@ -245,6 +263,11 @@ msgstr "光谱已更改；请重新运行检测。"
 
 msgid "manual"
 msgstr "手动"
+
+#, python-brace-format
+msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
+msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
+msgstr[0] "已接受 {count} 项校正。使用撤销可恢复原始光谱。"
 
 #, python-brace-format
 msgid "{confidence} cosmic-ray candidate; measured peak width: not available"

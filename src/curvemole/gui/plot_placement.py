@@ -110,6 +110,72 @@ class PlacementController(QObject):
         if workspace._placement_mode == "spline":
             workspace.placement_editor.undo()
 
+    def preview_x(self, point_x: np.ndarray) -> np.ndarray:
+        """Positions of a function preview: the whole spectrum and every placed point."""
+        workspace = self.workspace
+        curve = workspace._project.dataset.curve(workspace._active_curve_id)
+        finite = np.asarray(curve.x[np.isfinite(curve.x)], dtype=float)
+        if not len(finite):
+            return point_x
+        lower = float(min(np.min(finite), np.min(point_x)))
+        upper = float(max(np.max(finite), np.max(point_x)))
+        if math.isclose(lower, upper):
+            span = max(abs(lower) * 0.1, 1.0)
+            lower -= span
+            upper += span
+        return np.linspace(lower, upper, max(400, min(4000, len(finite) * 2)))
+
+    def _pending(self) -> Any:
+        return getattr(self.workspace.window(), "_pending_component", None)
+
+    def shown_points(self, points: Any, component: Any = None) -> list[tuple[float, float]]:
+        """Control points where their function is drawn, on top of the background.
+
+        Control points are stored in the function's own values. Points without
+        an evaluable background get y = NaN: they have no place on the plot.
+        """
+        from curvemole.gui.background_display import component_baseline
+
+        component = self._pending() if component is None else component
+        points = [(float(x), float(y)) for x, y in points]
+        if component is None or not points:
+            return points
+        x, y = np.asarray(points, dtype=float).T
+        baseline, sign = component_baseline(self.workspace, component, x, points=True)
+        return list(zip(x.tolist(), (baseline + sign * y).tolist(), strict=True))
+
+    def function_value(self, x: float, y: float, component: Any = None) -> float:
+        """The function's own value for a point placed at ``y`` on the plot (NaN if unknown)."""
+        from curvemole.gui.background_display import component_baseline
+
+        component = self._pending() if component is None else component
+        if component is None or not (math.isfinite(x) and math.isfinite(y)):
+            return y
+        baseline, sign = component_baseline(self.workspace, component, x, points=True)
+        if not math.isfinite(baseline[0]):
+            window = self.workspace.window()
+            if hasattr(window, "_notify"):
+                window._notify(self.workspace.tr(
+                    "The point was not placed: the background cannot be evaluated at this position."), warning=True)
+            return math.nan
+        return float(sign * (y - baseline[0]))
+
+    def change_role(self, change: Any) -> None:
+        """Change the pending function's operator or background role.
+
+        The points already placed stay where they are on the plot; their values
+        are measured again from the background when it now applies.
+        """
+        workspace = self.workspace
+        placing = workspace._placement_mode == "spline" and bool(workspace._spline_points)
+        shown = self.shown_points(workspace._spline_points) if placing else []
+        change()
+        if placing:
+            workspace.placement_editor.discard_history()
+            workspace._spline_points = [(x, self.function_value(x, y)) for x, y in shown if math.isfinite(y)]
+            workspace._render_placement_preview()
+            workspace._update_spline_instruction()
+
     def _preview_peak_placement(self, x: float, y: float, fwhm: float) -> None:
         workspace = self.workspace
         if workspace._placement_mode != "peak":
@@ -152,16 +218,10 @@ class PlacementController(QObject):
         workspace = self.workspace
         if workspace._placement_mode != "spline" or not workspace._spline_points:
             return
-        x, y = workspace.placement_editor.data_position(QPointF(x, y), scene=False)
-        x_scale = max(workspace._active_x_span(), np.finfo(float).eps)
-        y_scale = max(workspace._active_y_span(), np.finfo(float).eps)
-        index = min(
-            range(len(workspace._spline_points)),
-            key=lambda item: (
-                ((workspace._spline_points[item][0] - x) / x_scale) ** 2
-                + ((workspace._spline_points[item][1] - y) / y_scale) ** 2
-            ),
-        )
+        # Nearest on the screen, like Delete points, but at any distance.
+        index = workspace.placement_editor.nearest(workspace.view_box.mapViewToScene(QPointF(x, y)))
+        if index is None:
+            return
         workspace.placement_editor.record()
         workspace._spline_points.pop(index)
         workspace._render_placement_preview()
@@ -216,7 +276,7 @@ class PlacementController(QObject):
         node_y = np.asarray([point[1] for point in ordered], dtype=float)
         markers = workspace.plot.plot(
             node_x + x_offset,
-            node_y + y_offset,
+            np.asarray([y for _, y in self.shown_points(ordered)]) + y_offset,
             pen=None,
             symbol="o",
             symbolSize=9,
@@ -226,18 +286,11 @@ class PlacementController(QObject):
         workspace._placement_items.append(markers)
         if len(ordered) < 2:
             return
-        curve = workspace._project.dataset.curve(workspace._active_curve_id)
-        finite = np.isfinite(curve.x)
-        if not np.any(finite):
-            return
-        data_x = np.asarray(curve.x[finite], dtype=float)
-        lower = float(min(np.min(data_x), np.min(node_x)))
-        upper = float(max(np.max(data_x), np.max(node_x)))
-        preview_count = max(400, min(4000, len(data_x) * 2))
-        preview_x = np.linspace(lower, upper, preview_count)
+        preview_x = self.preview_x(node_x)
         metadata = {"x_nodes": node_x.tolist()}
         values = {f"y{index}": value for index, value in enumerate(node_y)}
         preview = workspace.registry.get("cubic_spline").evaluate(preview_x, values, metadata)
+        preview = np.asarray([y for _, y in self.shown_points(zip(preview_x, preview, strict=True))])
         line = workspace.plot.plot(
             preview_x + x_offset,
             preview + y_offset,

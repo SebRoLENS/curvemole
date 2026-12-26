@@ -2,23 +2,18 @@
 
 from __future__ import annotations
 
-import math
 from contextlib import suppress
 from typing import Any
 
-import numpy as np
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QTreeWidgetItem
 
 from curvemole.gui.background_display import (  # noqa: E402,F401 - compatibility re-exports
-    _apply_background_aware_display,
     _background_array,
     _background_cache,
     _displayed_curves,
-    _label_position,
     _masked_sample_renderer,
-    _shift_selected_peak_handle,
     background_removed,
 )
 from curvemole.gui.main_window import MainWindow
@@ -33,58 +28,10 @@ def _set_background_subtracted_view(workspace: PlotWorkspace, enabled: bool) -> 
     workspace.refresh()
 
 
-def _background_at_x(workspace: PlotWorkspace, component_id: str, x_value: float) -> float:
-    if background_removed(workspace, workspace._active_curve_id):
-        return 0.0
-    project = workspace._project
-    curve_id = workspace._active_curve_id
-    if project is None or not curve_id:
-        return 0.0
-    model = project.models.get(curve_id)
-    if model is None:
-        return 0.0
-    try:
-        component = model.component(component_id)
-    except KeyError:
-        return 0.0
-    if component.is_background or component.operator != "add":
-        return 0.0
-    try:
-        background = model.background(
-            np.asarray([x_value], dtype=float),
-            curve_id=curve_id,
-            values=project.resolved_parameter_values(),
-            registry=workspace.registry,
-        )
-        value = float(np.asarray(background, dtype=float)[0])
-    except Exception:
-        return 0.0
-    return value if np.isfinite(value) else 0.0
-
-
 def _install_plot_display() -> None:
     if getattr(PlotWorkspace, "_curvemole_background_aware_display", False):
         return
 
-    original_emit_peak = PlotWorkspace._emit_peak
-
-    def emit_peak(
-        workspace: PlotWorkspace,
-        component_id: str,
-        position: QPointF,
-        x_offset: float,
-        y_offset: float,
-    ) -> None:
-        # Handle positions are view coordinates (log10 on logarithmic axes).
-        x_value = workspace._data_x(float(position.x())) - x_offset
-        baseline = _background_at_x(workspace, component_id, x_value)
-        if baseline:
-            view_y = workspace._view_y(workspace._data_y(float(position.y())) - baseline)
-            if math.isfinite(view_y):
-                position = QPointF(float(position.x()), view_y)
-        original_emit_peak(workspace, component_id, position, x_offset, y_offset)
-
-    PlotWorkspace._emit_peak = emit_peak
     PlotWorkspace.set_background_subtracted_view = _set_background_subtracted_view
     PlotWorkspace._curvemole_background_aware_display = True
 

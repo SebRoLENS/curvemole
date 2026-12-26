@@ -25,8 +25,34 @@ def drawable_widths(minus, plus):
             & ((minus > 0) | (plus > 0)))
 
 
-def error_bar_item(curve, x, y, valid, colour):
-    """Plot original CI half-widths (or legacy 1-sigma), never fit-scale widths."""
+def _open_ended(lower, upper, log):
+    """On a log axis, let a bar that reaches zero or below run off the plot.
+
+    Zero has no logarithm, and a missing end would hide the bar of the least
+    certain points. The end is only a drawing position far below any view.
+    """
+    if not log:
+        return lower
+    return np.where((lower <= 0) & (upper > 0), upper * 1e-30, lower)
+
+
+class _ErrorBars(pg.PlotDataItem):
+    """Error-bar segments whose open ends never widen an automatic range."""
+
+    def dataBounds(self, ax, frac=1.0, orthoRange=None):
+        low, high = super().dataBounds(ax, frac, orthoRange)
+        if low is None or not self.opts["logMode"][ax]:
+            return low, high
+        values = self.getOriginalDataset()[ax]
+        real = values[values > np.nanmax(values) * 1e-25]
+        return (float(np.log10(real.min())), high) if len(real) else (low, high)
+
+
+def error_bar_item(curve, x, y, valid, colour, *, log=(False, False)):
+    """Plot original CI half-widths (or legacy 1-sigma), never fit-scale widths.
+
+    ``log`` tells which axes (x, y) of the target plot are logarithmic.
+    """
     widths = y_error_widths(curve)
     if widths is None and curve.current_sigma_x is None:
         return None
@@ -40,7 +66,8 @@ def error_bar_item(curve, x, y, valid, colour):
     if widths is not None:
         minus, plus = widths
         keep = valid & drawable_widths(minus, plus)
-        xx, yy, low, high = x[keep], y[keep], y[keep] - minus[keep], y[keep] + plus[keep]
+        xx, low, high = x[keep], y[keep] - minus[keep], y[keep] + plus[keep]
+        low = _open_ended(low, high, log[1])
         gap = np.full(len(xx), np.nan)
         segments_x.append(np.column_stack((xx, xx, gap, xx-cap, xx+cap, gap, xx-cap, xx+cap, gap)).ravel())
         segments_y.append(np.column_stack((low, high, gap, low, low, gap, high, high, gap)).ravel())
@@ -49,12 +76,13 @@ def error_bar_item(curve, x, y, valid, colour):
         keep = valid & np.isfinite(sx) & (sx > 0)
         xx, yy = x[keep], y[keep]
         gap = np.full(len(xx), np.nan)
-        segments_x.append(np.column_stack((xx-sx[keep], xx+sx[keep], gap)).ravel())
+        left, right = xx - sx[keep], xx + sx[keep]
+        segments_x.append(np.column_stack((_open_ended(left, right, log[0]), right, gap)).ravel())
         segments_y.append(np.column_stack((yy, yy, gap)).ravel())
     if not segments_x or not any(len(values) for values in segments_x):
         return None
-    item = pg.PlotDataItem(np.concatenate(segments_x), np.concatenate(segments_y),
-                          pen=pg.mkPen(colour, width=1), connect="finite")
+    item = _ErrorBars(np.concatenate(segments_x), np.concatenate(segments_y),
+                      pen=pg.mkPen(colour, width=1), connect="finite")
     item.setZValue(1)
     return item
 
@@ -74,8 +102,10 @@ class DenseErrorBars(pg.PlotDataItem):
             self._low = np.where(drawn, y - widths[0], y)
             self._high = np.where(drawn, y + widths[1], y)
         sx = curve.current_sigma_x
-        self._left = x if sx is None else x - sx
-        self._right = x if sx is None else x + sx
+        # An unusable X uncertainty only removes the X bar, as at low density.
+        drawn_x = np.zeros(len(x), dtype=bool) if sx is None else np.isfinite(sx) & (sx > 0)
+        self._left = np.where(drawn_x, x - (0 if sx is None else sx), x)
+        self._right = np.where(drawn_x, x + (0 if sx is None else sx), x)
         self._valid = valid & np.isfinite(x) & np.isfinite(y)
         for array in (self._low, self._high, self._left, self._right):
             self._valid &= np.isfinite(array)
@@ -108,9 +138,15 @@ class DenseErrorBars(pg.PlotDataItem):
             return
         self._updating = True
         try:
+            # While an item is being added, getViewBox() can return the graphics
+            # widget, which has no view range: use the whole data range then.
             view = self.getViewBox()
-            pixels = max(1, int(view.width())) if view is not None else 1000
-            lower, upper = view.viewRange()[0] if view is not None else self._bounds[0]
+            if isinstance(view, pg.ViewBox):
+                pixels, (lower, upper) = max(1, int(view.width())), view.viewRange()[0]
+            else:
+                pixels, (lower, upper) = 1000, self.dataBounds(0)
+                if lower is None:
+                    lower, upper = 0.0, 1.0
             display_x = self._source_x
             if self.opts["logMode"][0]:
                 with np.errstate(divide="ignore", invalid="ignore"):
@@ -134,6 +170,10 @@ class DenseErrorBars(pg.PlotDataItem):
             right = np.maximum.reduceat(self._right[indices], starts)
             xx = (left + right) / 2
             yy = (low + high) / 2
+            single = np.diff(np.r_[starts, len(indices)]) == 1
+            yy[single] = self._source_y[indices[starts[single]]]
+            left = _open_ended(left, right, self.opts["logMode"][0])
+            low = _open_ended(low, high, self.opts["logMode"][1])
             gap = np.full(len(xx), np.nan)
             xs, ys = [], []
             if self._has_y:

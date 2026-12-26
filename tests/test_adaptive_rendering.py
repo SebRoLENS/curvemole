@@ -14,7 +14,14 @@ from curvemole.gui.app import _optimise_plot_data_item
 from curvemole.gui.rendering import _split_dense_symbols
 
 
-def test_dense_line_uses_peak_downsampling_and_clip_to_view() -> None:
+def _drawn_extremes(item):
+    x, _ = item.getOriginalDataset()
+    item.getViewBox().setRange(xRange=(x.min(), x.max()), padding=0)
+    x, y = item.getData()
+    return len(x), float(np.nanmin(y)), float(np.nanmax(y))
+
+
+def test_dense_line_is_reduced_and_clipped_to_the_view() -> None:
     app = QApplication.instance() or QApplication([])
     widget = pg.PlotWidget()
     x = np.linspace(400.0, 4000.0, 12000)
@@ -23,8 +30,9 @@ def test_dense_line_uses_peak_downsampling_and_clip_to_view() -> None:
 
     _optimise_plot_data_item(item, adaptive=True)
 
-    assert item.opts["autoDownsample"] is True
-    assert item.opts["downsampleMethod"] == "peak"
+    count, low, high = _drawn_extremes(item)
+    assert count <= 4 * item.getViewBox().width()
+    assert (low, high) == (y.min(), y.max())
     assert item.opts["clipToView"] is True
     pen = item.opts["pen"]
     assert isinstance(pen, QPen)
@@ -34,7 +42,7 @@ def test_dense_line_uses_peak_downsampling_and_clip_to_view() -> None:
     app.processEvents()
 
 
-def test_single_view_uses_peak_preserving_reduction_and_keeps_pen() -> None:
+def test_single_view_keeps_extremes_and_pen() -> None:
     app = QApplication.instance() or QApplication([])
     widget = pg.PlotWidget()
     x = np.linspace(0.0, 100.0, 5000)
@@ -43,8 +51,9 @@ def test_single_view_uses_peak_preserving_reduction_and_keeps_pen() -> None:
 
     _optimise_plot_data_item(item, adaptive=False)
 
-    assert item.opts["autoDownsample"] is True
-    assert item.opts["downsampleMethod"] == "peak"
+    count, low, high = _drawn_extremes(item)
+    assert count <= max(4 * item.getViewBox().width(), len(x))
+    assert (low, high) == (y.min(), y.max())
     assert item.opts["clipToView"] is True
     assert item.opts["pen"].widthF() == pytest.approx(1.35)
     widget.close()
@@ -89,11 +98,12 @@ def test_non_monotonic_line_falls_back_safely() -> None:
     app.processEvents()
 
 
-def test_dense_points_are_clipped_and_subsampled_for_the_view() -> None:
+def test_dense_points_are_clipped_and_thinned_but_keep_isolated_samples() -> None:
     app = QApplication.instance() or QApplication([])
     widget = pg.PlotWidget()
     x = np.linspace(0, 100, 12000)
     y = np.sin(x)
+    y[6001] = 50.0
     item = widget.plot(x, y, pen=None, symbol="o", symbolSize=4)
     widget.setXRange(0, 100, padding=0)
 
@@ -101,9 +111,10 @@ def test_dense_points_are_clipped_and_subsampled_for_the_view() -> None:
     displayed = item._getDisplayDataset()
 
     assert item.opts["clipToView"] is True
-    assert item.opts["autoDownsample"] is True
-    assert item.opts["downsampleMethod"] == "subsample"
     assert displayed is not None and len(displayed.x) < len(x)
+    # Markers are real samples, and an outlier is never thinned away.
+    assert np.isin(displayed.x, x).all()
+    assert displayed.y.max() == 50.0
     np.testing.assert_array_equal(item.getOriginalDataset()[0], x)
     widget.close()
     app.processEvents()
@@ -116,15 +127,15 @@ def test_dense_line_and_points_use_separate_reduction_methods() -> None:
     y = np.sin(x)
     item = widget.plot(x, y, pen=pg.mkPen("#336699", width=2), symbol="o", symbolSize=4)
 
+    widget.setXRange(0, 100, padding=0)
+
     markers = _split_dense_symbols(widget.getPlotItem(), item)
     _optimise_plot_data_item(item, adaptive=True)
 
     assert markers is not None
     assert item.opts["symbol"] is None
-    assert item.opts["downsampleMethod"] == "peak"
     assert markers.opts["pen"] is None
-    assert markers.opts["downsampleMethod"] == "subsample"
-    assert markers.opts["autoDownsample"] is True
+    assert len(markers.getData()[0]) < len(item.getData()[0]) < len(x)
     np.testing.assert_array_equal(markers.getOriginalDataset()[0], x)
     widget.close()
     app.processEvents()

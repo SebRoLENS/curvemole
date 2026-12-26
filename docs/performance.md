@@ -51,8 +51,10 @@ do not accumulate callbacks. Display sampling does not alter scientific arrays.
 Component labels are hidden and reused between redraws instead of being destroyed
 and recreated, and their overlap layout computes each label's offset directly from
 the merged intervals blocked by earlier labels (one Qt geometry query per label).
-Dense monotonic lines use automatic peak-preserving downsampling in every display
-mode, including Single; it engages only when there are more samples than pixels.
+Dense monotonic data are reduced per pixel column in displayed coordinates
+(`gui/rendering.py`) in every display mode, including Single: the first, lowest,
+highest and last sample of each column are drawn, whatever the spacing or the axis
+scale. It engages only when there are more than eight samples per pixel column.
 Live fit previews are throttled to at most one every
 `live_fit_progress.LIVE_PREVIEW_SECONDS` (0.15 s), and the residual Y axis follows
 new residuals unless the user zoomed it by hand.

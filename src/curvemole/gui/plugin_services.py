@@ -7,7 +7,7 @@ import inspect
 import json
 
 import numpy as np
-from PySide6.QtCore import QCoreApplication
+from PySide6.QtCore import QCoreApplication, QThread
 
 from curvemole.core.extensions import extensions
 from curvemole.core.plugin_sandbox import host_scope, plugin_scope
@@ -17,6 +17,36 @@ from curvemole.gui.task_runner import window_busy
 def tr(text: str) -> str:
     """Translate without a window: tests and plugins may host services on light stand-ins."""
     return QCoreApplication.translate("CurveMole", text)
+
+
+def _require_gui_thread(name):
+    """Refuse a call from a worker thread: touching the live window there crashes Qt."""
+    app = QCoreApplication.instance()
+    if app is not None and QThread.currentThread() is not app.thread():
+        raise RuntimeError(tr(
+            "The plugin service '{name}' was called from a worker thread. Call it on the GUI thread, "
+            "for example from a slot connected to a signal of the worker.").format(name=name))
+
+
+def _linked_models(models, curve_id):
+    """The model of ``curve_id`` and every model its parameter links reach, in project order."""
+    from curvemole.core.errors import CurveMoleError
+    from curvemole.core.expressions import SafeExpression
+
+    wanted, pending = set(), [curve_id]
+    while pending:
+        current = pending.pop()
+        if current in wanted or current not in models:
+            continue
+        wanted.add(current)
+        for parameter in models[current].parameter_map(current).values():
+            if parameter.link:
+                try:
+                    references = SafeExpression.compile(parameter.link).references
+                except CurveMoleError:
+                    return models  # An unreadable link: keep everything, as resolving it reports the problem.
+                pending.extend(reference.split(".", 1)[0] for reference in references)
+    return {key: model for key, model in models.items() if key in wanted}
 
 
 def _host_services(cls):
@@ -29,6 +59,7 @@ def _host_services(cls):
     def elevate(method):
         @functools.wraps(method)
         def run(*args, **kwargs):
+            _require_gui_thread(method.__name__)
             with host_scope():
                 return method(*args, **kwargs)
         return run
@@ -113,8 +144,14 @@ class PluginServices:
         return PluginContext(project, window.active_curve_id, selected, self.owner, services=self)
 
     def active_model_snapshot(self):
-        """Active spectrum, linked models and owner settings; omit fit outputs."""
-        return self.spectrum_snapshot(include_models=True, include_settings=True)
+        """Active spectrum, its model, the models it links to and owner settings.
+
+        Only these models are copied, so polling costs the same in a large project.
+        """
+        snapshot = self.spectrum_snapshot(include_settings=True)
+        snapshot.project.models = copy.deepcopy(_linked_models(self._window().project.models,
+                                                               snapshot.active_curve_id))
+        return snapshot
 
     def save_settings(self, data, *, metadata_key=None, curve_metadata=None):
         """Undoable settings/metadata only; preserve fit state and selection."""
@@ -167,8 +204,13 @@ class PluginServices:
         description="Replace spectrum values",
         metadata_key=None,
         metadata=None,
+        mask_rows=None,
     ):
-        """Apply an undoable full-length Y replacement to one spectrum."""
+        """Apply an undoable full-length Y replacement to one spectrum.
+
+        ``mask_rows`` (row indices, since CurveMole 1.7.2) also excludes those
+        rows through the active mask, in the same Undo step.
+        """
         window = self._window()
         if window_busy(window) or window.project.read_only:
             raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
@@ -180,6 +222,11 @@ class PluginServices:
             raise ValueError("A metadata key is required when metadata is supplied.")
         metadata = copy.deepcopy(metadata)
         json.dumps(metadata, allow_nan=False)
+        rows = None if mask_rows is None else np.unique(np.asarray(list(mask_rows), dtype=int))
+        if rows is not None and rows.size and (rows[0] < 0 or rows[-1] >= len(curve.y)):
+            raise ValueError("Rows to mask must be inside the spectrum.")
+        mask_name = curve.active_mask
+        previous_mask = (curve.masks[mask_name].excluded.copy(), list(curve.masks[mask_name].ranges))
         from curvemole.core.data import Transformation
 
         transformation = Transformation(
@@ -208,6 +255,10 @@ class PluginServices:
                 current.redo_transformation()
             elif not any(is_replacement(item) for item in current.transformations):
                 current.apply_transformation(copy.deepcopy(transformation))
+            if rows is not None and rows.size:
+                mask = current.masks[mask_name]
+                mask.excluded[rows] = True
+                mask.ranges = mask.current_ranges(current.x)
             if metadata_key:
                 current.metadata[metadata_key] = copy.deepcopy(metadata)
 
@@ -215,6 +266,9 @@ class PluginServices:
             current = window.project.dataset.curve(curve_id)
             if current.transformations and is_replacement(current.transformations[-1]):
                 current.undo_transformation()
+            if rows is not None and rows.size and mask_name in current.masks:
+                current.masks[mask_name].excluded[:] = previous_mask[0]
+                current.masks[mask_name].ranges = list(previous_mask[1])
             if metadata_key:
                 if previous_metadata is missing:
                     current.metadata.pop(metadata_key, None)

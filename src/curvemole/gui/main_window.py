@@ -69,16 +69,17 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import getCppPointer
 
+from curvemole.core.batch_mapping import BatchMapping, ImportStructureError
 from curvemole.core.calculator import apply_calculator_request
 from curvemole.core.data import Curve, CurveState, Series
-from curvemole.core.errors import ConstraintError
+from curvemole.core.errors import ConstraintError, DataValidationError
 from curvemole.core.export import export_bundle, export_function_parameters
 from curvemole.core.fitting import (
     FitPlan,
     FitResult,
     FitSettings,
 )
-from curvemole.core.importers import ImportColumnError, ImportPreview, import_file
+from curvemole.core.importers import ImportColumnError, ImportPreview, detect_config, import_file
 from curvemole.core.initialization import (
     PeakSuggestion,
     initialise_peak_component,
@@ -96,6 +97,7 @@ from curvemole.core.state import copy_result_maps
 from curvemole.core.transactions import ModelEdit, restore_model_state
 from curvemole.core.uncertainty import AdaptiveReplicateSettings
 from curvemole.core.uncertainty_status import uncertainty_warning
+from curvemole.gui.background_display import resolved_component
 from curvemole.gui.colours import (
     DEFAULT_SERIES_PALETTE,
     SERIES_PALETTES,
@@ -1846,9 +1848,8 @@ class MainWindow(QMainWindow):
         colour_offset = len(self.project.curves)
         imported_ids = set()
         destination_id = None
-        shared_mapping = None
-        shared_config = None
-        position_mapping = None
+        shared = None
+        excluded = []
         use_positions = False
         apply_all = False
         batch = getattr(self, "_external_import_batch", None)
@@ -1859,18 +1860,21 @@ class MainWindow(QMainWindow):
                 if batch is not None:
                     batch.index = index
                 curves = None
-                file_mapping = shared_mapping
                 missing_column = None
                 remember_choice = False
                 if apply_all:
-                    preview = ImportPreview(path, shared_config)
+                    preview = None
                     try:
-                        curves = preview.curves(position_mapping if use_positions else shared_mapping)
-                    except ImportColumnError as exc:
+                        preview = ImportPreview(path, shared.config)
+                        if shared.wants_own_config(preview.frame):
+                            preview = ImportPreview(path, detect_config(path))
+                        curves = preview.curves(shared.resolve(preview.frame, by_position=use_positions))
+                    except DataValidationError as exc:
                         missing_column = str(exc)
-                        if not use_positions:
+                        if (not use_positions and isinstance(exc, ImportColumnError)
+                                and not isinstance(exc, ImportStructureError)):
                             try:
-                                preview.check_columns(position_mapping)
+                                preview.check_columns(shared.resolve(preview.frame, by_position=True))
                             except ImportColumnError:
                                 pass
                             else:
@@ -1881,7 +1885,9 @@ class MainWindow(QMainWindow):
                                     return
                                 if decision == "position":
                                     use_positions = remember_choice
-                                    curves = preview.curves(position_mapping)
+                                    curves = preview.curves(shared.resolve(preview.frame, by_position=True))
+                    if curves is not None and (extra := shared.additional_columns(preview.frame)):
+                        excluded.append((Path(path).name, extra))
                 if curves is None:
                     with transient_widget(ImportMappingDialog(path, batch_size=len(paths), parent=self)) as dialog:
                         if missing_column is not None:
@@ -1921,12 +1927,11 @@ class MainWindow(QMainWindow):
                         file_config = dialog.config()
                         share_mapping = dialog.apply_all.isChecked()
                         if missing_column is None or remember_choice or share_mapping:
-                            shared_mapping = file_mapping
-                            shared_config = file_config
                             apply_all = share_mapping
                             use_positions = dialog.match_column_positions.isChecked()
                             if apply_all:
-                                position_mapping = shared_mapping.by_position(dialog.inspection.columns)
+                                shared = BatchMapping.confirmed(
+                                    file_mapping, file_config, dialog.inspection.preview)
                     curves = import_file(path, file_mapping, file_config)
                 for curve in curves:
                     curve.colour = default_palette[
@@ -1949,6 +1954,13 @@ class MainWindow(QMainWindow):
             self._notify(self.tr("Imported %n curve(s).", "", len(series.curves)))
             from curvemole.core.importers import non_numeric_summary
 
+            if excluded:
+                self._notify(self.tr(
+                    "Columns not present in the first file were not imported: {files}. "
+                    "Import these files separately to choose their columns."
+                ).format(files="; ".join(
+                    f"{name} ({', '.join(columns[:5])}{', …' if len(columns) > 5 else ''})"
+                    for name, columns in excluded)), warning=True)
             if (issues := non_numeric_summary(series.curves)) is not None:
                 self._notify(issues, warning=True)
         except Exception as exc:
@@ -2901,10 +2913,13 @@ class MainWindow(QMainWindow):
         area_parameter = component.parameters.get(scale_name)
         if centre_parameter and centre_parameter.link and centre_parameter.link_relation == "equal":
             self._linked_notice(centre_parameter.link)
+            self.refresh_all()  # put the handle back on the unchanged peak
             return
         if area_parameter and area_parameter.link and area_parameter.link_relation == "equal":
             self._linked_notice(area_parameter.link)
+            self.refresh_all()
             return
+        shape = resolved_component(self.plot_workspace, self.active_curve_id, component)
         changes: list[tuple[Any, float, float]] = []
         if centre_parameter:
             if centre_parameter.fixed and not control:
@@ -2918,12 +2933,13 @@ class MainWindow(QMainWindow):
                 self._fixed_notice()
             else:
                 try:
-                    new_area = area_for_height(component, height, registry=self.registry, parameter=scale_name)
+                    new_area = area_for_height(shape, height, registry=self.registry, parameter=scale_name)
                     lower, upper = self._parameter_edit_bounds(area_parameter)
                     new_area = min(max(new_area, lower), upper)
                     changes.append((area_parameter, area_parameter.value, new_area))
                 except Exception as exc:
                     self._show_error(self.tr("Peak drag"), exc)
+                    self.refresh_all()
                     return
         if not changes:
             self.refresh_all()
@@ -2931,9 +2947,14 @@ class MainWindow(QMainWindow):
         self._apply_parameter_drag_changes(changes, self.tr("Drag peak"))
 
     def drag_width(self, component_id: str, fwhm: float, control: bool) -> None:
-        if not self.active_curve_id or fwhm <= 0:
+        if not self.active_curve_id:
+            return
+        if fwhm <= 0:
+            self.refresh_all()
             return
         component = self.project.model_for(self.active_curve_id).component(component_id)
+        # Linked widths and shapes count with their resolved values, as drawn.
+        shape = resolved_component(self.plot_workspace, self.active_curve_id, component)
         names_and_values: list[tuple[str, float]]
         if component.function_id == "gaussian":
             names_and_values = [("sigma", fwhm / 2.354820045)]
@@ -2943,7 +2964,7 @@ class MainWindow(QMainWindow):
             names_and_values = [("fwhm", fwhm)]
         elif component.function_id == "voigt":
             definition = self.registry.get("voigt")
-            values = {name: parameter.value for name, parameter in component.parameters.items()}
+            values = {name: parameter.value for name, parameter in shape.parameters.items()}
             current = definition.derived_values(values, component.metadata).get("FWHM") or fwhm
             ratio = fwhm / current
             names_and_values = [("sigma", values["sigma"] * ratio), ("gamma", values["gamma"] * ratio)]
@@ -2954,12 +2975,13 @@ class MainWindow(QMainWindow):
             from curvemole.core.peak_roles import width_parameter_names
             definition = self.registry.get(component.function_id)
             names = width_parameter_names(definition, set(component.parameters))
-            values = {name: parameter.value for name, parameter in component.parameters.items()}
+            values = {name: parameter.value for name, parameter in shape.parameters.items()}
             try:
                 current = definition.derived_values(values, component.metadata).get("FWHM")
             except Exception:
                 current = None
             if not names or not current or current <= 0:
+                self.refresh_all()
                 return
             ratio = fwhm / current
             names_and_values = [(name, values[name] * ratio) for name in names]
@@ -2968,9 +2990,11 @@ class MainWindow(QMainWindow):
             parameter = component.parameters[name]
             if parameter.link and parameter.link_relation == "equal":
                 self._linked_notice(parameter.link)
+                self.refresh_all()
                 return
             if parameter.fixed and not control:
                 self._fixed_notice()
+                self.refresh_all()
                 return
             lower, upper = self._parameter_edit_bounds(parameter)
             changes.append((parameter, parameter.value, min(max(value, lower), upper)))
@@ -2987,6 +3011,7 @@ class MainWindow(QMainWindow):
             return
         if parameter.link and parameter.link_relation == "equal":
             self._linked_notice(parameter.link)
+            self.refresh_all()
             return
         if parameter.fixed and not control:
             self._fixed_notice()
@@ -3031,7 +3056,18 @@ class MainWindow(QMainWindow):
             self._show_error(self.tr("Parameter constraint"), exc)
             self.refresh_all()
             return
+        curve_id, component_id = edits[0][0][:2]
+        candidate = Component.from_dict(copy.deepcopy(
+            self.project.model_for(curve_id).component(component_id).to_dict()))
         assign(0)
+        from curvemole.gui.edit_function_points import update_subtracted_background
+        try:
+            if update_subtracted_background(self, curve_id, candidate, text):
+                return
+        except Exception as exc:
+            self._show_error(text, exc)
+            self.refresh_all()
+            return
         self._push_change(text, lambda: assign(1), lambda: assign(0),
                           modified_curve_ids={key[0] for key, *_ in edits})
 

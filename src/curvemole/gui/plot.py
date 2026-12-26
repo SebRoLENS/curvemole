@@ -234,6 +234,8 @@ class PlotWorkspace(QWidget):
     unmaskRangeRequested = Signal(float, float)
     peakDragged = Signal(str, float, float, bool)
     widthDragged = Signal(str, float, bool)
+    # Obsolete, never emitted: spline nodes are dragged as manual control points.
+    # Kept because plugins may still connect to it.
     splineNodeDragged = Signal(str, int, float, bool)
     componentSelected = Signal(str)
     componentOnCurveSelected = Signal(str, str)
@@ -440,8 +442,8 @@ class PlotWorkspace(QWidget):
         # Items other than PlotDataItem (mask regions, handles, labels, previews)
         # are placed in view coordinates, so redraw them when an axis scale changes,
         # also from pyqtgraph's own plot context menu.
-        self.plot.ctrl.logXCheck.toggled.connect(lambda *_: self.refresh())
-        self.plot.ctrl.logYCheck.toggled.connect(lambda *_: self.refresh())
+        self.plot.ctrl.logXCheck.toggled.connect(self.view_state._axis_scale_changed)
+        self.plot.ctrl.logYCheck.toggled.connect(self.view_state._axis_scale_changed)
         self.plot.autoBtn.clicked.disconnect()
         self.plot.autoBtn.clicked.connect(lambda: self.auto_range())
         self.plot.showGrid(x=True, y=True, alpha=0.15)
@@ -461,6 +463,9 @@ class PlotWorkspace(QWidget):
             axisItems={side: ScientificAxisItem(side) for side in ("bottom", "left")},
         )
         self.residual_plot.setXLink(self.plot)
+        # The two plots share one X range, so they must share its scale as well.
+        self.residual_plot.ctrl.logXCheck.toggled.connect(
+            lambda enabled: self.plot.setLogMode(x=enabled, y=None))
         # Residual Y follows the residuals of the visible X range until the user
         # zooms or pans the residual axis by hand (View all resets that choice).
         self._residual_view_manual = False
@@ -481,6 +486,13 @@ class PlotWorkspace(QWidget):
         self.view_box.splinePointRemoveRequested.connect(self._remove_spline_point)
         self.view_box.placementFinishRequested.connect(self.finish_placement)
         self.view_box.sigRangeChanged.connect(self._layout_component_labels)
+        # Dense data are thinned to the pixel columns of the plot, so a resized
+        # plot needs them again (once, after the resize has settled).
+        self._resize_timer = QTimer(self)
+        self._resize_timer.setSingleShot(True)
+        self._resize_timer.setInterval(60)
+        self._resize_timer.timeout.connect(self._redraw_for_new_width)
+        self.view_box.sigResized.connect(lambda *_: self._resize_timer.start())
         self.residual_toggle.toggled.connect(self.residual_plot.setVisible)
         self._mouse_proxy = pg.SignalProxy(
             self.graphics.scene().sigMouseMoved,
@@ -622,6 +634,25 @@ class PlotWorkspace(QWidget):
     def _apply_autoscale(self, *, series_id: str | None = None) -> None:
         return self.view_state._apply_autoscale(series_id=series_id)
 
+    def _sync_function_style_control(self) -> None:
+        """Show the data style in the quick selector (named after its first use)."""
+        value = str(self._plot_appearance.get("data_style", "lines"))
+        index = self.function_style_mode.findData(value)
+        self.function_style_mode.blockSignals(True)
+        self.function_style_mode.setCurrentIndex(index if index >= 0 else 0)
+        self.function_style_mode.blockSignals(False)
+
+    def _function_style_changed(self, *_: Any) -> None:
+        """Apply the quick style selector to experimental data, not fit functions."""
+        value = self.function_style_mode.currentData()
+        if value is None:
+            return
+        self._plot_appearance["data_style"] = str(value)
+        self._plot_appearance = normalize_plot_appearance(self._plot_appearance)
+        if self._project is not None:
+            self._project.ui_state["plot_appearance"] = dict(self._plot_appearance)
+        self.refresh()
+
     def _scope_enabled(self, index: int) -> None:
         self.scope_project.setEnabled(index != 0)
         self.scope_series.setEnabled(index != 0)
@@ -668,6 +699,12 @@ class PlotWorkspace(QWidget):
             self.render_controller = RenderController(self)
         self.render_controller.refresh(*args)
 
+    def _redraw_for_new_width(self) -> None:
+        for plot in (self.plot, self.residual_plot):
+            for item in plot.listDataItems():
+                if item.opts["clipToView"] or hasattr(item, "_rebuild"):
+                    item.viewRangeChanged()
+
     def _refresh_scene(self, *_: Any) -> None:
         return self.scene._refresh_scene(*_)
 
@@ -691,36 +728,30 @@ class PlotWorkspace(QWidget):
         return self.scene._add_component_handles(curve, model, x_offset, y_offset)
 
     def _emit_peak(self, component_id: str, position: QPointF, x_offset: float, y_offset: float) -> None:
+        from curvemole.gui.background_display import component_baseline, resolved_component
+
         modifiers = bool(Qt.KeyboardModifier.ControlModifier & QApplication.keyboardModifiers())
-        self.peakDragged.emit(
-            component_id,
-            self._data_x(float(position.x())) - x_offset,
-            self._data_y(float(position.y())) - y_offset,
-            modifiers,
-        )
+        # Handle positions are view coordinates (log10 on logarithmic axes).
+        x = self._data_x(float(position.x())) - x_offset
+        y = self._data_y(float(position.y())) - y_offset
+        component = resolved_component(
+            self, self._active_curve_id,
+            self._project.model_for(self._active_curve_id).component(component_id))
+        centre = component.parameters["center"]
+        # A locked centre stays where it is, and so does the background below it.
+        baseline, sign = component_baseline(self, component, centre.value if centre.fixed and not modifiers else x)
+        if not all(map(math.isfinite, (baseline[0], x, y))):
+            window = self.window()
+            if hasattr(window, "_notify"):
+                window._notify(self.tr(
+                    "The peak was not moved: the background cannot be evaluated at this position."), warning=True)
+            self.refresh()
+            return
+        self.peakDragged.emit(component_id, x, float(sign * (y - baseline[0])), modifiers)
 
     def _emit_width(self, component_id: str, width: float) -> None:
         modifiers = bool(Qt.KeyboardModifier.ControlModifier & QApplication.keyboardModifiers())
         self.widthDragged.emit(component_id, width, modifiers)
-
-    def _emit_spline_node(
-        self,
-        item: pg.TargetItem,
-        component_id: str,
-        node: int,
-        fixed_x: float,
-        y_offset: float,
-    ) -> None:
-        modifiers = bool(Qt.KeyboardModifier.ControlModifier & QApplication.keyboardModifiers())
-        position = item.pos()
-        if not math.isclose(float(position.x()), fixed_x):
-            item.setPos(fixed_x, position.y())
-        self.splineNodeDragged.emit(
-            component_id,
-            node,
-            self._data_y(float(position.y())) - y_offset,
-            modifiers,
-        )
 
     def begin_peak_placement(self, name: str) -> None:
         return self.placement.begin_peak_placement(name)

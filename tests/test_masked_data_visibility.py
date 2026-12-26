@@ -47,8 +47,7 @@ def test_masked_interval_stays_visible_as_adaptive_grey_trace() -> None:
     assert len(x_data) > 2500
     assert np.all(np.isfinite(y_data))
     assert item.opts["clipToView"] is True
-    assert item.opts["autoDownsample"] is True
-    assert item.opts["downsampleMethod"] == "peak"
+    assert len(item.getData()[0]) <= 8 * workspace.view_box.width() + 2
 
     pen = item.opts["pen"]
     assert isinstance(pen, QPen)

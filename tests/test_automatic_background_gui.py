@@ -309,3 +309,47 @@ def test_replacing_a_disabled_background_says_that_it_stays_disabled(window):
     win.automatic_background.add([curve.id], "als", {})
     assert not _automatic(win, curve.id)[0].enabled
     assert "stays disabled" in notices[-1]
+
+
+def test_three_parameter_tougaard_offers_matching_constants_and_the_dialog_shows_warnings(window):
+    _app, win = window
+    win.show_automatic_background()
+    dialog = win.automatic_background.dialog
+    dialog.select_algorithm("tougaard")
+    editors = dialog._editors
+    three, two = (editors["variant"].findData(key) for key in ("3", "2"))
+
+    def constants():
+        return [float(editors[name].text()) for name in ("B", "C", "D")]
+
+    editors["variant"].setCurrentIndex(three)
+    assert constants() == [434, 551, 436]
+    editors["variant"].setCurrentIndex(two)
+    assert constants() == [2866, 1643, 1]
+    editors["C"].setText("1000")  # the user's own constants are never replaced
+    editors["variant"].setCurrentIndex(three)
+    assert constants() == [2866, 1000, 1]
+    dialog.update_preview()
+    assert dialog.apply_button.isEnabled()
+    assert "artificial peak" in dialog.status.text()
+    dialog.select_algorithm("als")
+    dialog.update_preview()
+    assert "artificial peak" not in dialog.status.text()
+
+
+def test_workflow_reports_background_warnings(tmp_path):
+    from curvemole.core.workflow import run_workflow
+
+    x = np.linspace(0, 100, 501)
+    np.savetxt(tmp_path / "data.csv", np.c_[x, 100 * np.exp(-x / 20)], delimiter=",", header="x,y", comments="")
+    (tmp_path / "workflow.yaml").write_text("""\
+schema_version: 3
+name: background
+imports:
+  - path: data.csv
+    columns: {x: x, y: [y]}
+preprocess:
+  - background: {method: arpls, lam: 1.0e+5}
+""", encoding="utf-8")
+    outcome = run_workflow(tmp_path / "workflow.yaml")
+    assert any("arPLS" in warning for warning in outcome.warnings)

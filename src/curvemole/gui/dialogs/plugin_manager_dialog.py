@@ -167,13 +167,8 @@ class PluginManagerDialog(QDialog):
         else:
             self.manager.disable(identifier)
         if parent is not None and hasattr(parent, "plugin_host"):
-            for key, dialog in list(parent.plugin_host.dialogs.items()):
-                if key.startswith(identifier + ":"):
-                    try:
-                        dialog.close()
-                    except RuntimeError:
-                        parent._log(self.tr("Plugin panel was already closed."))
-                    del parent.plugin_host.dialogs[key]
+            # Deletes the plugin's panels with their timers, and its plot layers and menus.
+            parent.plugin_host.refresh()
         self.scan()
 
     def _load(self) -> None:

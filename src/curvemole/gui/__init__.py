@@ -77,12 +77,6 @@ from curvemole.gui import view_options as _view_options  # noqa: F401,E402
 # for the executable itself to be fully released before moving/removing files.
 from curvemole.gui import updates_windows as _updates_windows  # noqa: F401,E402
 
-# Keep the Windows updater compatible with Windows PowerShell installations where
-# the Get-FileHash cmdlet is unavailable by using .NET SHA-256 primitives instead.
-from curvemole.gui import (  # noqa: F401,E402
-    windows_update_powershell_compat as _windows_update_powershell_compat,
-)
-
 # The application module installs further PlotWorkspace behaviour (view-preserving
 # refresh, continuous peak placement, manual points). Import it here so every
 # MainWindow, including those built by tests and plugins, has the same behaviour
