@@ -10,7 +10,6 @@ import math
 import os
 import socket
 import sys
-import tempfile
 import uuid
 import zipfile
 import zlib
@@ -29,6 +28,7 @@ from curvemole.core.archive_validation import (
     read_array_header,
     validate_manifest,
 )
+from curvemole.core.atomic_files import copy_permissions, open_staged, real_destination
 from curvemole.core.data import (
     Curve,
     CurveState,
@@ -389,11 +389,9 @@ def save_project(
         for curve in metadata["curves"].values():
             curve["source"] = _source_file_name(curve.get("source"))
 
-    file_descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
-    )
+    target = real_destination(destination)
+    file_descriptor, temporary = open_staged(target)
     os.close(file_descriptor)
-    temporary = Path(temporary_name)
     checksums: dict[str, str] = {}
     try:
         with zipfile.ZipFile(
@@ -425,8 +423,9 @@ def save_project(
         validate_project_archive(temporary)
         if pre_commit_check is not None:
             pre_commit_check()
-        os.replace(temporary, destination)
-        fsync_directory(destination.parent)
+        copy_permissions(temporary, target)
+        os.replace(temporary, target)
+        fsync_directory(target.parent)
         if update_project_path:
             project.mark_saved(destination)
         return destination
@@ -813,7 +812,7 @@ class ProjectLock(AbstractContextManager["ProjectLock"]):
         self.acquired = False
         for _unused in range(2):
             try:
-                descriptor = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                descriptor = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
             except FileExistsError:
                 if self._discard_stale_lock() or self._discard_authorized_transfer_lock():
                     continue
@@ -1056,17 +1055,19 @@ def math_is_nan(value: float) -> bool:
 
 def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    path = real_destination(path)
+    descriptor, temporary = open_staged(path)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
             json.dump(_json_safe(payload), stream, indent=2, sort_keys=True, allow_nan=False)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary_name, path)
+        copy_permissions(temporary, path)
+        os.replace(temporary, path)
         fsync_directory(path.parent)
     except Exception:
         with suppress(OSError):
             os.close(descriptor)
-        Path(temporary_name).unlink(missing_ok=True)
+        temporary.unlink(missing_ok=True)
         raise

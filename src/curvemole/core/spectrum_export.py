@@ -6,7 +6,6 @@ import errno
 import os
 import re
 import shutil
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,6 +17,7 @@ from curvemole.i18n import _
 if TYPE_CHECKING:
     import pandas as pd
 
+from curvemole.core.atomic_files import copy_permissions, open_staged
 from curvemole.core.data import Curve
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.export_columns import ExportColumns
@@ -196,8 +196,7 @@ def export_spectra(
                 registry=registry,
                 _context=context,
             )
-            descriptor, name = tempfile.mkstemp(prefix=".curvemole-export-", dir=root)
-            temporary = Path(name)
+            descriptor, temporary = open_staged(destination, prefix=".curvemole-export-")
             staged.append((temporary, destination))
             if options.file_format == "xlsx":
                 os.close(descriptor)
@@ -213,6 +212,7 @@ def export_spectra(
             if destination.is_symlink():
                 raise CurveMoleError(_("Refusing a symbolic-link export destination: {destination}").format(destination=destination))
             if overwrite:
+                copy_permissions(temporary, destination)
                 os.replace(temporary, destination)
             else:
                 # Atomic exclusive publication when supported by the filesystem.
