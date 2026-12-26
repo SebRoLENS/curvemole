@@ -79,6 +79,8 @@ def summarize(project, baseline, analysis, method, *, translate=True):
     else:
         intervals = {path: analysis.get("intervals", {}).get(path, (None, None))
                      for path in analysis.get("parameter_paths", [])}
+        intervals.update((path, tuple(item["interval"])) for path, item in
+                         analysis.get("configuration", {}).get("linked", {}).items())
     paths = baseline.get("free_parameter_paths", [])
     correlation = analysis.get("sample_correlation", baseline.get("correlation"))
     if method not in {"covariance", "profile_likelihood"} and "sample_correlation" in analysis:

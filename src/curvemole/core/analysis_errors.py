@@ -126,6 +126,8 @@ def recorded_analysis_interval(record, method, path: str) -> tuple[float, float,
         interval = analysis.get("interval")
     else:
         interval = analysis.get("intervals", {}).get(path)
+        if interval is None:  # an equality-linked parameter follows the sampled ones
+            interval = analysis.get("configuration", {}).get("linked", {}).get(path, {}).get("interval")
     value = estimate.get("value")
     if interval is None or len(interval) != 2 or value is None:
         return None

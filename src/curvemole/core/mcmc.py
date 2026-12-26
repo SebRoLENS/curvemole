@@ -377,6 +377,9 @@ def run_mcmc(
         ResamplingResult,
         _baseline_output,
         _check_model_at_baseline,
+        _linked_summary,
+        analysis_seed,
+        linked_parameter_samples,
     )
     from curvemole.core.worker_functions import worker_formula_specs
 
@@ -427,7 +430,8 @@ def run_mcmc(
     if walkers < 2 * dimensions:
         raise FitError(_("MCMC needs at least {walkers} walkers for {dimensions} sampled dimensions.").format(
             walkers=2 * dimensions, dimensions=dimensions))
-    seed = plan.settings.seed if settings.seed is None else settings.seed
+    seed = (analysis_seed(plan.settings.seed, curves, plan.curve_ids) if settings.seed is None
+            else settings.seed)
     rng = np.random.default_rng(seed)
     errors = np.asarray([baseline.parameters[path].standard_error or math.nan for path in problem.free_paths],
                         dtype=float)
@@ -564,6 +568,9 @@ def run_mcmc(
     medians = {path: float(np.median(samples[:, index])) for index, path in enumerate(paths)}
     effective = {path: float((steps - burn_in) * walkers / tau[index]) if math.isfinite(tau[index]) else None
                  for index, path in enumerate(paths)}
+    linked = _linked_summary(analysis_models, paths, samples, level)
+    for path, values in linked_parameter_samples(analysis_models, paths, samples).items():
+        linked[path]["hpd"] = list(hpd_interval(values, level))
     noise_summary = None
     if sample_noise:
         scale_samples = np.exp(flat[:, size])
@@ -633,7 +640,9 @@ def run_mcmc(
         "acceptance_fraction": {"mean": mean_acceptance, "min": float(np.min(acceptance)),
                                 "max": float(np.max(acceptance))},
         "median": medians, "hpd_intervals": {path: list(value) for path, value in hpd.items()},
-        "derived": derived,
+        "derived": derived, "linked": linked,
+        "seed_source": (f"fit seed {plan.settings.seed} combined with the fitted data"
+                        if settings.seed is None else "explicit"),
         "noise_scale_sampled": sample_noise, "noise_scale": noise_summary,
         "x_error_model": settings.x_error_model if uses_sigma_x else None,
         "x_uncertainty_likelihood": (
@@ -684,6 +693,11 @@ def mcmc_summary(analysis: Mapping[str, Any] | Any) -> list[dict[str, Any]]:
                      "lower": interval[0], "upper": interval[1], "hpd_lower": hpd[0], "hpd_upper": hpd[1],
                      "autocorrelation_time": configuration.get("autocorrelation_time", {}).get(path),
                      "effective_samples": configuration.get("effective_samples", {}).get(path)})
+    for path, item in configuration.get("linked", {}).items():
+        rows.append({"kind": "parameter", "path": path, "median": item["median"],
+                     "lower": item["interval"][0], "upper": item["interval"][1],
+                     "hpd_lower": item["hpd"][0], "hpd_upper": item["hpd"][1],
+                     "autocorrelation_time": None, "effective_samples": None})
     noise = configuration.get("noise_scale")
     if noise:
         rows.append({"kind": "noise scale factor", "path": "noise_scale", "median": noise["median"],

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import math
 import multiprocessing
 import os
@@ -332,6 +333,71 @@ def check_analysis_settings(baseline: FitResult, plan: FitPlan, curves: Mapping[
         raise FitError(_("The analysis must treat X uncertainties as the baseline fit did."))
     if any(absolute_noise_scale(old, [curve]) != absolute_noise_scale(new, [curve]) for curve in selected):
         raise FitError(_("The analysis must treat the noise scale (absolute or estimated) as the baseline fit did."))
+
+
+def analysis_seed(fit_seed: int, curves: Mapping[str, Curve], curve_ids: Sequence[str]) -> int:
+    """Random seed of an analysis started without an explicit one.
+
+    Every spectrum of a series is normally analysed with the same fit seed. Used
+    directly, it gives all of them the same noise draws, and combining their
+    samples (a difference, a trend) then gives wrong uncertainties. Mixing in the
+    fitted data makes the draws independent between spectra, yet the same for the
+    same data whatever the order, the worker count or the curve identifiers.
+    The derived seed is stored in the result: pass it as ``seed`` to repeat an
+    analysis. Results older than CurveMole 1.7.2 stored the fit seed itself, and
+    are repeated in the same way.
+    """
+    digest = hashlib.sha256()
+    for value in sorted(curves[cid].fit_input_hash() for cid in curve_ids):
+        digest.update(value.encode())
+    entropy = [int(fit_seed), int.from_bytes(digest.digest()[:8], "big")]
+    return int(np.random.SeedSequence(entropy).generate_state(1, np.uint32)[0])
+
+
+def linked_parameter_samples(models: Mapping[str, Model], paths: Sequence[str],
+                             samples: np.ndarray) -> dict[str, np.ndarray]:
+    """Values of equality-linked parameters for every sample of the free ones.
+
+    Links that do not depend on a sampled parameter, or cannot be evaluated for
+    the whole sample array, are left out.
+    """
+    parameters = {path: parameter for cid, model in models.items()
+                  for path, parameter in model.parameter_map(cid).items()}
+    samples = np.asarray(samples, dtype=float)
+    known: dict[str, Any] = {path: samples[:, index] for index, path in enumerate(paths)}
+    linked = [path for path, parameter in parameters.items()
+              if path not in known and parameter.link and parameter.link_relation == "equal"]
+
+    def value(path: str) -> Any:
+        if path not in known:
+            parameter = parameters[path]
+            if parameter.link and parameter.link_relation == "equal":
+                expression = SafeExpression.compile(parameter.link)
+                known[path] = expression.evaluate(
+                    references={source: value(source) for source in expression.references})
+            else:
+                known[path] = float(parameter.value)
+        return known[path]
+
+    result = {}
+    for path in linked if len(samples) else []:
+        try:
+            with np.errstate(all="ignore"):
+                values = np.asarray(value(path), dtype=float)
+        except (ConstraintError, ExpressionError, KeyError, ValueError, ArithmeticError):
+            continue
+        if values.shape == (len(samples),) and np.all(np.isfinite(values)):
+            result[path] = values
+    return result
+
+
+def _linked_summary(models: Mapping[str, Model], paths: Sequence[str], samples: np.ndarray,
+                    confidence_level: float) -> dict[str, dict[str, Any]]:
+    result = {}
+    for path, values in linked_parameter_samples(models, paths, samples).items():
+        low, high = _percentile_endpoints(values[:, None], confidence_level)[0]
+        result[path] = {"median": float(np.median(values)), "interval": [float(low), float(high)]}
+    return result
 
 
 def residual_inflation(baseline: FitResult, curve_ids: Sequence[str]) -> dict[str, float]:
@@ -1135,7 +1201,9 @@ class UncertaintyAnalyzer:
         if not isinstance(workers, int) or workers < 1:
             raise FitError(_("Worker process count must be a positive integer."))
         token = cancellation or CancellationToken()
-        selected_seed = baseline.settings.seed if seed is None else seed
+        selected_seed = analysis_seed(baseline.settings.seed, curves, plan.curve_ids) if seed is None else seed
+        extra_configuration["seed_source"] = (
+            f"fit seed {baseline.settings.seed} combined with the fitted data" if seed is None else "explicit")
         rng = np.random.default_rng(selected_seed)
         paths = list(baseline.free_parameter_paths)
         base_models = {key: model.clone() for key, model in models.items()}
@@ -1245,6 +1313,7 @@ class UncertaintyAnalyzer:
             intervals=intervals,
             confidence_level=settings.confidence_level,
             configuration={"fit_settings": asdict(settings),
+                           "linked": _linked_summary(base_models, paths, samples, settings.confidence_level),
                            "replica_timeout_seconds": self.replica_timeout_seconds,
                            "workers_used": min(workers, replicates, os.cpu_count() or 1) if parallel else 1,
                            **extra_configuration},
@@ -1365,6 +1434,7 @@ class UncertaintyAnalyzer:
             "replica_timeout_seconds": self.replica_timeout_seconds,
             "workers_used": min(workers, adaptive.maximum_attempts, os.cpu_count() or 1) if parallel else 1,
             **extra_configuration,
+            "linked": _linked_summary(models, paths, samples, plan.settings.confidence_level),
             "adaptive": {
                 **asdict(adaptive), "converged": converged,
                 "stop_reason": "stable_intervals" if converged else "maximum_attempts",

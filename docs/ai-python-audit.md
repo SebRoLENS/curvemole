@@ -1010,7 +1010,13 @@ Result fields: `method`, `requested`, `completed`, `failed`, `seed`,
 (low,high)), `confidence_level`, `configuration`, `failure_messages`,
 `provenance`.
 `to_dict(include_samples=True)` controls stored samples. Inspect failed attempts;
-`seed=None` uses the baseline settings seed. Replicas use local optimization,
+`seed=None` combines the baseline settings seed with a hash of the fitted data, so
+different spectra get independent draws while the same data give the same samples in
+any order and with any worker count. The seed actually used is the result's `seed`;
+passing it explicitly repeats the analysis. Results saved before CurveMole 1.7.2
+recorded the fit seed itself: pass that value (for example `seed=1729`) to repeat
+their draws. `configuration["linked"]` holds the median and interval of every
+equality-linked parameter, which `samples` does not contain. Replicas use local optimization,
 including when the baseline used another solver. `replicates` must be positive;
 replica failures reduce the number of accepted samples, rather than silently
 counting as successful fits.

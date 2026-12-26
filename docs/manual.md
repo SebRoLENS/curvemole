@@ -4641,7 +4641,15 @@ analytic 95% interval, approximately +/-1.959964 standard errors.
 
 ### 12.5 Reproducibility and failed replicates
 
-The default seed is 1729 unless changed through programmatic settings. Resampling
+The default fit seed is 1729 unless changed through programmatic settings. Each
+analysis combines it with the fitted data of its spectrum, so the spectra of a series
+receive independent random draws and their samples can be combined (differences,
+trends), while the same data always give the same result. The derived seed is recorded
+with the analysis. Up to CurveMole 1.7.1 every spectrum used the fit seed itself:
+repeating an analysis therefore gives slightly different endpoints from a saved one.
+The saved result is unchanged, and passing its recorded seed explicitly from Python
+restores its random draws; an explicit MCMC **Random seed** is used as given for every
+spectrum. Resampling
 outputs record configuration and up to the first 100 failure messages. Do not report
 an empirical interval without also reporting how many replicates completed and
 failed. Selecting **Intervals, assessments and matrices** in the export
@@ -7200,7 +7208,13 @@ Result fields: `method`, `requested`, `completed`, `failed`, `seed`,
 (low,high)), `confidence_level`, `configuration`, `failure_messages`,
 `provenance`.
 `to_dict(include_samples=True)` controls stored samples. Inspect failed attempts;
-`seed=None` uses the baseline settings seed. Replicas use local optimization,
+`seed=None` combines the baseline settings seed with a hash of the fitted data, so
+different spectra get independent draws while the same data give the same samples in
+any order and with any worker count. The seed actually used is the result's `seed`;
+passing it explicitly repeats the analysis. Results saved before CurveMole 1.7.2
+recorded the fit seed itself: pass that value (for example `seed=1729`) to repeat
+their draws. `configuration["linked"]` holds the median and interval of every
+equality-linked parameter, which `samples` does not contain. Replicas use local optimization,
 including when the baseline used another solver. `replicates` must be positive;
 replica failures reduce the number of accepted samples, rather than silently
 counting as successful fits.
