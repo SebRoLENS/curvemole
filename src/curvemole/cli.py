@@ -17,6 +17,7 @@ import numpy as np
 from curvemole.core.data import Curve
 from curvemole.core.errors import CurveMoleError, DataValidationError, FitError, ProjectFormatError
 from curvemole.core.export import export_bundle
+from curvemole.core.fit_records import plan_to_record, record_fit
 from curvemole.core.fitting import FitMode, FitPlan, FitSettings, Fitter
 from curvemole.core.importers import ColumnMapping, import_file, inspect_file
 from curvemole.core.initialization import (
@@ -418,6 +419,8 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
     fit = fit_series_from_first if mode == FitMode.SEQUENTIAL else Fitter().fit
     result = fit(plan, {curve.id: curve for curve in project.curves}, project.models)
     project.results[ResultKey.LAST_FIT] = result
+    record_fit(project, plan, result)
+    project.snapshot("Command-line fit", {"plan": plan_to_record(plan), "result": result.to_dict(arrays=False)})
     if output:
         output = save_project(project, output)
     labels = _parameter_labels(project)

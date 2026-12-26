@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 import re
 from collections.abc import Collection, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,7 @@ import yaml
 from curvemole.core.data import Series
 from curvemole.core.errors import ConstraintError, CurveMoleError, DataValidationError, FitError
 from curvemole.core.export import export_bundle
+from curvemole.core.fit_records import plan_to_record, record_fit
 from curvemole.core.fitting import FitMode, FitPlan, FitResult, FitSettings, Fitter
 from curvemole.core.functions import formula_definition
 from curvemole.core.importers import ColumnMapping, ImportConfig, import_file
@@ -317,7 +318,8 @@ def run_workflow(
         )
         result = Fitter(registry).fit(plan, {curve.id: curve for curve in project.curves}, project.models)
         project.results[ResultKey.LAST_FIT] = result
-        project.snapshot("Workflow fit", {"plan": _plan_dict(plan), "result": result.to_dict()})
+        record_fit(project, plan, result)
+        project.snapshot("Workflow fit", {"plan": plan_to_record(plan), "result": result.to_dict()})
 
     outputs: list[Path] = []
     comparisons: list[Any] = []
@@ -633,13 +635,3 @@ def _spectrum_weights(
             warnings.append(_("fit.spectrum_weights: '{key}' is not among the fitted curves; "
                               "its weight has no effect.").format(key=key))
     return weights
-
-
-def _plan_dict(plan: FitPlan) -> dict[str, Any]:
-    return {
-        "curve_ids": plan.curve_ids,
-        "mode": plan.mode.value,
-        "settings": asdict(plan.settings),
-        "spectrum_weights": plan.spectrum_weights,
-        "equal_contribution": plan.equal_contribution,
-    }

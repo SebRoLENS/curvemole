@@ -30,6 +30,7 @@ from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 
 from curvemole.core.data import CurveState
+from curvemole.core.fit_records import record_fit
 from curvemole.core.fitting import CancellationToken, FitMode, FitPlan, FitResult, Fitter
 from curvemole.core.parameters import resolve_parameter_values
 from curvemole.core.results_store import ResultKey
@@ -590,55 +591,7 @@ class FitController(QObject):
         window = self.window
         successful_ids = window._successful_fit_curve_ids(result)
         window._apply_fit_result_to_project(result)
-        window.project.results[ResultKey.LAST_ATTEMPT] = result
-        if result.paused_curve_id:
-            window.project.results[ResultKey.LAST_SEQUENTIAL_PAUSE_MESSAGE] = result.message
-        if result.success:
-            window.project.results[ResultKey.LAST_FIT] = result
-        if successful_ids:
-            from curvemole.core.fit_records import (
-                baseline_for_curve,
-                individual_plan,
-                plan_to_record,
-            )
-
-            plan = getattr(window, "_running_fit_plan", None)
-            if plan is None:
-                plan = FitPlan(list(result.curve_outputs), result.mode, copy.deepcopy(result.settings))
-            # Fit undo captures the outer results mapping, so replace nested maps
-            # instead of mutating its previously captured values.
-            records = dict(window.project.results.get(ResultKey.FIT_BY_CURVE, {}))
-            reports = dict(window.project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {}))
-            analyses = dict(window.project.results.get(ResultKey.UNCERTAINTY_BY_CURVE, {}))
-            global_baselines = dict(window.project.results.get(ResultKey.GLOBAL_FIT_BASELINES, {}))
-            for curve_id in successful_ids:
-                previous_key = records.get(curve_id, {}).get("global_key")
-                if previous_key is not None:
-                    for related_id, record in list(records.items()):
-                        if record.get("global_key") == previous_key:
-                            records.pop(related_id, None)
-                            reports.pop(related_id, None)
-                            analyses.pop(related_id, None)
-                    global_baselines.pop(previous_key, None)
-                reports.pop(curve_id, None)
-                analyses.pop(curve_id, None)
-            global_key = None
-            if result.mode == FitMode.GLOBAL:
-                global_key = result.timestamp
-                global_baselines[global_key] = result
-            for curve_id in successful_ids:
-                record = {"plan": plan_to_record(individual_plan(plan, curve_id))}
-                if global_key is not None:
-                    record["global_key"] = global_key
-                else:
-                    baseline = baseline_for_curve(result, curve_id)
-                    baseline.success = True  # The aggregate may include failed neighbours.
-                    record["baseline"] = baseline
-                records[curve_id] = record
-            window.project.results[ResultKey.FIT_BY_CURVE] = records
-            window.project.results[ResultKey.GLOBAL_FIT_BASELINES] = global_baselines
-            window.project.results[ResultKey.UNCERTAINTY_REPORTS_BY_CURVE] = reports
-            window.project.results[ResultKey.UNCERTAINTY_BY_CURVE] = analyses
+        record_fit(window.project, getattr(window, "_running_fit_plan", None), result, successful_ids)
         window.project.snapshot(
             "Fit",
             {
