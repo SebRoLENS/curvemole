@@ -437,3 +437,15 @@ def test_queued_file_written_again_must_settle_again(tmp_path):
     session.scanned_at = None
     time.sleep(0.12)
     assert session.next_file()[0] == path
+
+
+def test_default_columns_skip_an_empty_first_column_and_empty_pairs_are_refused(tmp_path):
+    from curvemole.gui.folder_import import load_curves
+
+    path = tmp_path / "table.csv"
+    path.write_text(";1;2\n;2;3\n;3;4\n;4;5\n")
+    (curve,) = load_curves(path)
+    np.testing.assert_array_equal(curve.x, [1, 2, 3, 4])
+    np.testing.assert_array_equal(curve.y, [2, 3, 4, 5])
+    with pytest.raises(DataValidationError, match="no numeric pairs"):
+        load_curves(path, 0, 2)

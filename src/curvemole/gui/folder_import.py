@@ -32,6 +32,7 @@ from PySide6.QtWidgets import (
 )
 
 from curvemole.core.data import DEFAULT_CURVE_COLOUR, Series
+from curvemole.core.errors import DataValidationError
 from curvemole.core.extensions import extensions
 from curvemole.core.fitting import CancellationToken
 from curvemole.core.folder_import import (
@@ -75,15 +76,24 @@ def _same_record(left, right):
 
 
 def load_curves(path, x_column=0, y_column=1):
-    """Import one file headlessly with CurveMole's own engine (instrument formats keep all spectra)."""
+    """Import one file headlessly with CurveMole's own engine.
+
+    Instrument formats keep all their spectra; the columns apply to plain tables. The
+    default pair skips a leading empty column, like every unattended import.
+    """
     from curvemole.core.importers import default_mapping, inspect_file
 
     inspection = inspect_file(path, rows=1)
-    if inspection.default_mapping is not None or inspection.format_key == "spe":
+    if inspection.default_mapping is not None or inspection.format_key == "spe" or (x_column, y_column) == (0, 1):
         # Instrument formats know their spectra; SPE keeps all frames.
         mapping, config = default_mapping(path, inspection.config)
-        return import_file(path, mapping, config)
-    return import_file(path, ColumnMapping(x=x_column, y=[y_column]), inspection.config)
+    else:
+        mapping, config = ColumnMapping(x=x_column, y=[y_column]), inspection.config
+    curves = import_file(path, mapping, config)
+    if not any(np.any(np.isfinite(curve.x) & np.isfinite(curve.y)) for curve in curves):
+        raise DataValidationError(QCoreApplication.translate(
+            "CurveMole", "The chosen X and Y columns contain no numeric pairs. Check the column numbers."))
+    return curves
 
 
 def prepare_file(path, signature, x_column, y_column, entry, settings, cancellation):
@@ -179,7 +189,11 @@ class FolderImportDialog(QDialog):
         columns.addWidget(self.x_column)
         columns.addWidget(QLabel("Y"))
         columns.addWidget(self.y_column)
-        form.addRow(self.tr("Columns (1-based; SPE: wavelength, intensity)"), columns)
+        for widget in (self.x_column, self.y_column):
+            widget.setToolTip(self.tr(
+                "Used for text tables and worksheets. Instrument formats, SPE included, "
+                "use their own axes and import every spectrum."))
+        form.addRow(self.tr("Columns of text tables (1-based)"), columns)
         self.settle = QDoubleSpinBox()
         self.settle.setRange(0.5, 60)
         self.settle.setValue(2)
