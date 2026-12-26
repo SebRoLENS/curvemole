@@ -169,20 +169,20 @@ def parameter_uncertainty_is_current(project: Project, curve: Curve, *, result: 
     return fit is None or bool(currency.is_current(curve, fit))
 
 
-def critical_value(fit: FitResult, curves: list[Curve]) -> float:
-    """Two-sided coverage factor matching the parameter confidence intervals of ``fit``."""
-    from scipy.special import ndtri
+def critical_value(fit: FitResult, curves: list[Curve], curve_id: str | None = None) -> float:
+    """Two-sided coverage factor matching the parameter confidence intervals of ``fit``.
 
-    from curvemole.core.fitting import absolute_noise_scale
+    ``curve_id`` selects the spectrum: in a batch of independent fits each one
+    has its own degrees of freedom. Without it, the first recorded spectrum of
+    ``curves`` is used.
+    """
+    from curvemole.core.fitting import curve_coverage_factor
 
-    probability = 0.5 + float(fit.settings.confidence_level) / 2
-    dof = fit.statistics.get("degrees_of_freedom")
-    if (fit.settings.loss == "linear" and not absolute_noise_scale(fit.settings, curves)
-            and isinstance(dof, (int, float)) and dof > 0):
-        from scipy.stats import t
-
-        return float(t.ppf(probability, dof))
-    return float(ndtri(probability))
+    if curve_id is None:
+        curve_id = next((curve.id for curve in curves if curve.id in fit.curve_outputs), None)
+        if curve_id is None:
+            curve_id = next(iter(fit.curve_outputs))
+    return curve_coverage_factor(fit, curve_id, curves=curves)
 
 
 class _Propagator:
@@ -196,6 +196,7 @@ class _Propagator:
                            for path, parameter in parameters.items()}
         self.covariance = matrix_from_value(fit.covariance)
         self.paths = list(fit.free_parameter_paths)
+        self._errors: np.ndarray | None = None
 
     def _resolve(self, path: str, value: float, base: Mapping[str, float] | None = None,
                  curve_id: str | None = None) -> dict[str, float]:
@@ -215,6 +216,56 @@ class _Propagator:
         resolved.update(resolve_parameter_values(parameters, paths=self.curve_paths.get(curve_id, ())))
         return resolved
 
+    def _step(self, index: int, value: float) -> float:
+        """Finite-difference step of free parameter ``index``.
+
+        The step follows the parameter's standard error, which is the scale over
+        which the delta method linearises the model. A step proportional to the
+        value would exceed the width of a narrow line at a large X, and vanish
+        for a parameter equal to zero.
+        """
+        if self._errors is None:
+            covariance = self.covariance
+            blocks = covariance.blocks if isinstance(covariance, BlockDiagonalMatrix) else [covariance]
+            with np.errstate(invalid="ignore"):
+                self._errors = np.sqrt(np.concatenate(
+                    [np.diagonal(np.asarray(block, dtype=float)) for block in blocks] or [np.empty(0)]))
+        error = float(self._errors[index]) if index < len(self._errors) else 0.0
+        if np.isfinite(error) and error > 0:
+            return max(1e-3 * error, 64 * abs(float(np.spacing(value))))
+        return 1e-6 * max(abs(value), 1e-6)
+
+    def _displaced(self, index: int, base: Mapping[str, float],
+                   curve_id: str) -> tuple[Mapping[str, float], Mapping[str, float], float]:
+        """Resolved values above and below the current one, and their distance.
+
+        At a limit only one side can be evaluated: the difference is one-sided.
+        """
+        path = self.paths[index]
+        value = float(base[path])
+        parameter = self.parameters[path]
+        step = self._step(index, value)
+        for limit in (parameter.minimum, parameter.maximum):
+            # A poorly determined width must not be moved through its limit.
+            room = abs(value - limit)
+            if np.isfinite(room) and room > 0:
+                step = min(step, max(1e-2 * room, 64 * abs(float(np.spacing(value)))))
+        sides: list[tuple[Mapping[str, float], float]] = []
+        failure: Exception | None = None
+        for target in (value + step, value - step):
+            try:
+                if not parameter.minimum <= target <= parameter.maximum:
+                    raise ValueError(path)
+                sides.append((self._resolve(path, target, base, curve_id), target))
+            except (ValueError, CurveMoleError) as exc:
+                failure = exc
+                sides.append((base, value))
+        (upper, high), (lower, low) = sides
+        if high == low:
+            assert failure is not None
+            raise failure
+        return upper, lower, high - low
+
     def relevant(self, curve_id: str, base: Mapping[str, float]) -> list[int]:
         """Free parameters that change any resolved value of ``curve_id``."""
         prefix = curve_id + "."
@@ -230,10 +281,8 @@ class _Propagator:
                 continue
             if not linked:
                 continue
-            value = base[path]
-            step = _step(value)
-            changed = self._resolve(path, value + step, base, curve_id)
-            if any(changed[key] != base[key] for key in base if key.startswith(prefix)):
+            sides = self._displaced(index, base, curve_id)[:2]
+            if any(side[key] != base[key] for side in sides for key in base if key.startswith(prefix)):
                 indices.append(index)
         return indices
 
@@ -251,20 +300,13 @@ class _Propagator:
             return None
         columns = []
         for index in indices:
-            path = self.paths[index]
-            value = base[path]
-            step = _step(value)
-            upper = np.asarray(evaluate(self._resolve(path, value + step, base, curve_id)), dtype=float)
-            lower = np.asarray(evaluate(self._resolve(path, value - step, base, curve_id)), dtype=float)
-            columns.append((upper - lower) / (2 * step))
+            upper, lower, distance = self._displaced(index, base, curve_id)
+            columns.append((np.asarray(evaluate(upper), dtype=float)
+                            - np.asarray(evaluate(lower), dtype=float)) / distance)
         jacobian = np.stack(columns, axis=-1)
         with np.errstate(invalid="ignore", over="ignore"):
             variance = np.einsum("...i,ij,...j->...", jacobian, covariance, jacobian)
         return np.sqrt(np.clip(variance, 0.0, None))
-
-
-def _step(value: float) -> float:
-    return 1e-6 * max(abs(float(value)), 1e-6)
 
 
 def model_band(project: Project, curve: Curve, model: Model, fit: FitResult, values: Mapping[str, float],
@@ -282,7 +324,7 @@ def model_band(project: Project, curve: Curve, model: Model, fit: FitResult, val
     if errors is None:
         return None
     curves = [item for item in project.curves if item.id in fit.curve_outputs]
-    return errors, critical_value(fit, curves)
+    return errors, critical_value(fit, curves, curve.id)
 
 
 def derived_uncertainties(project: Project, curve: Curve, model: Model, fit: FitResult,

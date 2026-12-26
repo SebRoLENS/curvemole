@@ -1433,6 +1433,55 @@ def absolute_noise_scale(settings: FitSettings, curves: Sequence[Curve]) -> bool
                for curve in curves)
 
 
+def coverage_factor(confidence_level: float, dof: float | None, *, loss: str = "linear",
+                    noise_known: bool = False) -> float:
+    """Two-sided coverage factor of a covariance interval, ``value -/+ factor * SE``.
+
+    Student t with the residual degrees of freedom of the solver run that gave
+    the standard error when its noise scale was estimated from the residuals;
+    the normal quantile when the scale is known or the covariance is a
+    robust-loss sandwich. For a batch of independent fits, ``dof`` is the
+    spectrum's own N - k, never the batch total.
+    """
+    probability = 0.5 + float(confidence_level) / 2
+    if loss == "linear" and not noise_known and dof is not None and dof > 0:
+        from scipy.stats import t
+
+        return float(t.ppf(probability, dof))
+    from scipy.special import ndtri
+
+    return float(ndtri(probability))
+
+
+def curve_coverage_factor(result: FitResult, curve_id: str, confidence_level: float | None = None, *,
+                          curves: Sequence[Curve] = ()) -> float:
+    """:func:`coverage_factor` of the intervals that ``result`` reports for ``curve_id``.
+
+    A global fit is one solver run over all of its spectra. Every other mode
+    fits each spectrum separately, even when the results are merged in a batch.
+    ``curves`` supplies the noise model of old records that did not store it.
+    """
+    if result.mode == FitMode.GLOBAL:
+        identifiers = list(result.curve_outputs)
+        parameters = len(result.free_parameter_paths)
+    else:
+        identifiers = [curve_id]
+        prefix = curve_id + "."
+        # A curve id may itself contain a dot ("a" and "a.b").
+        nested = tuple(other + "." for other in result.curve_outputs if other.startswith(prefix))
+        parameters = sum(path.startswith(prefix) and not path.startswith(nested)
+                         for path in result.free_parameter_paths)
+    outputs = [result.curve_outputs[identifier] for identifier in identifiers]
+    if all("noise_scale_known" in output.statistics for output in outputs):
+        known = all(output.statistics["noise_scale_known"] for output in outputs)
+    else:
+        fitted = [curve for curve in curves if curve.id in identifiers]
+        known = bool(fitted) and absolute_noise_scale(result.settings, fitted)
+    level = result.settings.confidence_level if confidence_level is None else confidence_level
+    return coverage_factor(level, sum(len(output.observed) for output in outputs) - parameters,
+                           loss=result.settings.loss, noise_known=known)
+
+
 def _arbitrary_point_weights(settings: FitSettings, curve: Curve) -> bool:
     return (settings.use_data_errors and not curve.has_y_errors
             and curve.current_weights is not None and not curve.weights_are_inverse_variance)
@@ -1533,14 +1582,9 @@ def _parameter_estimates(
     free_index = {path: index for index, path in enumerate(problem.free_paths)}
     critical = 0.0
     if covariance is not None:
-        probability = 0.5 + settings.confidence_level / 2
         dof = sum(len(data[0]) for data in problem._data.values()) - len(problem.free_paths)
-        if settings.loss == "linear" and not absolute_noise_scale(settings, problem.curves) and dof > 0:
-            from scipy.stats import t
-            critical = float(t.ppf(probability, dof))
-        else:
-            from scipy.special import ndtri
-            critical = float(ndtri(probability))
+        critical = coverage_factor(settings.confidence_level, dof, loss=settings.loss,
+                                   noise_known=absolute_noise_scale(settings, problem.curves))
     estimates: dict[str, ParameterEstimate] = {}
     linked_gradients: dict[str, np.ndarray] = {}
     all_paths = [path for path, parameter in problem.parameters.items()
