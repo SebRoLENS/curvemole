@@ -17,6 +17,7 @@ from curvemole.core.fit_method_docs import SOLVER_DOCS, UNCERTAINTY_DOCS
 from curvemole.core.fitting import FitPlan, FitSettings
 from curvemole.core.mcmc import GaussianPrior, McmcSettings
 from curvemole.core.results_store import ResultKey
+from curvemole.core.uncertainty import UncertaintyAnalyzer
 from curvemole.gui.dialogs.fit_plan_dialog import FitPlanDialog
 from curvemole.gui.distinct_minima_ui import DistinctMinimaDialog, apply_minimum, recorded_minima
 from curvemole.gui.panels import UncertaintyPanel
@@ -193,3 +194,33 @@ def test_apply_minimum_respects_current_bounds_and_fixed_parameters(main_window)
     assert component.parameters["center"].value == 6.0
     assert component.parameters["area"].value == 1.0
     assert component.parameters["sigma"].value == 2.0
+
+
+def test_mcmc_x_error_model_and_block_rule_are_shown_and_restored(main_window):
+    window = main_window()
+    panel = window.uncertainty_panel
+    assert panel.mcmc_settings().x_error_model == "classical"
+    panel.load_mcmc_settings(McmcSettings(x_error_model="berkson"))
+    assert panel.mcmc_settings().x_error_model == "berkson"
+    x = np.linspace(0, 10, 40)
+    curve = Curve("line", x, 1 + 2 * x + np.random.default_rng(1).normal(0, 0.2, 40),
+                  sigma_y=np.full(40, 0.2), sigma_x=np.full(40, 0.1))
+    project = Project("x errors")
+    project.add_curve(curve)
+    model = project.model_for(curve.id)
+    model.add(Component.create("linear"))
+    window = main_window(project)
+    panel = window.uncertainty_panel
+    fit = Fitter(window.registry).fit_single(curve, model)
+    window._fit_finished(fit)
+    window._set_active_curve(curve.id)
+    plan = FitPlan([curve.id], settings=FitSettings())
+    analyzer = UncertaintyAnalyzer()
+    chain = analyzer.mcmc(fit, plan, [curve], {curve.id: model}, settings=McmcSettings(max_steps=100, check_interval=50))
+    blocks = analyzer.block_bootstrap(fit, plan, [curve], {curve.id: model}, replicates=5)
+    window._uncertainty_finished([(curve.id, fit, chain), (curve.id, fit, blocks)])
+    results = panel.results
+    results.show_method("mcmc")
+    assert "exp(-chi2 / 2)" in results.details.toPlainText()
+    results.show_method("block_bootstrap")
+    assert "politis_white" in results.details.toPlainText()
