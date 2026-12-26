@@ -76,6 +76,18 @@ _FUNCTIONS = {
     "heaviside": np.heaviside,
 }
 
+# Accepted number of arguments. NumPy functions would take one more, ``out``, and
+# overwrite it with the result: ``minimum(x, 2, y)`` used to destroy ``y``.
+_ARGUMENT_COUNTS = {name: 1 for name in _FUNCTIONS} | {
+    "minimum": 2, "maximum": 2, "heaviside": 2, "clip": 3, "where": 3,
+}
+
+
+def _argument_count_error(name: str, given: int) -> ExpressionError:
+    return ExpressionError(_("{function}() takes {expected} argument(s), not {given}.").format(
+        function=name, expected=_ARGUMENT_COUNTS[name], given=given))
+
+
 _CONSTANTS = {"pi": math.pi, "e": math.e, "inf": math.inf}
 _BINOPS = {
     ast.Add: operator.add,
@@ -157,6 +169,16 @@ class SafeExpression:
             and not node.id.startswith("__ref_")
         }
         return tuple(sorted(names))
+
+    def check_argument_counts(self) -> None:
+        """Reject a call with too many or too few arguments.
+
+        For new formulas only: a saved project may contain such a formula and
+        must still open (see ``_Interpreter.visit_Call``).
+        """
+        for node in ast.walk(self._tree):
+            if isinstance(node, ast.Call) and len(node.args) != _ARGUMENT_COUNTS[node.func.id]:
+                raise _argument_count_error(node.func.id, len(node.args))
 
     def affine_reference(self) -> tuple[str, float, float] | None:
         """Recognize a * source + b exactly, without probing nonlinear expressions."""
@@ -324,6 +346,14 @@ class _Interpreter(ast.NodeVisitor):
         function = _FUNCTIONS[node.func.id]
         values = [self.visit(argument) for argument in node.args]
         self._check_broadcast(values)
+        expected = _ARGUMENT_COUNTS[node.func.id]
+        if len(values) == expected + 1 and isinstance(values[-1], np.ndarray):
+            # A saved formula whose surplus argument NumPy took for ``out``. Its
+            # value never depended on that argument: keep the value, not the
+            # overwriting of the caller's data.
+            values.pop()
+        if len(values) != expected:
+            raise _argument_count_error(node.func.id, len(values))
         return function(*values)
 
     def visit_Compare(self, node: ast.Compare) -> Any:

@@ -260,6 +260,12 @@ restarts, and identifies it in the error. Failed registration rolls back everyth
 registered by that plugin. `SystemExit` is also contained at these boundaries.
 Fit cancellation is not treated as a broken plugin.
 
+To report input your command cannot use (a wrong file, no suitable spectrum), raise
+`curvemole.core.errors.DataValidationError` with a clear message. Since CurveMole
+1.7.2 the host shows the message, changes nothing and leaves the plugin enabled;
+earlier versions disable the plugin. This does not apply to model functions and
+fit solvers.
+
 A session marker remains after a crash or forced termination. On the next launch,
 CurveMole disables all persisted plugins before importing their code, displays a
 recovery explanation and lets you review them in **File > Plugin Manager**. Re-enable
@@ -574,6 +580,8 @@ except ImportError:  # CurveMole older than 1.7.2
 (`"en"` when untranslated); `load_catalog` accepts `.po` or compiled `.mo` files
 and falls back from a regional variant to its base language.
 `install_qt_translations(directory, prefix)` loads `<prefix>_<lang>.qm` or `.ts`.
+Texts that CurveMole or Qt already translate keep their translation, and disabling
+or removing the plugin removes its catalog.
 These functions exist since plugin API 1.2; declare `"api_compatibility": "1.2"`
 if you rely on them.
 Write whole sentences with named placeholders and translate them before
@@ -691,9 +699,9 @@ path is not re-imported within the session. Failed files are retried after chang
 or via **Retry failed files**. Closing the panel keeps the session running;
 **Stop automatic import** ends it. Switching projects stops the session.
 
-Calibrated 1D WinSpec SPE 2.x acquisitions are supported alongside text inputs;
-SPE 3.x, uncalibrated axes and image/multiple-ROI acquisitions require export to
-calibrated X/Y text first. SPE columns are wavelength in nm followed by one intensity
+Calibrated 1D WinSpec SPE 2.x and LightField SPE 3.x acquisitions are supported
+alongside text inputs; uncalibrated axes and image/multiple-ROI acquisitions require
+export to calibrated X/Y text first. SPE columns are wavelength in nm followed by one intensity
 column per frame. Automatic import includes every calibrated frame.
 
 ### Nonmodal monitor panels
@@ -776,6 +784,16 @@ spectrum, visibility or plugin-availability changes, emits `invalidated()`, and
 sets `closed=True`. Subsequent preview/picking requests on it are rejected.
 Feature-detect `plot_session` to show a clear upgrade message on older hosts.
 
+Call services on the GUI thread only: from a worker thread they raise
+`RuntimeError` (since 1.7.2; the call could crash CurveMole before). Send worker
+results to a slot of a `QObject` of the GUI thread and call the service there.
+
+An action may change its snapshot (`context.project`) or call services, not both.
+A service changes the live project immediately, after the snapshot was taken. If
+the snapshot was changed too, CurveMole keeps the service's change, does not apply
+the snapshot and tells the user. An action that does not read
+`context.project` and leaves `context.data` as it was adds no Undo step.
+
 Services reject disabled plugins; settings writes reject read-only projects and
 running fits. A settings-only action sets `context.settings_only = True` so the
 host commits only its owner-scoped `context.data`, preserving fitted states.
@@ -793,8 +811,8 @@ These lightweight contexts omit models, fit results, history and plugin settings
 by default. Newer hosts accept `include_models=True` and `include_settings=True`.
 The models option copies all models to preserve parameter links to other spectra;
 the settings option copies only this owner's settings. `active_model_snapshot()`
-is a feature-detectable shortcut for those two options with only the active
-spectrum. It omits fit outputs, uncertainty samples and history, making it useful
+is a feature-detectable shortcut with only the active spectrum, its model, the models
+its parameter links reach and this owner's settings. It omits fit outputs, uncertainty samples and history, making it useful
 for periodically displaying derived values from model parameters. Use the full
 `snapshot()` when fit outputs or history are needed. Pause preview polling while the
 panel is hidden.

@@ -260,6 +260,13 @@ def test_english_report_and_csv(tmp_path):
     assert float(rows[0]["R1_nm"]) == pytest.approx(695.2, abs=1e-5)
     assert float(rows[0]["pressure_GPa"]) == pytest.approx(report[0]["pressure_GPa"])
     assert rows[0]["thermal_model"] == "ragan"
+    # The row alone is enough to repeat the calculation.
+    row = {key: float(rows[0][key]) for key in ("R1_nm", "thermal_shift_nm", "reference_wavelength_nm",
+                                                "scale_A_GPa", "scale_B", "reference_temperature_K")}
+    ratio = (row["R1_nm"] - row["thermal_shift_nm"]) / row["reference_wavelength_nm"]
+    assert row["scale_A_GPa"] / row["scale_B"] * (ratio ** row["scale_B"] - 1) == pytest.approx(
+        float(rows[0]["pressure_GPa"]))
+    assert row["reference_temperature_K"] == 296 and rows[0]["x_axis_medium"] == "as_reference"
     assert float(rows[0]["pressure_std_GPa"]) == pytest.approx(report[0]["pressure_std_GPa"])
 
 
@@ -513,7 +520,10 @@ def test_exact_background_mask_inversion_and_gui_unmask_undo(monkeypatch, tmp_pa
     context = PluginContext(project, curve.id, (curve.id,), ruby.OWNER)
     context.data.update({"temperature_confirmed": False})  # Legacy flag never gates pressure.
     ruby.process(context)
-    assert len(snapshots) == 2
+    # Background, peaks on the fixed line, and the check with the line free (never stored).
+    assert len(snapshots) == 3
+    np.testing.assert_array_equal(snapshots[2][0], snapshots[1][0])
+    assert snapshots[2][1] is False
     np.testing.assert_array_equal(snapshots[0][0], ~snapshots[1][0])
     assert snapshots[0][1] is False and snapshots[1][1] is True
     assert curve.metadata["ruby_monitor"]["temperature_K"] == 296
@@ -779,3 +789,454 @@ def test_automatic_import_shows_pressure_before_uncertainty(tmp_path, monkeypatc
         extensions.entries.pop(processor_id, None)
         window.project.dirty = False
         window.close()
+
+
+def _reviewing_panel(monkeypatch, defaults, spectrum):
+    """A monitor panel showing one spectrum acquired with other settings than the defaults."""
+    monkeypatch.setenv("CURVEMOLE_DISABLE_PLUGINS", "1")
+    window = CurveMoleMainWindow(Project())
+    identifier = ruby.OWNER + ":automatic"
+    extensions.entries[identifier] = Contribution(ruby.OWNER, identifier, "Ruby", "import_processors", ruby.process)
+    window.project.add_curve(synthetic_curve())
+    curve = window.project.curves[0]
+    context = PluginContext(window.project, curve.id, (curve.id,), ruby.OWNER)
+    context.data.update(ruby.settings(spectrum))
+    ruby.process(context)
+    window.project.ui_state["plugin_data"] = {ruby.OWNER: ruby.settings(defaults)}
+    window.active_curve_id = curve.id
+    window.refresh_all()
+    panel = ruby.monitor_panel(window.plugin_host.context(ruby.OWNER, with_services=True))
+    return window, curve, panel, identifier
+
+
+def _close_panel(window, panel, identifier):
+    panel.timer.stop()
+    panel.cancel_uncertainty()
+    panel.deleteLater()
+    window.folder_import.stop()
+    window.project.dirty = False
+    window.close()
+    extensions.entries.pop(identifier, None)
+
+
+def test_reviewing_an_old_spectrum_keeps_the_acquisition_defaults(tmp_path, monkeypatch):
+    window, curve, panel, identifier = _reviewing_panel(
+        monkeypatch, {}, {"temperature_K": 450.0, "pressure_scale": "ruby2020", "A_GPa": 1950.0})
+
+    def defaults():
+        return ruby.settings(window.project.ui_state["plugin_data"][ruby.OWNER])
+
+    try:
+        assert panel.temperature.value() == 450
+        panel.temperature.editingFinished.emit()  # Focus loss without an edit.
+        assert defaults() == ruby.settings()
+        panel.recalculate.click()
+        assert defaults() == ruby.settings()
+        assert "296" in panel.acquisition_defaults.text()
+        assert "Mao" in panel.acquisition_defaults.text()
+        panel.folder.setText(str(tmp_path))
+        panel.start.click()
+        assert window.folder_import.scan is not None
+        stored = defaults()
+        assert stored.pop("monitor_folder") == str(tmp_path)
+        assert stored == ruby.settings()
+        # Only the edited value becomes a default; the spectrum keeps its scale.
+        panel.temperature.setValue(400)
+        assert defaults()["temperature_K"] == 400
+        assert defaults()["pressure_scale"] == "mao_1986" and defaults()["A_GPa"] == 1904.0
+        own = curve.metadata["ruby_monitor"]["settings"]
+        assert (own["temperature_K"], own["pressure_scale"], own["A_GPa"]) == (400, "ruby2020", 1950.0)
+        # The settings dialog follows the same rule.
+        monkeypatch.setattr(ruby, "configure_dialog", lambda ctx: ctx.data.update(eta=0.6) or True)
+        panel.configure()
+        assert defaults()["eta"] == 0.6 and defaults()["pressure_scale"] == "mao_1986"
+        assert curve.metadata["ruby_monitor"]["settings"]["pressure_scale"] == "ruby2020"
+        # Switching the uncertainty on is a choice for new acquisitions, its temperature is not.
+        panel.full_uncertainty.click()
+        assert defaults()["full_pressure_uncertainty"] and defaults()["pressure_scale"] == "mao_1986"
+    finally:
+        _close_panel(window, panel, identifier)
+
+
+# Pressures calculated by plugin version 1.3.0: upgrading must not move them.
+PRESSURES_1_3_0 = [
+    ("mao_1986", "ragan", 15.0, 693.9, 1.5728175248188474),
+    ("mao_1986", "ragan", 15.0, 700.0, 18.89389605382558),
+    ("mao_1986", "ragan", 120.0, 693.9, 1.378835829375976),
+    ("mao_1986", "ragan", 120.0, 700.0, 18.688277587990182),
+    ("mao_1986", "ragan", 296.0, 693.9, -1.0429476506985595),
+    ("mao_1986", "ragan", 296.0, 700.0, 16.121111639024395),
+    ("mao_1986", "ragan", 450.0, 693.9, -4.212253792199674),
+    ("mao_1986", "ragan", 450.0, 700.0, 12.761260327834872),
+    ("mao_1986", "datchi", 15.0, 693.9, 1.3910320936158636),
+    ("mao_1986", "datchi", 15.0, 700.0, 18.70120552967121),
+    ("mao_1986", "datchi", 120.0, 693.9, 1.2401001268648637),
+    ("mao_1986", "datchi", 120.0, 700.0, 18.54121852649535),
+    ("mao_1986", "datchi", 296.0, 693.9, -1.0429476506985595),
+    ("mao_1986", "datchi", 296.0, 700.0, 16.121111639024395),
+    ("mao_1986", "datchi", 450.0, 693.9, -4.081516120165069),
+    ("mao_1986", "datchi", 450.0, 700.0, 12.899864728277889),
+    ("mao_1986", "datchi_hot", 296.0, 693.9, -1.0429476506985595),
+    ("mao_1986", "datchi_hot", 296.0, 700.0, 16.121111639024395),
+    ("mao_1986", "datchi_hot", 450.0, 693.9, -4.058291245654465),
+    ("mao_1986", "datchi_hot", 450.0, 700.0, 12.924487027709356),
+    ("ruby2020", "ragan", 15.0, 693.9, 1.6320057321547965),
+    ("ruby2020", "ragan", 15.0, 700.0, 19.03615319470371),
+    ("ruby2020", "ragan", 120.0, 693.9, 1.440712896476749),
+    ("ruby2020", "ragan", 120.0, 700.0, 18.826107384643205),
+    ("ruby2020", "ragan", 296.0, 693.9, -0.9400681642210529),
+    ("ruby2020", "ragan", 296.0, 700.0, 16.2101306853494),
+    ("ruby2020", "ragan", 450.0, 693.9, -4.034318662786504),
+    ("ruby2020", "ragan", 450.0, 700.0, 12.805044133303317),
+    ("ruby2020", "datchi", 15.0, 693.9, 1.4527375330098855),
+    ("ruby2020", "datchi", 15.0, 700.0, 18.83931145507597),
+    ("ruby2020", "datchi", 120.0, 693.9, 1.303953819405977),
+    ("ruby2020", "datchi", 120.0, 700.0, 18.675928411987083),
+    ("ruby2020", "datchi", 296.0, 693.9, -0.9400681642210529),
+    ("ruby2020", "datchi", 296.0, 700.0, 16.2101306853494),
+    ("ruby2020", "datchi", 450.0, 693.9, -3.9071699024457294),
+    ("ruby2020", "datchi", 450.0, 700.0, 12.945084430718234),
+    ("ruby2020", "datchi_hot", 296.0, 693.9, -0.9400681642210529),
+    ("ruby2020", "datchi_hot", 296.0, 700.0, 16.2101306853494),
+    ("ruby2020", "datchi_hot", 450.0, 693.9, -3.884578077694397),
+    ("ruby2020", "datchi_hot", 450.0, 700.0, 12.969965743211981),
+]
+
+
+@pytest.mark.parametrize("scale, thermal, temperature, center, expected", PRESSURES_1_3_0)
+def test_default_pressures_are_those_of_version_1_3_0(scale, thermal, temperature, center, expected):
+    s = ruby.settings({"pressure_scale": scale, "thermal_model": thermal, "temperature_K": temperature})
+    assert ruby.pressure(center, s)[0] == pytest.approx(expected, rel=1e-12)
+
+
+def _analysed(curve=None, **options):
+    project = Project()
+    project.add_curve(curve or synthetic_curve())
+    curve = project.curves[0]
+    context = PluginContext(project, curve.id, (), ruby.OWNER)
+    context.data.update(ruby.settings(options))
+    log = ruby.process(context)
+    return context, curve, log
+
+
+def test_solver_diagnostics_reach_the_saved_result_and_the_log(monkeypatch):
+    from curvemole.core.data import CurveState
+    from curvemole.core.fitting import Fitter
+
+    fit = Fitter.fit_single
+
+    def diagnosed(self, *args, **kwargs):
+        result = fit(self, *args, **kwargs)
+        result.warnings = [*result.warnings, "SOLVER-DIAG"]
+        return result
+
+    monkeypatch.setattr(Fitter, "fit_single", diagnosed)
+    context, curve, log = _analysed()
+    assert "SOLVER-DIAG" in ruby.current_result(context, curve)["warnings"]
+    assert log.count("SOLVER-DIAG") == 1
+    assert "SOLVER-DIAG" in ruby.recalculate_curve(context, curve)["warnings"]
+    # A model edited after the fit is no longer described by that fit's diagnostics.
+    curve.state = CurveState.MODIFIED
+    assert "SOLVER-DIAG" not in ruby.recalculate_curve(context, curve)["warnings"]
+
+
+def test_slightly_negative_pressure_keeps_its_uncertainty():
+    s = ruby.settings()
+    assert not ruby.pressure_warnings(-0.006, s, {"pressure_std_GPa": 0.001})
+    assert not ruby.pressure_warnings(-0.1, s, {"pressure_std_GPa": 0.001, "pressure_combined_std_GPa": 0.06})
+    assert "Negative pressure" in ruby.pressure_warnings(-0.1, s, {"pressure_std_GPa": 0.001})[0]
+    assert ruby.pressure_scale_metadata(-0.1, s)["scale_uncertainty_GPa"] == pytest.approx(0.005)
+    assert ruby.pressure_scale_metadata(-1.0, s)["scale_uncertainty_GPa"] is None
+    x = np.linspace(689.0, 701.0, 1801)
+    y = 100.0 + 0 * x
+    for center, area in ((692.88, 600.0), (694.279, 1100.0)):
+        y += _pseudo_voigt(x, {"area": area, "center": center, "fwhm": 0.6, "eta": 0.5}, {})
+    context, curve, _log = _analysed(Curve("ruby ambient", x, y), full_pressure_uncertainty=True,
+                                     uncertainty={"replicates": 12})
+    output = ruby.current_result(context, curve)
+    assert -0.02 < output["pressure_GPa"] < 0
+    assert output["pressure_combined_std_GPa"] > 0
+    assert not any("Negative" in warning for warning in output["warnings"])
+
+
+def test_low_temperature_models_state_their_discontinuities():
+    # The warnings quote these two numbers: check them against the coefficients.
+    s = ruby.settings()
+    minimum = min(ruby.thermal_position(T, s) for T in np.arange(15.0, 100.0, 0.1))
+    assert ruby.thermal_position(15.0, s) - minimum == pytest.approx(0.025, abs=5e-4)
+    datchi = ruby.settings({"thermal_model": "datchi"})
+    step = ruby.thermal_position(50.0, datchi) - ruby.thermal_position(49.999, datchi)
+    assert step == pytest.approx(0.0095, abs=1e-4)
+    for model, word in (("ragan", "Ragan"), ("datchi", "Datchi")):
+        cold = ruby.settings({"thermal_model": model, "temperature_K": 20.0})
+        assert word in ruby.pressure_warnings(5.0, cold)[0]
+        assert not ruby.pressure_warnings(5.0, {**cold, "temperature_K": 77.0})
+
+
+@pytest.mark.parametrize("unit, accepted", [("", True), ("nm", True), ("cm-1", False), ("cm⁻¹", False),
+                                            ("eV", False), ("µm", False), ("Å", False)])
+def test_known_units_other_than_nm_are_refused(unit, accepted):
+    curve = synthetic_curve()
+    curve.x_unit = unit
+    context, curve, log = _analysed(curve)
+    result = ruby.current_result(context, curve)
+    assert (result["pressure_GPa"] is not None) is accepted
+    if not accepted:
+        assert "wavelength in nm" in result["error"] and unit in log
+
+
+def test_stored_messages_are_english_and_translated_when_shown(monkeypatch):
+    monkeypatch.setattr(ruby, "_", lambda text: "IT:" + text)
+    meta = {}
+    stored = ruby.pressure_warnings(151.0, ruby.settings(), meta)
+    assert stored[0] == "Above 80 GPa: extrapolating the Mao–Xu–Bell 1986 pressure scale."
+    assert ruby.show(meta, stored[0]) == "IT:" + stored[0]
+    error = ruby.RubyError("Background bootstrap unavailable. {reason}", reason="x")
+    assert ruby.stored_error(meta, error) == "Background bootstrap unavailable. x"
+    assert ruby.show(meta, "Background bootstrap unavailable. x") == "IT:Background bootstrap unavailable. IT:x"
+    assert ruby.show({}, "Text of an earlier version") == "IT:Text of an earlier version"
+
+
+def test_scale_references_are_stated_and_can_be_shared():
+    mao, shen = ruby.settings(), ruby.settings({"pressure_scale": "ruby2020"})
+    # Same spectrum, two defaults for λ₀: the offset the settings dialog warns about.
+    center = shen["ruby2020_reference_nm"]
+    assert ruby.pressure(center, shen)[0] == pytest.approx(0, abs=1e-9)
+    offset = -ruby.pressure(center, mao)[0]
+    assert ruby.scale_reference_effect(mao) == pytest.approx(offset, rel=1e-3) == pytest.approx(0.085, abs=5e-4)
+    shared = {**shen, "shared_reference": True}
+    assert ruby.scale_reference_effect(shared) == 0
+    assert ruby.pressure(mao["reference_nm"], shared)[0] == pytest.approx(0, abs=1e-9)
+    context, curve, _log = _analysed(pressure_scale="ruby2020")
+    assert ruby.current_result(context, curve)["reference_note"].startswith("Reference: λ₀ = 694.25 nm at 296 K.")
+
+
+@pytest.mark.parametrize("scale", ["mao_1986", "ruby2020"])
+def test_vacuum_axis_is_converted_only_on_request(scale):
+    from curvemole.core.parameters import Parameter
+
+    # He-Ne laser line: 632.9914 nm in vacuum is 632.816 nm in standard air.
+    assert 632.9914 / ruby.air_refractive_index(632.9914) == pytest.approx(632.8163, abs=2e-4)
+    s = ruby.settings({"pressure_scale": scale})
+    vacuum = 696.0 * ruby.air_refractive_index(696.192)
+    assert ruby.pressure(vacuum, s)[0] - ruby.pressure(696.0, s)[0] == pytest.approx(0.53, abs=0.02)
+    converted = {**s, "x_axis_medium": "vacuum"}
+    assert ruby.pressure(vacuum, converted)[0] == pytest.approx(ruby.pressure(696.0, s)[0], abs=1e-6)
+    h = 1e-4
+    slope = (ruby.pressure(vacuum + h, converted)[0] - ruby.pressure(vacuum - h, converted)[0]) / (2 * h)
+    error = ruby.pressure_uncertainty(vacuum, Parameter("center", vacuum, standard_error=0.01), converted)
+    assert error["pressure_std_GPa"] == pytest.approx(slope * 0.01, rel=1e-5)
+
+
+def test_new_options_do_not_make_saved_results_stale():
+    context, curve, _log = _analysed()
+    meta = curve.metadata["ruby_monitor"]
+    for stored in (context.data, meta["settings"], meta["calculated_result"]["settings"]):
+        for key in ruby.LATER_OPTIONS:
+            stored.pop(key, None)
+    assert not ruby.current_result(context, curve)["needs_recalculation"]
+    meta["settings"]["x_axis_medium"] = "vacuum"
+    assert ruby.current_result(context, curve)["needs_recalculation"]
+
+
+def test_settings_dialog_states_the_reference_and_keeps_exact_values():
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication, QCheckBox, QDialogButtonBox, QLabel
+
+    context = PluginContext(Project(), None, (), ruby.OWNER)
+    context.data.update(ruby.settings({"reference_nm": 694.28123456789}))
+    seen = []
+
+    def drive():
+        dialog = QApplication.activeModalWidget()
+        label = dialog.findChild(QLabel, "reference_info")
+        seen.append(label.text())
+        dialog.findChild(QCheckBox, "shared_reference").setChecked(True)
+        seen.append(label.text())
+        dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Save).click()
+
+    QTimer.singleShot(0, drive)
+    ruby.configure(context)
+    assert "0.086 GPa" in seen[0] and "⚠" in seen[0] and "⚠" not in seen[1]
+    assert context.data["shared_reference"] is True
+    assert context.data["reference_nm"] == 694.28123456789
+
+
+ENTERED = {"temperature_std_K": 2.0, "reference_temperature_std_K": 1.0, "reference_std_nm": 0.02,
+           "calibration_std_nm": 0.03}
+
+
+@pytest.mark.parametrize("same_instrument", [False, True])
+@pytest.mark.parametrize("scale, thermal, temperature, center", [
+    ("mao_1986", "ragan", 296.0, 694.5), ("mao_1986", "datchi", 200.0, 700.0),
+    ("ruby2020", "ragan", 450.0, 720.0), ("ruby2020", "datchi_hot", 450.0, 697.0)])
+def test_entered_uncertainties_match_monte_carlo(scale, thermal, temperature, center, same_instrument):
+    s = ruby.settings({"pressure_scale": scale, "thermal_model": thermal, "temperature_K": temperature,
+                       "reference_temperature_K": 310.0, "reference_same_instrument": same_instrument, **ENTERED})
+    reference = ruby.PRESSURE_SCALES[scale].wavelength_key
+    rng = np.random.default_rng(20)
+
+    def simulate(quantities, count=4000):
+        draws = {key: rng.normal(0, ENTERED[key], count) if key in quantities else np.zeros(count) for key in ENTERED}
+        values = []
+        for dT, dT0, dL0, dC in zip(*draws.values(), strict=True):
+            trial = {**s, "temperature_K": temperature + dT, "reference_temperature_K": 310.0 + dT0,
+                     # One calibration error, shared by R1 and by a λ₀ measured with the same instrument.
+                     reference: s[reference] + dL0 + (dC if same_instrument else 0.0)}
+            values.append(ruby.pressure(center + dC, trial)[0])
+        return np.std(values, ddof=1)
+
+    parts = ruby.entered_pressure_uncertainties(center, s)
+    assert set(parts) == {name for name, _label in ruby.ENTERED_UNCERTAINTIES.values()}
+    for key, (name, _label) in ruby.ENTERED_UNCERTAINTIES.items():
+        assert parts[name] == pytest.approx(simulate({key}), rel=0.05)
+    assert np.linalg.norm(list(parts.values())) == pytest.approx(simulate(set(ENTERED)), rel=0.05)
+
+
+def test_shared_calibration_error_cancels_at_ambient_pressure():
+    s = ruby.settings({"calibration_std_nm": 0.05})
+    name = "pressure_calibration_std_GPa"
+    alone = ruby.entered_pressure_uncertainties(694.281, s)[name]
+    shared = ruby.entered_pressure_uncertainties(694.281, {**s, "reference_same_instrument": True})[name]
+    assert alone == pytest.approx(0.137, abs=0.001) and shared == pytest.approx(0, abs=1e-12)
+
+
+def test_entered_uncertainties_enter_the_combined_result_and_missing_ones_are_named():
+    options = {"full_pressure_uncertainty": True, "background_fixed": False}
+    context, curve, _log = _analysed(**options)
+    plain = ruby.current_result(context, curve)
+    assert "uncertainties are excluded" in plain["full_uncertainty_note"]
+    assert "excludes" in plain["instrument_calibration_note"]
+    context, curve, _log = _analysed(**options, temperature_std_K=2.0)
+    output = ruby.current_result(context, curve)
+    assert output["pressure_GPa"] == plain["pressure_GPa"]
+    assert output["pressure_temperature_std_GPa"] == pytest.approx(0.038, abs=0.002)
+    assert output["pressure_combined_std_GPa"] == pytest.approx(
+        np.hypot(plain["pressure_combined_std_GPa"], output["pressure_temperature_std_GPa"]))
+    note = output["full_uncertainty_note"]
+    assert "Not entered and not included: reference temperature, reference wavelength λ₀" in note
+    curve.metadata["ruby_monitor"]["settings"].update(ENTERED)
+    output = ruby.recalculate_curve(context, curve)
+    assert "Not entered" not in output["full_uncertainty_note"]
+    assert "includes the wavelength calibration" in output["instrument_calibration_note"]
+    # Removing an entry removes its contribution.
+    curve.metadata["ruby_monitor"]["settings"]["temperature_std_K"] = 0.0
+    assert ruby.recalculate_curve(context, curve).get("pressure_temperature_std_GPa") is None
+    with pytest.raises(ValueError, match="negative"):
+        ruby.validate(ruby.settings({"temperature_std_K": -1.0}))
+
+
+def _noisy_ruby(rng, correlation=0.0, axis=(680.0, 800.0), noise=20.0, background=None, count=2000):
+    """A doublet at 5 GPa with first-order autoregressive noise of constant variance."""
+    from scipy.signal import lfilter
+
+    x = np.linspace(*axis, count)
+    center = 694.281 * (1 + 5 * 7.665 / 1904) ** (1 / 7.665)
+    y = np.full(count, 100.0) if background is None else background(x)
+    for position, area in ((center - 1.4, 1920.0), (center, 3200.0)):
+        y += _pseudo_voigt(x, {"area": area, "center": position, "fwhm": 0.8, "eta": 0.5}, {})
+    white = rng.normal(size=count + 200)
+    noise_values = lfilter([np.sqrt(1 - correlation ** 2)], [1.0, -correlation], white)[200:]
+    return Curve("ruby noisy", x, y + noise * noise_values)
+
+
+@pytest.mark.parametrize("correlation", [0.0, 0.6])
+def test_correlated_noise_is_reported_and_its_correction_covers_the_scatter(correlation):
+    rng = np.random.default_rng(4)
+    pressures, plain, corrected, flagged = [], [], [], 0
+    for _ in range(80):
+        curve = _noisy_ruby(rng, correlation)
+        context, curve, _log = _analysed(curve)
+        first = ruby.current_result(context, curve)
+        curve.metadata["ruby_monitor"]["settings"]["correct_correlated_noise"] = True
+        second = ruby.recalculate_curve(context, curve)
+        assert second["pressure_GPa"] == first["pressure_GPa"]
+        pressures.append(first["pressure_GPa"])
+        plain.append(first["pressure_std_GPa"])
+        corrected.append(second["pressure_std_GPa"])
+        flagged += any("residuals are correlated" in warning for warning in first["warnings"])
+    scatter = np.std(pressures, ddof=1)  # Known to about 8% from 80 spectra.
+    assert np.mean(corrected) == pytest.approx(scatter, rel=0.3)
+    if correlation:
+        assert flagged == 80 and np.mean(plain) < 0.65 * scatter
+    else:
+        assert flagged <= 1 and np.mean(plain) == pytest.approx(np.mean(corrected), rel=0.02)
+
+
+def test_biased_fixed_background_is_reported_without_changing_the_pressure():
+    def curved(x):
+        return 100 + 4000 * np.exp(-0.5 * ((x - 740) / 28) ** 2)
+
+    def warned(result):
+        return any("may bias" in warning for warning in result["warnings"])
+
+    rng = np.random.default_rng(2)
+    context, curve, _log = _analysed(_noisy_ruby(rng, noise=2.0, background=curved, count=4000))
+    result = ruby.current_result(context, curve)
+    assert warned(result)
+    assert abs(result["free_background_pressure_GPa"] - 5) < 0.003 < abs(result["pressure_GPa"] - 5)
+    assert context.project.models[curve.id].components[0].parameters["slope"].fixed
+    context, curve, _log = _analysed(_noisy_ruby(rng, noise=2.0, background=curved, count=4000), background_fixed=False)
+    assert not warned(ruby.current_result(context, curve))
+    context, curve, _log = _analysed(_noisy_ruby(rng))  # A straight background raises nothing.
+    assert not ruby.current_result(context, curve)["warnings"]
+
+
+def test_fit_settings_recorded_by_a_newer_curvemole_are_accepted():
+    context, curve, _log = _analysed()
+    context.project.results["fit_by_curve"][curve.id]["plan"]["settings"]["future_option"] = 1
+    assert ruby.recorded_fit_settings(context, curve).max_nfev == 2000
+
+
+def test_slow_refresh_is_skipped_only_while_nothing_visible_changed(monkeypatch):
+    window, curve, panel, identifier = _reviewing_panel(monkeypatch, {}, {})
+    calls = []
+    update = panel.update_display
+    monkeypatch.setattr(panel, "update_display", lambda: (calls.append(1), update()))
+    try:
+        panel.refresh_cost = 0.0
+        panel.refresh_if_needed()
+        panel.refresh_if_needed()
+        assert len(calls) == 2  # Cheap refreshes always run.
+        panel.seen, panel.refresh_cost = panel.quick_state(), 0.25  # An older, slow host.
+        panel.refresh_if_needed()
+        assert len(calls) == 2
+        window.project.ui_state["plugin_data"][ruby.OWNER]["temperature_K"] = 333.0
+        panel.refresh_if_needed()
+        assert len(calls) == 3 and "333" in panel.acquisition_defaults.text()
+        panel.seen, panel.refresh_cost = panel.quick_state(), 0.25
+        window.active_curve_id = None
+        panel.refresh_if_needed()
+        assert len(calls) == 4 and "No ruby spectrum" in panel.spectrum.text()
+        panel.seen, panel.refresh_cost = panel.quick_state(), 0.25
+        panel.refreshed_at -= 3.1  # Model edits are picked up after the pause.
+        panel.refresh_if_needed()
+        assert len(calls) == 5
+    finally:
+        _close_panel(window, panel, identifier)
+
+
+def test_destroying_the_panel_cancels_the_bootstrap(monkeypatch):
+    import time
+
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    window, curve, panel, identifier = _reviewing_panel(
+        monkeypatch, {"uncertainty": {"replicates": 100_000}}, {"full_pressure_uncertainty": False})
+    try:
+        panel.full_uncertainty.click()
+        future, token = panel.pending_calculation[0], panel.pending_calculation[-1]
+        assert not future.done()
+        panel.timer.stop()
+        panel.calculation_timer.stop()
+        panel.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert token.cancelled
+        deadline = time.monotonic() + 10
+        while not future.done() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert future.done()
+    finally:
+        window.project.dirty = False
+        window.close()
+        extensions.entries.pop(identifier, None)

@@ -7,22 +7,19 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QUrl
-from PySide6.QtNetwork import QNetworkRequest
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 from curvemole.core.release_channels import ReleaseVersion
 from curvemole.gui.update_platform import (
     _running_desktop_binary,
     _sha256,
-    safe_asset_name,
-    trusted_download_url,
+    update_blocked,
 )
-from curvemole.version import __version__
 
 if TYPE_CHECKING:
     from curvemole.gui.updates import ReleaseAsset, UpdateController
@@ -277,73 +274,42 @@ def _windows_release_version(path: Path) -> ReleaseVersion | None:
     return ReleaseVersion.parse(name[len(prefix):-len(suffix)])
 
 
-def _download_windows_update(
-    controller: UpdateController,
-    asset: ReleaseAsset,
-    latest: str,
-) -> None:
-    """Download a Windows update into the system temp directory, never beside the app."""
-    if controller._download_reply is not None:
-        controller.window._notify(controller.window.tr("An update download is already in progress."))
-        return
-    if getattr(controller.window, "task_running", False):
-        QMessageBox.warning(
-            controller.window,
-            controller.window.tr("Update CurveMole"),
-            controller.window.tr("Finish or cancel the running task before updating CurveMole."),
-        )
-        return
+def _detached_environment() -> dict[str, str]:
+    """Environment for a program that outlives this PyInstaller onefile process.
 
-    current = _running_desktop_binary()
-    if current is None:
-        QMessageBox.warning(
-            controller.window,
-            controller.window.tr("Update CurveMole"),
-            controller.window.tr("This CurveMole installation cannot replace itself automatically."),
-        )
-        return
-    if not os.access(current.parent, os.W_OK):
-        QMessageBox.warning(
-            controller.window,
-            controller.window.tr("Update CurveMole"),
-            controller.window.tr("CurveMole cannot write to its current application folder."),
-        )
-        return
+    Without it a restarted executable with the same path takes itself for a child of
+    this process and looks for its already deleted ``_MEI`` folder
+    (https://pyinstaller.org/en/stable/common-issues-and-pitfalls.html).
+    """
+    return {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}
 
-    if not safe_asset_name(asset.name) or not trusted_download_url(asset.url):
-        QMessageBox.warning(controller.window, controller.window.tr("Update CurveMole"),
-                            controller.window.tr("The release download is not a trusted GitHub release file."))
-        return
-    _cleanup_stale_update_files(current)
-    download_path = _windows_temp_download_path(asset)
+
+def _close_then_launch(controller: UpdateController, revision: int, launch: Callable[[], object]) -> None:
+    """Close CurveMole, then start the installer: never while the application stays open.
+
+    ``revision`` is the project revision the user already chose to save or discard. If
+    the project changed since, or if closing is refused, nothing is marked as saved.
+    """
+    window = controller.window
+    project = window.project
+    if update_blocked(window):
+        raise RuntimeError(window.tr("Finish or cancel the running task before updating CurveMole."))
+    dirty = project.dirty
+    if project.revision == revision:
+        project.dirty = False  # Already answered: do not ask a second time.
+    closed = False
     try:
-        download_path.unlink(missing_ok=True)
-        handle = download_path.open("wb")
-    except OSError as exc:
-        QMessageBox.warning(controller.window, controller.window.tr("Update CurveMole"), str(exc))
-        return
-
-    request = QNetworkRequest(QUrl(asset.url))
-    request.setRawHeader(b"User-Agent", f"CurveMole/{__version__}".encode("ascii"))
-    request.setTransferTimeout(120_000)
-    reply = controller.manager.get(request)
-    controller._download_reply = reply
-    controller._download_handle = handle
-    controller._download_path = download_path
-    controller._download_asset = asset
-    controller._download_version = latest
-    controller._download_received = 0
-
-    controller.window.progress.setRange(0, 100)
-    controller.window.progress.setValue(0)
-    controller.window.progress.setVisible(True)
-    controller.window.fit_action.setEnabled(False)
-    controller.window.statusBar().showMessage(
-        controller.window.tr("Downloading CurveMole {version}…").format(version=latest)
-    )
-    reply.readyRead.connect(controller._drain_download)
-    reply.downloadProgress.connect(controller._download_progress)
-    reply.finished.connect(lambda reply=reply: controller._download_finished(reply))
+        closed = bool(window.close())
+    finally:
+        if not closed:
+            project.dirty = dirty
+    if not closed:
+        raise RuntimeError(window.tr("CurveMole was not closed, so the update was not installed."))
+    controller.timer.stop()
+    launch()
+    app = QApplication.instance()
+    if app is not None:
+        app.quit()
 
 
 def _install_windows_download(
@@ -355,9 +321,13 @@ def _install_windows_download(
     current = _running_desktop_binary()
     if current is None:
         raise RuntimeError(controller.window.tr("The running CurveMole executable could not be identified."))
+    if update_blocked(controller.window):
+        # Started while the update was downloading.
+        raise RuntimeError(controller.window.tr("Finish or cancel the running task before updating CurveMole."))
     if not controller.window._confirm_discard_or_save():
         downloaded.unlink(missing_ok=True)
         return
+    revision = controller.window.project.revision
 
     if asset.name.endswith("-windows-x86_64-setup.exe"):
         installer = Path(tempfile.gettempdir()) / Path(asset.name).name
@@ -372,16 +342,11 @@ def _install_windows_download(
         )
         creationflags = getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
         try:
-            subprocess.Popen([str(installer)], close_fds=True, creationflags=creationflags)
+            _close_then_launch(controller, revision, lambda: subprocess.Popen(
+                [str(installer)], close_fds=True, creationflags=creationflags, env=_detached_environment()))
         except Exception:
             installer.unlink(missing_ok=True)
             raise
-        controller.timer.stop()
-        controller.window.project.dirty = False
-        controller.window.close()
-        app = QApplication.instance()
-        if app is not None:
-            app.quit()
         return
 
     portable_archive = asset.name.endswith("-windows-x86_64-portable.zip")
@@ -453,34 +418,15 @@ def _install_windows_download(
     creationflags = 0
     creationflags |= getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
     creationflags |= getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    command = ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden",
+               "-ExecutionPolicy", "Bypass", "-File", str(helper)]
     try:
-        subprocess.Popen(
-            [
-                "powershell.exe",
-                "-NoLogo",
-                "-NoProfile",
-                "-NonInteractive",
-                "-WindowStyle",
-                "Hidden",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-File",
-                str(helper),
-            ],
-            close_fds=True,
-            creationflags=creationflags,
-        )
+        _close_then_launch(controller, revision, lambda: subprocess.Popen(
+            command, close_fds=True, creationflags=creationflags, env=_detached_environment()))
     except Exception:
         helper.unlink(missing_ok=True)
+        if portable_archive:
+            source.unlink(missing_ok=True)
         if source_preinstalled and destination.exists():
             destination.unlink(missing_ok=True)
         raise
-
-    # The save/discard decision was already handled above. Closing the real main
-    # window gives Qt and the PyInstaller bootloader a clean shutdown path.
-    controller.timer.stop()
-    controller.window.project.dirty = False
-    controller.window.close()
-    app = QApplication.instance()
-    if app is not None:
-        app.quit()

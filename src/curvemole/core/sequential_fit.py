@@ -25,6 +25,7 @@ from curvemole.core.fitting import (
 )
 from curvemole.core.models import Model
 from curvemole.core.parameters import Parameter, resolve_parameter_values
+from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.i18n import _, ngettext
 
 
@@ -72,14 +73,18 @@ def _clone_model_for_target(
     propagate_background: bool = True,
     propagate_enabled: bool = True,
     propagate_composition: bool = True,
+    registry: FunctionRegistry | None = None,
 ) -> Model:
     """Clone the source model while optionally dropping non-numerical fit state.
 
     Function identity, names, parameter values and structural metadata are always
     copied. Structural metadata is required by functions such as splines and
     custom functions. Constraints and presentation/fit-state flags can be reset
-    independently by the sequential-fit plan.
+    independently by the sequential-fit plan. Dropped limits go back to the
+    function's intrinsic domain (a width stays positive), which no parameter
+    may exceed, or to none.
     """
+    registry = registry or default_registry()
     clone = Model.from_dict(copy.deepcopy(source.to_dict()))
     clone.name = f"Model for {target.name}"
     for component in clone.components:
@@ -90,7 +95,13 @@ def _clone_model_for_target(
         if not propagate_composition:
             component.operator = "add"
             component.group = None
-        for parameter in component.parameters.values():
+        domain = {}
+        if not propagate_bounds:
+            definition = registry.get(component.function_id)
+            if definition.intrinsic_bounds:
+                domain = {spec.name: (spec.minimum, spec.maximum)
+                          for spec in definition.specs(component.metadata)}
+        for name, parameter in component.parameters.items():
             if propagate_links and parameter.link:
                 parameter.link = parameter.copied_link(source_curve_id, target.id)
             elif not propagate_links:
@@ -101,8 +112,7 @@ def _clone_model_for_target(
                 parameter.link_tolerance = 0.0
                 parameter.link_tolerance_mode = "absolute"
             if not propagate_bounds:
-                parameter.minimum = -math.inf
-                parameter.maximum = math.inf
+                parameter.minimum, parameter.maximum = domain.get(name, (-math.inf, math.inf))
             if not propagate_fixed:
                 parameter.fixed = False
             parameter.standard_error = None
@@ -337,6 +347,7 @@ def _fit_sequential_propagating(
             propagate_background=propagate_background,
             propagate_enabled=propagate_enabled,
             propagate_composition=propagate_composition,
+            registry=fitter.registry,
         )
         if copied_ids is not None:
             existing_ids = {item.id for item in (models.get(curve.id) or Model()).components}

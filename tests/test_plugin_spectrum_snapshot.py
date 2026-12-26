@@ -86,13 +86,21 @@ def test_active_model_snapshot_omits_history_results_and_unrelated_settings(serv
     parameter.link = f"${{{other_path}}}"
     parameter.link_scope = "absolute"
     second.parameters["center"].value = 123
+    # A link of a linked model is followed too; unrelated models are not copied.
+    window.project.add_component(curves[2].id, Component.create("gaussian"))
+    third = window.project.models[curves[2].id].components[0]
+    third.parameters["center"].value = 123
+    third_path = window.project.models[curves[2].id].parameter_path(curves[2].id, third.id, "center")
+    second.parameters["center"].link = f"${{{third_path}}}"
+    second.parameters["center"].link_scope = "absolute"
+    window.project.models[curves[3].id] = DoNotCopy()
     window.project.ui_state["plugin_data"] = {
         service.owner: {"temperature": 296}, "other": DoNotCopy()
     }
 
     snapshot = service.active_model_snapshot()
     assert [curve.id for curve in snapshot.project.curves] == [curves[0].id]
-    assert len(snapshot.project.models) == len(window.project.models)
+    assert list(snapshot.project.models) == [c.id for c in curves[:3]]
     assert snapshot.project.results == {}
     assert len(snapshot.project.fit_history) == 0
     own_path = snapshot.project.models[curves[0].id].parameter_path(curves[0].id, first.id, "center")

@@ -655,7 +655,7 @@ older hosts.
 | `active_spectrum_state()` | `(project_id, curve_id, content_hash, curve_name)` without copying arrays; ideal for polling. |
 | `spectrum_ids()` | Identifiers of every spectrum in project order, without copying data; ideal for noticing new spectra. Feature-detect with `hasattr` (new in plugin API 1.4, like `curve_ids` and `settings` below). |
 | `spectrum_snapshot(*, include_selected=False, include_models=False, include_settings=False, curve_ids=())` | Lightweight context with the active (and optionally selected, or listed in `curve_ids`) spectra; models (all, so links resolve) and this plugin's settings on request; no fit results/history. |
-| `active_model_snapshot()` | `spectrum_snapshot(include_models=True, include_settings=True)`. |
+| `active_model_snapshot()` | Active spectrum, its model, the models its parameter links reach and this plugin's settings. Cheap even in large projects. |
 | `save_settings(data, *, metadata_key=None, curve_metadata=None)` | Undoable write of this plugin's settings and, optionally, `curve.metadata[metadata_key]` for `{curve_id: value}`; JSON-only; does not invalidate fits. |
 | `apply_y_replacement(curve_id, values, *, description=..., metadata_key=None, metadata=None)` | Undoable full-length finite Y replacement as a `replace_y` transformation; keeps x grid; invalidates stale fits. Use after explicit user confirmation. |
 | `edit_data_points(curve_id, *, axes="xy")` | Opens the native point editor (`"x"`, `"y"`, `"xy"`) for the active, visible spectrum. Gestures are undoable native edits. |
