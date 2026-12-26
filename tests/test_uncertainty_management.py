@@ -210,6 +210,8 @@ def test_adaptive_panel_scrolls_without_overlapping_report_widgets(management_wi
 def test_one_failed_replica_warns_globally_without_flagging_valid_parameter(management_window, tmp_path):
     app, window, baselines = management_window
     first = window.project.curves[0]
+    # Enough points for percentile intervals: only the failed replica is tested here.
+    baselines[0].statistics["degrees_of_freedom"] = 40
     analysis = result(baselines[0])
     analysis.requested = 5000
     analysis.completed = 4999

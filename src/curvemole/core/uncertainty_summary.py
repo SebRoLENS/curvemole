@@ -11,7 +11,16 @@ from curvemole.core.background_uncertainty import (
     background_uncertainty_note,
     background_uncertainty_record,
 )
+from curvemole.core.data import CurveState
+from curvemole.core.mcmc import x_likelihood_convention
 from curvemole.i18n import N_, _
+
+# Below this, percentile bootstrap intervals lack the Student-t tails: simulated
+# 95 % intervals of a line covered 88 % with 6 points, 91 % with 10 and 93 % with 20.
+SMALL_SAMPLE_DOF = 15
+# With fewer blocks than this, simulated 95 % block-bootstrap intervals of a line
+# with AR(1) noise covered 67-86 %.
+MINIMUM_BLOCKS = 20
 
 METHOD_LABELS = {
     "covariance": N_("Fit covariance"), "parametric_monte_carlo": N_("Parametric Monte Carlo"),
@@ -78,6 +87,8 @@ def summarize(project, baseline, analysis, method, *, translate=True):
     else:
         intervals = {path: analysis.get("intervals", {}).get(path, (None, None))
                      for path in analysis.get("parameter_paths", [])}
+        intervals.update((path, tuple(item["interval"])) for path, item in
+                         analysis.get("configuration", {}).get("linked", {}).items())
     paths = baseline.get("free_parameter_paths", [])
     correlation = analysis.get("sample_correlation", baseline.get("correlation"))
     if method not in {"covariance", "profile_likelihood"} and "sample_correlation" in analysis:
@@ -104,7 +115,9 @@ def summarize(project, baseline, analysis, method, *, translate=True):
             curve_id, component_id, parameter_name = path.split(".", 2)
             curve = project.dataset.curve(curve_id)
             project.models[curve_id].component(component_id).parameters[parameter_name]
-            if (not background_is_current if background_treatment else curve.state.value == "Modified/outdated"):
+            # Any state but Fitted (a failed refit, for example) leaves the
+            # recorded analysis describing an earlier model or data.
+            if (not background_is_current if background_treatment else curve.state != CurveState.FITTED):
                 flag(1, tr(N_("Recorded result: data/model have changed since this fit; refit and rerun analysis.")))
         except (KeyError, ValueError):
             flag(2, tr(N_("The original spectrum/function no longer exists.")))
@@ -133,6 +146,9 @@ def summarize(project, baseline, analysis, method, *, translate=True):
             if effective is not None and effective < 100:
                 flag(1, tr(N_("Only about {count:.0f} effective posterior samples; credible-interval endpoints "
                               "may be unstable.")).format(count=effective))
+            if x_likelihood_convention(configuration) == "legacy_normalised":
+                flag(1, tr(N_("Computed by CurveMole 1.7.1 with the X-error normalisation term, which biases slopes "
+                              "when the X values are measurements; run the MCMC analysis again.")))
             if configuration.get("priors", {}).get(path):
                 prior = configuration["priors"][path]
                 reasons.append(tr(N_("Gaussian prior {mean:.6g} ± {sigma:.6g} was applied.")).format(
@@ -143,6 +159,18 @@ def summarize(project, baseline, analysis, method, *, translate=True):
                 flag(2, tr(N_("Too few successful replicates for a reliable percentile interval (<20).")))
             elif completed < 200:
                 flag(1, tr(N_("Fewer than 200 successful replicates; interval endpoints may be unstable.")))
+            dof = baseline.get("statistics", {}).get("degrees_of_freedom")
+            if method != "parametric_monte_carlo" and dof is not None and dof < SMALL_SAMPLE_DOF:
+                flag(1, tr(N_("Only {dof} residual degrees of freedom: percentile bootstrap intervals are too narrow "
+                              "for so few points; prefer the fit covariance or the profile likelihood.")).format(dof=dof))
+            if method == "block_bootstrap":
+                length = analysis.get("configuration", {}).get("block_lengths", {}).get(path.split(".", 1)[0])
+                points = baseline.get("statistics", {}).get("N") if len(
+                    analysis.get("configuration", {}).get("block_lengths", {})) == 1 else None
+                if length and length > 1 and points and points / length < MINIMUM_BLOCKS:
+                    flag(1, tr(N_("The residual correlation is long for this data set: only about {count:.0f} "
+                                  "independent blocks of {length} points. The interval is probably too narrow.")).format(
+                                      count=points / length, length=length))
             adaptive = analysis.get("configuration", {}).get("adaptive")
             if adaptive and not adaptive.get("converged", False):
                 flag(1, tr(N_("Maximum attempts reached before interval endpoints met the requested stability criterion.")))

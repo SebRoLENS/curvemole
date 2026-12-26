@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.model_comparison import (
     METHOD_DOCS,
+    X_ERROR_NOTE,
     ComparisonResult,
     ModelCandidate,
     SeriesSummary,
@@ -370,19 +371,25 @@ class ModelComparisonPanel(QWidget):
                                "(weight {bic}).").format(
                     name=best_a.name, criterion=crit, akaike=_number(best_a.akaike_weight(crit), 3),
                     bic=_number(best_b.bic_weight, 3))
+            elif best_a is None and best_b is not None:
+                text = self.tr("“{name}” is preferred by BIC (weight {bic}); {criterion} is defined for fewer "
+                               "than two candidates and ranks none of them.").format(
+                    name=best_b.name, criterion=crit, bic=_number(best_b.bic_weight, 3))
             else:
                 text = self.tr("{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours "
                                "predictive accuracy, BIC parsimony.").format(
                     criterion=crit, akaike=best_a.name if best_a else "—", bic=best_b.name if best_b else "—")
             others = sorted((row for row in compared if not row.best_akaike),
                             key=lambda row: row.delta_akaike(crit) if row.delta_akaike(crit) is not None else math.inf)
-            if others and others[0].delta_akaike(crit) is not None:
+            if best_a is not None and others and others[0].delta_akaike(crit) is not None:
                 runner = others[0]
                 text += " " + self.tr("Next: “{name}” with Δ{criterion} = {delta} ({support}) and "
                                       "ΔBIC = {bic} ({evidence}).").format(
                     name=runner.name, criterion=crit, delta=_number(runner.delta_akaike(crit), 3),
                     support=_(runner.akaike_support), bic=_number(runner.delta_bic, 3),
                     evidence=_(runner.bic_evidence))
+            if result.uses_x_errors:
+                text += " " + _(X_ERROR_NOTE)
         if excluded:
             text += " " + self.tr("%n candidate(s) not compared: different data or likelihood (see the last column).",
                                   "", excluded)

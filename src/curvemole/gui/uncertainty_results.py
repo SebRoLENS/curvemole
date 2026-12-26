@@ -191,6 +191,10 @@ class UncertaintyResults(QWidget):
         if "completed" in analysis:
             lines.append(self.tr("Worker processes: {workers}").format(
                 workers=configuration.get("batch_workers_used", configuration.get("workers_used", 1))))
+        block_length = configuration.get("block_lengths", {}).get(self.curve_id)
+        if block_length is not None:
+            rule = configuration.get("block_length_rule", "first_lag")  # the only rule before 1.7.2
+            lines.append(self.tr("Block length: {length} ({rule})").format(length=block_length, rule=rule))
         if "replica_timeout_seconds" in configuration:
             lines.append(self.tr("Replica timeout: {seconds:g} seconds").format(
                 seconds=configuration["replica_timeout_seconds"]))
@@ -236,6 +240,9 @@ class UncertaintyResults(QWidget):
         lines = [self.tr("Burn-in: {burn_in} steps; thinning: every {thin} steps; noise scale sampled: {noise}")
                  .format(burn_in=configuration.get("burn_in"), thin=configuration.get("thin"),
                          noise=configuration.get("noise_scale_sampled"))]
+        if configuration.get("x_uncertainty_likelihood"):
+            lines.append(self.tr("Likelihood with X uncertainties: {likelihood}").format(
+                likelihood=configuration["x_uncertainty_likelihood"]))
         for warning in configuration.get("warnings", []):
             lines.append(warning)
         lines.append(self.tr("Posterior median [equal-tailed] [HPD]:"))

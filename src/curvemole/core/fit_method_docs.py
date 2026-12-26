@@ -186,7 +186,12 @@ UNCERTAINTY_DOCS: dict[str, MethodDoc] = {
         summary="Resamples consecutive blocks of residuals, preserving short-range correlation.",
         good_for=("Correlated residuals, for example after smoothing or from a structured baseline.",),
         avoid_when=("Few data points or data fragmented by gaps.",),
-        parameters={"block_length": "Residuals per block; 0 estimates it from the residual autocorrelation."},
+        parameters={"block_length": "Residuals per block; 0 estimates it from the residual autocorrelation "
+                                    "(Politis-White rule)."},
+        notes=("Intervals are still too narrow when the correlation length is not small compared with the "
+               "number of points.",),
+        references=("D. N. Politis, H. White, Econometric Reviews 23, 53 (2004).",
+                    "A. Patton, D. N. Politis, H. White, Econometric Reviews 28, 372 (2009)."),
     ),
     "profile_likelihood": MethodDoc(
         title="Profile likelihood",
@@ -216,13 +221,19 @@ UNCERTAINTY_DOCS: dict[str, MethodDoc] = {
                     "thin": "Keep every n-th step; 0 uses half the autocorrelation time.",
                     "seed": "Random seed; the same seed reproduces the chain.",
                     "priors": "Optional Gaussian priors 'mean ± sigma' on chosen parameters, in addition to "
-                              "the uniform prior within the bounds."},
+                              "the uniform prior within the bounds.",
+                    "x_error_model": "Meaning of the X uncertainties. Classical: the recorded X are "
+                                     "measurements with errors, as the fit assumes. Berkson: the recorded X are "
+                                     "set points and the true X scatters around them."},
         typical_values={"walkers": "32-64", "max_steps": "5000-20000"},
         notes=("With unknown noise (no calibrated errors) a common noise scale factor is sampled too, with a "
                "Jeffreys prior.",
                "The run stops once the chain is longer than 50 autocorrelation times and their estimate is "
                "stable; a warning is shown when the chain is shorter.",
-               "Parameter links and constraints are respected through the fit's free-parameter mapping."),
+               "Parameter links and constraints are respected through the fit's free-parameter mapping.",
+               "With X uncertainties the likelihood is exp(-chi2/2) with the effective variance, as in the fit. "
+               "Berkson X errors add the normalisation -sum(log sigma_eff); for measured X values that term "
+               "would bias slopes towards zero."),
         references=("Goodman & Weare (2010), Commun. Appl. Math. Comput. Sci. 5, 65-80.",
                     "Foreman-Mackey et al. (2013), PASP 125, 306-312."),
     ),

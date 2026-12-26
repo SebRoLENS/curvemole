@@ -9,7 +9,14 @@ from curvemole import Component, Curve, Fitter, Project
 from curvemole.core import mcmc as mcmc_module
 from curvemole.core.errors import FitError
 from curvemole.core.fitting import FitPlan, FitSettings
-from curvemole.core.mcmc import GaussianPrior, McmcSettings, hpd_interval, mcmc_summary, run_mcmc
+from curvemole.core.mcmc import (
+    GaussianPrior,
+    McmcSettings,
+    hpd_interval,
+    mcmc_summary,
+    run_mcmc,
+    x_likelihood_convention,
+)
 from curvemole.core.models import Model
 from curvemole.core.results_store import ResultKey
 from curvemole.core.uncertainty import UncertaintyAnalyzer
@@ -245,42 +252,94 @@ def test_bundle_and_html_report_include_mcmc(tmp_path):
     assert "Bayesian MCMC posterior summary" in html
 
 
-@pytest.mark.parametrize("method", ["effective_variance", "odr"])
-def test_x_uncertainty_posterior_includes_the_effective_variance_normalisation(method):
-    """With sigma_x, sigma_eff depends on the slope: the posterior needs -sum(log sigma_eff)."""
-    sigma_y, sigma_x, n = 0.2, 0.6, 8
-    rng = np.random.default_rng(7)
-    true_x = np.linspace(0, 4, n)
-    x = true_x + rng.normal(0, sigma_x, n)
+def _xy_line(n, sigma_y, sigma_x, seed, *, berkson=False, x_uncertainty="effective_variance"):
+    rng = np.random.default_rng(seed)
+    grid = np.linspace(0, 10, n)
+    shift = rng.normal(0, sigma_x, n)
+    true_x, x = (grid + shift, grid) if berkson else (grid, grid + shift)
     y = 1 + 2 * true_x + rng.normal(0, sigma_y, n)
     curve = Curve("xy", x, y, sigma_y=np.full(n, sigma_y), sigma_x=np.full(n, sigma_x))
     model = Model()
     model.add(Component.create("linear"))
-    fit = Fitter().fit_single(curve, model, FitSettings(x_uncertainty=method))
+    fit = Fitter().fit_single(curve, model, FitSettings(x_uncertainty=x_uncertainty))
     assert fit.success
-    # Exact marginal posterior of the slope on a grid (flat priors). For a straight
-    # line the effective-variance likelihood is exact, and Full ODR marginalised
-    # over the x shifts gives the same likelihood.
-    a, b = np.meshgrid(np.linspace(-6, 8, 701), np.linspace(0.3, 5, 701), indexing="ij")
-    variance = sigma_y**2 + b**2 * sigma_x**2
-    chi_square = sum((yi - a - b * xi) ** 2 for xi, yi in zip(x, y, strict=True)) / variance
-    moments = {}
-    for label, log_likelihood in (("with", -0.5 * chi_square - 0.5 * n * np.log(variance)),
-                                  ("without", -0.5 * chi_square)):
-        weights = np.exp(log_likelihood - log_likelihood.max()).sum(axis=0)
-        weights /= weights.sum()
-        mean = float(weights @ b[0])
-        moments[label] = mean, float(np.sqrt(weights @ (b[0] - mean) ** 2))
+    return curve, model, fit
+
+
+def _slope_posterior(curve, *, normalised):
+    """Exact marginal posterior (mean, width) of a line's slope on a grid, flat priors."""
+    x, y = curve.x, curve.y
+    sigma_y, sigma_x = curve.current_sigma_y[0], curve.current_sigma_x[0]
+    slopes = np.linspace(1.0, 3.0, 4001)
+    variance = sigma_y**2 + slopes**2 * sigma_x**2
+    # The intercept integral is analytic: a factor sigma_eff and the centred chi-square.
+    centred = np.sum((y - y.mean() - slopes[:, None] * (x - x.mean())) ** 2, axis=1) / variance
+    log_posterior = -0.5 * centred + 0.5 * np.log(variance)
+    if normalised:
+        log_posterior -= 0.5 * len(x) * np.log(variance)
+    weights = np.exp(log_posterior - log_posterior.max())
+    weights /= weights.sum()
+    mean = float(weights @ slopes)
+    return mean, float(np.sqrt(weights @ (slopes - mean) ** 2))
+
+
+@pytest.mark.parametrize("method", ["effective_variance", "odr"])
+@pytest.mark.parametrize("model_name", ["classical", "berkson"])
+def test_x_error_model_selects_the_likelihood_normalisation(method, model_name):
+    """Classical X errors use exp(-chi2/2); Berkson ones add -sum(log sigma_eff)."""
+    curve, model, fit = _xy_line(60, 0.3, 0.6, 7, x_uncertainty=method)
+    expected, width = _slope_posterior(curve, normalised=model_name == "berkson")
+    other, _ = _slope_posterior(curve, normalised=model_name != "berkson")
+    assert abs(other - expected) > width  # the term matters for these data
     result = run_mcmc(fit, FitPlan([curve.id], settings=fit.settings), [curve], {curve.id: model},
-                      settings=McmcSettings(max_steps=3000, seed=1))
+                      settings=McmcSettings(max_steps=3000, seed=1, x_error_model=model_name))
     slope = result.samples[:, 1]
-    mean, width = moments["with"]
-    assert abs(moments["without"][0] - mean) > width  # the term matters for these data
-    assert slope.mean() == pytest.approx(mean, abs=0.1 * width)
+    assert slope.mean() == pytest.approx(expected, abs=0.15 * width)
     assert slope.std() == pytest.approx(width, rel=0.1)
-    assert abs(slope.mean() - mean) < 0.2 * abs(slope.mean() - moments["without"][0])
-    assert result.configuration["x_uncertainty_likelihood"].startswith(method)
-    assert any("-sum(log sigma_eff)" in warning for warning in result.configuration["warnings"])
+    configuration = result.configuration
+    assert configuration["x_error_model"] == model_name
+    assert x_likelihood_convention(configuration) == model_name
+    assert configuration["x_uncertainty_likelihood"].startswith(method)
+    assert any("-sum(log sigma_eff)" in text for text in configuration["warnings"]) == (model_name == "berkson")
+
+
+def test_classical_x_errors_cover_the_true_slope():
+    """The 1.7.1 likelihood covered the true slope in about 11 % of these data sets."""
+    covered = 0
+    for seed in range(20):
+        curve, model, fit = _xy_line(100, 0.3, 1.0, seed)
+        result = run_mcmc(fit, FitPlan([curve.id], settings=fit.settings), [curve], {curve.id: model},
+                          settings=McmcSettings(max_steps=600, check_interval=300, seed=seed))
+        low, high = result.intervals[result.parameter_paths[1]]
+        covered += low <= 2 <= high
+    assert covered >= 16  # P(fewer | 95 % coverage) = 0.3 %
+
+
+def test_x_error_model_is_validated_and_defaults_for_saved_settings():
+    with pytest.raises(FitError, match="classical or berkson"):
+        McmcSettings(x_error_model="other").validate()
+    saved = McmcSettings().to_dict()
+    del saved["x_error_model"]  # settings saved before 1.7.2
+    assert McmcSettings.from_dict(saved).x_error_model == "classical"
+    assert McmcSettings.from_dict(McmcSettings(x_error_model="berkson").to_dict()).x_error_model == "berkson"
+
+
+def test_results_of_1_7_1_with_x_errors_are_identified():
+    from curvemole.core.uncertainty_summary import summarize
+
+    curve, model, fit = _xy_line(40, 0.3, 0.3, 2)
+    project = Project("legacy")
+    project.add_curve(curve)
+    project.models[curve.id] = model
+    result = run_mcmc(fit, FitPlan([curve.id], settings=fit.settings), [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=200, check_interval=100, seed=1)).to_dict()
+    assert not any("1.7.1" in row["reasons"] for row in summarize(project, fit, result, "mcmc"))
+    del result["configuration"]["x_error_model"]
+    result["configuration"]["x_uncertainty_likelihood"] = (
+        "effective_variance: effective variance with -sum(log sigma_eff) normalisation")
+    assert x_likelihood_convention(result["configuration"]) == "legacy_normalised"
+    rows = summarize(project, fit, result, "mcmc")
+    assert all("1.7.1" in row["reasons"] and row["lower"] is not None for row in rows)
 
 
 def test_likelihood_without_x_uncertainty_has_no_normalisation_term():
@@ -289,3 +348,80 @@ def test_likelihood_without_x_uncertainty_has_no_normalisation_term():
                       settings=McmcSettings(max_steps=100, check_interval=50, seed=1))
     assert result.configuration["x_uncertainty_likelihood"] is None
     assert not any("sigma_eff" in warning for warning in result.configuration["warnings"])
+
+
+def test_relational_bounds_keep_the_prior_uniform_in_physical_parameters():
+    """A flat likelihood over 0 <= A <= B <= 1 has E[A] = 1/3 and E[B] = 2/3."""
+    curve = Curve("flat", np.arange(10.0), np.full(10, 0.5), sigma_y=np.full(10, 100.0))
+    low = Component.create("constant", initial={"offset": 0.3})
+    high = Component.create("gaussian", initial={"area": 0.7, "center": 5.0})
+    model = Model(components=[low, high])
+    for name, parameter in high.parameters.items():
+        parameter.fixed = name != "area"
+    source, target = low.parameters["offset"], high.parameters["area"]
+    source.minimum = target.minimum = 0.0
+    source.maximum = target.maximum = 1.0
+    target.link = f"${{{curve.id}.{low.id}.offset}}"
+    target.link_relation = "lower"
+    fit = Fitter().fit_single(curve, model)
+    result = run_mcmc(fit, FitPlan([curve.id], settings=FitSettings()), [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=4000, seed=1))
+    assert result.samples.mean(axis=0) == pytest.approx([1 / 3, 2 / 3], abs=0.03)
+    assert result.configuration["uniform_prior_coordinates"] == "physical"
+
+
+def test_berkson_normalisation_is_continuous_for_asymmetric_errors():
+    from curvemole.core.fitting import CancellationToken, _Problem
+
+    n = 5
+    curve = Curve("two-piece", np.arange(5.0), 2 * np.arange(5.0), sigma_x=np.ones(n),
+                  error_y_minus=np.ones(n), error_y_plus=np.full(n, 3.0))
+    model = Model(components=[Component.create("linear", initial={"intercept": 0.0, "slope": 2.0})])
+    problem = _Problem([curve], {curve.id: model}, FitPlan([curve.id], settings=FitSettings()),
+                       Fitter().registry, CancellationToken(), None)
+    posterior = mcmc_module._Posterior(problem, {}, False, "berkson")
+    below, above = (posterior(np.array([shift, 2.0])) for shift in (-1e-9, 1e-9))
+    assert above == pytest.approx(below, abs=1e-6)
+
+
+def test_asymmetric_errors_with_x_errors_warn():
+    rng = np.random.default_rng(1)
+    x = np.linspace(0, 5, 30)
+    curve = Curve("two-piece", x, 1 + 2 * x + rng.normal(0, 0.2, 30), sigma_x=np.full(30, 0.1),
+                  error_y_minus=np.full(30, 0.15), error_y_plus=np.full(30, 0.3))
+    model = Model(components=[Component.create("linear")])
+    fit = Fitter().fit_single(curve, model)
+    result = run_mcmc(fit, FitPlan([curve.id], settings=FitSettings()), [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=100, check_interval=50, seed=1))
+    assert any("Asymmetric Y errors" in text for text in result.configuration["warnings"])
+
+
+def test_independent_spectra_with_unknown_noise_need_separate_runs():
+    from curvemole.core.fit_records import baseline_for_curve
+
+    curves, models = [], {}
+    for seed, noise in ((1, 0.05), (2, 2.0)):
+        x = np.linspace(0, 10, 12)
+        curve = Curve(f"s{seed}", x, 1 + 2 * x + np.random.default_rng(seed).normal(0, noise, 12))
+        curves.append(curve)
+        models[curve.id] = Model(components=[Component.create("linear")])
+    plan = FitPlan([curve.id for curve in curves], settings=FitSettings())
+    fit = Fitter().fit(plan, curves, models)
+    settings = McmcSettings(max_steps=1500, seed=1)
+    with pytest.raises(FitError, match="own noise scale"):
+        run_mcmc(fit, plan, curves, models, settings=settings)
+    first = curves[0]
+    result = run_mcmc(baseline_for_curve(fit, first.id), FitPlan([first.id], settings=FitSettings()),
+                      [first], models, settings=settings)
+    path = result.parameter_paths[1]
+    assert result.samples[:, 1].std() == pytest.approx(fit.parameters[path].standard_error, rel=0.4)
+
+
+def test_a_burn_in_chosen_by_the_user_is_kept():
+    curve, model, fit, plan = _line()
+    result = run_mcmc(fit, plan, [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=8000, burn_in=4000, seed=1))
+    configuration = result.configuration
+    assert configuration["burn_in"] == 4000
+    assert configuration["steps"] > 4000 + 50 * configuration["max_autocorrelation_time"]
+    assert not any("burn-in" in text for text in configuration["warnings"])

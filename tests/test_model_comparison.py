@@ -519,3 +519,99 @@ def test_undefined_aicc_is_explained_and_not_counted_as_compared():
     rows = {row.name: row for row in result.rows}
     assert rows["big"].aicc is None and "undefined" in rows["big"].akaike_support
     assert rows["small"].akaike_support != ""
+
+
+# -- corrections of 1.7.2 --------------------------------------------------
+def _x_error_curve(factor=1.0):
+    curve = _two_peaks()
+    return Curve(curve.name, curve.x, curve.y, sigma_y=curve.current_sigma_y,
+                 sigma_x=np.full(curve.x.size, 0.02 * factor), id=curve.id)
+
+
+def test_candidates_with_different_x_uncertainties_are_not_compared():
+    curve = _x_error_curve()
+    wider = copy.deepcopy(curve)
+    wider.sigma_x = np.full(curve.x.size, 0.06)
+    wider.__post_init__()
+    one = _fit_candidate(curve, 1)[0]
+    same = _fit_candidate(curve, 2)[0]
+    other = _fit_candidate(wider, 2)[0]
+    ignored = _fit_candidate(curve, 2, settings=FitSettings(x_uncertainty="ignore"))[0]
+    assert one.fingerprint.x_uncertainty == "effective_variance"
+    assert ignored.fingerprint.x_uncertainty == "ignore"
+    result = compare_candidates([one, same])
+    assert all(row.comparable for row in result.rows)
+    assert "not significant" in result.interpretation()
+    assert one.fingerprint.differences(other.fingerprint) == ["different X uncertainties"]
+    assert one.fingerprint.differences(ignored.fingerprint) == ["different treatment of X uncertainties"]
+    assert not f_test(one, other).applicable
+    assert not f_test(one, ignored).applicable
+    assert one.fingerprint.comparison_key() != other.fingerprint.comparison_key()
+
+
+def test_candidates_saved_before_x_uncertainties_were_recorded():
+    curve = _x_error_curve()
+    new = _fit_candidate(curve, 1)[0]
+    ignored = _fit_candidate(curve, 2, settings=FitSettings(x_uncertainty="ignore"))[0]
+    saved = ignored.fingerprint.to_dict()
+    del saved["x_uncertainty"], saved["x_error_hash"]
+    old = DataFingerprint.from_dict(saved)
+    assert old.x_uncertainty is None
+    assert "older version" in new.fingerprint.differences(old)[0]
+    # Without sigma_x in either fit nothing is lost: old and new stay comparable.
+    assert ignored.fingerprint.differences(old) == [] == old.differences(old)
+    assert ignored.fingerprint.comparison_key() == old.comparison_key()
+
+
+def test_changed_x_uncertainties_mark_the_recorded_fit():
+    curve = _x_error_curve()
+    project = Project("x errors")
+    project.add_curve(curve)
+    project.models[curve.id] = _model(2)
+    plan = FitPlan([curve.id], FitMode.INDEPENDENT, FitSettings())
+    fit = Fitter().fit(plan, {curve.id: curve}, {curve.id: project.models[curve.id]})
+    project.results[ResultKey.FIT_BY_CURVE] = {curve.id: {"baseline": fit}}
+    assert not fit_record_status(project, curve.id).data_changed
+    curve.sigma_x = 3 * np.asarray(curve.sigma_x)
+    curve.__post_init__()
+    assert fit_record_status(project, curve.id).data_changed
+
+
+def test_candidate_from_a_batch_uses_the_statistics_of_its_spectrum():
+    curves = [_two_peaks(seed=seed) for seed in (1, 2, 3)]
+    models = {curve.id: _model(2) for curve in curves}
+    plan = FitPlan([curve.id for curve in curves], FitMode.INDEPENDENT, FitSettings())
+    batch = Fitter().fit(plan, {curve.id: curve for curve in curves}, models)
+    single = _fit_candidate(curves[0], 2)[0]
+    candidate = candidate_from_fit(batch, curves[0], "from batch")
+    for key in ("N", "k", "chi_square", "RSS", "negative_twice_log_likelihood", "likelihood_parameters"):
+        assert candidate.statistics[key] == pytest.approx(single.statistics[key], rel=1e-6), key
+    assert compare_candidates([single, candidate]).rows[1].delta_aicc == pytest.approx(0, abs=1e-3)
+
+
+def test_f_test_needs_a_gaussian_likelihood():
+    small = _synthetic("one", ["constant"], k=1, chi=60.0)
+    large = _synthetic("two", ["constant", "gaussian"], k=4, chi=40.0)
+    assert f_test(small, large).applicable
+    for item in (small, large):
+        item.fingerprint.likelihood_supported = False
+    test = f_test(small, large)
+    assert not test.applicable and "Gaussian likelihood" in test.reason
+
+
+def test_interpretation_when_aicc_ranks_fewer_than_two_candidates():
+    none = [_synthetic("one", ["constant"], k=5, chi=9.0, n=6), _synthetic("two", ["linear"], k=5, chi=5.0, n=6)]
+    result = compare_candidates(none, akaike="AICc")
+    assert result.best_akaike is None and result.best_bic.name == "two"
+    assert "disagree" not in result.interpretation()
+    assert "ranks none" in result.interpretation()
+    partial = [_synthetic("one", ["constant"], k=2, chi=9.0, n=6), none[1]]
+    result = compare_candidates(partial, akaike="AICc")
+    assert result.best_akaike is None  # one defined AICc is not a comparison
+    assert "ΔAICc" not in result.interpretation()
+
+
+def test_reduced_chi_square_needs_a_known_noise_scale():
+    items = [_synthetic("one", ["constant"], k=1, chi=60.0, known=known) for known in (True, False)]
+    assert compare_candidates(items[:1]).rows[0].reduced_chi_square == pytest.approx(60 / 49)
+    assert compare_candidates(items[1:]).rows[0].reduced_chi_square is None

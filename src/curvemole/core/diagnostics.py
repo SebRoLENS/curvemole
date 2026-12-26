@@ -194,7 +194,88 @@ def residual_diagnostics(
     )
 
 
-def estimate_block_length(residual: np.ndarray, segments=None) -> int:
+#: Automatic block-length rules of :func:`estimate_block_length`.
+BLOCK_LENGTH_RULES = ("politis_white", "first_lag")
+
+
+def estimate_block_length(residual: np.ndarray, segments=None, *, rule: str = "politis_white") -> int:
+    """Block length for a moving-block bootstrap of ``residual``.
+
+    ``politis_white`` (default) estimates the length that minimises the mean
+    squared error of the bootstrap variance. It grows as N^(1/3), which the
+    method needs to become exact for many points. ``first_lag`` is the rule of
+    CurveMole 1.7.1 and older, the first lag whose autocorrelation is below 1/e:
+    it does not grow with N and gives intervals that are too narrow for
+    correlated residuals. ``segments`` are slices of contiguous residuals.
+    """
+    if rule not in BLOCK_LENGTH_RULES:
+        raise ValueError(_("Unknown block-length rule: {rule}").format(rule=rule))
+    return _first_lag_length(residual, segments) if rule == "first_lag" else _politis_white_length(residual, segments)
+
+
+def _politis_white_length(residual: np.ndarray, segments=None) -> int:
+    length, limit = _politis_white_estimate(residual, segments)
+    return max(1, min(round(length), limit))
+
+
+def _politis_white_estimate(residual: np.ndarray, segments=None) -> tuple[float, int]:
+    """Unrounded length and its upper limit.
+
+    Politis & White (2004) with the correction of Patton, Politis & White (2009).
+
+    D. N. Politis, H. White, Econometric Reviews 23, 53 (2004); A. Patton,
+    D. N. Politis, H. White, ibid. 28, 372 (2009). Constants of the circular and
+    moving block bootstrap, D = 4/3 g(0)^2, with the lag choice and the limit
+    min(3 sqrt(N), N/3) of the authors' code, as in ``arch``'s
+    ``optimal_block_length`` (checked against its reference value in the tests).
+    Autocovariances use only pairs inside one segment.
+    """
+    values = np.asarray(residual, dtype=float).reshape(-1)
+    if segments is None:
+        values = values[np.isfinite(values)]
+        parts = [values]
+    else:
+        parts = [values[segment][np.isfinite(values[segment])] for segment in segments]
+    size = sum(len(part) for part in parts)
+    longest = max((len(part) for part in parts), default=0)
+    if size < 3 or longest < 3:
+        return 1.0, 1
+    scale = max(float(np.max(np.abs(part), initial=0.0)) for part in parts)
+    if not scale > 0:
+        return 1.0, 1
+    parts = [part / scale for part in parts]
+    mean = sum(float(np.sum(part)) for part in parts) / size
+    parts = [part - mean for part in parts]
+    if sum(float(part @ part) for part in parts) <= size * np.finfo(float).eps:
+        return 1.0, 1
+    needed = max(5, int(math.log10(size)))  # consecutive insignificant lags
+    lag_limit = min(math.ceil(math.sqrt(size)) + needed, longest - 1)
+    band = 2 * math.sqrt(math.log10(size) / size)
+    covariance = np.zeros(lag_limit + 1)
+    correlation = np.zeros(lag_limit + 1)
+    for lag in range(lag_limit + 1):
+        pairs = [(part[lag:], part[:len(part) - lag]) for part in parts if len(part) > lag]
+        product = sum(float(later @ earlier) for later, earlier in pairs)
+        # The published code leaves one more point out of the two norms.
+        norm = math.sqrt(sum(float(part[lag + 1:] @ part[lag + 1:]) for part in parts)
+                         * sum(float(part[:-(lag + 1)] @ part[:-(lag + 1)]) for part in parts if len(part) > lag))
+        covariance[lag] = product / size
+        correlation[lag] = abs(product) / norm if norm > 0 else 0.0
+    cutoff = next((start for start in range(lag_limit - needed + 1)
+                   if np.all(correlation[start:start + needed] < band)), None)
+    window = lag_limit if cutoff is None else min(2 * max(cutoff, 1), lag_limit)
+    lags = np.arange(1, window + 1)
+    # Flat-top lag window: 1 up to half the window, then linear to 0.
+    weights = np.where(lags <= window / 2, 1.0, 2 * (1 - lags / window)) * covariance[1:window + 1]
+    long_run = covariance[0] + 2 * float(np.sum(weights))
+    curvature = 2 * float(np.sum(lags * weights))
+    limit = min(math.ceil(min(3 * math.sqrt(size), size / 3)), longest - 1)
+    if not long_run > 0:
+        return 1.0, limit  # negatively correlated residuals: no variance to preserve in blocks
+    return (1.5 * curvature**2 / long_run**2 * size) ** (1 / 3), limit
+
+
+def _first_lag_length(residual: np.ndarray, segments=None) -> int:
     values = np.asarray(residual, dtype=float).reshape(-1)
     finite = values[np.isfinite(values)]
     if len(finite) < 3:

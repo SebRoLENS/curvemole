@@ -4410,7 +4410,7 @@ table lists, for every candidate:
 | Column | Meaning |
 | --- | --- |
 | k, N | Free fitted parameters and fitted (unmasked, in-range) points |
-| chi2, reduced chi2, R2 | Weighted residual sum of squares, chi2/(N-k), coefficient of determination |
+| chi2, reduced chi2, R2 | Weighted residual sum of squares, chi2/(N-k) when the noise level is known (blank otherwise, as in the fit statistics), coefficient of determination |
 | AIC, AICc, BIC | Information criteria (section 11.2); lower is better |
 | Delta AIC, Delta AICc, Delta BIC | Difference from the best comparable candidate |
 | Akaike/AICc weight, BIC weight | exp(-Delta/2) normalised over the compared candidates |
@@ -4435,11 +4435,17 @@ extra component.
 
 **Comparability.** Information criteria are only meaningful for models fitted to
 exactly the same data with the same likelihood. Candidates fitted after changing
-the mask, fit ranges, transformations, data errors, the "use data errors" choice,
+the mask, fit ranges, transformations, data errors, X uncertainties or their
+treatment (ignore, effective variance, ODR), the "use data errors" choice,
 the loss, the noise-scale treatment (absolute uncertainties versus estimated
 scale) or the spectrum weighting are flagged and not compared; the last column
 explains the difference. Robust losses and arbitrary point weights have no
-Gaussian likelihood, so their candidates show no AIC/BIC.
+Gaussian likelihood, so their candidates show no AIC/BIC and no F-test. Candidates
+saved before CurveMole 1.7.2 do not record how they treated X uncertainties: they
+are not compared with a fit that used them. With X uncertainties the likelihood is
+evaluated at the chi-square solution, not at its own maximum. In simulations -2 ln L
+was too high by 0.1 to 0.9 (at most 2), depending on the model, so do not
+interpret differences below about 2.
 
 **Nested F-test.** When one candidate contains every function of another plus at
 least one more, the view also reports the extra-sum-of-squares F-test,
@@ -4725,8 +4731,33 @@ stay in one segment. The analysis is refused when fewer than half of the fitted
 rows lie in segments of at least two samples. Fixed-count
 block bootstrap defaults to 500 replicas. With Y errors it resamples standardized residuals and
 restores the destination row's noise scale, as in residual bootstrap. Enter a
-block length or choose Automatic. The automatic estimate uses the first lag at which the
-absolute residual autocorrelation falls below $e^{-1}$, subject to practical limits.
+block length or choose Automatic. The automatic estimate is the
+rule of Politis and White (2004) with the correction of Patton, Politis and White
+(2009) for the moving and circular block bootstrap, limited to $\min(3\sqrt N, N/3)$
+and to the longest segment. The length grows as $N^{1/3}$, as the method requires.
+
+CurveMole 1.7.1 and older used the first lag at which the residual autocorrelation
+falls below $e^{-1}$. That length does not grow with the number of points, so the
+intervals of correlated residuals stayed too narrow. Simulated coverage of 95 %
+intervals for the slope of a line with autoregressive noise of lag-one correlation
+$\rho$ (1000 data sets, 300 replicas, uncertainty about 1 %):
+
+| Points | $\rho$ | Fit covariance | Old rule | New rule |
+| --- | --- | --- | --- | --- |
+| 200 | 0 | 0.94 | 0.94 | 0.93 |
+| 200 | 0.5 | 0.74 | 0.80 | 0.88 |
+| 200 | 0.8 | 0.46 | 0.72 | 0.82 |
+| 200 | 0.95 | 0.26 | 0.59 | 0.67 |
+| 1000 | 0 | 0.95 | 0.94 | 0.94 |
+| 1000 | 0.5 | 0.74 | 0.82 | 0.91 |
+| 1000 | 0.8 | 0.47 | 0.76 | 0.90 |
+| 1000 | 0.95 | 0.28 | 0.73 | 0.86 |
+
+The assessment warns when fewer than 20 blocks fit in the data, because no block
+length then gives reliable intervals: collect a longer trace or model the correlated
+structure. The length and the rule are recorded with the analysis. To repeat an older
+analysis enter its recorded block length, or use `block_length_rule="first_lag"` from
+Python.
 
 Block resampling is often preferable for spectra or kinetic traces with local
 correlation, but the block length remains a scientific modeling decision.
@@ -4745,8 +4776,12 @@ use bootstrap for those cases. Interval arrays ignored with data-error weighting
 disabled do not trigger that restriction. A zero-residual baseline without known
 noise cannot estimate the noise scale and is rejected with an explanation.
 Convolution is evaluated on the full regular grid before masked rows are selected.
-The default grid spans approximately three covariance standard errors on either side,
-or a fallback span when no standard error is available, while respecting bounds.
+The default grid spans at least three covariance standard errors on either side, and
+1.3 times the expected half-width of the interval when the confidence level or few
+degrees of freedom need more, or a fallback span when no standard error is available,
+while respecting bounds. A side whose profile is still below the cutoff at the end of
+the automatic range is extended up to four times; explicit limits are never extended.
+X uncertainties enter every trial exactly as in the baseline fit.
 
 The default uses 31 grid points. With unknown noise the cutoff uses the finite-sample
 F reference that is exact for an unconstrained linear model. Bounds and nonlinear
@@ -4770,7 +4805,15 @@ analytic 95% interval, approximately +/-1.959964 standard errors.
 
 ### 12.5 Reproducibility and failed replicates
 
-The default seed is 1729 unless changed through programmatic settings. Resampling
+The default fit seed is 1729 unless changed through programmatic settings. Each
+analysis combines it with the fitted data of its spectrum, so the spectra of a series
+receive independent random draws and their samples can be combined (differences,
+trends), while the same data always give the same result. The derived seed is recorded
+with the analysis. Up to CurveMole 1.7.1 every spectrum used the fit seed itself:
+repeating an analysis therefore gives slightly different endpoints from a saved one.
+The saved result is unchanged, and passing its recorded seed explicitly from Python
+restores its random draws; an explicit MCMC **Random seed** is used as given for every
+spectrum. Resampling
 outputs record configuration and up to the first 100 failure messages. Do not report
 an empirical interval without also reporting how many replicates completed and
 failed. Selecting **Intervals, assessments and matrices** in the export
@@ -4802,10 +4845,25 @@ free-parameter vector, so links and constraints are respected.
   `log L = -chi2 / 2`. When the noise level is not known (no calibrated errors, or
   "Estimate scale from residuals") a common noise scale factor `s` is sampled too,
   with `log L = -chi2 / (2 s^2) - N log s` and a Jeffreys prior on `s`. **Noise
-  scale** can force either behaviour. With X uncertainties (effective variance, or
-  Full ODR marginalised over the x shifts) `sigma_eff` depends on the model slope,
-  so the likelihood also contains the normalisation `-sum(log sigma_eff)`; it is
-  independent of `s`, so it is consistent with the sampled noise scale.
+  scale** can force either behaviour.
+- **X uncertainties**: `chi2` uses the effective variance
+  `sigma_eff^2 = sigma_y^2 + (f'(x) sigma_x)^2` (also after a Full ODR fit).
+  **X error model** states what the errors are. *Classical (measured X)*, the
+  default, means recorded X = true X + noise: the likelihood is `exp(-chi2 / 2)`,
+  as in the fit, in ODR and in Deming regression. *Berkson (nominal X)* means that
+  the recorded X are set points around which the true X scatter: the likelihood then
+  also contains `-sum(log sigma_eff)`. Do not use it for measured X: the term is
+  equivalent to a flat prior on every true X value and pulls slopes towards zero
+  however many points there are (Gull 1989; Bartlett and Desmond 2023,
+  arXiv:2309.00948; compare Hogg, Bovy and Lang 2010, eq. 32, arXiv:1008.4686).
+  In simulated straight lines with 95 % intervals (300 data sets each) and measured
+  X, the true slope was covered in 96 % (400 points, sigma_x = sigma_y = 0.3) and
+  95 % (100 points, sigma_x = 1) of the cases without the term, but only in 52 %
+  and 11 % with it; with Berkson errors the two likelihoods exchange roles. For
+  peaks the difference is small while sigma_x is well below the peak width; when
+  sigma_x approaches the width the linearised effective variance undercovers with
+  either choice. CurveMole 1.7.1 always included the term. Its saved results stay
+  readable and are marked in the assessment; run the analysis again to replace them.
 - **Priors**: uniform within the parameter bounds (flat and improper where a bound
   is infinite; set bounds for poorly constrained parameters). **Gaussian priors…**
   adds an optional normal prior per parameter, for example `center = 520.5 ± 0.3`
@@ -7283,8 +7341,9 @@ standardized residuals, histogram, Q-Q arrays, autocorrelation, Durbin-Watson
 statistic, outlier indices, warnings; `.summary()` returns compact statistics.
 Pass the fitted rows' `indices` and `x` (e.g. from `CurveFitOutput`) so
 autocorrelation is not computed across gaps.
-`estimate_block_length(residual, segments=None)` estimates bootstrap block
-length; `segments` is a sequence of slices of contiguous residuals.
+`estimate_block_length(residual, segments=None, *, rule="politis_white")` estimates
+bootstrap block length; `segments` is a sequence of slices of contiguous residuals
+and `rule="first_lag"` restores the estimate of CurveMole 1.7.1 and older.
 
 ### 14. Explicit uncertainty analysis
 
@@ -7302,8 +7361,9 @@ workers=1, cancellation=None, progress=None)`; `block_bootstrap` defaults to
 - `parametric_monte_carlo(...)`: requires finite positive sigma_y or valid
   confidence-interval Y errors on fitted rows; weights alone are insufficient.
 - `residual_bootstrap(...)`: resamples residuals around the fitted model.
-- `block_bootstrap(..., block_length=None, ...)`: residual blocks; None estimates
-  block length for each curve. Blocks never cross gaps: masked or deleted rows,
+- `block_bootstrap(..., block_length=None, block_length_rule="politis_white", ...)`:
+  residual blocks; None estimates block length for each curve with the rule
+  (`"first_lag"` is the rule of CurveMole 1.7.1 and older). Blocks never cross gaps: masked or deleted rows,
   or an X jump/reversal relative to the local spacing, split a curve into
   contiguous segments (calibrated SPE spectra use detector-pixel adjacency instead
   of X spacing). If fewer than half of the fitted rows remain in segments of at
@@ -7351,7 +7411,13 @@ Result fields: `method`, `requested`, `completed`, `failed`, `seed`,
 (low,high)), `confidence_level`, `configuration`, `failure_messages`,
 `provenance`.
 `to_dict(include_samples=True)` controls stored samples. Inspect failed attempts;
-`seed=None` uses the baseline settings seed. Replicas use local optimization,
+`seed=None` combines the baseline settings seed with a hash of the fitted data, so
+different spectra get independent draws while the same data give the same samples in
+any order and with any worker count. The seed actually used is the result's `seed`;
+passing it explicitly repeats the analysis. Results saved before CurveMole 1.7.2
+recorded the fit seed itself: pass that value (for example `seed=1729`) to repeat
+their draws. `configuration["linked"]` holds the median and interval of every
+equality-linked parameter, which `samples` does not contain. Replicas use local optimization,
 including when the baseline used another solver. `replicates` must be positive;
 replica failures reduce the number of accepted samples, rather than silently
 counting as successful fits.
@@ -7397,12 +7463,17 @@ length. Batch callbacks are `progress(completed_job_count)` and
 cancellation=None, progress=None)` samples the Bayesian posterior with emcee
 (`curvemole.core.mcmc.run_mcmc`). `McmcSettings(walkers=0, max_steps=10000,
 check_interval=500, stop_when_converged=True, tau_factor=50.0, tau_tolerance=0.01,
-burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={})`
-uses 0 for automatic values; `priors` maps parameter paths to
+burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={},
+x_error_model="classical")` uses 0 for automatic values; `priors` maps parameter paths to
 `GaussianPrior(mean, sigma)`. The result is a `ResamplingResult` with
 `method == "mcmc"`, equal-tailed `intervals`, and `configuration` holding
 `median`, `hpd_intervals`, `derived`, `noise_scale`, `autocorrelation_time`,
-`converged`, `warnings` and a thinned `trace`. Linear loss and unit spectrum
+`converged`, `warnings` and a thinned `trace`. With `sigma_x` in the fit,
+`x_error_model="classical"` (measured X, the default) uses `exp(-chi2/2)` with the
+effective variance; `"berkson"` (nominal X) adds `-sum(log sigma_eff)`, which
+CurveMole 1.7.1 always did. `configuration["x_error_model"]` records the choice;
+`x_likelihood_convention(configuration)` returns `"legacy_normalised"` for 1.7.1
+results. Linear loss and unit spectrum
 weights are required. `mcmc_summary(result)` gives table rows;
 `curvemole.core.mcmc_plots.export_mcmc_figures` writes corner and trace PNGs.
 

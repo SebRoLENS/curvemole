@@ -112,6 +112,15 @@ def draw_trace(figure, analysis: Any, *, labels: Mapping[str, str] | None = None
     axes[-1][0].set_xlabel(_("Step"))
 
 
+def _plot_layout(kind: str, analysis: Mapping[str, Any]) -> tuple[Any, tuple[float, float]]:
+    """Drawing function and figure size in inches of a corner or trace plot."""
+    if kind == "corner":
+        side = max(4.0, 1.9 * min(len(analysis.get("parameter_paths", [])), MAX_CORNER_PARAMETERS))
+        return draw_corner, (side, side)
+    rows = len(analysis.get("configuration", {}).get("trace_labels", []))
+    return draw_trace, (8.0, max(3.0, 1.4 * rows))
+
+
 def export_mcmc_figures(analysis: Any, directory: str | Path, stem: str, *,
                         labels: Mapping[str, str] | None = None, dpi: int = 150,
                         theme: str = "light") -> list[Path]:
@@ -120,11 +129,8 @@ def export_mcmc_figures(analysis: Any, directory: str | Path, stem: str, *,
     destination.mkdir(parents=True, exist_ok=True)
     written = []
     analysis = _analysis(analysis)
-    count = min(len(analysis.get("parameter_paths", [])), MAX_CORNER_PARAMETERS)
-    for kind, draw, size in (
-        ("corner", draw_corner, (max(4.0, 1.9 * count), max(4.0, 1.9 * count))),
-        ("trace", draw_trace, (8.0, max(3.0, 1.4 * len(analysis.get("configuration", {}).get("trace_labels", []))))),
-    ):
+    for kind in ("corner", "trace"):
+        draw, size = _plot_layout(kind, analysis)
         figure = _export_figure(figsize=size, constrained_layout=True)
         try:
             try:
@@ -145,12 +151,7 @@ def render_png(kind: str, analysis: Any, *, labels: Mapping[str, str] | None = N
     import io
 
     analysis = _analysis(analysis)
-    if kind == "corner":
-        count = min(len(analysis.get("parameter_paths", [])), MAX_CORNER_PARAMETERS)
-        size, draw = (max(4.0, 1.9 * count), max(4.0, 1.9 * count)), draw_corner
-    else:
-        rows = len(analysis.get("configuration", {}).get("trace_labels", []))
-        size, draw = (8.0, max(3.0, 1.4 * rows)), draw_trace
+    draw, size = _plot_layout(kind, analysis)
     figure = _export_figure(figsize=size, constrained_layout=True)
     try:
         draw(figure, analysis, labels=labels, theme=theme)

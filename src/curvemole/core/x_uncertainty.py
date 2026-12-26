@@ -307,6 +307,58 @@ def x_error_terms(problem: Any, curve: Any, values: Mapping[str, float], observe
             statistics)
 
 
+def fixed_parameter_chi_square(model: Any, curve: Any, values: Mapping[str, float], settings: Any,
+                               registry: Any, *, weight: float = 1.0) -> float:
+    """Chi-square of the fit objective at given parameter values, with sigma_x as in the fit.
+
+    Effective variance uses the slope at ``values``. Full ODR minimises over the
+    shift of every point, a set of independent one-dimensional problems solved
+    together by damped Gauss-Newton steps from zero shift.
+    """
+    from curvemole.core.fitting import weighted_residual
+
+    x, observed, _unused, indices = curve.fit_arrays(use_data_errors=settings.use_data_errors)
+    fitted = np.asarray(model.evaluate_for_curve(curve, indices, values=values, registry=registry))
+    scale = curve.residual_scale(fitted, indices, use_data_errors=settings.use_data_errors)
+    sigma = fit_sigma_x(curve, indices, settings)
+    if sigma is None or settings.x_uncertainty != ODR:
+        if sigma is not None:
+            scale = effective_point_scale(scale, model_slope(model, curve, indices, values, registry), sigma)
+        residual = weighted_residual(observed - fitted, scale, weight)
+        return float(np.dot(residual, residual))
+
+    x = np.asarray(x, dtype=float)
+    active = sigma > 0
+    inverse = np.divide(1.0, sigma, out=np.zeros_like(sigma), where=active)
+
+    def terms(shift):
+        points = x + shift
+        prediction = np.asarray(model.evaluate(points, curve_id=curve.id, values=values, registry=registry))
+        point_scale = curve.residual_scale(prediction, indices, use_data_errors=settings.use_data_errors)
+        rows = (prediction - observed) * point_scale
+        cost = rows ** 2 + (shift * inverse) ** 2
+        return rows, point_scale, np.where(np.isfinite(cost), cost, np.inf)
+
+    shift = np.zeros_like(x)
+    rows, point_scale, cost = terms(shift)
+    damping = np.zeros_like(x)
+    for _iteration in range(200):
+        slope = model_slope(model, curve, indices, values, registry, x=x + shift) * point_scale
+        gradient = slope * rows + shift * inverse ** 2
+        curvature = slope ** 2 + inverse ** 2
+        step = np.divide(-gradient, curvature * (1.0 + damping), out=np.zeros_like(x), where=active)
+        trial_rows, trial_scale, trial_cost = terms(shift + step)
+        better = trial_cost <= cost
+        converged = np.abs(step) <= 1e-9 * np.maximum(np.abs(shift), sigma)
+        shift = np.where(better, shift + step, shift)
+        rows, point_scale = np.where(better, trial_rows, rows), np.where(better, trial_scale, point_scale)
+        cost = np.where(better, trial_cost, cost)
+        damping = np.where(better, damping / 4, np.maximum(4 * damping, 1.0))
+        if np.all(converged | ~active):
+            break
+    return float(np.sum(cost) * weight)
+
+
 def odr_method(settings: Any, lower: np.ndarray, upper: np.ndarray) -> str:
     """least_squares method for Full ODR: TRF unless the user chose Dogbox or LM."""
     method = settings.solver if settings.solver in {"trf", "dogbox", "lm"} else settings.local_method

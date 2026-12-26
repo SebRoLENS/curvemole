@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import math
 import multiprocessing
 import os
@@ -17,7 +18,11 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.data import Curve, DetectorPixelRows, ImmutableColumns
-from curvemole.core.diagnostics import contiguous_residual_segments, estimate_block_length
+from curvemole.core.diagnostics import (
+    BLOCK_LENGTH_RULES,
+    contiguous_residual_segments,
+    estimate_block_length,
+)
 from curvemole.core.errors import (
     ConstraintError,
     DataValidationError,
@@ -27,7 +32,7 @@ from curvemole.core.errors import (
 )
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.extensions import with_owner_extensions
-from curvemole.core.fit_records import fit_model_matches
+from curvemole.core.fit_records import baseline_for_curve, fit_model_matches
 from curvemole.core.fitting import (
     GLOBAL_SEARCH_SOLVERS,
     CancellationToken,
@@ -37,7 +42,6 @@ from curvemole.core.fitting import (
     Fitter,
     _ProcessCancellationToken,
     absolute_noise_scale,
-    weighted_residual,
 )
 from curvemole.core.models import Model
 from curvemole.core.parameters import resolve_parameter_values
@@ -202,6 +206,20 @@ def _init_uncertainty_worker(stop: Any, formulas: Mapping[str, Any], activity: A
     REPLICA_TIMEOUT_SECONDS = timeout
 
 
+def _uncertainty_pool(stack: ExitStack, workers: int, formulas: Mapping[str, Any] | None, timeout: float,
+                      context: tuple[Any, ...]) -> tuple[ProcessPoolExecutor, Any, Any]:
+    """Spawned replica workers with their stop event and activity queue, closed by ``stack``."""
+    mp_context = multiprocessing.get_context("spawn")
+    stop = mp_context.Event()
+    activity = mp_context.Queue()
+    stack.callback(activity.close)
+    pool = stack.enter_context(managed_process_pool(ProcessPoolExecutor(
+        max_workers=workers, mp_context=mp_context, initializer=_init_uncertainty_worker,
+        initargs=(stop, formulas or {}, activity, timeout, *context),
+    ), drain=lambda: _drain_replica_activity(activity)))
+    return pool, stop, activity
+
+
 def _parallel_map(
     function: Callable[[Any], Any], inputs: Sequence[Any], workers: int,
     context: tuple[Any, ...], cancellation: CancellationToken,
@@ -216,15 +234,8 @@ def _parallel_map(
     timeout = REPLICA_TIMEOUT_SECONDS if replica_timeout_seconds is None else replica_timeout_seconds
     with ExitStack() as stack:
         if pool is None:
-            mp_context = multiprocessing.get_context("spawn")
-            stop = mp_context.Event()
-            activity = mp_context.Queue()
-            stack.callback(activity.close)
-            pool = stack.enter_context(managed_process_pool(ProcessPoolExecutor(
-                max_workers=min(workers, len(inputs), os.cpu_count() or 1),
-                mp_context=mp_context, initializer=_init_uncertainty_worker,
-                initargs=(stop, formulas or {}, activity, timeout, *context),
-            ), drain=lambda: _drain_replica_activity(activity)))
+            pool, stop, activity = _uncertainty_pool(
+                stack, min(workers, len(inputs), os.cpu_count() or 1), formulas, timeout, context)
         running: dict[int, float] = {}
         def check_activity():
             if activity is not None:
@@ -307,6 +318,97 @@ def _parametric_noise(rng, minus, plus, *, weighted):
         # Ordinary least squares estimates the mean, rather than the mode.
         noise -= math.sqrt(2 / math.pi) * (minus - plus)
     return noise
+
+
+def check_analysis_settings(baseline: FitResult, plan: FitPlan, curves: Mapping[str, Curve]) -> None:
+    """Refuse a plan whose statistical settings differ from those of the baseline fit.
+
+    Only differences that change the objective or the noise model matter: the
+    solver, the seed or the confidence level may differ, and so may the X
+    treatment of data that have no usable ``sigma_x``.
+    """
+    from curvemole.core.x_uncertainty import IGNORE, fit_sigma_x
+
+    old, new = baseline.settings, plan.settings
+    if new.use_data_errors != old.use_data_errors or new.loss != old.loss:
+        raise FitError(_("Resampling must use the baseline's data weighting and loss."))
+    if new.loss != "linear" and new.f_scale != old.f_scale:
+        raise FitError(_("Resampling must use the baseline's robust loss scale."))
+
+    def x_method(settings, curve):
+        indices = baseline.curve_outputs[curve.id].indices
+        return settings.x_uncertainty if fit_sigma_x(curve, indices, settings) is not None else IGNORE
+
+    selected = [curves[cid] for cid in plan.curve_ids]
+    if any(x_method(old, curve) != x_method(new, curve) for curve in selected):
+        raise FitError(_("The analysis must treat X uncertainties as the baseline fit did."))
+    if any(absolute_noise_scale(old, [curve]) != absolute_noise_scale(new, [curve]) for curve in selected):
+        raise FitError(_("The analysis must treat the noise scale (absolute or estimated) as the baseline fit did."))
+
+
+def analysis_seed(fit_seed: int, curves: Mapping[str, Curve], curve_ids: Sequence[str]) -> int:
+    """Random seed of an analysis started without an explicit one.
+
+    Every spectrum of a series is normally analysed with the same fit seed. Used
+    directly, it gives all of them the same noise draws, and combining their
+    samples (a difference, a trend) then gives wrong uncertainties. Mixing in the
+    fitted data makes the draws independent between spectra, yet the same for the
+    same data whatever the order, the worker count or the curve identifiers.
+    The derived seed is stored in the result: pass it as ``seed`` to repeat an
+    analysis. Results older than CurveMole 1.7.2 stored the fit seed itself, and
+    are repeated in the same way.
+    """
+    digest = hashlib.sha256()
+    for value in sorted(curves[cid].fit_input_hash() for cid in curve_ids):
+        digest.update(value.encode())
+    entropy = [int(fit_seed), int.from_bytes(digest.digest()[:8], "big")]
+    return int(np.random.SeedSequence(entropy).generate_state(1, np.uint32)[0])
+
+
+def linked_parameter_samples(models: Mapping[str, Model], paths: Sequence[str],
+                             samples: np.ndarray) -> dict[str, np.ndarray]:
+    """Values of equality-linked parameters for every sample of the free ones.
+
+    Links that do not depend on a sampled parameter, or cannot be evaluated for
+    the whole sample array, are left out.
+    """
+    parameters = {path: parameter for cid, model in models.items()
+                  for path, parameter in model.parameter_map(cid).items()}
+    samples = np.asarray(samples, dtype=float)
+    known: dict[str, Any] = {path: samples[:, index] for index, path in enumerate(paths)}
+    linked = [path for path, parameter in parameters.items()
+              if path not in known and parameter.link and parameter.link_relation == "equal"]
+
+    def value(path: str) -> Any:
+        if path not in known:
+            parameter = parameters[path]
+            if parameter.link and parameter.link_relation == "equal":
+                expression = SafeExpression.compile(parameter.link)
+                known[path] = expression.evaluate(
+                    references={source: value(source) for source in expression.references})
+            else:
+                known[path] = float(parameter.value)
+        return known[path]
+
+    result = {}
+    for path in linked if len(samples) else []:
+        try:
+            with np.errstate(all="ignore"):
+                values = np.asarray(value(path), dtype=float)
+        except (ConstraintError, ExpressionError, KeyError, ValueError, ArithmeticError):
+            continue
+        if values.shape == (len(samples),) and np.all(np.isfinite(values)):
+            result[path] = values
+    return result
+
+
+def _linked_summary(models: Mapping[str, Model], paths: Sequence[str], samples: np.ndarray,
+                    confidence_level: float) -> dict[str, dict[str, Any]]:
+    result = {}
+    for path, values in linked_parameter_samples(models, paths, samples).items():
+        low, high = _percentile_endpoints(values[:, None], confidence_level)[0]
+        result[path] = {"median": float(np.median(values)), "interval": [float(low), float(high)]}
+    return result
 
 
 def residual_inflation(baseline: FitResult, curve_ids: Sequence[str]) -> dict[str, float]:
@@ -576,6 +678,9 @@ def _resample_trial_body(
         mask = trial.add_mask(name)
         mask.excluded[:] = True
         mask.excluded[output.indices] = False
+        # The mask already selects the baseline rows. Fit ranges would drop
+        # points whose perturbed abscissa crosses a range limit.
+        trial.fit_ranges = []
         trial_curves[curve_id] = trial
     try:
         trial_fitter = (Fitter(fitter.registry, _compute_inference=False) if type(fitter) is Fitter else fitter)
@@ -604,14 +709,19 @@ def _batch_resample_in_process(job: tuple[Any, ...]) -> ResamplingResult:
     assert _WORKER_CONTEXT is not None
     stop = _WORKER_CONTEXT[0]
     method, baseline, plan, curves, models, replicates, option, adaptive = job
-    analyzer = UncertaintyAnalyzer(_WORKER_FITTER)
-    arguments = dict(replicates=replicates, workers=1, adaptive=adaptive,
-                     cancellation=_ProcessCancellationToken(stop))
+    return _run_resampling(UncertaintyAnalyzer(_WORKER_FITTER), method, baseline, plan, curves, models, option,
+                           replicates=replicates, adaptive=adaptive, cancellation=_ProcessCancellationToken(stop))
+
+
+def _run_resampling(analyzer: UncertaintyAnalyzer, method: str, baseline: FitResult, plan: FitPlan,
+                    curves: Mapping[str, Curve], models: Mapping[str, Model], option: int | None,
+                    **arguments: Any) -> ResamplingResult:
+    """One job of a batch, run serially with the analysis its method names."""
+    arguments["workers"] = 1
     if method == "monte_carlo":
         return analyzer.parametric_monte_carlo(baseline, plan, curves, models, **arguments)
     if method == "block_bootstrap":
-        return analyzer.block_bootstrap(baseline, plan, curves, models,
-                                        block_length=option, **arguments)
+        return analyzer.block_bootstrap(baseline, plan, curves, models, block_length=option, **arguments)
     return analyzer.residual_bootstrap(baseline, plan, curves, models, **arguments)
 
 
@@ -629,6 +739,8 @@ def _profile_noise_baseline(baseline: FitResult, curve: Curve, local_chi: float)
 
 # Relative chi-square undercut of the baseline treated as solver noise in profiles.
 _PROFILE_NOISE = 1e-6
+# Times an automatic scan is extended by half its half-width towards an open side.
+_PROFILE_EXTENSIONS = 4
 
 
 def _profile_trial(
@@ -657,14 +769,12 @@ def _profile_trial(
                 raise FitError(result.message)
             chi = float(result.statistics.get("weighted_residual_sum_squares", result.statistics["chi_square"]))
         else:
-            x, observed, _, indices = curve.fit_arrays(use_data_errors=settings.use_data_errors)
-            fitted = trial_model.evaluate_for_curve(
-                curve, indices, registry=fitter.registry)
-            residual = observed - fitted
-            scale = curve.residual_scale(fitted, indices, use_data_errors=settings.use_data_errors)
-            weight = spectrum_weight / len(residual) if equal_contribution else spectrum_weight
-            residual = weighted_residual(residual, scale, weight)
-            chi = float(np.dot(residual, residual))
+            from curvemole.core.x_uncertainty import fixed_parameter_chi_square
+
+            count = len(baseline.curve_outputs[curve.id].residual)
+            chi = fixed_parameter_chi_square(
+                trial_model, curve, resolve_parameter_values(trial_model.parameter_map(curve.id)), settings,
+                fitter.registry, weight=spectrum_weight / count if equal_contribution else spectrum_weight)
         difference = chi - baseline_chi
         if math.isclose(chi, baseline_chi, rel_tol=1e-8, abs_tol=np.finfo(float).tiny):
             difference = 0.0
@@ -747,14 +857,8 @@ class UncertaintyAnalyzer:
         results = []
         for baseline, plan, curves, models in jobs:
             token.raise_if_cancelled()
-            arguments = dict(replicates=replicates, workers=1, cancellation=token, adaptive=adaptive)
-            if method == "monte_carlo":
-                result = self.parametric_monte_carlo(baseline, plan, curves, models, **arguments)
-            elif method == "block_bootstrap":
-                result = self.block_bootstrap(baseline, plan, curves, models,
-                                             block_length=option, **arguments)
-            else:
-                result = self.residual_bootstrap(baseline, plan, curves, models, **arguments)
+            result = _run_resampling(self, method, baseline, plan, curves, models, option,
+                                     replicates=replicates, cancellation=token, adaptive=adaptive)
             results.append(result)
             result.configuration["batch_workers_used"] = 1
             if on_result:
@@ -837,6 +941,7 @@ class UncertaintyAnalyzer:
         replicates: int = DEFAULT_BLOCK_BOOTSTRAP_REPLICATES,
         adaptive: AdaptiveReplicateSettings | None = None,
         block_length: int | None = None,
+        block_length_rule: str = "politis_white",
         seed: int | None = None,
         workers: int = 1,
         cancellation: CancellationToken | None = None,
@@ -854,7 +959,7 @@ class UncertaintyAnalyzer:
             workers,
             cancellation,
             progress,
-            {"block_length": block_length},
+            {"block_length": block_length, "block_length_rule": block_length_rule},
             adaptive,
         )
 
@@ -876,6 +981,11 @@ class UncertaintyAnalyzer:
         cancellation: CancellationToken | None = None,
         progress: Callable[[float | None, str], None] | None = None,
     ) -> ProfileResult:
+        if (baseline.mode != FitMode.GLOBAL and len(baseline.curve_outputs) > 1
+                and curve.id in baseline.curve_outputs):
+            # Degrees of freedom and active bounds are those of this spectrum's
+            # own fit, not of the whole batch.
+            baseline = baseline_for_curve(baseline, curve.id)
         if baseline.mode == FitMode.GLOBAL and len(baseline.curve_outputs) > 1:
             for path, estimate in baseline.parameters.items():
                 if estimate.link and any(
@@ -906,14 +1016,32 @@ class UncertaintyAnalyzer:
         output = _baseline_output(baseline, curve, baseline.settings)
         resolved = resolve_parameter_values(model.parameter_map(curve.id))
         _check_model_at_baseline(baseline, curve, model, resolved, self.fitter.registry, output)
+        if not 0 < confidence_level < 1 or points < 3:
+            raise FitError(_("Profile requires 0 < confidence < 1 and at least three grid points."))
+        baseline_weighted = output.weighted_residual
+        baseline_chi = float(np.dot(baseline_weighted, baseline_weighted))
+        noise_chi, count = _profile_noise_baseline(baseline, curve, baseline_chi)
+        threshold = _chi2_one(confidence_level)
+        critical = math.sqrt(threshold)
+        if not _profile_scale_known(baseline, curve):
+            from scipy.stats import f
+
+            if noise_chi <= np.finfo(float).tiny:
+                raise FitError(_("Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma."))
+            dof = count - len(baseline.free_parameter_paths)
+            if dof <= 0:
+                raise FitError(_("Profiling an unknown noise scale requires positive residual degrees of freedom."))
+            quantile = float(f.ppf(confidence_level, 1, dof))
+            threshold = count * math.log1p(quantile / dof)
+            critical = math.sqrt(quantile)
         error = estimate.standard_error
-        span = 3 * error if error and error > 0 else max(abs(parameter.value) * 0.25, 1.0)
+        # The expected limits are critical * SE away: leave a margin beyond them.
+        span = (max(3.0, 1.3 * critical) * error if error and error > 0
+                else max(abs(parameter.value) * 0.25, 1.0))
         lo = max(parameter.minimum, parameter.value - span) if lower is None else lower
         hi = min(parameter.maximum, parameter.value + span) if upper is None else upper
         if not math.isfinite(spectrum_weight) or spectrum_weight <= 0:
             raise FitError(_("Profile spectrum weight must be positive and finite."))
-        if not 0 < confidence_level < 1 or points < 3:
-            raise FitError(_("Profile requires 0 < confidence < 1 and at least three grid points."))
         if not isinstance(workers, int) or workers < 1:
             raise FitError(_("Worker process count must be a positive integer."))
         if lo < parameter.minimum or hi > parameter.maximum:
@@ -921,48 +1049,61 @@ class UncertaintyAnalyzer:
         if not math.isfinite(lo) or not math.isfinite(hi) or lo >= hi:
             raise FitError(_("Profile likelihood needs a finite, increasing interval."))
         grid = np.linspace(lo, hi, points)
-        delta = np.full(points, np.nan)
         token = cancellation or CancellationToken()
-        failed = 0
-        baseline_weighted = output.weighted_residual
-        baseline_chi = float(np.dot(baseline_weighted, baseline_weighted))
-        noise_chi, count = _profile_noise_baseline(baseline, curve, baseline_chi)
-        if not _profile_scale_known(baseline, curve) and noise_chi <= np.finfo(float).tiny:
-            raise FitError(_("Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma."))
+
+        def trial_at(value: float) -> float | None:
+            return _profile_trial(value, curve, model, parameter_path, baseline, baseline_chi,
+                                  spectrum_weight, equal_contribution, self.fitter, token)
+
+        reference = trial_at(float(estimate.value))
+        if reference is not None and reference > 1e-2 * threshold:
+            raise FitError(_("The profile objective does not reproduce the baseline fit at its optimum. "
+                             "Refit before analysis."))
+
         def report(count: int) -> None:
             if progress:
-                progress(count / points, _("Profile point {count}/{points}").format(count=count, points=points))
+                progress(min(count / points, 1.0), _("Profile point {count}/{points}").format(count=count, points=points))
 
-        if workers > 1 and _parallel_safe(self.fitter, {curve.id: model}, [curve.id], baseline.settings.solver):
-            values = _parallel_map(
-                _profile_in_process, grid.tolist(), workers,
-                (curve, model, parameter_path, baseline, baseline_chi,
-                 spectrum_weight, equal_contribution), token, report,
-                formulas=_worker_formulas(self.fitter, {curve.id: model}, [curve.id]),
-            )
-        else:
-            values = []
-            for index, value in enumerate(grid):
-                values.append(_profile_trial(
-                    value, curve, model, parameter_path, baseline, baseline_chi,
-                    spectrum_weight, equal_contribution, self.fitter, token))
-                report(index + 1)
-        for index, value in enumerate(values):
-            if value is None:
-                failed += 1
+        def scan(values: np.ndarray, notify: Callable[[int], None] | None = report) -> np.ndarray:
+            if workers > 1 and len(values) > 1 and _parallel_safe(
+                    self.fitter, {curve.id: model}, [curve.id], baseline.settings.solver):
+                trials = _parallel_map(
+                    _profile_in_process, values.tolist(), workers,
+                    (curve, model, parameter_path, baseline, baseline_chi,
+                     spectrum_weight, equal_contribution), token, notify,
+                    formulas=_worker_formulas(self.fitter, {curve.id: model}, [curve.id]),
+                )
             else:
-                delta[index] = value
+                trials = []
+                for index, value in enumerate(values):
+                    trials.append(trial_at(float(value)))
+                    if notify:
+                        notify(index + 1)
+            return np.asarray([np.nan if value is None else value for value in trials], dtype=float)
+
+        delta = scan(grid)
+        # An asymmetric profile can stay below the threshold at the edge of the
+        # automatic range: extend that side a few times instead of giving up.
+        for side, automatic, bound in ((0, lower is None, parameter.minimum), (-1, upper is None, parameter.maximum)):
+            sign = -1.0 if side == 0 else 1.0
+            for _round in range(_PROFILE_EXTENSIONS if automatic else 0):
+                edge = float(grid[side])
+                if not np.isfinite(delta[side]) or delta[side] > threshold or edge == bound:
+                    break
+                limit = edge + sign * span / 2
+                limit = max(limit, bound) if side == 0 else min(limit, bound)
+                extra = np.linspace(edge, limit, max(3, points // 8) + 1)[1:]
+                extra_delta = scan(extra, None)
+                if side == 0:
+                    grid, delta = np.concatenate((extra[::-1], grid)), np.concatenate((extra_delta[::-1], delta))
+                else:
+                    grid, delta = np.concatenate((grid, extra)), np.concatenate((delta, extra_delta))
+        points = len(grid)
+        lo, hi = float(grid[0]), float(grid[-1])
+        failed = int(np.count_nonzero(np.isnan(delta)))
         if np.any(delta < 0):
             raise FitError(_("The profile found a better fit than its baseline. Refit before interpreting intervals."))
         warnings = []
-        threshold = _chi2_one(confidence_level)
-        if not _profile_scale_known(baseline, curve):
-            from scipy.stats import f
-
-            dof = count - len(baseline.free_parameter_paths)
-            if dof <= 0:
-                raise FitError(_("Profiling an unknown noise scale requires positive residual degrees of freedom."))
-            threshold = count * math.log1p(f.ppf(confidence_level, 1, dof) / dof)
         nonregular = any(item.at_bound for item in baseline.parameters.values())
         if nonregular:
             warnings.append(N_("A fit parameter is at a bound. Profile regions are shown for inspection without "
@@ -973,9 +1114,7 @@ class UncertaintyAnalyzer:
 
         def crossing(left, right):
             def objective(value):
-                trial = _profile_trial(value, curve, model, parameter_path, baseline,
-                                       baseline_chi, spectrum_weight, equal_contribution,
-                                       self.fitter, token)
+                trial = trial_at(value)
                 if trial is None or not math.isfinite(trial):
                     raise ValueError(_("Profile refit failed during endpoint refinement."))
                 if trial < 0:
@@ -1066,10 +1205,7 @@ class UncertaintyAnalyzer:
             raise FitError(_("The resampling plan must include exactly the baseline spectra."))
         if (plan.mode == FitMode.GLOBAL) != (baseline.mode == FitMode.GLOBAL):
             raise FitError(_("The resampling plan must preserve the baseline's global coupling."))
-        if plan.settings.use_data_errors != baseline.settings.use_data_errors or plan.settings.loss != baseline.settings.loss:
-            raise FitError(_("Resampling must use the baseline's data weighting and loss."))
-        if plan.settings.loss != "linear" and plan.settings.f_scale != baseline.settings.f_scale:
-            raise FitError(_("Resampling must use the baseline's robust loss scale."))
+        check_analysis_settings(baseline, plan, curves)
         saved = baseline.provenance.get("plan")
         if saved and (plan.equal_contribution != saved["equal_contribution"] or any(
                 plan.spectrum_weights.get(cid, 1.0) != saved["spectrum_weights"].get(cid, 1.0)
@@ -1110,7 +1246,9 @@ class UncertaintyAnalyzer:
         if not isinstance(workers, int) or workers < 1:
             raise FitError(_("Worker process count must be a positive integer."))
         token = cancellation or CancellationToken()
-        selected_seed = baseline.settings.seed if seed is None else seed
+        selected_seed = analysis_seed(baseline.settings.seed, curves, plan.curve_ids) if seed is None else seed
+        extra_configuration["seed_source"] = (
+            f"fit seed {baseline.settings.seed} combined with the fitted data" if seed is None else "explicit")
         rng = np.random.default_rng(selected_seed)
         paths = list(baseline.free_parameter_paths)
         base_models = {key: model.clone() for key, model in models.items()}
@@ -1128,7 +1266,12 @@ class UncertaintyAnalyzer:
         lengths = {}
         if method == "block_bootstrap":
             block_length = extra_configuration.pop("block_length", None)
-            lengths = {curve_id: block_length or estimate_block_length(values[2], values[4])
+            rule = extra_configuration["block_length_rule"]
+            if rule not in BLOCK_LENGTH_RULES:
+                raise FitError(_("Unknown block-length rule: {rule}").format(rule=rule))
+            if block_length:
+                extra_configuration["block_length_rule"] = "manual"
+            lengths = {curve_id: block_length or estimate_block_length(values[2], values[4], rule=rule)
                        for curve_id, values in prepared.items()}
             extra_configuration["block_lengths"] = dict(lengths)
             extra_configuration["blocks_cross_gaps"] = False
@@ -1220,6 +1363,7 @@ class UncertaintyAnalyzer:
             intervals=intervals,
             confidence_level=settings.confidence_level,
             configuration={"fit_settings": asdict(settings),
+                           "linked": _linked_summary(base_models, paths, samples, settings.confidence_level),
                            "replica_timeout_seconds": self.replica_timeout_seconds,
                            "workers_used": min(workers, replicates, os.cpu_count() or 1) if parallel else 1,
                            **extra_configuration},
@@ -1263,16 +1407,10 @@ class UncertaintyAnalyzer:
         with ExitStack() as stack:
             pool = stop = activity = None
             if parallel or isolated:
-                mp_context = multiprocessing.get_context("spawn")
-                stop = mp_context.Event()
-                activity = mp_context.Queue()
-                stack.callback(activity.close)
-                pool = stack.enter_context(managed_process_pool(ProcessPoolExecutor(
-                    max_workers=min(workers, adaptive.maximum_attempts, os.cpu_count() or 1),
-                    mp_context=mp_context, initializer=_init_uncertainty_worker,
-                    initargs=(stop, _worker_formulas(self.fitter, models, plan.curve_ids) or {},
-                              activity, self.replica_timeout_seconds, *context),
-                ), drain=lambda: _drain_replica_activity(activity)))
+                pool, stop, activity = _uncertainty_pool(
+                    stack, min(workers, adaptive.maximum_attempts, os.cpu_count() or 1),
+                    _worker_formulas(self.fitter, models, plan.curve_ids),
+                    self.replica_timeout_seconds, context)
             while attempts < adaptive.maximum_attempts and not converged:
                 token.raise_if_cancelled()
                 # Limit each chunk to the successes still needed. Failed fits are
@@ -1340,6 +1478,7 @@ class UncertaintyAnalyzer:
             "replica_timeout_seconds": self.replica_timeout_seconds,
             "workers_used": min(workers, adaptive.maximum_attempts, os.cpu_count() or 1) if parallel else 1,
             **extra_configuration,
+            "linked": _linked_summary(models, paths, samples, plan.settings.confidence_level),
             "adaptive": {
                 **asdict(adaptive), "converged": converged,
                 "stop_reason": "stable_intervals" if converged else "maximum_attempts",

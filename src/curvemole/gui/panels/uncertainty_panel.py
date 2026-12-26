@@ -174,6 +174,7 @@ class UncertaintyPanel(QWidget):
         layout.addRow(self.tr("Thinning"), self.mcmc_thin)
         layout.addRow(self.tr("Random seed"), self.mcmc_seed)
         layout.addRow(self.tr("Noise scale"), self.mcmc_noise)
+        layout.addRow(self.tr("X error model"), self.mcmc_x_errors)
         layout.addRow(self.tr("Gaussian priors"), self.mcmc_priors_row)
         layout.addRow(self.mcmc_plots_row)
         layout.addRow(self.tr("Confidence level"), self.confidence)
@@ -221,6 +222,10 @@ class UncertaintyPanel(QWidget):
         self.mcmc_noise.setToolTip(self.tr(
             "Automatic samples a common noise scale factor when the fit estimated the noise level from "
             "its residuals, and uses the errors as given when they are calibrated."))
+        self.mcmc_x_errors = QComboBox()
+        self.mcmc_x_errors.addItem(self.tr("Classical (measured X)"), "classical")
+        self.mcmc_x_errors.addItem(self.tr("Berkson (nominal X)"), "berkson")
+        self.mcmc_x_errors.setToolTip(doc.parameter_tooltip("x_error_model"))
         self.mcmc_priors: dict[str, GaussianPrior] = {}
         self._mcmc_project_id: int | None = None
         self.mcmc_priors_row = QWidget()
@@ -258,7 +263,8 @@ class UncertaintyPanel(QWidget):
             stop_when_converged=self.mcmc_stop.isChecked(),
             burn_in=self.mcmc_burn_in.value(), thin=self.mcmc_thin.value(),
             seed=None if self.mcmc_seed.value() < 0 else self.mcmc_seed.value(),
-            noise_scale=self.mcmc_noise.currentData(), priors=dict(self.mcmc_priors))
+            noise_scale=self.mcmc_noise.currentData(), priors=dict(self.mcmc_priors),
+            x_error_model=self.mcmc_x_errors.currentData())
 
     def load_mcmc_settings(self, settings: McmcSettings) -> None:
         self.mcmc_walkers.setValue(settings.walkers)
@@ -268,6 +274,7 @@ class UncertaintyPanel(QWidget):
         self.mcmc_thin.setValue(settings.thin)
         self.mcmc_seed.setValue(-1 if settings.seed is None else settings.seed)
         self.mcmc_noise.setCurrentIndex(max(0, self.mcmc_noise.findData(settings.noise_scale)))
+        self.mcmc_x_errors.setCurrentIndex(max(0, self.mcmc_x_errors.findData(settings.x_error_model)))
         self.mcmc_priors = dict(settings.priors)
         self._update_priors_label()
 
@@ -430,7 +437,8 @@ class UncertaintyPanel(QWidget):
             (self.profile_upper, method == "profile_likelihood"),
             (self.mcmc_walkers, mcmc), (self.mcmc_steps, mcmc), (self.mcmc_stop, mcmc),
             (self.mcmc_burn_in, mcmc), (self.mcmc_thin, mcmc), (self.mcmc_seed, mcmc),
-            (self.mcmc_noise, mcmc), (self.mcmc_priors_row, mcmc), (self.mcmc_plots_row, mcmc),
+            (self.mcmc_noise, mcmc), (self.mcmc_x_errors, mcmc),
+            (self.mcmc_priors_row, mcmc), (self.mcmc_plots_row, mcmc),
         ):
             self.form.setRowVisible(widget, visible)
         self.results.show_method(method)

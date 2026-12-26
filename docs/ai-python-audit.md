@@ -952,8 +952,9 @@ standardized residuals, histogram, Q-Q arrays, autocorrelation, Durbin-Watson
 statistic, outlier indices, warnings; `.summary()` returns compact statistics.
 Pass the fitted rows' `indices` and `x` (e.g. from `CurveFitOutput`) so
 autocorrelation is not computed across gaps.
-`estimate_block_length(residual, segments=None)` estimates bootstrap block
-length; `segments` is a sequence of slices of contiguous residuals.
+`estimate_block_length(residual, segments=None, *, rule="politis_white")` estimates
+bootstrap block length; `segments` is a sequence of slices of contiguous residuals
+and `rule="first_lag"` restores the estimate of CurveMole 1.7.1 and older.
 
 ## 14. Explicit uncertainty analysis
 
@@ -971,8 +972,9 @@ workers=1, cancellation=None, progress=None)`; `block_bootstrap` defaults to
 - `parametric_monte_carlo(...)`: requires finite positive sigma_y or valid
   confidence-interval Y errors on fitted rows; weights alone are insufficient.
 - `residual_bootstrap(...)`: resamples residuals around the fitted model.
-- `block_bootstrap(..., block_length=None, ...)`: residual blocks; None estimates
-  block length for each curve. Blocks never cross gaps: masked or deleted rows,
+- `block_bootstrap(..., block_length=None, block_length_rule="politis_white", ...)`:
+  residual blocks; None estimates block length for each curve with the rule
+  (`"first_lag"` is the rule of CurveMole 1.7.1 and older). Blocks never cross gaps: masked or deleted rows,
   or an X jump/reversal relative to the local spacing, split a curve into
   contiguous segments (calibrated SPE spectra use detector-pixel adjacency instead
   of X spacing). If fewer than half of the fitted rows remain in segments of at
@@ -1020,7 +1022,13 @@ Result fields: `method`, `requested`, `completed`, `failed`, `seed`,
 (low,high)), `confidence_level`, `configuration`, `failure_messages`,
 `provenance`.
 `to_dict(include_samples=True)` controls stored samples. Inspect failed attempts;
-`seed=None` uses the baseline settings seed. Replicas use local optimization,
+`seed=None` combines the baseline settings seed with a hash of the fitted data, so
+different spectra get independent draws while the same data give the same samples in
+any order and with any worker count. The seed actually used is the result's `seed`;
+passing it explicitly repeats the analysis. Results saved before CurveMole 1.7.2
+recorded the fit seed itself: pass that value (for example `seed=1729`) to repeat
+their draws. `configuration["linked"]` holds the median and interval of every
+equality-linked parameter, which `samples` does not contain. Replicas use local optimization,
 including when the baseline used another solver. `replicates` must be positive;
 replica failures reduce the number of accepted samples, rather than silently
 counting as successful fits.
@@ -1066,12 +1074,17 @@ length. Batch callbacks are `progress(completed_job_count)` and
 cancellation=None, progress=None)` samples the Bayesian posterior with emcee
 (`curvemole.core.mcmc.run_mcmc`). `McmcSettings(walkers=0, max_steps=10000,
 check_interval=500, stop_when_converged=True, tau_factor=50.0, tau_tolerance=0.01,
-burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={})`
-uses 0 for automatic values; `priors` maps parameter paths to
+burn_in=0, thin=0, seed=None, initial_spread=0.1, noise_scale="auto", priors={},
+x_error_model="classical")` uses 0 for automatic values; `priors` maps parameter paths to
 `GaussianPrior(mean, sigma)`. The result is a `ResamplingResult` with
 `method == "mcmc"`, equal-tailed `intervals`, and `configuration` holding
 `median`, `hpd_intervals`, `derived`, `noise_scale`, `autocorrelation_time`,
-`converged`, `warnings` and a thinned `trace`. Linear loss and unit spectrum
+`converged`, `warnings` and a thinned `trace`. With `sigma_x` in the fit,
+`x_error_model="classical"` (measured X, the default) uses `exp(-chi2/2)` with the
+effective variance; `"berkson"` (nominal X) adds `-sum(log sigma_eff)`, which
+CurveMole 1.7.1 always did. `configuration["x_error_model"]` records the choice;
+`x_likelihood_convention(configuration)` returns `"legacy_normalised"` for 1.7.1
+results. Linear loss and unit spectrum
 weights are required. `mcmc_summary(result)` gives table rows;
 `curvemole.core.mcmc_plots.export_mcmc_figures` writes corner and trace PNGs.
 
