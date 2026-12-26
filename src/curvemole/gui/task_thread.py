@@ -5,7 +5,7 @@ from __future__ import annotations
 import threading
 from contextlib import suppress
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot
 
 # Keep runners and their signal emitters alive even if a window closes after an
 # uncooperative calculation has been retired. They only own detached task inputs.
@@ -19,6 +19,7 @@ class TaskThread(QObject):
         super().__init__()
         self.worker = worker
         self.cancellation = cancellation
+        self.finished.connect(self._release, Qt.ConnectionType.QueuedConnection)
         self._python_thread = threading.Thread(
             target=self._run, name="CurveMoleTask", daemon=True,
         )
@@ -34,7 +35,12 @@ class TaskThread(QObject):
             # QApplication may already have exited after a task was retired.
             with suppress(RuntimeError):
                 self.finished.emit()
-            _live_runners.discard(self)
+
+    @Slot()
+    def _release(self):
+        # This may drop the last reference, and Qt objects must be destroyed on their
+        # own thread: never in _run(), and not while this object handles an event.
+        QTimer.singleShot(0, lambda: _live_runners.discard(self))
 
     def isRunning(self):
         return self._python_thread.is_alive()
