@@ -27,6 +27,7 @@ from curvemole.gui.dock_collapse import DockViewport
 from curvemole.gui.documentation import plugin_manuals, show_markdown_document
 from curvemole.gui.plugin_snapshots import ProjectSnapshot, ProjectSnapshotStore
 from curvemole.gui.task_runner import window_busy
+from curvemole.gui.translations import retain_plugin_translations
 from curvemole.gui.windowing import transient_widget
 
 
@@ -173,6 +174,8 @@ class PluginHost:
         self.help_menu.setEnabled(any(key not in self.window.plugin_manager.errors
                                       for key in self.window.plugin_manager.loaded))
         self._auto_opened.intersection_update(extensions.entries)
+        manager = self.window.plugin_manager
+        retain_plugin_translations(set(manager.loaded) - set(manager.errors))
         for identifier, dialog in list(self.dialogs.items()):
             entry = extensions.entries.get(identifier)
             if entry is None or entry.owner in self.window.plugin_manager.errors:
