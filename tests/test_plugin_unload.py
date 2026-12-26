@@ -50,6 +50,7 @@ def test_unloaded_plugin_leaves_nothing_running(main_window, tmp_path, monkeypat
     window = main_window()
     window.plugin_manager.storage = tmp_path / "storage"
     window.plugin_manager.storage.mkdir()
+    window.plugin_manager.installed = {}
     translations.install_translations(app, "it")
     dialog = PluginManagerDialog(window.plugin_manager, tmp_path, window)
 
