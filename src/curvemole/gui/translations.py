@@ -27,6 +27,8 @@ from curvemole.gui.app_settings import SettingKey, open_settings
 QT_CONTEXT = "CurveMole"
 
 _installed: list[QTranslator] = []
+#: Plugin catalogs by (owner, folder, prefix); the owner is None outside a plugin callback.
+_plugin_catalogs: dict[tuple[str | None, str, str], CatalogTranslator] = {}
 _active_language = i18n.SOURCE_LANGUAGE
 
 
@@ -74,18 +76,28 @@ class CatalogTranslator(QTranslator):
         return not (self._compiled or self._messages)
 
     def translate(self, context: str, source: str, disambiguation: str | None = None,
-                  n: int = -1) -> str:
+                  n: int = -1) -> str | None:
+        """The translation, or None: an empty string would blank the text in the interface."""
         comment = disambiguation or ""
         if self._compiled:
-            return super().translate(self._context, source, disambiguation or None, n) or ""
+            return super().translate(self._context, source, disambiguation or None, n) or None
         value = self._messages.get((source, comment))
         if value is None and comment:
             value = self._messages.get((source, ""))
-        if value is None:
-            return ""
         if isinstance(value, list):
             index = i18n.plural_index(self._language, n if n >= 0 else 1)
-            return value[min(index, len(value) - 1)] if value else ""
+            value = value[min(index, len(value) - 1)] if value else None
+        return value or None
+
+
+class PluginCatalogTranslator(CatalogTranslator):
+    """A plugin's catalog: it never replaces a text CurveMole or Qt already translates."""
+
+    def translate(self, context: str, source: str, disambiguation: str | None = None,
+                  n: int = -1) -> str | None:
+        value = super().translate(context, source, disambiguation, n)
+        if value and any(translator.translate(context, source, disambiguation, n) for translator in _installed):
+            return None  # Qt then asks the translators installed before this one.
         return value
 
 
@@ -175,22 +187,44 @@ def install_plugin_translations(directory: str | Path, prefix: str,
     """Install a plugin's ``<prefix>_<lang>.qm``/``.ts`` for the active language.
 
     Plugins call this from ``register`` (``curvemole.plugin_api`` re-exports it);
-    their ``self.tr(...)`` strings are then translated like CurveMole's.
+    their ``self.tr(...)`` strings are then translated like CurveMole's. Texts that
+    CurveMole or Qt translate keep their translation, and the catalog is removed when
+    the plugin is disabled or unloaded.
     """
+    from curvemole.core.plugin_sandbox import scope_owner
+
     app = app or QCoreApplication.instance()
     if app is None or _active_language == i18n.SOURCE_LANGUAGE:
         return False
-    translator = CatalogTranslator(app)
+    translator = PluginCatalogTranslator(app)
     if not translator.load_catalog(Path(directory), prefix, _active_language):
         return False
+    key = (scope_owner(), str(Path(directory).resolve()), prefix)
+    _remove_plugin_catalogs([key], app)
     app.installTranslator(translator)
-    _installed.append(translator)
+    _plugin_catalogs[key] = translator
     return True
+
+
+def retain_plugin_translations(owners: set[str], app: QCoreApplication | None = None) -> None:
+    """Remove the catalogs of plugins that are no longer active."""
+    if _plugin_catalogs:
+        _remove_plugin_catalogs([key for key in _plugin_catalogs if key[0] is not None and key[0] not in owners], app)
+
+
+def _remove_plugin_catalogs(keys, app: QCoreApplication | None = None) -> None:
+    app = app or QCoreApplication.instance()
+    for key in keys:
+        translator = _plugin_catalogs.pop(key, None)
+        if translator is not None and app is not None:
+            app.removeTranslator(translator)
+            translator.deleteLater()
 
 
 def remove_translations(app: QCoreApplication | None = None) -> None:
     global _active_language
     app = app or QCoreApplication.instance()
+    _remove_plugin_catalogs(list(_plugin_catalogs), app)
     while _installed:
         translator = _installed.pop()
         if app is not None:

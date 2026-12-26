@@ -118,6 +118,11 @@ def test_named_backup_proposal_and_individual_deletion(tmp_path, monkeypatch):
         assert len(manager.candidates()) == 5
         assert not paths[5].exists()
         assert paths[0].exists()
+        dialog._descriptions[paths[2]] = {**dialog._descriptions[paths[2]], "valid": False}
+        dialog.sessions.setCurrentItem(root.child(4))
+        dialog._delete()
+        labels = [root.child(index).text(0) for index in range(root.childCount())]
+        assert labels[0].endswith("backup 1 (newest)") and labels[2].endswith("backup 3 (unreadable)")
     finally:
         dialog.close()
         dialog.deleteLater()
@@ -228,3 +233,25 @@ def test_quit_without_explicit_discard_keeps_recovery_proposal(tmp_path):
     window.close()
     window.deleteLater()
     app.processEvents()
+
+
+def test_damaged_session_marker_proposes_unclaimed_copies_once(tmp_path):
+    for project in ("crashed", "open"):
+        (tmp_path / f"{project}.recovery-1.fitproj").write_bytes(b"copy")
+    crashed = RecoverySession(tmp_path)
+    crashed.record("crashed")
+    running = RecoverySession(tmp_path)
+    running.record("open")
+    crashed.lock.unlock()
+    crashed.marker.write_text("")  # truncated by a power cut
+    restarted = RecoverySession(tmp_path)
+    try:
+        assert restarted.crashed_projects == {"crashed"}
+        assert not crashed.marker.exists()
+        restarted.resolve("crashed")
+        restarted.finish(preserve=True)
+        later = RecoverySession(tmp_path)
+        assert not later.crashed_projects
+        later.finish()
+    finally:
+        running.finish()
