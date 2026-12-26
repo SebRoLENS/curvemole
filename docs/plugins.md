@@ -541,6 +541,8 @@ feature-detect with `hasattr`, as the SPE Manager does.
 (`"en"` when untranslated); `load_catalog` accepts `.po` or compiled `.mo` files
 and falls back from a regional variant to its base language.
 `install_qt_translations(directory, prefix)` loads `<prefix>_<lang>.qm` or `.ts`.
+Texts that CurveMole or Qt already translate keep their translation, and disabling
+or removing the plugin removes its catalog.
 These functions exist since plugin API 1.2; declare `"api_compatibility": "1.2"`
 if you rely on them.
 Write whole sentences with named placeholders and translate them before
