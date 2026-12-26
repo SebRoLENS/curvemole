@@ -15,6 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication
 
 from curvemole import app_paths
+from curvemole.gui.external import host_environment
 from curvemole.gui.update_platform import running_appimage
 
 DESKTOP_FILENAME = "curvemole.desktop"
@@ -32,6 +33,8 @@ class LinuxIntegration:
     mime_file: Path
     adopted_existing_launcher: bool = False
     backup_file: Path | None = None
+    #: Failures of the optional system database updates, for the log.
+    refresh_problems: tuple[str, ...] = ()
 
 
 def _xdg_data_home() -> Path:
@@ -259,6 +262,7 @@ MimeType={MIME_TYPE};
 """,
     )
 
+    problems: list[str] = []
     if refresh_databases:
         commands = (
             ("update-mime-database", str(root / "mime")),
@@ -268,7 +272,16 @@ MimeType={MIME_TYPE};
         for command in commands:
             if shutil.which(command[0]) is None:
                 continue
-            subprocess.run(command, check=False, capture_output=True, timeout=30)
+            try:
+                # System programs must not load the libraries bundled in the AppImage.
+                done = subprocess.run(command, check=False, capture_output=True, timeout=30,
+                                      env=host_environment())
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                problems.append(f"{command[0]}: {exc}")
+                continue
+            if done.returncode:
+                detail = done.stderr.decode(errors="replace").strip()
+                problems.append(f"{command[0]}: exit code {done.returncode} {detail}".rstrip())
 
     return LinuxIntegration(
         appimage=effective_appimage,
@@ -277,4 +290,5 @@ MimeType={MIME_TYPE};
         mime_file=mime_file,
         adopted_existing_launcher=adopted,
         backup_file=backup,
+        refresh_problems=tuple(problems),
     )
