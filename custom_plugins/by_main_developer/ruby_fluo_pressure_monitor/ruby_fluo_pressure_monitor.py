@@ -13,6 +13,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from queue import Empty, SimpleQueue
+from time import monotonic
 from typing import NamedTuple
 
 import numpy as np
@@ -101,6 +102,7 @@ BACKGROUND_SEED = 1729
 NOISE_WINDOW = 75
 NOISE_WARNING_FACTOR = 1.2
 BACKGROUND_BIAS_WARNING_GPA = 0.001
+SLOW_REFRESH_SECONDS = 0.03
 PRESSURE_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ruby-pressure")
 PENDING_ACQUISITIONS = SimpleQueue()
 DEFAULTS = {
@@ -1499,6 +1501,13 @@ def monitor_panel(context):
     project_id = context.project_id if hasattr(context, "project_id") else context.project.id
     initial_settings = copy.deepcopy(context.data)
 
+    worker = {"token": None}
+
+    def cancel_running(*_args):
+        # Also called when the panel is already destroyed, so it must not use the panel.
+        if worker["token"] is not None:
+            worker["token"].cancel()
+
     class MonitorPanel(QWidget):
         def __init__(self):
             super().__init__()
@@ -1509,6 +1518,8 @@ def monitor_panel(context):
             self.temperature_pending = False
             self.pending_calculation = None
             self.waiting_acquisitions = {}
+            self.refresh_cost = self.refreshed_at = 0.0
+            self.seen = None
             self.setMinimumWidth(300)
             layout = QVBoxLayout(self)
             layout.setAlignment(Qt.AlignmentFlag.AlignTop)
@@ -1598,13 +1609,14 @@ def monitor_panel(context):
             self.temperature.lineEdit().textEdited.connect(self.temperature_edited)
             self.timer = QTimer(self)
             self.timer.setInterval(300)
-            self.timer.timeout.connect(self.refresh)
+            self.timer.timeout.connect(self.refresh_if_needed)
             self.timer.start()
             self.calculation_timer = QTimer(self)
             self.calculation_timer.setInterval(150)
             self.calculation_timer.timeout.connect(self.poll_uncertainty_safely)
             self.calculation_timer.start()
-            QApplication.instance().aboutToQuit.connect(self.cancel_uncertainty)
+            QApplication.instance().aboutToQuit.connect(cancel_running)
+            self.destroyed.connect(cancel_running)
             self.refresh()
 
         def guard(self, callback):
@@ -1729,7 +1741,7 @@ def monitor_panel(context):
 
             preview = recalculate_curve(snapshot, curve, defer_uncertainty=True)
             fingerprint = curve.metadata["ruby_monitor"]["calculation_fingerprint"]
-            cancellation = CancellationToken()
+            cancellation = worker["token"] = CancellationToken()
             future = PRESSURE_WORKER.submit(recalculate_curve, snapshot, curve, cancellation)
             self.pending_calculation = (future, snapshot.project_id, curve.id, fingerprint,
                                         curve, preview, cancellation)
@@ -1810,7 +1822,34 @@ def monitor_panel(context):
             if self.curve_id is not None and before != self.full_uncertainty.isChecked():
                 self.recalculate_saved_pressure()
 
+        def refresh_if_needed(self):
+            """Timer refresh. If copying the project is slow, look first and copy less often.
+
+            Current versions of CurveMole copy only the active and linked models. Older ones
+            copy every model: there, unless the project, the active spectrum or the settings
+            changed, a refresh may take at most a tenth of the time. Edits of the model
+            itself cannot be seen from outside and appear within 3 seconds.
+            """
+            if (self.refresh_cost > SLOW_REFRESH_SECONDS and self.seen == self.quick_state()
+                    and monotonic() - self.refreshed_at < min(10 * self.refresh_cost, 3.0)):
+                return
+            self.refresh()
+
+        def quick_state(self):
+            try:
+                return services.active_spectrum_state(), services.settings(), services.monitor_status()
+            except Exception:  # noqa: BLE001 - let refresh() show the problem
+                return None
+
         def refresh(self):
+            started = monotonic()
+            self.update_display()
+            self.refreshed_at = monotonic()
+            self.refresh_cost = self.refreshed_at - started
+            if self.refresh_cost > SLOW_REFRESH_SECONDS:
+                self.seen = self.quick_state()
+
+        def update_display(self):
             try:
                 status = services.monitor_status()
                 snapshot = self.snapshot()

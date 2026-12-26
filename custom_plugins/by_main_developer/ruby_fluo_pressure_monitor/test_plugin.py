@@ -1179,3 +1179,57 @@ def test_fit_settings_recorded_by_a_newer_curvemole_are_accepted():
     context, curve, _log = _analysed()
     context.project.results["fit_by_curve"][curve.id]["plan"]["settings"]["future_option"] = 1
     assert ruby.recorded_fit_settings(context, curve).max_nfev == 2000
+
+
+def test_slow_refresh_is_skipped_only_while_nothing_visible_changed(monkeypatch):
+    window, curve, panel, identifier = _reviewing_panel(monkeypatch, {}, {})
+    calls = []
+    update = panel.update_display
+    monkeypatch.setattr(panel, "update_display", lambda: (calls.append(1), update()))
+    try:
+        panel.refresh_cost = 0.0
+        panel.refresh_if_needed()
+        panel.refresh_if_needed()
+        assert len(calls) == 2  # Cheap refreshes always run.
+        panel.seen, panel.refresh_cost = panel.quick_state(), 0.25  # An older, slow host.
+        panel.refresh_if_needed()
+        assert len(calls) == 2
+        window.project.ui_state["plugin_data"][ruby.OWNER]["temperature_K"] = 333.0
+        panel.refresh_if_needed()
+        assert len(calls) == 3 and "333" in panel.acquisition_defaults.text()
+        panel.seen, panel.refresh_cost = panel.quick_state(), 0.25
+        window.active_curve_id = None
+        panel.refresh_if_needed()
+        assert len(calls) == 4 and "No ruby spectrum" in panel.spectrum.text()
+        panel.seen, panel.refresh_cost = panel.quick_state(), 0.25
+        panel.refreshed_at -= 3.1  # Model edits are picked up after the pause.
+        panel.refresh_if_needed()
+        assert len(calls) == 5
+    finally:
+        _close_panel(window, panel, identifier)
+
+
+def test_destroying_the_panel_cancels_the_bootstrap(monkeypatch):
+    import time
+
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    window, curve, panel, identifier = _reviewing_panel(
+        monkeypatch, {"uncertainty": {"replicates": 100_000}}, {"full_pressure_uncertainty": False})
+    try:
+        panel.full_uncertainty.click()
+        future, token = panel.pending_calculation[0], panel.pending_calculation[-1]
+        assert not future.done()
+        panel.timer.stop()
+        panel.calculation_timer.stop()
+        panel.deleteLater()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert token.cancelled
+        deadline = time.monotonic() + 10
+        while not future.done() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert future.done()
+    finally:
+        window.project.dirty = False
+        window.close()
+        extensions.entries.pop(identifier, None)
