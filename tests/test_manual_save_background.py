@@ -196,3 +196,28 @@ def test_background_save_does_not_reenter_gui_import_hooks_for_each_result_value
     assert result.parameters[baseline.free_parameter_paths[0]].value == pytest.approx(1.)
     np.testing.assert_array_equal(result.curve_outputs[curve.id].fitted,
                                   baseline.curve_outputs[curve.id].fitted)
+
+
+def test_a_failed_save_reports_once_and_is_not_repeated(saved_window, monkeypatch):
+    _, window = saved_window
+    attempts, dialogs = [], []
+
+    def blocked(path):
+        attempts.append(path)
+        raise RuntimeError("another session holds its lock")
+
+    def show_error(title, error):
+        # A modal error dialog runs its own event loop for a while.
+        from PySide6.QtCore import QEventLoop
+
+        dialogs.append(str(error))
+        loop = QEventLoop()
+        QTimer.singleShot(150, loop.quit)
+        loop.exec()
+
+    monkeypatch.setattr(window, "_prepare_project_save_lock", blocked)
+    monkeypatch.setattr(window, "_show_error", show_error)
+    assert window.save_project() is False
+    assert len(attempts) == len(dialogs) == 1
+    assert not window._manual_save_controller.busy
+    assert window.save_action.isEnabled()

@@ -108,8 +108,10 @@ class ManualSaveController(QObject):
                 self.window._remember_recent_project(path)
             self._complete(True)
         except Exception as exc:
-            self.window._show_error(self.tr("Save project"), exc)
+            # Finish first: the error dialog runs an event loop, in which the timer
+            # would call this method again, repeat the save and open a second dialog.
             self._complete(False)
+            self.window._show_error(self.tr("Save project"), exc)
 
     def _complete(self, result):
         self._result = result
