@@ -358,7 +358,11 @@ def candidate_from_fit(
     origin: str = "manual",
     note: str = "",
 ) -> ModelCandidate:
-    """Build a candidate from a successful, per-spectrum (non-global) fit result."""
+    """Build a candidate from a successful, per-spectrum (non-global) fit result.
+
+    From a batch of independent fits only the statistics of ``curve`` are used.
+    """
+    from curvemole.core.fit_records import baseline_for_curve
     from curvemole.core.fitting import FitMode
 
     name = str(name).strip()
@@ -370,6 +374,8 @@ def candidate_from_fit(
         raise DataValidationError(
             _("Candidates from a global fit cannot be compared per spectrum: its parameters are shared "
             "between spectra. Fit the spectrum on its own first."))
+    if len(result.curve_outputs) > 1 and curve.id in result.curve_outputs:
+        result = baseline_for_curve(result, curve.id)
     output = result.curve_outputs.get(curve.id)
     if output is None or not result.success:
         raise DataValidationError(_("The recorded fit of this spectrum is missing or did not succeed."))
