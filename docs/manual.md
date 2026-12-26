@@ -4096,14 +4096,16 @@ All three are reproducible with **Random seed** and can be cancelled.
 
 **Distinct minima.** Multi-start (and basin-hopping) group the solutions they find:
 two solutions are the same minimum when every parameter differs by less than
-`ms_cluster_tolerance` of its search interval. **Fit > Distinct minima of the last
+`ms_cluster_tolerance` of its search interval. Solutions that only swap interchangeable
+functions (same type, operator, role and limits, all parameters free, no links) count
+as one minimum. **Fit > Distinct minima of the last
 fit…** lists each minimum with its chi-square, the difference from the best one,
 the number of starts that reached it and the parameter values. When a clearly
 different minimum fits as well as the best one, with its chi-square difference, divided
 by the residual variance if the noise level was estimated, is below the chi-square
 quantile of the confidence level for one degree of freedom (3.84 at 95 %), the fit
 reports a warning: the data cannot decide between the solutions (for example two
-peaks exchanging roles). Select a row and **Apply selected minimum** to load its
+overlapping peaks whose areas and widths compensate each other). Select a row and **Apply selected minimum** to load its
 parameter values; Undo restores the previous ones. Refit with a local solver to
 update errors and statistics.
 

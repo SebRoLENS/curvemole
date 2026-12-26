@@ -131,9 +131,60 @@ def sobol_starts(lower: np.ndarray, upper: np.ndarray, count: int, seed: int) ->
     return qmc.scale(points, lower, upper)
 
 
+def interchangeable_components(problem: Any) -> list[np.ndarray]:
+    """Groups of functions that can swap places without changing the model.
+
+    Deliberately strict: same spectrum, function, operator, role and options,
+    every parameter free with the same limits, and no link in or out.
+    """
+    from curvemole.core.expressions import SafeExpression
+
+    positions = {path: index for index, path in enumerate(problem.free_paths)}
+    linked = {reference for parameter in problem.parameters.values() if parameter.link
+              for reference in SafeExpression.compile(parameter.link).references}
+    groups: dict[Any, list[list[int]]] = {}
+    for curve in problem.curves:
+        model = problem.models[curve.id]
+        for component in model.components:
+            if not component.enabled or component.operator not in {"add", "subtract"}:
+                continue
+            paths = [model.parameter_path(curve.id, component.id, name) for name in component.parameters]
+            if any(path not in positions or path in linked for path in paths) or any(
+                    parameter.link for parameter in component.parameters.values()):
+                continue
+            options = {key: value for key, value in component.metadata.items() if key != "custom_name"}
+            key = (curve.id, component.function_id, component.operator, component.is_background,
+                   component.output_scale, repr(sorted(options.items(), key=lambda item: item[0])),
+                   tuple((name, parameter.minimum, parameter.maximum)
+                         for name, parameter in component.parameters.items()))
+            groups.setdefault(key, []).append([positions[path] for path in paths])
+    return [np.asarray(rows) for rows in groups.values() if len(rows) > 1 and rows[0]]
+
+
+def _same_minimum(vector, other, widths, tolerance, equivalent) -> bool:
+    close = np.abs(vector - other) / widths <= tolerance
+    if np.all(close):
+        return True
+    from scipy.optimize import linear_sum_assignment
+
+    remaining = np.ones(len(vector), dtype=bool)
+    for rows in equivalent:
+        remaining[rows] = False
+        # Is there a one-to-one matching in which every pair is close?
+        distance = np.abs(vector[rows][:, None, :] - other[rows][None, :, :]) / widths[rows][None, :, :]
+        far = np.max(distance, axis=2) > tolerance
+        if np.any(far[linear_sum_assignment(far.astype(float))]):
+            return False
+    return bool(np.all(close[remaining]))
+
+
 def cluster_minima(vectors: np.ndarray, objectives: Sequence[float], widths: np.ndarray,
-                   tolerance: float) -> list[tuple[int, list[int]]]:
+                   tolerance: float, equivalent: Sequence[np.ndarray] = ()) -> list[tuple[int, list[int]]]:
     """Group solutions closer than ``tolerance`` × search width in every parameter.
+
+    ``equivalent`` lists groups of interchangeable functions, one row of vector
+    positions per function (see :func:`interchangeable_components`): two
+    solutions that differ only by which of them is which are the same minimum.
 
     Returns ``(representative, members)`` pairs ordered by objective; each
     representative is the best member of its cluster.
@@ -144,7 +195,7 @@ def cluster_minima(vectors: np.ndarray, objectives: Sequence[float], widths: np.
     clusters: list[tuple[int, list[int]]] = []
     for index in order:
         for representative, members in clusters:
-            if np.max(np.abs(vectors[index] - vectors[representative]) / widths) <= tolerance:
+            if _same_minimum(vectors[index], vectors[representative], widths, tolerance, equivalent):
                 members.append(index)
                 break
         else:
@@ -157,7 +208,8 @@ def _minima_table(problem, settings, vectors, objectives, counts_from, widths, r
 
     from curvemole.core.fitting import absolute_noise_scale
 
-    clusters = cluster_minima(vectors, objectives, widths, settings.ms_cluster_tolerance)
+    clusters = cluster_minima(vectors, objectives, widths, settings.ms_cluster_tolerance,
+                              interchangeable_components(problem))
     if not clusters:
         return [], []
     observations = sum(len(data[0]) for data in problem._data.values())
