@@ -52,6 +52,18 @@ class SettingKey:
     SEQUENTIAL_MONITOR_PARAMETERS = "sequential/monitor_parameters"
     SEQUENTIAL_PARAMETER_CHANGE_PERCENT = "sequential/parameter_change_percent"
     SEQUENTIAL_PROPAGATE_PREFIX = "sequential/propagate_"
+    CUSTOM_FUNCTION_DIRECTORY = "custom_function_directory"
+    CUSTOM_EQUATION_DIRECTORY = "custom_equation_directory"
+    DEFAULT_SERIES_PALETTE = "plot/default_series_palette"
+    FUNCTION_COMPOSITION = "function_controls/composition"
+    LINUX_INTEGRATION_PROMPTED = "desktop/linux_integration_prompted_v2"
+    #: Removed when the window layout is first upgraded.
+    LAYOUT_TABBED_TOOLS = "layout/tabbed_tools_v1"
+    #: Prefixes completed with a channel, plugin, function or method name.
+    UPDATES_PREFIX = "updates/"
+    PLUGIN_UPDATES_NOTIFIED_PREFIX = "plugin_updates/notified/"
+    QUICK_ADD_CONTROLS_PREFIX = "quick_add_controls/"
+    AUTOMATIC_BACKGROUND_PREFIX = "automatic_background/"
 
 
 def open_settings() -> QSettings:

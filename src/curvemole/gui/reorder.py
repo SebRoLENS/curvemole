@@ -9,8 +9,9 @@ from PySide6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout,
 
 from curvemole.core.models import Model
 from curvemole.core.registry import FunctionRegistry
+from curvemole.gui.app_settings import SettingKey
 
-_KEY = "model/reorder_rules"
+_KEY = SettingKey.MODEL_REORDER_RULES
 
 
 def load_reorder_rules(settings: QSettings) -> dict[str, str]:

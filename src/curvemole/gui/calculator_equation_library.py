@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtWidgets import QFileDialog
 
 from curvemole.core.calculator_equations import load_equations, save_equation
+from curvemole.gui.app_settings import SettingKey
 from curvemole.gui.data_directories import (
     LIBRARY_FOLDERS,
     library_directory,
@@ -14,7 +15,7 @@ from curvemole.gui.data_directories import (
 )
 
 _FOLDER = LIBRARY_FOLDERS["equations"]
-_SETTING = "custom_equation_directory"
+_SETTING = SettingKey.CUSTOM_EQUATION_DIRECTORY
 
 
 class CalculatorEquationLibrary:
