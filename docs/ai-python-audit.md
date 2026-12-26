@@ -636,7 +636,7 @@ for spec in project.custom_functions:
 ```
 
 Plugin modules expose `register(api)` (the legacy entry point can accept a
-registry-compatible facade). `api.version` is the plugin API version, `"1.3"`: compare its parts as numbers, not the
+registry-compatible facade). `api.version` is the plugin API version, `"1.4"`: compare its parts as numbers, not the
 whole string;
 `api.register(FunctionDefinition)` adds a function;
 `api.add(kind, identifier, label, callback, *, description="", auto_show=False)`

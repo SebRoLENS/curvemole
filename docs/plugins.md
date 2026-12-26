@@ -357,7 +357,7 @@ folder needs `write_files`. See
 ## Registration API
 
 `register(api)` runs once per load. Do registration here, not calculations or dialogs.
-`api.version` is the API version of the running CurveMole, now `"1.3"` (compare its parts
+`api.version` is the API version of the running CurveMole, now `"1.4"` (compare its parts
 as numbers, not the whole string); `api.identifier` is the manifest identifier.
 
 `api.add(kind, local_id, label, callback, description="...")` returns an identifier
