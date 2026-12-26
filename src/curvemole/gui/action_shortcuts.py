@@ -1,7 +1,6 @@
 """Window-scoped shortcuts and discoverable tooltips for menu/toolbar commands."""
 from __future__ import annotations
 
-import json
 import string
 import weakref
 
@@ -12,6 +11,7 @@ from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
     QComboBox,
+    QDockWidget,
     QLineEdit,
     QMenu,
     QPlainTextEdit,
@@ -20,7 +20,9 @@ from PySide6.QtWidgets import (
     QToolBar,
     QToolButton,
 )
-from shiboken6 import isValid
+from shiboken6 import getCppPointer, isValid
+
+from curvemole.gui.app_settings import SettingKey
 
 # Stable, documented bindings. System conventions come first (Ctrl+A/C/V/X/W
 # keep their usual meaning, Save As is Ctrl+Shift+S). Single keys are reserved
@@ -46,7 +48,10 @@ _PREFERRED = {
 }
 # Matched against the (translated) command text of actions without an attribute name.
 _PREFERRED_TEXT = {QT_TR_NOOP("Mask"): "M", QT_TR_NOOP("View unmasked"): "W", QT_TR_NOOP("Run automation"): "T"}
-_SHORTCUT_SCHEMA = 3
+_WATCHED_EVENTS = frozenset({
+    QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved, QEvent.Type.ActionChanged,
+    QEvent.Type.ChildAdded, QEvent.Type.ToolTip,
+})
 
 
 def _event_sequence(event):
@@ -68,16 +73,14 @@ class ActionShortcuts(QObject):
         super().__init__(window)
         self.window = window
         self.updating = False
-        self.watched = weakref.WeakSet()
+        self.watched = set()  # addresses: Python wrappers of toolbar buttons are temporary
         self.tooltips = weakref.WeakKeyDictionary()
-        self.identities = weakref.WeakKeyDictionary()
+        self.identities = weakref.WeakKeyDictionary()  # menu path, shown by the shortcuts dialog
         self.menu_actions = weakref.WeakSet()
-        try:
-            saved = json.loads(str(window.settings.value("shortcuts/commands", "{}")))
-            self.saved = (saved if isinstance(saved, dict)
-                          and window.settings.value("shortcuts/schema", 0, type=int) == _SHORTCUT_SCHEMA else {})
-        except (ValueError, TypeError):
-            self.saved = {}
+        # Bindings come only from _PREFERRED; forget the ones stored by old versions.
+        for key in (SettingKey.SHORTCUTS_COMMANDS, SettingKey.SHORTCUTS_SCHEMA):
+            if window.settings.contains(key):
+                window.settings.remove(key)
         self.bindings = {}
         self.timer = QTimer(self)
         self.timer.setSingleShot(True)
@@ -88,6 +91,19 @@ class ActionShortcuts(QObject):
     def schedule(self):
         if not self.updating and not self.timer.isActive():
             self.timer.start(0)
+
+    def _accepts_keys(self):
+        """The main window, or one of its floating docks, has the keyboard and no pop-up is open."""
+        active = QApplication.activeWindow()
+        # Qt also activates the main window's shortcuts from its floating docks
+        # (a group of tabbed ones is a private QDockWidgetGroupWindow).
+        floating = (active is not None and active.parentWidget() is self.window
+                    and (isinstance(active, QDockWidget)
+                         or active.metaObject().className() == "QDockWidgetGroupWindow"))
+        if active is not self.window and not floating:
+            return False
+        return (QApplication.activePopupWidget() is None
+                and QApplication.activeModalWidget() in (None, self.window))
 
     def _typing(self):
         widget = QApplication.focusWidget()
@@ -100,9 +116,7 @@ class ActionShortcuts(QObject):
         return False
 
     def _key_command(self, event):
-        if (QApplication.activeWindow() is not self.window
-                or QApplication.activePopupWidget() is not None
-                or QApplication.activeModalWidget() not in (None, self.window)):
+        if not self._accepts_keys():
             return None
         sequence = _event_sequence(event)
         command = self.bindings.get(_portable(sequence))
@@ -116,9 +130,7 @@ class ActionShortcuts(QObject):
 
     def eventFilter(self, watched, event):
         if event.type() in (QEvent.Type.ShortcutOverride, QEvent.Type.KeyPress):
-            if (QApplication.activeWindow() is not self.window
-                    or QApplication.activePopupWidget() is not None
-                    or QApplication.activeModalWidget() not in (None, self.window)):
+            if not self._accepts_keys():
                 return False
             command = self._key_command(event)
             if command is not None:
@@ -133,18 +145,16 @@ class ActionShortcuts(QObject):
                 if sequence in self.bindings:
                     event.accept()
                     return True
-        if watched not in self.watched:
-            return False
-        if event.type() in {QEvent.Type.ActionAdded, QEvent.Type.ActionRemoved, QEvent.Type.ActionChanged, QEvent.Type.ChildAdded}:
-            self.schedule()
-        elif event.type() == QEvent.Type.ToolTip:
-            self.refresh()
+        if event.type() in _WATCHED_EVENTS and getCppPointer(watched)[0] in self.watched:
+            if event.type() == QEvent.Type.ToolTip:
+                self.refresh()
+            else:
+                self.schedule()
         return False
 
     def _watch(self, widget):
-        if widget not in self.watched:
-            widget.installEventFilter(self)
-            self.watched.add(widget)
+        # The application-wide filter already sees this widget's events.
+        self.watched.add(getCppPointer(widget)[0])
 
     def commands(self):
         result = []
@@ -232,13 +242,8 @@ class ActionShortcuts(QObject):
                 action = getattr(self.window, name, None)
                 if isinstance(action, (QAction, QAbstractButton)):
                     names[action] = name
-            identities = {action: (names.get(action) or self.identities.get(action, action.text()))
-                          for action in commands}
             assignments = {}
             used = set()
-            # Allocate preferred and saved bindings before drawing from the pool.
-            # A preferred command's previous saved key is then immediately free,
-            # regardless of menu construction order or pending Qt refresh events.
             preferred_text = {self.window.tr(text): key for text, key in _PREFERRED_TEXT.items()}
             for command in commands:
                 key = _PREFERRED.get(names.get(command)) or preferred_text.get(command.text())
@@ -247,14 +252,10 @@ class ActionShortcuts(QObject):
                     if key not in used:
                         assignments[command] = key
                         used.add(key)
-            saved_before = dict(self.saved)
             self.bindings = {}
             for command, key in assignments.items():
-                identity = identities[command]
                 sequence = QKeySequence(key)
-                used.add(_portable(sequence))
-                self.saved[identity] = _portable(sequence)
-                self.bindings[_portable(sequence)] = command
+                self.bindings[key] = command
                 if isinstance(command, QAction):
                     # A menu or a hidden toolbar button alone is not a reliable
                     # shortcut owner. Register every command on the main window.
@@ -270,9 +271,6 @@ class ActionShortcuts(QObject):
                     self._watch(command)
                     command.setShortcut(sequence)
                 self._tooltip(command)
-            self.window.settings.setValue("shortcuts/schema", _SHORTCUT_SCHEMA)
-            if self.saved != saved_before:
-                self.window.settings.setValue("shortcuts/commands", json.dumps(self.saved))
         finally:
             self.updating = False
 

@@ -40,6 +40,7 @@ class SettingKey:
     FOLDER_IMPORT_PATH = "folder_import/path"
     AUTOMATION_FILE = "automation/file"
     RECOVERY_WARNING_BAND = "recovery/warning_band"
+    #: Written by versions up to 1.7.1 and never used; removed at startup.
     SHORTCUTS_COMMANDS = "shortcuts/commands"
     SHORTCUTS_SCHEMA = "shortcuts/schema"
     UPDATES_CHANNEL = "updates/channel"
