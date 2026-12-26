@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -23,6 +24,30 @@ from curvemole.core.serialization import (
     validate_project_archive,
 )
 from curvemole.i18n import _
+
+_MARKER = ".recovery-"
+_RESERVED = re.compile(r"(?i)(?:con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)")
+
+
+def recovery_key(project_id: str) -> str:
+    """File-name prefix of a project's recovery copies.
+
+    The identifier is read from project files, which may come from anywhere, so
+    it must never act as a path or a search pattern. Ordinary identifiers are
+    used unchanged; anything unusable as a file name is replaced by a digest.
+    """
+    project_id = str(project_id)
+    if (project_id and len(project_id.encode("utf-8", "surrogatepass")) <= 150
+            and not re.search(r'[\\/:*?"<>|\x00-\x1f\x7f\ud800-\udfff]', project_id)
+            and not project_id.startswith((".", " ")) and _MARKER not in project_id
+            and not _RESERVED.match(project_id)):
+        return project_id
+    return hashlib.sha256(project_id.encode("utf-8", "surrogatepass")).hexdigest()[:16]
+
+
+def copy_key(path: Path) -> str:
+    """The :func:`recovery_key` that a recovery copy was written for."""
+    return path.name.split(_MARKER, 1)[0]
 
 
 @dataclass(slots=True)
@@ -56,7 +81,7 @@ class RecoveryManager:
 
     def _needs_autosave(self, project: Project | ProjectSaveSnapshot) -> bool:
         return not (project.read_only or not project.dirty or (
-            project.id == self._last_project_id and project.revision == self._last_revision
+            recovery_key(project.id) == self._last_project_id and project.revision == self._last_revision
         ))
 
     def needs_autosave(self, project: Project | ProjectSaveSnapshot) -> bool:
@@ -65,18 +90,22 @@ class RecoveryManager:
 
     def generation(self, project_id: str) -> int:
         with self._lock:
-            return self._generations.get(project_id, 0)
+            return self._generations.get(recovery_key(project_id), 0)
 
     def cancel_pending(self, project_id: str) -> None:
         """Invalidate in-flight snapshots without removing completed backups."""
         with self._lock:
-            self._generations[project_id] = self._generations.get(project_id, 0) + 1
+            self._invalidate(recovery_key(project_id))
+
+    def _invalidate(self, key: str) -> None:
+        self._generations[key] = self._generations.get(key, 0) + 1
 
     def autosave(
         self, project: Project | ProjectSaveSnapshot, *, generation: int | None = None,
     ) -> Path | None:
+        key = recovery_key(project.id)
         with self._lock:
-            current_generation = self._generations.get(project.id, 0)
+            current_generation = self._generations.get(key, 0)
             if generation is None:
                 generation = current_generation
             if generation != current_generation or not self._needs_autosave(project):
@@ -87,7 +116,7 @@ class RecoveryManager:
                 saved_at = max(saved_at, self._last_saved_at + timedelta(microseconds=1))
             while True:
                 stamp = saved_at.strftime("%Y%m%dT%H%M%S%fZ")
-                destination = self.directory / f"{project.id}.recovery-{stamp}.fitproj"
+                destination = self.directory / f"{key}{_MARKER}{stamp}.fitproj"
                 if not destination.exists():
                     break
                 saved_at += timedelta(microseconds=1)
@@ -102,14 +131,14 @@ class RecoveryManager:
             snapshot = capture_project_snapshot(project) if isinstance(project, Project) else project
             save_project(snapshot, pending, update_project_path=False)
             with self._lock:
-                if generation != self._generations.get(project.id, 0):
+                if generation != self._generations.get(key, 0):
                     return None
                 os.replace(pending, destination)
                 identity = self._identity(destination)
                 if identity is not None:  # save_project validated it before publishing.
                     self._verdicts[destination] = identity, True
                 self._last_revision = revision
-                self._last_project_id = project.id
+                self._last_project_id = key
         finally:
             pending.unlink(missing_ok=True)
         fsync_directory(self.directory)
@@ -118,9 +147,11 @@ class RecoveryManager:
 
     def files(self, project_id: str | None = None) -> list[Path]:
         """Completed recovery files, including damaged copies for manual cleanup."""
-        pattern = f"{project_id}.recovery-*.fitproj" if project_id else "*.recovery-*.fitproj"
+        key = None if project_id is None else recovery_key(project_id)
         dated = []
-        for path in self.directory.glob(pattern):
+        for path in self.directory.glob(f"*{_MARKER}*.fitproj"):
+            if key is not None and copy_key(path) != key:
+                continue
             try:
                 dated.append((path.stat().st_mtime_ns, path.name, path))
             except FileNotFoundError:
@@ -169,7 +200,7 @@ class RecoveryManager:
             if not isinstance(name, str):
                 name = "Untitled"
             if name == "Untitled":
-                name += " — " + path.name.split(".recovery-", 1)[0]
+                name += " — " + copy_key(path)
             source = info.get("source_file", "")
             return {"name": name, "source_file": source if isinstance(source, str) else "", "readable": True}
         except (OSError, ValueError, KeyError, zipfile.BadZipFile):
@@ -185,17 +216,18 @@ class RecoveryManager:
         if project.name == "Untitled":
             project.name = info["name"]
         with self._lock:
-            self._generations[project.id] = self._generations.get(project.id, 0) + 1
+            self._invalidate(recovery_key(project.id))
             self._last_revision = -1
             self._last_project_id = None
         return project
 
     def clear(self, project_id: str) -> None:
+        key = recovery_key(project_id)
         with self._lock:
-            self._generations[project_id] = self._generations.get(project_id, 0) + 1
-            for path in self.directory.glob(f"{project_id}.recovery-*.fitproj"):
+            self._invalidate(key)
+            for path in self.files(project_id):
                 path.unlink(missing_ok=True)
-            if self._last_project_id == project_id:
+            if self._last_project_id == key:
                 self._last_revision = -1
                 self._last_project_id = None
 
@@ -204,10 +236,10 @@ class RecoveryManager:
         available = set(self.files())
         if not set(paths) <= available:
             raise ValueError(_("Only existing recovery copies in this cache can be deleted."))
-        ids = {path.name.split(".recovery-", 1)[0] for path in paths}
+        ids = {copy_key(path) for path in paths}
         with self._lock:
             for project_id in ids:
-                self._generations[project_id] = self._generations.get(project_id, 0) + 1
+                self._invalidate(project_id)
             for path in paths:
                 path.unlink(missing_ok=True)
             empty = {project_id for project_id in ids if not self.files(project_id)}

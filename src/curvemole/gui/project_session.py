@@ -32,6 +32,7 @@ from curvemole.core.project_handoff import (
     reply_to_request,
     request_control,
 )
+from curvemole.core.recovery import copy_key
 from curvemole.core.serialization import ProjectLock, load_project
 from curvemole.gui.dialogs import (
     BackgroundComponentsDialog,  # noqa: F401
@@ -232,7 +233,7 @@ class ProjectSession(QObject):
             if startup:
                 crashed = getattr(window, "_crashed_recovery_projects", set())
                 if not warning:
-                    paths = [path for path in paths if path.name.split(".recovery-", 1)[0] in crashed]
+                    paths = [path for path in paths if copy_key(path) in crashed]
             if not paths:
                 if not startup:
                     window._notify(window.tr("No recoverable sessions are available."))

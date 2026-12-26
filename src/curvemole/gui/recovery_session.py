@@ -5,6 +5,8 @@ import uuid
 
 from PySide6.QtCore import QLockFile
 
+from curvemole.core.recovery import copy_key, recovery_key
+
 
 class RecoverySession:
     def __init__(self, directory):
@@ -21,7 +23,7 @@ class RecoverySession:
                 projects = json.loads(marker.read_text(encoding="utf-8"))
                 if not isinstance(projects, list) or not all(isinstance(p, str) for p in projects):
                     raise ValueError("Invalid recovery session")
-                self.crashed_projects.update(projects)
+                self.crashed_projects.update(map(recovery_key, projects))
                 inactive.append((marker, lock))
             except (OSError, ValueError):
                 lock.unlock()
@@ -49,12 +51,13 @@ class RecoverySession:
         if self._finished:
             return
         if project_id is not None:
-            self.projects.add(project_id)
+            self.projects.add(recovery_key(project_id))
         temporary = self.marker.with_suffix(".tmp")
         temporary.write_text(json.dumps(sorted(self.projects)), encoding="utf-8")
         temporary.replace(self.marker)
 
     def resolve(self, project_id):
+        project_id = recovery_key(project_id)
         self.projects.discard(project_id)
         self.crashed_projects.discard(project_id)
         self.record()
@@ -64,7 +67,7 @@ class RecoverySession:
             return
         try:
             if preserve:
-                available = {path.name.split(".recovery-", 1)[0]
+                available = {copy_key(path)
                              for path in self.directory.glob("*.recovery-*.fitproj")}
                 self.projects.intersection_update(available)
             if preserve and self.projects:
