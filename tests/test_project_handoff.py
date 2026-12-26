@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import socket
+import time
 
 import pytest
 
@@ -13,6 +14,7 @@ from curvemole.core.project_handoff import (
     read_reply,
     reply_to_request,
     request_control,
+    withdraw_request,
 )
 from curvemole.core.serialization import ProjectLock, save_project
 
@@ -207,3 +209,29 @@ def test_owner_keeps_control_while_edits_made_during_save_are_unsaved(tmp_path, 
         window.project.dirty = False
         window.close()
         app.processEvents()
+
+
+@pytest.mark.parametrize("name", ["Cu[1].fitproj", "a*b?.fitproj" if os.name != "nt" else "a.fitproj"])
+def test_requests_are_found_for_names_with_wildcards(tmp_path, name):
+    request = request_control(tmp_path / name, "owner")
+    assert pending_requests(tmp_path / name, "owner") == [request]
+
+
+def test_answered_and_expired_sidecars_are_removed(tmp_path):
+    path = tmp_path / "p.fitproj"
+    recent = request_control(path, "owner")
+    reply_to_request(path, recent, accepted=False, reason="busy")
+    withdraw_request(path, recent)
+    withdraw_request(path, recent)
+    # The reply waits for synchronization; only its age makes it removable.
+    assert pending_requests(path, "owner") == []
+    assert read_reply(path, recent)["reason"] == "busy"
+    unrelated = tmp_path / "p.fitproj.lock.reply-notes.json"
+    other = tmp_path / f"other.fitproj.lock.reply-{'0' * 32}.json"
+    for file in (unrelated, other):
+        file.write_text("{}", encoding="utf-8")
+    old = time.time() - 3 * 24 * 3600
+    for file in tmp_path.iterdir():
+        os.utime(file, (old, old))
+    pending_requests(path, "owner")
+    assert set(tmp_path.iterdir()) == {unrelated, other}

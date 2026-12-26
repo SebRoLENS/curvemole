@@ -42,6 +42,10 @@ expire after 24 hours. After 3 minutes without a reply, the requesting computer
 shows a non-blocking notice; it may continue waiting, remain read-only, or use
 Save As to create an independent copy.
 
+The requesting computer deletes its request once it is answered, cancelled or
+expired. The owning computer deletes requests and replies older than 48 hours,
+when nobody can still be waiting for them.
+
 ## Saving and Save As
 
 A normal save verifies that the current session still owns its lock and that

@@ -32,6 +32,7 @@ from curvemole.core.project_handoff import (
     read_reply,
     reply_to_request,
     request_control,
+    withdraw_request,
 )
 from curvemole.core.recovery import copy_key
 from curvemole.core.serialization import ProjectLock, load_project, project_file_path
@@ -359,6 +360,8 @@ class ProjectSession(QObject):
     def _cancel_project_transfer(self) -> None:
         window = self.window
         window._transfer_monitor.stop()
+        if window._transfer_request is not None and window._transfer_path is not None:
+            withdraw_request(window._transfer_path, window._transfer_request)
         window._transfer_request = None
         window._transfer_path = None
         window._transfer_timeout_warned = False
