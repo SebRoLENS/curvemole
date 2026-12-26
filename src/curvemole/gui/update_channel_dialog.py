@@ -1,7 +1,5 @@
 """Persistent update channel choice with an explanation of beta tradeoffs."""
 
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -9,6 +7,8 @@ from PySide6.QtWidgets import (
     QRadioButton,
     QVBoxLayout,
 )
+
+from curvemole.gui.external import open_url
 
 
 class UpdateChannelDialog(QDialog):
@@ -50,7 +50,7 @@ class UpdateChannelDialog(QDialog):
         layout.addWidget(advanced)
         releases = QLabel(self.tr('<a href="{url}">Browse GitHub downloads</a>').format(
             url="https://github.com/SebRoLENS/curvemole/releases"), self)
-        releases.linkActivated.connect(lambda url: QDesktopServices.openUrl(QUrl(url)))
+        releases.linkActivated.connect(open_url)
         layout.addWidget(releases)
         (self.beta if channel == "beta" else self.stable).setChecked(True)
         buttons = QDialogButtonBox(

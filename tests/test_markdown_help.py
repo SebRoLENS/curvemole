@@ -61,7 +61,7 @@ def test_reader_renders_markdown_and_navigates_local_links(help_window, tmp_path
     dialog.find_next()  # Wrap around at the end of the manual.
     assert dialog.browser.textCursor().selectedText() == 'Caffè'
     opened = []
-    monkeypatch.setattr('curvemole.gui.documentation.QDesktopServices.openUrl', opened.append)
+    monkeypatch.setattr('PySide6.QtGui.QDesktopServices.openUrl', opened.append)
     dialog.browser.anchorClicked.emit(QUrl('https://example.org/manual'))
     assert [url.toString() for url in opened] == ['https://example.org/manual']
     dialog.close()

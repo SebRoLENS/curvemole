@@ -48,3 +48,22 @@ def open_with_host_application(target: str) -> bool:
         start_new_session=True,
     )
     return True
+
+
+def open_url(target) -> bool:
+    """Open a link (``str`` or ``QUrl``) with the desktop's own application.
+
+    A packaged Linux application must not pass its private libraries on to the
+    browser; elsewhere Qt opens the link.
+    """
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QDesktopServices
+
+    url = QUrl(target)
+    if getattr(sys, "frozen", False) or os.environ.get("APPIMAGE"):
+        try:
+            if open_with_host_application(url.toString(QUrl.ComponentFormattingOption.FullyEncoded)):
+                return True
+        except OSError:
+            pass  # let Qt try
+    return bool(QDesktopServices.openUrl(url))
