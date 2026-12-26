@@ -1029,9 +1029,16 @@ reuses the first file's parsing and column mapping. Enable it only if all files 
 share a layout. CurveMole does not silently guess a new mapping for an incompatible
 file in the same batch.
 
-Separated-spectrum mappings reuse column positions, so files with the same
-layout can have different headers. Each spectrum keeps the Y name from its
-own file. Ordinary batch mappings continue to use the selected column names.
+If you keep the spectra proposed for an instrument format, every file of the batch
+uses its own spectra, so a file with more spectra or another column layout is
+imported completely and correctly. An edited instrument mapping is reused only for
+files with the same kinds of columns; CurveMole reopens the dialog for the others.
+In text tables, separated spectra are matched by column name. When only the headers
+were renamed and the layout is the same, the column positions are used, so each
+spectrum keeps the name found in its own file; if a column moved or the number of
+columns differs, CurveMole asks. Columns that a later file has in addition to the
+first one are listed in a warning. Ordinary batch mappings use the selected column
+names.
 
 Files are imported in natural filename order: `scan_2` precedes `scan_10`, regardless
 of the order returned by the file chooser.
