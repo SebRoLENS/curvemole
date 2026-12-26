@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import os
 import threading
 import time
@@ -49,6 +50,25 @@ def single_threaded_worker_libraries():
                 for name in _saved_environment:
                     os.environ.pop(name, None)
                 _saved_environment.clear()
+
+
+def stop_with_parent() -> None:
+    """End this worker process as soon as the process that started it is gone.
+
+    Every pool initializer calls it. A parent that is killed or crashes cannot run
+    ``managed_process_pool``'s teardown, and an idle or busy worker would otherwise
+    keep running. The parent's sentinel is a pipe on Linux and macOS and a process
+    handle on Windows; the operating system signals both even after a crash.
+    """
+    parent = multiprocessing.parent_process()
+    if parent is None:
+        return
+
+    def watch() -> None:
+        parent.join()
+        os._exit(1)  # The computation in progress has no reader any more.
+
+    threading.Thread(target=watch, name="curvemole-parent-watch", daemon=True).start()
 
 
 @contextmanager

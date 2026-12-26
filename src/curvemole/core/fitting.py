@@ -36,7 +36,7 @@ from curvemole.core.numerics import (
     scale_jacobian,
 )
 from curvemole.core.parameters import EqualityParameterResolver, Parameter
-from curvemole.core.process_pool import bounded_results, managed_process_pool
+from curvemole.core.process_pool import bounded_results, managed_process_pool, stop_with_parent
 from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.core.worker_functions import registry_from_worker_formulas, worker_formula_specs
 from curvemole.i18n import _, ngettext
@@ -408,6 +408,7 @@ _FIT_WORKER_REGISTRY: FunctionRegistry | None = None
 
 def _init_fit_process(event: Any, formulas: Mapping[str, Any] | None = None) -> None:
     global _FIT_STOP_EVENT, _FIT_WORKER_REGISTRY
+    stop_with_parent()
     _FIT_STOP_EVENT = event
     _FIT_WORKER_REGISTRY = registry_from_worker_formulas(formulas or {})
 
