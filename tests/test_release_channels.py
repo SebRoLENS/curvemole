@@ -257,23 +257,32 @@ def test_missing_beta_document_does_not_create_partial_output(tmp_path):
     assert not output.exists()
 
 
-@pytest.mark.parametrize("corrupt_upload", [False, True])
-def test_beta_publication_checks_all_assets_and_never_sets_latest(tmp_path, monkeypatch, corrupt_upload):
+@pytest.mark.parametrize("corrupt_upload, signed, signing_note", [
+    (False, None, "Windows and macOS downloads are unsigned."),
+    (False, {"arm64": False, "x86_64": False}, "Windows and macOS downloads are unsigned."),
+    (False, {"arm64": True, "x86_64": True}, "Windows downloads are unsigned."),
+    (True, {"arm64": False, "x86_64": False}, None),
+])
+def test_beta_publication_checks_all_assets_and_never_sets_latest(
+        tmp_path, monkeypatch, corrupt_upload, signed, signing_note):
     from types import SimpleNamespace
 
     beta = beta_script()
     version = "1.0.2b1"
     for name in beta.expected_assets(version):
         (tmp_path / name).write_bytes(b"package")
+    for arch, value in (signed or {}).items():
+        (tmp_path / f"macos-signing-{arch}.json").write_text(json.dumps({"signed": value}))
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/example")
     monkeypatch.setenv("GITHUB_SHA", "a" * 40)
     # Publication validates GitHub uploads here; the new changelog renderer
     # has separate Git-history tests and should not depend on this fake SHA.
     import runpy
 
-    monkeypatch.setattr(runpy, "run_path", lambda *_args, **_kwargs: {
+    real_run_path = runpy.run_path
+    monkeypatch.setattr(runpy, "run_path", lambda path, *args, **kwargs: {
         "beta_changes": lambda *_args, **_kwargs: ("v1.0.1", "### Fixed\\n\\n- Beta fix.")
-    })
+    } if Path(path).name == "changelog_tools.py" else real_run_path(path, *args, **kwargs))
     commands = []
 
     def run(command, **kwargs):
@@ -305,6 +314,7 @@ def test_beta_publication_checks_all_assets_and_never_sets_latest(tmp_path, monk
         beta.publish(version, tmp_path)
         publish = next(command for command in commands if command[1:3] == ["release", "edit"])
         assert "--prerelease" in publish and "--latest=false" in publish
+        assert f"\n\n{signing_note}\n\n" in (tmp_path / "beta-notes.md").read_text(encoding="utf-8")
     assert not any("--latest" in command or "--prerelease=false" in command for command in commands)
 
 

@@ -64,17 +64,25 @@ def checksum_text(checks: dict[str, str]) -> str:
     return "".join(f"{value}  {name}\n" for name, value in sorted(checks.items()))
 
 
+def unsigned_macos_builds(signing: dict | None) -> list[str]:
+    return [arch for arch in ("arm64", "x86_64") if signing is None or not signing.get(arch)]
+
+
+def signing_summary(signing: dict | None = None) -> str:
+    """Name the unsigned downloads; without a build report assume all of them are."""
+    unsigned_macos = unsigned_macos_builds(signing)
+    if len(unsigned_macos) == 2:
+        return "Windows and macOS downloads are unsigned."
+    if unsigned_macos:
+        platform = "Apple Silicon" if unsigned_macos[0] == "arm64" else "Intel"
+        return f"Windows and the macOS {platform} download are unsigned."
+    return "Windows downloads are unsigned."
+
+
 def installation_notice(signing: dict | None = None) -> str:
     """Keep signing status and first-launch instructions above release downloads."""
-    unsigned_macos = [arch for arch in ("arm64", "x86_64")
-                      if signing is None or not signing.get(arch)]
-    if len(unsigned_macos) == 2:
-        title = "Windows and macOS downloads are unsigned."
-    elif unsigned_macos:
-        platform = "Apple Silicon" if unsigned_macos[0] == "arm64" else "Intel"
-        title = f"Windows and the macOS {platform} download are unsigned."
-    else:
-        title = "Windows downloads are unsigned."
+    unsigned_macos = unsigned_macos_builds(signing)
+    title = signing_summary(signing)
     instructions = [
         "**First launch after an official download**",
         "Only approve a download from this repository's official release page that you trust; "
