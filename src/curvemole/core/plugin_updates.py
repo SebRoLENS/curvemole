@@ -18,6 +18,7 @@ from curvemole.core.errors import CurveMoleError
 from curvemole.core.plugin_sandbox import parse_permissions
 from curvemole.core.plugins import PluginCandidate, PluginManager, PluginMetadata
 from curvemole.i18n import _
+from curvemole.plugin_fingerprint import excluded_from_fingerprint, fingerprint
 from curvemole.version import PLUGIN_API_VERSION
 
 DOWNLOAD_ROOT = "https://github.com/SebRoLENS/curvemole/releases/download/community-plugins-latest"
@@ -205,8 +206,8 @@ def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
                     or path.as_posix().casefold() in seen):
                 raise CurveMoleError(_("Unsafe or duplicate path in plugin archive."))
             seen.add(path.as_posix().casefold())
-            if "__pycache__" in path.parts or path.suffix.lower() in (".pyc", ".pyo"):
-                # Not covered by the fingerprint: cached bytecode is never installed.
+            if excluded_from_fingerprint(path) or path.suffix.lower() in (".pyc", ".pyo"):
+                # Not covered by the fingerprint, or bytecode: never installed.
                 continue
             destination = root.joinpath(*path.parts)
             if member.is_dir():
@@ -216,7 +217,6 @@ def _unpack(archive: bytes, root: Path, update: PluginUpdate) -> Path:
                 with bundle.open(member) as source, destination.open("wb") as output:
                     shutil.copyfileobj(source, output)
     folder = root / update.folder
-    from curvemole.plugin_fingerprint import fingerprint
     if fingerprint(folder) != update.sha256:
         raise CurveMoleError(_("Plugin checksum mismatch. Check for updates again and retry."))
     return folder
@@ -258,7 +258,7 @@ def _replace_source(record: dict, folder: Path, metadata: PluginMetadata):
         temporary = Path(tempfile.mkdtemp(prefix=".curvemole-plugin-update-", dir=target.parent))
         replacement = temporary / "replacement"
         shutil.copytree(target, replacement, symlinks=True,
-                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo"))
+                        ignore=shutil.ignore_patterns("__pycache__", ".pytest_cache", "*.pyc", "*.pyo"))
         new_files = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
         old_files = set(record.get("files", [])) | {original.name, previous.module or ""}
         for name in old_files - new_files:

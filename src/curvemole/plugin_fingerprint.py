@@ -2,7 +2,13 @@
 from __future__ import annotations
 
 import hashlib
-from pathlib import Path
+from pathlib import Path, PurePath
+
+
+def excluded_from_fingerprint(relative: PurePath) -> bool:
+    """Whether a plugin file is not hashed, and so must never be installed or executed."""
+    return (any(part in {"__pycache__", ".pytest_cache"} for part in relative.parts)
+            or relative.suffix == ".pyc")
 
 
 def fingerprint(folder: Path, *, excluded_paths=(), included_paths=None, sources=None) -> str:
@@ -22,7 +28,7 @@ def fingerprint(folder: Path, *, excluded_paths=(), included_paths=None, sources
             continue
         if path.is_symlink():
             raise ValueError("Symlinks are not allowed in plugins")
-        if any(part in {"__pycache__", ".pytest_cache"} for part in relative.parts) or path.suffix == ".pyc":
+        if excluded_from_fingerprint(relative):
             continue
         if path.is_file():
             digest.update(relative.as_posix().encode())
