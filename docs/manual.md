@@ -1834,9 +1834,11 @@ rejected by the fitter.
 
 ### 8.2 Built-in peak parameterization
 
-Every built-in peak uses signed integrated `area`, not peak height, as its intensity
-parameter. Negative areas produce negative peaks. This common parameterization makes
-areas comparable between different line shapes.
+The four peaks in this section (Gaussian, Lorentzian, Voigt and pseudo-Voigt) use signed
+integrated `area`, not peak height, as their intensity parameter. Negative areas produce
+negative peaks. This common parameterization makes areas comparable between line shapes.
+Most peaks of section 8.3a do the same; Breit-Wigner-Fano, Fano and Doniach-Šunjić use a
+height or amplitude instead, because their area is not finite.
 
 #### Gaussian
 
@@ -2423,14 +2425,16 @@ Doniach-Šunjić core-level line shape for metals (XPS), parametrised by amplitu
 
 **Parameters**
 
-- `amplitude`: Height of the alpha = 0 Lorentzian limit.
-- `center`: Line position.
+- `amplitude`: Height of the alpha = 0 Lorentzian limit (the maximum is higher).
+- `center`: Line position; for alpha > 0 the maximum lies at slightly higher x.
 - `gamma`: Lifetime half width.
 - `alpha`: Asymmetry (singularity index), 0 = Lorentzian. (typical: 0.05-0.2 for metals)
 
 **Notes**
 
 - The tail extends to higher x (binding-energy axis). For a kinetic-energy axis, reverse the axis.
+- With alpha = 0.1 the maximum lies 0.08 gamma above center and is 1.06 times amplitude; with alpha = 0.2, 0.18 gamma and 1.13 times.
+- The FWHM is searched within 200 gamma of center; above alpha of about 0.8 the upper half-maximum lies beyond it and no FWHM is reported.
 
 **References**
 
@@ -6294,7 +6298,7 @@ Import `FitMode` and `CancellationToken` from `curvemole.core.fitting`, and
 `SequentialFitPlan` from `curvemole.core.sequential_fit` (also exported by
 `curvemole.core`). The additional module-level helpers below are not root exports.
 `FunctionRegistry()` starts empty; `default_registry()` is a shared mutable
-registry containing the eight built-ins.
+registry containing the built-in functions (`curvemole functions list` prints them all).
 
 Choose Python for loops, conditionals, existing-project editing, transformations,
 masks, explicit uncertainty analysis, custom export selections, or acquisition
@@ -6583,6 +6587,9 @@ not `parameters`. Creation uses only valid function parameter specs: missing key
 use defaults, unknown initial keys are ignored, and values are clipped to spec
 bounds. Later explicit parameter validation rejects invalid values.
 
+The table lists the eight basic functions; `curvemole functions list` prints every
+built-in ID, and the manual (section 8) describes all of them.
+
 | Built-in ID | Parameters/defaults | Convention/metadata |
 | --- | --- | --- |
 | `gaussian` | `area=1`, `center=0`, `sigma=1` | Signed integrated area; Gaussian standard deviation; FWHM = `2.354820045*sigma` |
@@ -6595,9 +6602,9 @@ bounds. Later explicit parameter validation rejects invalid values.
 | `cubic_spline` | `y0=0` ... | Required `metadata={"x_nodes": [...]}`; at least two finite increasing nodes |
 
 Peak widths have lower bound `np.finfo(np.float64).tiny` (about 2.2e-308); area/center may be
-negative. Two-node splines use `np.interp` linear interpolation with constant
-endpoint tails. Splines with three or more nodes use natural cubic boundaries
-and cubic extrapolation. Components are not automatically marked as
+negative. Splines use natural cubic boundaries (two nodes give a straight line) and
+continue as a straight line outside the nodes, with the slope at the end node,
+whatever the number of nodes. Components are not automatically marked as
 background: set `.is_background=True`. Other component fields: `enabled=True`,
 `group=None`, `metadata`, `id`, `name`, `function_id`, `parameters`, `operator`,
 `output_scale=1.0` (multiplies the component output).
@@ -7068,7 +7075,8 @@ instrument noise.
 `FitResult` fields: `success`, `mode`, `message`, `status`, `evaluations`,
 `parameters`, `curve_outputs`, `statistics`, `warnings`, `settings`,
 `free_parameter_paths`, `covariance`, `correlation`, `timestamp`,
-`elapsed_seconds`, `cancelled`, `paused_curve_id`, `provenance`.
+`elapsed_seconds`, `cancelled`, `paused_curve_id`, `provenance`, `x_warnings`
+(the warnings about X uncertainties, also included in `warnings`).
 
 `parameters[path]` is `ParameterEstimate` with `path`, `value`, `standard_error`,
 `ci_low`, `ci_high`, `minimum`, `maximum`, `status`, `link`, `at_bound`, `fixed`,
@@ -8164,15 +8172,14 @@ Peak areas and centers are unbounded by default. Positive built-in width lower
 bounds are the float64 normal minimum (about `2.225e-308`). `Component.create` clamps initial values to the
 function's default bounds; explicit constraint bounds are subsequently validated
 against the resulting value. Set sensible positive initial widths and physically
-appropriate bounds explicitly. All eight functions are usable as any component
+appropriate bounds explicitly. All built-in functions are usable as any component
 role. Construction options are distinct from fitted parameters: polynomial
 `metadata.order` must be an actual integer from 0 through 50 (not `2.0`, a string,
 or a Boolean). Function-declared option defaults are inserted by
 `Component.create`; declared option types/ranges are validated before parameter
 construction. Python/plugin point-initialization callbacks are not YAML stages.
-Two spline nodes use linear interpolation between the nodes and constant
-endpoint values outside that interval; three or more use a natural cubic spline
-with extrapolation.
+A spline is a natural cubic spline (a straight line with two nodes). Outside the
+nodes it continues as a straight line with the slope at the end node.
 
 Global composition first sums all Add functions and subtracts all Subtract
 functions. Multiply, Divide and Convolve then act on that complete sum. Their
@@ -8271,7 +8278,8 @@ derivative, order: 1, ...}` or `{operation: normalize_snv}` (`normalize_peak`,
 `normalize_interval_area`, `normalize_interval_mean`, `normalize_minmax`,
 `normalize_snv` with the fields above). Smoothing and derivatives propagate Y
 uncertainties exactly and mark them as correlated; fit raw data when you need
-unbiased widths and χ². `average` adds its spectrum (default name “Average of N
+unbiased widths and χ². `normalize_interval_area` integrates between exactly the two
+limits. `average` and `resample` leave masked points out. `average` adds its spectrum (default name “Average of N
 spectra”) to the series of the first selected curve; `resample` adds a series
 “<series> (resampled)” per source series. Select the created spectra in later
 steps or models with `match` on their names, for example `match: "Average*"`.
