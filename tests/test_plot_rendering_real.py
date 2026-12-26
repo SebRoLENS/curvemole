@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from curvemole import Curve, Project
+from curvemole import Component, Curve, Project
 
 
 @pytest.fixture
@@ -111,3 +111,72 @@ def test_log_y_error_bars_reaching_zero_stay_visible(shown, count):
     assert workspace._error_items[curve.id].dataBounds(1)[0] > -1
     other = np.flatnonzero(np.isclose(xx, 60) & np.isfinite(yy))
     assert yy[other].min() == pytest.approx(np.log10(0.5))
+
+
+def _log_span(values):
+    return np.log10(np.min(values)), np.log10(np.max(values))
+
+
+@pytest.mark.parametrize("with_model", [False, True])
+@pytest.mark.parametrize("route", ["action", "context menu"])
+@pytest.mark.parametrize("start", [0.0, 1.0])
+def test_changing_the_axis_scale_frames_the_data(shown, start, route, with_model):
+    x = np.linspace(start, 1000, 500)
+    curve = Curve("d", x, np.linspace(500, 1500, 500))
+    components = [(curve, Component.create("constant", initial={"offset": 900.0}))] if with_model else []
+    window, workspace = shown(curve, components=components)
+
+    def set_x(enabled):
+        if route == "action":
+            window.log_x_action.setChecked(enabled)
+        else:
+            workspace.plot.ctrl.logXCheck.setChecked(enabled)
+        _process()
+        return workspace.view_box.viewRange()
+
+    def close_to(view, low, high):
+        margin = 0.15 * (high - low)
+        return low - margin <= view[0] <= low and high <= view[1] <= high + margin
+
+    linear = workspace.view_box.viewRange()
+    view = set_x(True)
+    assert close_to(view[0], *_log_span(x[x > 0]))
+    assert view[1] == pytest.approx(linear[1], abs=5)  # x = 0 has no place on a log axis
+    assert workspace.residual_plot.ctrl.logXCheck.isChecked()
+    residual_x = workspace.residual_plot.getViewBox().viewRange()[0]
+    assert residual_x == pytest.approx(view[0], abs=0.2)
+    window.log_y_action.setChecked(True)
+    _process()
+    assert close_to(workspace.view_box.viewRange()[1], *_log_span(curve.y))
+    window.log_y_action.setChecked(False)
+    assert set_x(False)[0] == pytest.approx(linear[0])
+    # Redraws that do not change the scale still keep a zoom chosen by hand.
+    workspace.view_box.setRange(xRange=(100, 200), yRange=(600, 700), padding=0)
+    workspace.refresh()
+    assert workspace.view_box.viewRange()[0] == pytest.approx([100, 200])
+
+
+def test_log_scale_without_positive_data_does_not_fail(shown):
+    curve = Curve("d", np.linspace(-5, -1, 50), np.linspace(-3, 0, 50))
+    window, workspace = shown(curve)
+    window.log_x_action.setChecked(True)
+    window.log_y_action.setChecked(True)
+    _process()
+    window.log_x_action.setChecked(False)
+    window.log_y_action.setChecked(False)
+    _process()
+    low, high = workspace.view_box.viewRange()[0]
+    assert low <= -5 and high >= -1 and high - low < 6
+
+
+def test_log_scale_changed_while_editing_points_does_not_restore_the_old_range(shown):
+    x = np.linspace(1, 1000, 500)
+    curve = Curve("d", x, np.exp(-((x - 300) / 50) ** 2) + 1)
+    peak = Component.create("gaussian", initial={"area": 90.0, "center": 300.0, "sigma": 35.0})
+    window, workspace = shown(curve, components=[(curve, peak)])
+    window.edit_component_points(peak.id)
+    window.log_x_action.setChecked(True)
+    workspace.cancel_placement()
+    _process()
+    low, high = workspace.view_box.viewRange()[0]
+    assert -0.5 < low <= 0 and 3 <= high < 3.5

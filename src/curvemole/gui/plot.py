@@ -440,8 +440,8 @@ class PlotWorkspace(QWidget):
         # Items other than PlotDataItem (mask regions, handles, labels, previews)
         # are placed in view coordinates, so redraw them when an axis scale changes,
         # also from pyqtgraph's own plot context menu.
-        self.plot.ctrl.logXCheck.toggled.connect(lambda *_: self.refresh())
-        self.plot.ctrl.logYCheck.toggled.connect(lambda *_: self.refresh())
+        self.plot.ctrl.logXCheck.toggled.connect(self.view_state._axis_scale_changed)
+        self.plot.ctrl.logYCheck.toggled.connect(self.view_state._axis_scale_changed)
         self.plot.autoBtn.clicked.disconnect()
         self.plot.autoBtn.clicked.connect(lambda: self.auto_range())
         self.plot.showGrid(x=True, y=True, alpha=0.15)
@@ -461,6 +461,9 @@ class PlotWorkspace(QWidget):
             axisItems={side: ScientificAxisItem(side) for side in ("bottom", "left")},
         )
         self.residual_plot.setXLink(self.plot)
+        # The two plots share one X range, so they must share its scale as well.
+        self.residual_plot.ctrl.logXCheck.toggled.connect(
+            lambda enabled: self.plot.setLogMode(x=enabled, y=None))
         # Residual Y follows the residuals of the visible X range until the user
         # zooms or pans the residual axis by hand (View all resets that choice).
         self._residual_view_manual = False

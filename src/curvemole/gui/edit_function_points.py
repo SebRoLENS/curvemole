@@ -108,6 +108,7 @@ class FunctionPointEditor(QObject):
         self.legacy_view = bool(getattr(workspace, "_background_subtracted_view", False))
         self.viewport = (copy.deepcopy(workspace.view_box.viewRange()),
                          copy.deepcopy(workspace.residual_plot.getViewBox().viewRange()))
+        self.view_scale = workspace._log_axes()
         self.initial_points = _normalise_points(points)
         self.original = copy.deepcopy(component.to_dict())
         self.draft = self._effective_component()
@@ -274,9 +275,13 @@ class FunctionPointEditor(QObject):
                 self.legacy_view or any(o.background == "subtract" and not o.original for o in self.view_options.values()))
             window.background_subtracted_view_action.blockSignals(False)
             workspace.refresh()
-            main, residual = self.viewport
-            workspace.view_box.setRange(xRange=main[0], yRange=main[1], padding=0)
-            workspace.residual_plot.getViewBox().setRange(yRange=residual[1], padding=0)
+            if workspace._log_axes() != self.view_scale:
+                # The saved range is in the units of the previous axis scale.
+                workspace.auto_range()
+            else:
+                main, residual = self.viewport
+                workspace.view_box.setRange(xRange=main[0], yRange=main[1], padding=0)
+                workspace.residual_plot.getViewBox().setRange(yRange=residual[1], padding=0)
         # Do not retain a replaced project's arrays in this reusable controller.
         self.project = self.draft = self.original = None
         self.view_options = {}
