@@ -494,6 +494,13 @@ class _Problem:
         while pending:
             path = pending.pop()
             if path not in self.parameters:
+                other = next((curve_id for curve_id in sorted(models, key=len, reverse=True)
+                              if path.startswith(curve_id + ".")
+                              and path in models[curve_id].parameter_map(curve_id)), None)
+                if other is not None:
+                    raise ConstraintError(_(
+                        "A parameter is linked to {path}, which belongs to another spectrum. "
+                        "Use a global fit that includes both spectra, or remove the link.").format(path=path))
                 raise ConstraintError(_("Linked parameter does not exist: {path}").format(path=path))
             link = self.parameters[path].link
             if link:
@@ -527,7 +534,7 @@ class _Problem:
             self.curves, self.models, self.parameters, self.free_paths, self._data)
         self._jacobian_sparsity = None
         if structure is not None:
-            from scipy.optimize._numdiff import group_columns
+            from curvemole.core.numdiff import group_columns
             self._jacobian_sparsity = (structure, group_columns(structure))
 
     @property
@@ -553,7 +560,7 @@ class _Problem:
             values = self.coordinates.decode(vector)
             for path, value in values.items():
                 self.parameters[path].value = float(value)
-        if commit:
+        if commit and self.coordinates is None:  # linked values; dynamic ones are already written
             for path, value in values.items():
                 self.parameters[path].value = float(value)
         return values
@@ -686,7 +693,7 @@ class _Problem:
             values = self.values(point)
             return np.asarray([values[path] for path in self.free_paths])
 
-        from scipy.optimize._numdiff import approx_derivative
+        from curvemole.core.numdiff import approx_derivative
         try:
             return np.atleast_2d(approx_derivative(
                 physical,
@@ -728,9 +735,8 @@ class _Problem:
     def jacobian(self, vector: np.ndarray, *, dense: bool = False):
         # Keep numerical-difference probes out of the solver's nfev budget.
         # Use SciPy's bound-aware three-point (central) differences.
-        from scipy.optimize._numdiff import approx_derivative
-
         from curvemole.core.models import ComponentCache
+        from curvemole.core.numdiff import approx_derivative
 
         cache = ComponentCache()
         # Fill the cache at the base point (this also yields f0), then let the
@@ -1133,6 +1139,7 @@ class Fitter:
             initial = np.clip(np.where(problem.negligible, np.where(initial < 0, -scales, scales), initial),
                               lower, upper)
             execution = {'curve_ids': [curve.id for curve in curves],
+                         'curve_names': [curve.name for curve in curves],
                          'parameter_order': list(problem.free_paths),
                          'initial_solver_vector': initial.tolist(),
                          'parameter_scales': scales.tolist()}
@@ -1456,10 +1463,13 @@ class Fitter:
         if not least_squares.success:
             warnings.append(_("Solver did not converge: {message}").format(message=least_squares.message))
         warnings.extend(execution.get("global_search", {}).get("warnings", []))
+        if covariance is not None and not absolute_noise_scale(settings, curves):
+            warnings.extend(_unequal_noise_warning(problem, curves, outputs))
         # Per-execution outcome: a batch merges its spectra into one result, whose
         # own counts and convergence flag then describe the whole batch.
         execution["evaluations"] = int(least_squares.nfev)
         execution["success"] = bool(least_squares.success)
+        execution["warnings"] = list(warnings)
         result = FitResult(
             success=bool(least_squares.success),
             mode=plan.mode,
@@ -1765,7 +1775,7 @@ def _parameter_estimates(
     all_paths = [path for path, parameter in problem.parameters.items()
                  if parameter.link and not (parameter.fixed and parameter.link_relation != "equal")]
     if covariance is not None and all_paths:
-        from scipy.optimize._numdiff import approx_derivative
+        from curvemole.core.numdiff import approx_derivative
 
         def linked(point):
             current = problem.values(point)
@@ -1809,9 +1819,10 @@ def _parameter_estimates(
             problem.coordinates.domains[path] if problem.coordinates is not None
             else (parameter.minimum, parameter.maximum)
         )
-        at_bound = (
+        constant = parameter.fixed and not (parameter.link and parameter.link_relation == "equal")
+        at_bound = not constant and ((
             math.isfinite(minimum) and abs(value - minimum) <= tolerance
-        ) or (math.isfinite(maximum) and abs(value - maximum) <= tolerance)
+        ) or (math.isfinite(maximum) and abs(value - maximum) <= tolerance))
         if at_bound:
             warnings.append(_("Parameter '{path}' is at an active bound; its interval is asymmetric.").format(
                 path=path))
@@ -1834,7 +1845,7 @@ def _parameter_estimates(
             status=parameter.status,
             link=parameter.link,
             at_bound=at_bound,
-            fixed=parameter.fixed and not (parameter.link and parameter.link_relation == "equal"),
+            fixed=constant,
             link_relation=parameter.link_relation,
             link_tolerance=parameter.link_tolerance,
             link_tolerance_mode=parameter.link_tolerance_mode,
@@ -1842,6 +1853,33 @@ def _parameter_estimates(
             global_maximum=global_maximum,
         )
     return estimates
+
+
+def _unequal_noise_warning(problem: _Problem, curves: Sequence[Curve],
+                           outputs: Mapping[str, CurveFitOutput]) -> list[str]:
+    """Warn when one residual variance is estimated for spectra with very different noise."""
+    variances = []
+    for curve in curves:
+        residual = outputs[curve.id].weighted_residual
+        # Small spectra scatter too much to compare; exact synthetic data only
+        # leaves rounding, whose ratio means nothing.
+        observed = weighted_residual(problem._data[curve.id][1], problem._data[curve.id][2],
+                                     problem.objective_weight(curve))
+        if len(residual) < 10:
+            continue
+        variance = float(np.mean(residual ** 2))
+        if variance > (1e-9 * characteristic_scale(observed)) ** 2:
+            variances.append((variance, curve.name))
+    if len(variances) < 2:
+        return []
+    low, high = min(variances), max(variances)
+    if high[0] <= 10 * low[0]:
+        return []
+    return [_("The residual noise differs strongly between the fitted spectra ('{high}' has {ratio:.0f} times "
+              "the variance of '{low}'), but this global fit assumes the same noise for all: standard errors "
+              "can be far too small for one spectrum and too large for another, and the noisier spectrum "
+              "dominates shared parameters. Provide Y errors for every spectrum.").format(
+                  high=high[1], low=low[1], ratio=high[0] / low[0])]
 
 
 def _global_statistics(
@@ -1910,6 +1948,17 @@ def _information_criteria(result, deviance: float, parameter_count: int, n: int)
     result["BIC"] = deviance + parameter_count * math.log(n)
 
 
+def _single_curve_name(result: FitResult) -> str | None:
+    names = [name for execution in result.provenance.get("executions", [])
+             for name in execution.get("curve_names", [])]
+    return names[0] if len(names) == 1 else None
+
+
+def _named_warning(warning: str, name: str | None) -> str:
+    """Say which spectrum of a batch a warning is about, unless it already does."""
+    return warning if not name or name in warning else f"{name}: {warning}"
+
+
 def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSettings, *, infer=True) -> FitResult:
     if not results:
         return FitResult(
@@ -1930,7 +1979,8 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
         return results[0]
     parameters = {path: value for result in results for path, value in result.parameters.items()}
     outputs = {path: value for result in results for path, value in result.curve_outputs.items()}
-    warnings = [warning for result in results for warning in result.warnings]
+    warnings = [_named_warning(warning, name) for result in results
+                for name in [_single_curve_name(result)] for warning in result.warnings]
     free_paths = [path for result in results for path in result.free_parameter_paths]
     completed = sum(result.success for result in results)
     if completed == len(results):
@@ -1982,5 +2032,6 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
         correlation=correlation,
         provenance={'executions': [execution for result in results
                                    for execution in result.provenance.get('executions', [])]},
-        x_warnings=[warning for result in results for warning in result.x_warnings],
+        x_warnings=[_named_warning(warning, name) for result in results
+                    for name in [_single_curve_name(result)] for warning in result.x_warnings],
     )
