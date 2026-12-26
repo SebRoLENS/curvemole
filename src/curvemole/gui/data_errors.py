@@ -74,8 +74,10 @@ class DenseErrorBars(pg.PlotDataItem):
             self._low = np.where(drawn, y - widths[0], y)
             self._high = np.where(drawn, y + widths[1], y)
         sx = curve.current_sigma_x
-        self._left = x if sx is None else x - sx
-        self._right = x if sx is None else x + sx
+        # An unusable X uncertainty only removes the X bar, as at low density.
+        drawn_x = np.zeros(len(x), dtype=bool) if sx is None else np.isfinite(sx) & (sx > 0)
+        self._left = np.where(drawn_x, x - (0 if sx is None else sx), x)
+        self._right = np.where(drawn_x, x + (0 if sx is None else sx), x)
         self._valid = valid & np.isfinite(x) & np.isfinite(y)
         for array in (self._low, self._high, self._left, self._right):
             self._valid &= np.isfinite(array)
@@ -108,9 +110,15 @@ class DenseErrorBars(pg.PlotDataItem):
             return
         self._updating = True
         try:
+            # While an item is being added, getViewBox() can return the graphics
+            # widget, which has no view range: use the whole data range then.
             view = self.getViewBox()
-            pixels = max(1, int(view.width())) if view is not None else 1000
-            lower, upper = view.viewRange()[0] if view is not None else self._bounds[0]
+            if isinstance(view, pg.ViewBox):
+                pixels, (lower, upper) = max(1, int(view.width())), view.viewRange()[0]
+            else:
+                pixels, (lower, upper) = 1000, self.dataBounds(0)
+                if lower is None:
+                    lower, upper = 0.0, 1.0
             display_x = self._source_x
             if self.opts["logMode"][0]:
                 with np.errstate(divide="ignore", invalid="ignore"):
