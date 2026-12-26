@@ -26,6 +26,7 @@ from curvemole.i18n import _
 if TYPE_CHECKING:
     import pandas as pd
 
+    from curvemole.core.export.tables import AnalysisTables
     from curvemole.core.fitting import FitResult
     from curvemole.core.project import Project
     from curvemole.core.registry import FunctionRegistry
@@ -364,7 +365,8 @@ def provenance_rows(project: Project, result: FitResult | None) -> list[dict[str
 
 
 def export_results_workbook(project: Project, path: str | Path, *, result: FitResult | None = None,
-                            registry: FunctionRegistry | None = None) -> Path:
+                            registry: FunctionRegistry | None = None,
+                            shared: AnalysisTables | None = None) -> Path:
     """Data, components, parameters with uncertainties, fit statistics and provenance.
 
     Fit statistics appear twice: the long "Fit statistics" sheet (one row per
@@ -372,16 +374,15 @@ def export_results_workbook(project: Project, path: str | Path, *, result: FitRe
     and per global fit, see :func:`curvemole.core.fit_statistics.fit_statistics_table`).
     """
     from curvemole.core.export.common import _registry_for_project
-    from curvemole.core.export.tables import analysis_dataframes, parameter_dataframe
-    from curvemole.core.fit_statistics import fit_statistics_table
+    from curvemole.core.export.tables import AnalysisTables
     from curvemole.core.fitting import FitResult as _FitResult
     from curvemole.core.results_store import ResultKey
 
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), _FitResult):
         result = project.results[ResultKey.LAST_FIT]
     registry = registry or _registry_for_project(project)
-    observations, components, curves = analysis_dataframes(project, registry=registry, result=result)
-    parameters = parameter_dataframe(project, result, registry=registry)
+    shared = shared or AnalysisTables(project, result, registry)
+    observations, components, curves = shared.analysis
     single_x = {curve.x_unit for curve in project.curves}
     single_y = {curve.y_unit for curve in project.curves}
     data_units: dict[str, str] = {}
@@ -399,9 +400,9 @@ def export_results_workbook(project: Project, path: str | Path, *, result: FitRe
     return write_workbook(path, {
         "Data": observations,
         "Components": components,
-        "Parameters": parameters,
-        "Fit statistics": fit_statistics_rows(project, result),
-        "Statistics by spectrum": fit_statistics_table(project, result),
+        "Parameters": shared.parameters,
+        "Fit statistics": shared.statistics,
+        "Statistics by spectrum": shared.statistics_by_spectrum,
         "Curves": curves,
         "Provenance": provenance_rows(project, result),
     }, units=units, columns={"Fit statistics": ["curve_id", "curve", "scope", "statistic", "value"],

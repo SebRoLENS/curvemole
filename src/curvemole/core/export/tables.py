@@ -9,6 +9,7 @@ import re
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import asdict
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -424,6 +425,42 @@ def fit_statistics_dataframe(project: Project, result: FitResult | None = None) 
         result = project.results[ResultKey.LAST_FIT]
     return pd.DataFrame(fit_statistics_rows(project, result),
                         columns=["curve_id", "curve", "scope", "statistic", "value"])
+
+
+class AnalysisTables:
+    """Tables of one export, each computed once and shared by its CSV, XLSX and HDF5 files.
+
+    Valid only while the project does not change; the frames must not be modified.
+    """
+
+    def __init__(self, project: Project, result: FitResult | None, registry: FunctionRegistry | None) -> None:
+        self._project, self._result, self._registry = project, result, registry
+
+    @cached_property
+    def analysis(self) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        return analysis_dataframes(self._project, registry=self._registry, result=self._result)
+
+    @cached_property
+    def model_grid(self) -> tuple[pd.DataFrame, pd.DataFrame]:
+        return model_grid_dataframes(self._project, registry=self._registry, result=self._result)
+
+    @cached_property
+    def parameters(self) -> pd.DataFrame:
+        return parameter_dataframe(self._project, self._result, registry=self._registry)
+
+    @cached_property
+    def peaks(self) -> pd.DataFrame:
+        return peaks_dataframe(self._project, registry=self._registry, result=self._result)
+
+    @cached_property
+    def statistics(self) -> pd.DataFrame:
+        return fit_statistics_dataframe(self._project, self._result)
+
+    @cached_property
+    def statistics_by_spectrum(self) -> pd.DataFrame:
+        from curvemole.core.fit_statistics import fit_statistics_table
+
+        return fit_statistics_table(self._project, self._result)
 
 
 def curve_metadata_dataframe(project: Project) -> pd.DataFrame:

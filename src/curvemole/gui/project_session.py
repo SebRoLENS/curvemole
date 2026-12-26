@@ -427,7 +427,8 @@ class ProjectSession(QObject):
             requests = pending_requests(lock.project_path, lock.session_id)
             if requests:
                 # Never release ownership while a fit or save is in progress.
-                if window.task_running or window._manual_save_controller.busy:
+                if (window.task_running or window._manual_save_controller.busy
+                        or getattr(window, "_project_loading", False)):
                     lock.heartbeat()
                     return
                 request = requests[0]

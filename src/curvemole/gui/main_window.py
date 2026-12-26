@@ -71,7 +71,7 @@ from shiboken6 import getCppPointer
 
 from curvemole.core.calculator import apply_calculator_request
 from curvemole.core.data import Curve, CurveState, Series
-from curvemole.core.errors import ConstraintError
+from curvemole.core.errors import ConstraintError, FitCancelled
 from curvemole.core.export import export_bundle, export_function_parameters
 from curvemole.core.file_names import safe_file_stem
 from curvemole.core.fitting import (
@@ -115,6 +115,7 @@ from curvemole.gui.dialogs import (
     PluginManagerDialog,
 )
 from curvemole.gui.dock_collapse import DockCollapseControls, DockViewport
+from curvemole.gui.export_progress import export_progress
 from curvemole.gui.external import open_with_host_application
 from curvemole.gui.legacy_updates import _update_notification_due  # noqa: F401
 from curvemole.gui.panels import (
@@ -2119,21 +2120,25 @@ class MainWindow(QMainWindow):
                     return
             try:
                 result = self._last_fit_result()
-                summary = export_bundle(
-                    self.project,
-                    dialog.destination(),
-                    result=result,
-                    current_view=snapshot,
-                    versioned=dialog.versioned.isChecked(),
-                    overwrite=overwrite,
-                    include_uncertainty_samples=dialog.full_samples.isChecked(),
-                    selection=dialog.selection(),
-                )
+                with export_progress(self) as progress:
+                    summary = export_bundle(
+                        self.project,
+                        dialog.destination(),
+                        progress=progress,
+                        result=result,
+                        current_view=snapshot,
+                        versioned=dialog.versioned.isChecked(),
+                        overwrite=overwrite,
+                        include_uncertainty_samples=dialog.full_samples.isChecked(),
+                        selection=dialog.selection(),
+                    )
                 self.project.touch()
                 self._notify(
                     self.tr("Export complete: {created} created, {updated} updated.").format(
                         created=len(summary.created), updated=len(summary.updated))
                 )
+            except FitCancelled:
+                self._notify(self.tr("Export cancelled. No file was changed."))
             except Exception as exc:
                 self._show_error(self.tr("Export analysis"), exc)
 
@@ -4270,6 +4275,9 @@ class MainWindow(QMainWindow):
         self._queue_tool_tab_refresh()
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if getattr(self, "_project_loading", False):
+            event.ignore()  # Its own dialog offers Cancel.
+            return
         if self.automation_runner.process is not None:
             QMessageBox.information(self, self.tr("Automation running"),
                                     self.tr("Stop the automation or wait for it to finish before closing."))

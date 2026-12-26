@@ -1215,7 +1215,7 @@ Import from `curvemole.core.export`; the `xlsx.` functions need
 | `peaks_dataframe(project, *, registry=None, result=None)` | Derived quantities (area, FWHM, ...) with delta-method `standard_error` |
 | `fit_statistics_dataframe(project, result=None)` / `curve_metadata_dataframe(project)` | Long-format fit statistics / import and instrument metadata |
 | `value_with_error(value, error)` | Formatted value/error string |
-| `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists |
+| `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None, progress=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists. `progress(done, total, relative_path)` is called before each file; an exception it raises cancels the export and no file is published |
 
 `ExportSelection` defaults all fields True except `original_x=False`: `x`, `y`,
 `total_fit`, `residual`, `background`, `components`, `sigma_y`, `weights`,
