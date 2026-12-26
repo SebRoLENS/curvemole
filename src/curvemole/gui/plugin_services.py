@@ -114,9 +114,16 @@ class PluginServices:
         return (window.project.id, curve.id if curve else None,
                 curve.content_hash if curve else None, curve.name if curve else None)
 
-    def spectrum_snapshot(self, *, include_selected=False, include_models=False, include_settings=False):
+    def spectrum_ids(self):
+        """Identifiers of every spectrum in project order, without copying data."""
+        return tuple(curve.id for curve in self._window().project.curves)
+
+    def spectrum_snapshot(self, *, include_selected=False, include_models=False, include_settings=False,
+                          curve_ids=()):
         """Detached requested spectra, optionally models/settings; no fit history.
 
+        The active spectrum is always included; ``curve_ids`` adds any others (identifiers
+        no longer in the project are ignored).
         All models are included together when requested, so links to parameters
         in other spectra still resolve. Fit results and resampling stay omitted.
         """
@@ -126,8 +133,7 @@ class PluginServices:
 
         window = self._window()
         selected = tuple(window.curve_tree.selected_curve_ids()) if include_selected else ()
-        ids = set(selected)
-        ids.add(window.active_curve_id)
+        ids = {*selected, *curve_ids, window.active_curve_id}
         groups = []
         for series in window.project.dataset.series:
             curves = [curve for curve in series.curves if curve.id in ids]
@@ -442,13 +448,14 @@ class PluginServices:
                 "curves": [c.id for g in groups for c in g.curves]}
 
     def apply_x_formula(self, curve_ids, formula, *, description="Convert X axis",
-                        x_label=None, x_unit=None, metadata_key=None, metadata=None):
+                        x_label=None, x_unit=None, metadata_key=None, metadata=None, settings=None):
         """Apply a replayable calculator formula ``x = f(x)`` to several spectra.
 
         A single undoable step; relabels the axis and stores ``metadata`` under
-        ``metadata_key`` on each curve. ``formula`` and ``metadata`` may be callables
-        taking the curve id, for values that differ per spectrum (a formula returning
-        None leaves that spectrum unchanged). Fits of the changed spectra become stale.
+        ``metadata_key`` on each curve. ``formula``, ``x_label``, ``x_unit`` and ``metadata``
+        may be callables taking the curve id, for values that differ per spectrum (a formula
+        returning None leaves that spectrum unchanged). ``settings`` replaces this plugin's
+        settings in the same step. Fits of the changed spectra become stale.
         Fit and mask ranges follow the new X, so they keep selecting the same points;
         models do not, and the user is told.
         """
@@ -460,7 +467,9 @@ class PluginServices:
         from curvemole.core.calculator import apply_custom_formula, follow_x_change
         from curvemole.gui.x_change import range_state, report_x_change, restore_ranges, x_changed
 
-        formulas, metas, ranges = {}, {}, {}
+        settings = copy.deepcopy(settings)
+        json.dumps(settings, allow_nan=False)
+        formulas, metas, labels, ranges = {}, {}, {}, {}
         moved, unconverted = [], []
         for identity in dict.fromkeys(curve_ids):
             curve = window.project.dataset.curve(identity)
@@ -469,6 +478,8 @@ class PluginServices:
                 continue
             value = copy.deepcopy(self._plugin_call(metadata, identity) if callable(metadata) else metadata)
             json.dumps(value, allow_nan=False)
+            labels[identity] = tuple(self._plugin_call(item, identity) if callable(item) else item
+                                     for item in (x_label, x_unit))
             trial = copy.deepcopy(curve)
             apply_custom_formula(trial, "x", text)  # validate on a copy first
             if x_changed(curve, trial):
@@ -487,7 +498,16 @@ class PluginServices:
                 else missing)
             for i in ids for c in [window.project.dataset.curve(i)]
         }
+        plugin_data = window.project.ui_state.get("plugin_data", {})
+        previous_settings = copy.deepcopy(plugin_data[self.owner]) if self.owner in plugin_data else missing
         applied = {}
+
+        def store_settings(value):
+            data = window.project.ui_state.setdefault("plugin_data", {})
+            if value is missing:
+                data.pop(self.owner, None)
+            else:
+                data[self.owner] = copy.deepcopy(value)
 
         def mine(item, identity):
             reference = applied.get(identity)
@@ -502,12 +522,15 @@ class PluginServices:
                 elif not any(mine(t, identity) for t in current.transformations):
                     applied[identity] = apply_custom_formula(current, "x", formulas[identity])
                 restore_ranges(current, ranges[identity][1])
-                if x_label is not None:
-                    current.x_label = str(x_label)
-                if x_unit is not None:
-                    current.x_unit = str(x_unit)
+                label, unit = labels[identity]
+                if label is not None:
+                    current.x_label = str(label)
+                if unit is not None:
+                    current.x_unit = str(unit)
                 if metadata_key:
                     current.metadata[metadata_key] = copy.deepcopy(metas[identity])
+            if settings is not None:
+                store_settings(settings)
 
         def undo():
             for identity in ids:
@@ -522,6 +545,8 @@ class PluginServices:
                         current.metadata.pop(metadata_key, None)
                     else:
                         current.metadata[metadata_key] = copy.deepcopy(old)
+            if settings is not None:
+                store_settings(previous_settings)
 
         window._push_change(str(description), redo, undo, modified_curve_ids=set(ids))
         report_x_change(window, moved, unconverted)

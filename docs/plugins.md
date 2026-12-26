@@ -749,6 +749,11 @@ raises `ValueError` for unsupported files, so validate files first.
 `services.apply_x_formula(curve_ids, formula, ...)` applies a replayable calculator
 formula to X of several spectra as one undoable step (for example a unit switch).
 Fit and mask ranges follow the new X; model parameters do not, and the user is warned.
+Since plugin API 1.4 its `x_label` and `x_unit` may be callables taking the curve id,
+like `formula` and `metadata`, and `settings=` saves the plugin's settings in the same step.
+`services.spectrum_ids()` (plugin API 1.4) lists the identifiers of all spectra without
+copying any data: poll it to notice new spectra, then copy only those with
+`spectrum_snapshot(curve_ids=...)`.
 `apply_y_replacement(curve_id, values, description=..., metadata_key=...,
 metadata=...)` validates and commits one finite, full-length Y array as an
 ordinary undoable transformation; it preserves the x grid and invalidates stale

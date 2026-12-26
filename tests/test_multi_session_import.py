@@ -201,3 +201,24 @@ def test_per_file_and_per_curve_callables(window, tmp_path):
     assert second.metadata["k"] == {"file": "f1.spe"}  # untouched
     window.undo_stack.undo()
     assert first.metadata["k"] == {"file": "f0.spe"}
+
+
+def test_apply_x_formula_labels_each_spectrum_and_saves_settings_in_one_step(window, tmp_path):
+    window, _app = window
+    service = services_for(window, "org.test.one")
+    write(tmp_path, "a.txt")
+    write(tmp_path, "b.txt")
+    ids = service.import_files([tmp_path / "a.txt", tmp_path / "b.txt"])["curves"]
+    assert service.spectrum_ids() == tuple(ids)
+    units = {ids[0]: "cm-1", ids[1]: "eV"}
+    service.apply_x_formula(ids, "1e7 / x", x_label=lambda i: "In " + units[i], x_unit=units.get,
+                            settings={"unit": "mixed"})
+    curves = [window.project.dataset.curve(i) for i in ids]
+    assert [(c.x_label, c.x_unit) for c in curves] == [("In cm-1", "cm-1"), ("In eV", "eV")]
+    assert service.settings() == {"unit": "mixed"}
+    window.undo_stack.undo()
+    curves = [window.project.dataset.curve(i) for i in ids]
+    assert all(c.x[0] == 690 and c.x_unit == "" for c in curves) and service.settings() == {}
+    window.undo_stack.redo()
+    assert service.settings() == {"unit": "mixed"}
+    assert window.project.dataset.curve(ids[1]).x_unit == "eV"

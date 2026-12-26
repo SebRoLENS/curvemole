@@ -65,6 +65,14 @@ def test_spectrum_snapshot_copies_only_requested_data_and_is_detached(services, 
     assert "new" not in curves[0].metadata
 
 
+def test_new_spectra_are_found_and_copied_without_the_rest_of_the_project(services):
+    service, _window, curves = services
+    assert service.spectrum_ids() == tuple(curve.id for curve in curves)
+    snapshot = service.spectrum_snapshot(curve_ids=[curves[1].id, "deleted"])
+    assert [c.id for c in snapshot.project.curves] == [curves[0].id, curves[1].id]
+    assert snapshot.project.curves[1] is not curves[1]
+
+
 def test_active_model_snapshot_omits_history_results_and_unrelated_settings(services):
     from curvemole.core.models import Component
 
