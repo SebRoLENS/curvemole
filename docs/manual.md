@@ -3880,6 +3880,15 @@ Evolution it limits the local refinement; generations/population control the glo
 search. Numerical Jacobian probes and L-BFGS-B numerical gradients may require
 additional model calls beyond the solver's reported evaluation budget.
 
+When Nelder-Mead, Powell or L-BFGS-B converges, CurveMole finishes with a short TRF
+least-squares refinement that respects the same bounds and links. These methods stop
+on small changes of the objective, which can happen several standard errors away from
+the minimum. The refined point is kept only when its objective is not worse; its
+evaluations are included in the reported count and the fit record stores the objective
+before and after it. `xatol` is relative to each parameter's scale (its starting
+magnitude, or the X range for a position) and `fatol` applies to residuals divided by
+the data range; neither is an absolute value in the units of the data.
+
 An iteration limit of `0` retains the minimizer's automatic limit. An optional
 Nelder-Mead simplex is a JSON matrix with N+1 rows and N columns in the fitter's
 free-parameter order (selected curve, component and parameter order, including

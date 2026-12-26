@@ -727,7 +727,7 @@ class _Problem:
 
     def jacobian(self, vector: np.ndarray, *, dense: bool = False):
         # Keep numerical-difference probes out of the solver's nfev budget.
-        # Use SciPy's bound-aware two-point routine, as least_squares does.
+        # Use SciPy's bound-aware three-point (central) differences.
         from scipy.optimize._numdiff import approx_derivative
 
         from curvemole.core.models import ComponentCache
@@ -1286,6 +1286,11 @@ class Fitter:
             cancellation.raise_if_cancelled()
             from types import SimpleNamespace
             vector = np.clip(minimised.x * scales, lower, upper)
+            if minimised.success:
+                vector, polish_evaluations = self._polish(
+                    problem, settings, vector, residual_unit, execution)
+                minimised.nfev += polish_evaluations
+                cancellation.raise_if_cancelled()
             least_squares = SimpleNamespace(
                 x=vector, fun=problem.residual(vector, report=False),
                 jac=problem.jacobian(vector) if self._compute_inference and minimised.success else None,
@@ -1329,6 +1334,35 @@ class Fitter:
         # edge of the model's domain needs the same one-sided fallback as the solver.
         problem.allow_nonfinite = False
         return least_squares, covariance_jacobian
+
+    def _polish(self, problem, settings, vector, residual_unit, execution):
+        """Finish a general minimiser with TRF; never return a worse objective.
+
+        L-BFGS-B, Nelder-Mead and Powell stop on small changes of the objective,
+        which can happen several standard errors away from the minimum, where
+        the covariance is meaningless. A few least-squares steps close the gap.
+        """
+        before = _objective(problem.residual(vector, report=False), settings)
+        record = {"method": "trf", "objective_before": before, "objective_after": before,
+                  "evaluations": 0, "accepted": False}
+        execution["refinement"] = record
+        try:
+            solution = run_least_squares(problem, settings, vector, problem.scales, residual_unit, "trf",
+                                         report=False)
+        except FitCancelled:
+            raise
+        except Exception as exc:
+            # The minimiser's own solution is still valid (e.g. a non-smooth model).
+            record["error"] = str(exc)
+            return vector, 0
+        record["evaluations"] = int(solution.nfev)
+        lower, upper = problem.bounds
+        refined = np.clip(solution.x, lower, upper)
+        after = _objective(problem.residual(refined, report=False), settings)
+        if not after <= before:
+            return vector, int(solution.nfev)
+        record.update(objective_after=after, accepted=True)
+        return refined, int(solution.nfev)
 
     def _rescaled_solve(self, problem, settings, initial, solution, residual_unit, method, execution):
         """Repeat the local solve when the optimum shows that a scale was too small.
