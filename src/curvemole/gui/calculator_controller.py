@@ -142,14 +142,17 @@ class CalculatorController(QObject):
     def _add_series(self, series_list) -> None:
         window = self.window
         project_of = lambda: window.project  # noqa: E731
-        identities = [curve.id for series in series_list for curve in series.curves]
+        # Undo empties the Series objects through remove_curves: keep their contents.
+        contents = [(series, list(series.curves)) for series in series_list]
+        identities = [curve.id for _series, curves in contents for curve in curves]
         active_before = window.active_curve_id
 
         def redo() -> None:
             project = project_of()
             present = {item.id for item in project.dataset.series}
-            for series in series_list:
+            for series, curves in contents:
                 if series.id not in present:
+                    series.curves[:] = curves
                     project.add_series(series)
             window.active_curve_id = identities[0]
 

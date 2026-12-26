@@ -168,5 +168,16 @@ def test_resample_creates_a_new_series_and_undo_removes_it(window):
     created = window.project.dataset.series[-1].curves
     assert len(created) == 2 and np.allclose(np.diff(created[0].x), 0.25)
     assert created[0].metadata["derived"]["operation"] == "resample"
+    series_id, expected = window.project.dataset.series[-1].id, [(c.id, c.name, c.y.copy()) for c in created]
+    for _repeat in range(2):
+        window.undo_stack.undo()
+        assert [series.name for series in window.project.dataset.series] == ["Run"]
+        assert window.active_curve_id in ids
+        window.undo_stack.redo()
+        restored = window.project.dataset.series[-1]
+        assert restored.id == series_id and window.active_curve_id == expected[0][0]
+        assert [(c.id, c.name) for c in restored.curves] == [(key, name) for key, name, _y in expected]
+        assert all(np.array_equal(c.y, y) for c, (_key, _name, y) in zip(restored.curves, expected, strict=True))
+        window.refresh_all()
     window.undo_stack.undo()
     assert [series.name for series in window.project.dataset.series] == ["Run"]
