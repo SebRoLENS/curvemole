@@ -142,3 +142,60 @@ def test_complex_values_are_reported(tmp_path):
         curve = curves(tmp_path / name)[0]
         np.testing.assert_array_equal(curve.y, x)
         assert "real part" in non_numeric_summary([curve])
+
+
+def _xrdml(path, y, factors, *, element):
+    writers.write_xrdml(path, 10.0, 14.0, y)
+    text = path.read_text(encoding="utf-8").replace("intensities", element)
+    text = text.replace(f"<{element} ", "<beamAttenuationFactors>" + " ".join(map(str, factors))
+                        + f"</beamAttenuationFactors><{element} ")
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_xrdml_raw_counts_are_multiplied_by_the_attenuation_factors(tmp_path):
+    y, factors = np.array([10, 20, 30, 40, 50]), [1, 1, 100, 100, 1]
+    raw = curves(_xrdml(tmp_path / "raw.xrdml", y, factors, element="counts"))[0]
+    np.testing.assert_array_equal(raw.y, y * factors)
+    assert "attenuation" in " ".join(raw.metadata["import"]["warnings"])
+    # <intensities> are already corrected by the instrument software.
+    corrected = curves(_xrdml(tmp_path / "corrected.xrdml", y, factors, element="intensities"))[0]
+    np.testing.assert_array_equal(corrected.y, y)
+    with pytest.raises(DataValidationError, match="attenuation"):
+        curves(_xrdml(tmp_path / "bad.xrdml", y, factors[:3], element="counts"))
+
+
+def test_brml_incomplete_row_keeps_the_axis_of_the_other_rows(tmp_path):
+    import zipfile
+
+    def brml(name, rows, axes, views=""):
+        path = tmp_path / name
+        info = "".join(f'<ScaleAxisInfo AxisName="{axis}"><Start>{a}</Start><Stop>{b}</Stop></ScaleAxisInfo>'
+                       for axis, a, b in axes)
+        with zipfile.ZipFile(path, "w") as archive:
+            archive.writestr("Experiment0/RawData0.xml", f"<RawData>{info}{views}"
+                             + "".join(f"<Datum>{row}</Datum>" for row in rows) + "</RawData>")
+        return path
+
+    rows = [f"0.5,1,{100 + index}" for index in range(6)]
+    rows[2] = "0.5,1"
+    axes = [("Theta", 5, 7.5), ("TwoTheta", 10, 15)]
+    curve = curves(brml("a.brml", rows, axes))[0]
+    np.testing.assert_allclose(curve.x, np.linspace(10, 15, 6))
+    np.testing.assert_allclose(curve.y, [100, 101, np.nan, 103, 104, 105])
+    assert "missing" in non_numeric_summary([curve])
+    assert "2θ" in non_numeric_summary(curves(brml("theta.brml", ["1,2,3"] * 4, axes[:1])))
+    # A defective first row does not decide the width of the table.
+    rows[0], rows[2] = "0.5", "0.5,1,102"
+    curve = curves(brml("b.brml", rows, axes))[0]
+    np.testing.assert_allclose(curve.y, [np.nan, 101, 102, 103, 104, 105])
+
+
+def test_archive_members_are_read_in_numeric_order(tmp_path):
+    import zipfile
+
+    path = tmp_path / "s.rasx"
+    with zipfile.ZipFile(path, "w") as archive:
+        for index in (0, 10, 2):
+            archive.writestr(f"Data{index}/Profile0.txt", "".join(f"{x}\t{index}\t1\n" for x in range(5)))
+    assert [curve.name for curve in curves(path)] == ["Data0", "Data2", "Data10"]

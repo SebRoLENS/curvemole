@@ -23,6 +23,7 @@ from curvemole.core.formats.base import (
     Spectrum,
     check_size,
     head_text,
+    natural_order,
     read_archive_member,
     read_text,
     safe_xml,
@@ -115,7 +116,7 @@ def _child_text(root: ET.Element, name: str) -> str | None:
 
 def read_procspec(path: Path, config: Any = None) -> FormatResult:
     with zipfile.ZipFile(path) as archive:
-        names = sorted(name for name in archive.namelist() if re.fullmatch(r"ps_\d+\.xml", name))
+        names = sorted((name for name in archive.namelist() if re.fullmatch(r"ps_\d+\.xml", name)), key=natural_order)
         if not names:
             raise FormatError(_("The .ProcSpec archive contains no ps_N.xml spectrum."))
         documents = []

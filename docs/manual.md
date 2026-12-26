@@ -928,7 +928,7 @@ from the instrument software and please report it with a sample file.
 | Bruker RAW | XRD | `.raw` | v1 (RAW ), v2 (RAW2), v3 (RAW1.01); v4 (RAW4.00) recognised but not supported | date, time, user, site, sample, comment, anode, wavelengths, time per step | reverse-engineered |
 | Fit2D CHI | XRD | `.chi` | Fit2D/pyFAI .chi (4 header lines) | title, axis labels | documented |
 | GSAS powder data | XRD | `.gsa`, `.gss`, `.fxye`, `.gsas` | BANK CONS/CONST STD, ESD and FXYE (constant-wavelength, centidegrees) | title, bank, style; uncertainties (ESD, or √(counts/counters) for STD) | documented |
-| PANalytical XRDML | XRD | `.xrdml` | XRDML 1.0-2.x (start/end and listed positions; several scans) | wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time | documented |
+| PANalytical XRDML | XRD | `.xrdml` | XRDML 1.0-2.x (start/end and listed positions; several scans); raw `counts` × attenuation factors | wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time | documented |
 | Rigaku RAS | XRD | `.ras` | RAS text (several scans); intensity × attenuation factor | sample, comment, operator, start time, target, wavelengths, goniometer, scan axis/speed | reverse-engineered |
 | Rigaku RASX | XRD | `.rasx` | SmartLab Studio II .rasx (zip with Profile text + XML) | sample, start time, target, wavelength, operator | reverse-engineered |
 | XYE powder data | XRD | `.xye` | three columns: 2θ, intensity, standard uncertainty | uncertainties (third column) | documented |

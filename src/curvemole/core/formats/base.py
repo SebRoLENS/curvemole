@@ -278,6 +278,11 @@ def zip_names(path: Path) -> list[str]:
         return []
 
 
+def natural_order(name: str) -> tuple[list[tuple[int, str]], str]:
+    """Sort key that puts ``Data2`` before ``Data10``."""
+    return [(int(part), "") if part.isdecimal() else (-1, part) for part in re.split(r"(\d+)", name)], name
+
+
 #: Decompressed bytes one archive member, and one whole archive, may expand to.
 MAX_ARCHIVE_MEMBER_BYTES = 256 * 1024 * 1024
 MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
