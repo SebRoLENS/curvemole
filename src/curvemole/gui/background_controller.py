@@ -413,6 +413,30 @@ def _state_before_backgrounds(
     return current
 
 
+def _demote_unmatched_fits(project: Any, curve_ids: list[str]) -> None:
+    """Keep a restored "Fitted" state only where the recorded fit still applies.
+
+    The state stored with a subtraction describes the spectrum as it was then.
+    If the model was edited or refitted on the subtracted data afterwards, the
+    recorded fit no longer matches the restored data and values.
+    """
+    from curvemole.core.errors import CurveMoleError
+    from curvemole.core.export.records import FitCurrency, recorded_fit
+
+    fitted = [curve for curve in map(project.dataset.curve, curve_ids)
+              if curve.state == CurveState.FITTED]
+    if not fitted:
+        return
+    try:
+        currency = FitCurrency(project)
+        outdated = [curve for curve in fitted
+                    if not currency.is_current(curve, recorded_fit(project, curve.id))]
+    except CurveMoleError:  # e.g. unresolvable links: nothing proves the fit current
+        outdated = fitted
+    for curve in outdated:
+        curve.state = CurveState.MODIFIED
+
+
 def _apply_curve_snapshot(
     curve: Curve,
     transformations: list[Transformation],
@@ -504,6 +528,7 @@ def _revert_backgrounds(
                 record["after_state"],
             )
             _restore_component_states(window.project.model_for(record["curve_id"]), record["after_components"])
+        _demote_unmatched_fits(window.project, [record["curve_id"] for record in records])
 
     def undo() -> None:
         for record in records:
