@@ -894,6 +894,10 @@ def f_test(simpler: ModelCandidate, larger: ModelCandidate) -> NestedTest:
     if problems:
         return NestedTest(applicable=False, reason=_("Not comparable: {problems}").format(
             problems="; ".join(problems)), **base)
+    if not simpler.fingerprint.likelihood_supported:
+        return NestedTest(applicable=False,
+                          reason=_("The F-test needs a Gaussian likelihood: arbitrary weights or correlated "
+                                   "uncertainties do not define one."), **base)
     if simpler.fingerprint.loss != "linear":
         return NestedTest(applicable=False, reason=_("The F-test needs ordinary (linear) least squares."), **base)
     if not _functions_nested(simpler, larger):
