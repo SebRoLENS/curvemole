@@ -10,10 +10,12 @@ user types for a spectrum. Without it a spectrum stays in nm and cannot become a
 
 from __future__ import annotations
 
+import contextlib
 import math
 import re
 import struct
 from pathlib import Path
+from typing import NamedTuple
 from xml.etree import ElementTree as ET
 
 import numpy as np
@@ -26,6 +28,7 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QPlainTextEdit,
@@ -113,6 +116,7 @@ LASER_OFFSET = 3311  # SPE 2.x: XCALIB laser_position, a little-endian double in
 MAX_XML_BYTES = 32 * 1024 * 1024
 TAG_KEY = "org.curvemole.community.spe_manager"
 NEEDS_NEWER = N_("Needs a CurveMole newer than 1.4.3 (plugin API 1.3).")
+UNKNOWN_UNIT = N_("the unit of its X axis is not known; select it and use “Set X unit…”")
 LASER_NEEDED = N_("Enter the laser wavelength (nm) to convert to Raman shift.")
 
 
@@ -207,7 +211,7 @@ def read_laser(path):
                 stream.seek(footer)
                 return laser_from_xml(stream.read(MAX_XML_BYTES))
             return plausible_laser(struct.unpack_from("<d", head, LASER_OFFSET)[0])
-    except (OSError, struct.error):
+    except (OSError, OverflowError, ValueError, struct.error):
         return None
 
 
@@ -218,25 +222,294 @@ def curve_file_laser(curve):
     return None
 
 
+# -- the X record: which unit and laser the current X of a spectrum is in --------------------
+#
+# A state is ``(unit, laser_nm)``; the laser is None except for a Raman shift. The state of a
+# spectrum is not simply stored: "Restore original data", raw duplicates and Undo change X
+# without this plugin. It is recomputed from a known starting state and the X transformations
+# the spectrum has now. The tag saved on a spectrum therefore holds:
+#
+# * ``x_unit``, ``laser_nm``: state after the last change made here and the spectrum's laser
+#   (all that versions before 1.5 saved);
+# * ``origin``: the data the rest of the tag describes. Averages and resampled spectra copy
+#   the tag of their source although their raw X is what the source *displayed*;
+# * ``base``: state of the raw X; ``nm_range``: wavelength range of the detector;
+# * ``anchor``: a unit declared by the user, and the transformation it was declared after.
+
+IMPORTED = "import"
+#: Largest relative change of the wavelengths that still counts as a calibration of the axis.
+CALIBRATION_LIMIT = 0.05
+#: Wavelengths (nm) a spectrometer with an SPE detector can plausibly record.
+DETECTOR_RANGE = (150.0, 3300.0)
+_NUMBER = r"([+-]?[0-9.]+(?:e[+-]?[0-9]+)?)"
+_TO_RAMAN = re.compile(rf"{_NUMBER}-(?:1e7/x|\(1e7/x\))")
+_MIRROR = re.compile(rf"{_NUMBER}-x")
+_RAMAN_TO_NM = re.compile(rf"1e7/\({_NUMBER}-x\)")
+_NEW_LASER = re.compile(rf"{_NUMBER}-\({_NUMBER}-x\)")
+
+
 def _tag(curve):
     tag = curve.metadata.get(TAG_KEY) if isinstance(curve.metadata, dict) else None
     return tag if isinstance(tag, dict) else {}
 
 
-def curve_laser(curve):
-    """Laser of a spectrum: the value recorded on it, else the one in its file, else None."""
+def _as_state(value):
+    """A valid ``(unit, laser)`` from saved values, else None."""
+    if not isinstance(value, (list, tuple)) or len(value) != 2 or value[0] not in UNITS:
+        return None
+    laser = plausible_laser(value[1]) if value[0] == "raman" else None
+    return None if value[0] == "raman" and laser is None else (value[0], laser)
+
+
+def _origin(curve):
+    """Identity of the raw data: shared by duplicates, new for averages and resampled data."""
+    derived = curve.metadata.get("derived") if isinstance(curve.metadata, dict) else None
+    return str(derived.get("created_at", "derived")) if isinstance(derived, dict) else IMPORTED
+
+
+def _range(x):
+    x = np.asarray(x, dtype=float)
+    x = x[np.isfinite(x)]
+    return (float(x.min()), float(x.max())) if len(x) else None
+
+
+def _saved_range(tag):
+    value = tag.get("nm_range")
+    try:
+        low, high = (float(v) for v in value)
+    except (TypeError, ValueError):
+        return None
+    return (low, high) if math.isfinite(low) and math.isfinite(high) and 0 < low <= high else None
+
+
+def _same(a, b):
+    return a is not None and b is not None and math.isclose(a, b, rel_tol=1e-9)
+
+
+def _wavenumber(x, state):
+    x = np.asarray(x, dtype=float)
+    unit, laser = state
+    if unit == "cm-1":
+        return x
+    if unit == "raman":
+        return 1e7 / laser - x
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return 1e7 / x
+
+
+def to_nm(x, state):
+    """Wavelengths in nm of X values that are in ``state``."""
+    if state[0] == "nm":
+        return np.array(x, dtype=float)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return 1e7 / _wavenumber(x, state)
+
+
+def _known_formula(text, state):
+    """State after a formula of this plugin; None if X makes no sense any more.
+
+    Raises ``KeyError`` for a formula written by someone else.
+    """
+    formula = re.sub(r"\s+", "", str(text)).casefold()
+    unit, laser = state
+
+    def raman(constant):
+        value = plausible_laser(1e7 / float(constant)) if float(constant) > 0 else None
+        return None if value is None else ("raman", value)
+
+    def own(constant):
+        return unit == "raman" and _same(float(constant), 1e7 / laser)
+
+    if formula == "x":
+        return state
+    if formula == "1e7/x" and unit in {"nm", "cm-1"}:
+        return ("cm-1" if unit == "nm" else "nm"), None
+    if (match := _TO_RAMAN.fullmatch(formula)) and unit == "nm":
+        return raman(match[1])
+    if (match := _MIRROR.fullmatch(formula)) and unit != "nm":
+        return raman(match[1]) if unit == "cm-1" else ("cm-1", None) if own(match[1]) else None
+    if (match := _RAMAN_TO_NM.fullmatch(formula)) and own(match[1]):
+        return "nm", None
+    if (match := _NEW_LASER.fullmatch(formula)) and own(match[2]):
+        return raman(match[1])
+    raise KeyError(text)
+
+
+def _compared_state(before, after, state):
+    """State after a transformation this plugin did not make, judged from the X values.
+
+    Recognises unit conversions typed in the calculator and small calibrations or shifts,
+    which keep the unit. None for anything else: the unit is then unknown.
+    """
+    if len(before) != len(after):
+        return None
+    finite = np.isfinite(before) & np.isfinite(after)
+    before, after = before[finite], after[finite]
+    if len(before) < 2:
+        return None
+    if np.array_equal(before, after):
+        return state
+    wavenumber = _wavenumber(before, state)
+    old, new = to_nm(before, state), to_nm(after, state)
+    if not (np.all(np.isfinite(wavenumber)) and np.all(old > 0)):
+        return None
+    if state[0] != "cm-1" and np.allclose(after, wavenumber, rtol=1e-3, atol=0):
+        return "cm-1", None
+    if state[0] != "nm" and np.allclose(after, old, rtol=1e-3, atol=0):
+        return "nm", None
+    if state[0] != "raman":
+        constant = after + wavenumber
+        laser = plausible_laser(1e7 / constant[0]) if constant[0] > 0 else None
+        if laser is not None and np.ptp(constant) <= 1e-9 * np.max(np.abs(wavenumber)):
+            return "raman", laser
+    if not (np.all(np.isfinite(new)) and np.max(np.abs(new - old) / old) <= CALIBRATION_LIMIT):
+        return None
+    span = np.ptp(before)
+    return state if span > 0 and 0.9 <= np.ptp(after) / span <= 1.1 else None
+
+
+def _x_stages(curve):
+    """X before the first transformation and after each one."""
+    work = curve.duplicate(curve.name)
+    stages = [np.array(work.x)]
+    while work.undo_transformation():
+        stages.append(np.array(work.x))
+    return stages[::-1]
+
+
+def _replay(curve, state, start=0):
+    """State of the current X, from ``state`` before transformation number ``start``."""
+    stages = None
+    for index in range(start, len(curve.transformations)):
+        step = curve.transformations[index]
+        parameters = step.parameters
+        if state is None:
+            return None
+        if step.operation not in {"x_add", "x_multiply", "column_formula"} and not (
+                step.operation == "custom_formula" and parameters.get("axis") == "x"):
+            continue  # Y only, or single points moved or deleted
+        if step.operation == "custom_formula":
+            try:
+                state = _known_formula(parameters.get("formula", ""), state)
+                continue
+            except KeyError:
+                pass
+        stages = stages or _x_stages(curve)
+        state = _compared_state(stages[index], stages[index + 1], state)
+    return state
+
+
+def _wavelength_range(curve, sources, depth=8):
+    """Wavelength range of the detector behind a derived spectrum, or None."""
+    if (known := _saved_range(_tag(curve))) is not None:
+        return known
+    if _origin(curve) == IMPORTED:
+        return _range(curve.original_x) if is_spe_curve(curve) else None
+    if curve.source and Path(curve.source).is_file():
+        try:
+            return _range(read_spectra(curve.source)[0][1])
+        except ValueError:
+            pass
+    wanted = curve.metadata["derived"].get("source_curve_ids")
+    for source in sources if depth and isinstance(wanted, list) else ():
+        if source.id in wanted and (known := _wavelength_range(source, sources, depth - 1)):
+            return known
+    return None
+
+
+def _confirmed(x, claim, laser, nm_range):
+    """Whether the X values themselves support ``claim`` rather than another unit."""
+    states = [("nm", None), ("cm-1", None)] + ([("raman", laser)] if laser else [])
+    low, high = nm_range or DETECTOR_RANGE
+    outside = {}
+    for state in states:
+        limits = _range(to_nm(x, state))
+        outside[state] = math.inf if limits is None or limits[0] <= 0 else \
+            max(0.0, low - limits[0], limits[1] - high)
+    if claim not in outside or outside[claim] > (CALIBRATION_LIMIT * high if nm_range else 0):
+        return False
+    # Restoring a spectrum brings back nm, so nm is the one unit that needs no stronger proof.
+    others = [value for state, value in outside.items() if state != claim]
+    if claim[0] == "nm":
+        return all(value >= outside[claim] for value in others)
+    return all(value > outside[claim] + 1e-6 * high for value in others)
+
+
+def base_state(curve, sources=()):
+    """State of the raw X (``original_x``), or None when it cannot be known."""
+    tag, origin = _tag(curve), _origin(curve)
+    if origin == IMPORTED:
+        saved, actual = _saved_range(tag), _range(curve.original_x)
+        if saved and not (actual and _same(saved[0], actual[0]) and _same(saved[1], actual[1])):
+            return None
+        return "nm", None
+    if tag.get("origin") == origin:
+        return _as_state(tag.get("base"))
+    # A derived spectrum: its raw X is what its source displayed. The copied tag says so, but it
+    # was wrong if the source had been restored, so the values must confirm it.
+    laser = plausible_laser(tag.get("laser_nm"))
+    claim = _as_state((tag.get("x_unit", "nm"), laser)) or ("nm", None)
+    candidates = [claim]
+    if "origin" not in tag:  # Before 1.5 the tag was also rewritten by later conversions.
+        candidates += [state for state in (("nm", None), ("cm-1", None), ("raman", laser))
+                       if state != claim and _as_state(state) and _replay(curve, state) == claim]
+    nm_range = _wavelength_range(curve, sources)
+    confirmed = [state for state in candidates
+                 if _confirmed(curve.original_x, state, laser, nm_range)]
+    return confirmed[0] if len(confirmed) == 1 else None
+
+
+def state_of(curve, sources=()):
+    """``(unit, laser_nm)`` of the current X of an SPE spectrum, or None when unknown.
+
+    ``sources`` are the other spectra of the project; they help with averages and resampled
+    spectra made before SPE Manager 1.5.
+    """
+    tag = _tag(curve)
+    anchor = tag.get("anchor") if tag.get("origin") == _origin(curve) else None
+    state, start = None, 0
+    if isinstance(anchor, dict) and (declared := _as_state(anchor.get("state"))):
+        steps = [None, *(step.created_at for step in curve.transformations)]
+        if anchor.get("step") in steps:
+            state, start = declared, len(steps) - 1 - steps[::-1].index(anchor["step"])
+    if state is None:
+        state = base_state(curve, sources)
+    state = None if state is None else _replay(curve, state, start)
+    if state and state[0] == "raman" and _same(state[1], plausible_laser(tag.get("laser_nm"))):
+        return "raman", float(tag["laser_nm"])  # without the rounding of the formula
+    return state
+
+
+def curve_laser(curve, state=None):
+    """Laser of a spectrum: of its Raman axis, else the one recorded on it, else in its file."""
+    if state and state[0] == "raman":
+        return state[1]
     return plausible_laser(_tag(curve).get("laser_nm")) or curve_file_laser(curve)
 
 
-def state_of(curve):
-    """``(unit, laser_nm)`` the spectrum is displayed in; untagged SPE curves are raw nm."""
-    tag = _tag(curve)
-    unit = tag.get("x_unit") if tag.get("x_unit") in UNITS else "nm"
-    return unit, plausible_laser(tag.get("laser_nm"))
+def tag_for(unit, laser, *, nm_range=None):
+    """Tag of a freshly imported spectrum shown in ``unit``."""
+    return {"x_unit": unit, "laser_nm": laser, "origin": IMPORTED, "base": ["nm", None],
+            **({"nm_range": list(nm_range)} if nm_range else {})}
 
 
-def tag_for(unit, laser):
-    return {"x_unit": unit, "laser_nm": laser}
+def updated_tag(curve, unit, laser, sources=(), *, declared=None):
+    """The tag of a project spectrum whose X will be in ``unit``.
+
+    ``declared`` is the state the user says the *current* X is in.
+    """
+    tag, origin = _tag(curve), _origin(curve)
+    result = {"x_unit": unit, "laser_nm": laser, "origin": origin}
+    if (base := base_state(curve, sources)) is not None:
+        result["base"] = list(base)
+    if (nm_range := _wavelength_range(curve, sources)) is not None:
+        result["nm_range"] = list(nm_range)
+    if declared is not None:
+        steps = curve.transformations
+        result["anchor"] = {"state": list(declared), "step": steps[-1].created_at if steps else None}
+    elif tag.get("origin") == origin and "anchor" in tag:
+        result["anchor"] = tag["anchor"]
+    return result
 
 
 # -- unit conversion --------------------------------------------------------------------
@@ -301,9 +574,11 @@ def axis_label(unit):
             "raman": ("Raman shift", "cm-1")}[unit]
 
 
-def column_label(unit):
+def column_label(unit, laser_nm=None):
+    """Column name with the unit and, for a Raman shift, the laser it was computed with."""
     label, symbol = axis_label(unit)
-    return f"{label.replace(' ', '_')}_{symbol}"
+    laser = f"_(laser_{laser_nm:.10g}_nm)" if unit == "raman" and laser_nm else ""
+    return f"{label.replace(' ', '_')}_{symbol}{laser}"
 
 
 # -- files ------------------------------------------------------------------------------
@@ -324,7 +599,7 @@ def find_spe_files(folder, *, recursive=False, contains=""):
         if path.suffix.casefold() in SPE_SUFFIXES and path.is_file() and not path.is_symlink()
         and not path.name.startswith(".") and name_matches(path.name, contains)
     ]
-    return sorted(found, key=lambda p: [int(t) if t.isdigit() else t.casefold()
+    return sorted(found, key=lambda p: [int(t) if t.isdecimal() else t.casefold()
                                         for t in re.split(r"(\d+)", str(p))])
 
 
@@ -364,24 +639,90 @@ def read_spectra(path):
 
 
 def is_spe_curve(curve):
-    """True for curves CurveMole imported from an SPE (recognised from import metadata)."""
+    """True for curves CurveMole imported from a binary SPE (from the import metadata).
+
+    A name ending in ``.spe`` proves nothing: CurveMole itself exported text under that name.
+    """
     imported = curve.metadata.get("import") if isinstance(curve.metadata, dict) else None
     if not isinstance(imported, dict):
         return False
-    return (imported.get("format_key") in SUPPORTED_FORMAT_KEYS
-            or imported.get("sample_grid") == "spe_detector"
-            or Path(str(imported.get("file_name", ""))).suffix.casefold() in SPE_SUFFIXES)
+    if "format_key" in imported:
+        return imported["format_key"] in SUPPORTED_FORMAT_KEYS
+    if imported.get("sample_grid") == "spe_detector":
+        return True
+    # Older CurveMole versions did not record the format of SPE 3.0 files without a sensor
+    # mapping. These are the column names, and the lack of a delimiter, of its SPE reader.
+    return (Path(str(imported.get("file_name", ""))).suffix.casefold() in SPE_SUFFIXES
+            and imported.get("x_column") == "Wavelength [nm]"
+            and re.fullmatch(r"Intensity \d+", str(imported.get("y_column"))) is not None
+            and imported.get("delimiter") == "whitespace")
 
 
-def curve_spectrum(curve):
-    """Return ``(name, x_nm, y, laser_nm)`` for an SPE curve of the project, else None."""
+class Spectrum(NamedTuple):
+    """What is exported of a spectrum; plain ``(name, x_nm, y, laser_nm)`` tuples also work."""
+
+    name: str
+    x_nm: np.ndarray
+    y: np.ndarray
+    laser: float | None = None
+    unit: str = "nm"  #: the displayed unit, whose values are ``x``
+    x: np.ndarray | None = None
+    y_label: str = "Intensity"
+    extra: tuple = ()  #: further ``(label, values)`` columns: Y errors and masked points
+    notes: tuple = ()
+
+
+def _y_label(curve):
+    """Column name of Y; the numbered name CurveMole gives SPE frames becomes ``Intensity``."""
+    label = str(curve.y_label).strip()
+    if not label or re.fullmatch(r"Intensity( \d+)?", label):
+        label = "Intensity"
+    if curve.y_unit:
+        label += f"_{curve.y_unit}"
+    return re.sub(r"[\s,;]+", "_", label)
+
+
+def _changes_y(step):
+    if step.operation in {"x_add", "x_multiply", "delete_points"}:
+        return False
+    if step.operation == "move_points":
+        return "y" in step.parameters
+    return not (step.operation == "custom_formula" and step.parameters.get("axis") == "x")
+
+
+def curve_spectrum(curve, sources=()):
+    """The ``Spectrum`` to export for an SPE curve, as displayed now; None for other curves.
+
+    X is the current X, with any calibration or shift. Raises ``ValueError`` when its unit
+    is not known.
+    """
     if not is_spe_curve(curve):
         return None
-    y = np.asarray(curve.y, dtype=float)
-    original = np.asarray(curve.original_x, dtype=float)
-    # Raw SPE wavelengths when the grid is untouched; otherwise the current X, in nm.
-    x_nm = original if original.shape == y.shape else np.asarray(curve.x, dtype=float)
-    return curve.name, x_nm, y, curve_laser(curve)
+    state = state_of(curve, sources)
+    if state is None:
+        raise ValueError(_(UNKNOWN_UNIT))
+    x, y = np.array(curve.x), np.array(curve.y)
+    extra, notes = [], []
+    if curve.current_sigma_y is not None:
+        extra.append(("Sigma_Y", np.array(curve.current_sigma_y)))
+    if curve.current_error_y_minus is not None:
+        level = f"{100 * curve.error_confidence_level:g}pct"
+        extra += [(f"Error_minus_{level}", np.array(curve.current_error_y_minus)),
+                  (f"Error_plus_{level}", np.array(curve.current_error_y_plus))]
+    masked = np.zeros(len(y), dtype=bool)
+    for mask in curve.masks.values():
+        masked |= mask.excluded
+    if masked.any():
+        extra.append(("masked", masked.astype(int)))
+    if curve.current_sigma_x is not None:
+        notes.append(_("{name}: X uncertainties are not exported.").format(name=curve.name))
+    if curve.current_weights is not None:
+        notes.append(_("{name}: fit weights are not exported.").format(name=curve.name))
+    if any(map(_changes_y, curve.transformations)):
+        notes.append(_("{name}: the exported Y includes the processing done in CurveMole.").format(
+            name=curve.name))
+    return Spectrum(curve.name, to_nm(x, state), y, curve_laser(curve, state), state[0], x,
+                    _y_label(curve), tuple(extra), tuple(notes))
 
 
 # -- export -------------------------------------------------------------------------------
@@ -417,9 +758,9 @@ def _unique(folder, stem, file_format):
 
 
 def export_spectra(spectra, directory, units, file_format, layout="columns", *, header=True):
-    """Export ``[(name, x_nm, y, laser_nm)]`` to ``directory``.
+    """Export ``Spectrum`` or ``(name, x_nm, y, laser_nm)`` items to ``directory``.
 
-    ``units`` is a sequence of units. With several, ``layout`` chooses one multi-column file
+    ``units`` is a sequence of units; ``display`` is the one each spectrum is shown in. With several, ``layout`` chooses one multi-column file
     (``columns``), one file per unit with the unit in the name (``suffix``) or one per unit in
     unit sub-folders (``folders``). Raman shift needs the spectrum's laser: without it that
     unit is left out and reported. Existing files are never overwritten.
@@ -431,13 +772,17 @@ def export_spectra(spectra, directory, units, file_format, layout="columns", *, 
     if layout not in LAYOUTS:
         raise ValueError(f"Unknown layout '{layout}'.")
     units = tuple(units)
-    if not units or any(unit not in UNITS for unit in units):
+    if not units or any(unit not in (*UNITS, "display") for unit in units):
         raise ValueError(_("Choose at least one unit to export."))
     root = Path(directory)
     created, notes = [], []
-    for name, x_nm, y, laser in spectra:
-        usable = [u for u in units if u != "raman" or plausible_laser(laser)]
-        if len(usable) < len(units):
+    for item in spectra:
+        spectrum = Spectrum(*item)
+        name, laser = spectrum.name, plausible_laser(spectrum.laser)
+        wanted = list(dict.fromkeys(spectrum.unit if u == "display" else u for u in units))
+        usable = [u for u in wanted if u != "raman" or laser]
+        notes += spectrum.notes
+        if len(usable) < len(wanted):
             notes.append(_("{name}: no laser wavelength, Raman shift not written").format(
                 name=name))
         if not usable:
@@ -451,9 +796,12 @@ def export_spectra(spectra, directory, units, file_format, layout="columns", *, 
             plan = [(root / SUFFIX[u], stem, [u]) for u in usable]
         for folder, base, group in plan:
             folder.mkdir(parents=True, exist_ok=True)
-            columns = [(column_label(u), convert_x(x_nm, u, laser)) for u in group]
-            created.append(write_table(_unique(folder, base, file_format),
-                                       [*columns, ("Intensity", y)], file_format, header=header))
+            columns = [(column_label(u, laser),
+                        spectrum.x if u == spectrum.unit and spectrum.x is not None
+                        else convert_x(spectrum.x_nm, u, laser)) for u in group]
+            columns += [(spectrum.y_label, spectrum.y), *spectrum.extra]
+            created.append(write_table(_unique(folder, base, file_format), columns, file_format,
+                                       header=header))
     return created, notes
 
 
@@ -485,6 +833,12 @@ def convert_files(paths, directory, units, file_format, layout="columns", *, hea
 
 # -- loading --------------------------------------------------------------------------------
 
+def stale_label(curve, unit):
+    """Whether the axis is labelled as another unit (restoring the data keeps the label)."""
+    label = (curve.x_label, curve.x_unit)
+    return label in {axis_label(u) for u in UNITS if u != unit}
+
+
 def loading_unit(display, laser):
     """Unit a spectrum is shown in: the display mode, or nm when Raman is impossible."""
     return "nm" if display == "raman" and plausible_laser(laser) is None else display
@@ -509,7 +863,7 @@ def process_import(context):
             if formula:
                 apply_custom_formula(curve, "x", formula)
             curve.x_label, curve.x_unit = label, symbol
-            curve.metadata[TAG_KEY] = tag_for(unit, laser)
+            curve.metadata[TAG_KEY] = tag_for(unit, laser, nm_range=_range(curve.original_x))
         if len(group.curves) == 1:
             context.set_series_destination(group.id, name=config["series_name"], key="spe")
         else:
@@ -596,9 +950,12 @@ class SpePanel(QWidget):
     def __init__(self, services):
         super().__init__()
         self.services = services
+        # Plugin API 1.4: list and copy single spectra, everything in one undo step.
+        self._light = hasattr(services, "spectrum_ids")
         self.config = settings(services.settings())
         self._shown = None
-        self._last_unit = self.config["x_unit"]
+        self._last_unit = self._saved_unit = self.config["x_unit"]
+        self._was_checked = False
         self._seen = set()  # spectra the automatic exporter has handled
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
@@ -622,6 +979,9 @@ class SpePanel(QWidget):
                        "{reason}").format(reason=_(NEEDS_NEWER)))
         for button in self.unit_buttons.values():
             button.toggled.connect(lambda checked: checked and self.guard(self.apply_display))
+            # Clicking the unit already chosen converts spectra that are not shown in it yet.
+            button.pressed.connect(lambda button=button: setattr(self, "_was_checked", button.isChecked()))
+            button.clicked.connect(lambda: self._was_checked and self.guard(self.apply_display))
         self.laser.editingFinished.connect(lambda: self.guard(self.set_laser))
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
@@ -671,6 +1031,14 @@ class SpePanel(QWidget):
         self.laser.setToolTip(_("Laser wavelength of the selected spectrum, in nm."))
         form.addRow(_("Laser λ (nm)"), self.laser)
         layout.addLayout(form)
+        self.shown_as = QLabel("", box)
+        self.shown_as.setWordWrap(True)
+        layout.addWidget(self.shown_as)
+        self.declare = self._button(_("Set X unit…"), self.declare_unit, box)
+        self.declare.setToolTip(_("Tell SPE Manager which unit the current X values of this spectrum "
+                                  "are in. The values do not change."))
+        self.declare.hide()
+        layout.addWidget(self.declare)
         return box
 
     def _project_group(self):
@@ -755,37 +1123,54 @@ class SpePanel(QWidget):
         return box
 
     # settings
-    def remember(self):
-        """Persist settings in the project (the automatic importer reads them)."""
-        self.config = settings({
+    def _current_settings(self):
+        return settings({
             "x_unit": self.display_unit(), "contains": self.contains.text(),
             "series_name": self.config["series_name"],
             **self.export.snapshot(), **self.convert.snapshot(), **self.auto_export.snapshot(),
         })
+
+    def remember(self):
+        """Persist settings in the project (the automatic importer reads them)."""
+        self.config = self._current_settings()
         self.services.save_settings(self.config)
+        self._saved_unit = self.config["x_unit"]
+
+    def _remember_quietly(self):
+        """Remember the choices of an operation that does not need to change the project."""
+        with contextlib.suppress(ValueError):  # read-only project, or a fit is running
+            self.remember()
+
+    def _follow_saved_unit(self):
+        """Undo and Redo also bring back the unit chosen at that time."""
+        saved = settings(self.services.settings())["x_unit"]
+        if saved != self._saved_unit:
+            self._saved_unit = self._last_unit = saved
+            self._set_unit_button(saved)
 
     # loading
     def _report_skipped(self, skipped):
-        for path, reason in skipped:
-            self.say(_("Skipped {name}: {reason}").format(name=Path(path).name, reason=reason))
+        for item, reason in skipped:
+            name = item.name if isinstance(item, Path) else item
+            self.say(_("Skipped {name}: {reason}").format(name=name, reason=reason))
 
     def _supported(self, paths):
-        valid, skipped = [], []
+        """Wavelength range of every readable file; the others are reported."""
+        ranges, skipped = {}, []
         for path in paths:
             try:
-                read_spectra(path)
+                ranges[path] = _range(read_spectra(path)[0][1])
             except ValueError as exc:
                 skipped.append((path, str(exc)))
-            else:
-                valid.append(path)
         self._report_skipped(skipped)
-        return valid
+        return ranges
 
     def _load(self, paths):
         if not hasattr(self.services, "import_files"):
             raise ValueError(_("Update CurveMole: this version cannot import files for plugins."))
         display = self.display_unit()
-        valid = self._supported([Path(p) for p in paths])
+        ranges = self._supported([Path(p) for p in paths])
+        valid = list(ranges)
         if not valid:
             self.say(_("No supported SPE files to load."))
             return
@@ -796,7 +1181,8 @@ class SpePanel(QWidget):
             x_formula=lambda path: x_formula(units[Path(path)], lasers[Path(path)]),
             x_label=lambda path: axis_label(units[Path(path)])[0],
             x_unit=lambda path: axis_label(units[Path(path)])[1],
-            metadata=lambda path: tag_for(units[Path(path)], lasers[Path(path)]))
+            metadata=lambda path: tag_for(units[Path(path)], lasers[Path(path)],
+                                          nm_range=ranges[Path(path)]))
         count = len(result["curves"])
         self.say(ngettext("Loaded {count} spectrum in {series} series ({unit}).",
                           "Loaded {count} spectra in {series} series ({unit}).", count).format(
@@ -824,57 +1210,148 @@ class SpePanel(QWidget):
     def _spe_curves(self, snapshot):
         return {c.id: c for c in snapshot.project.curves if is_spe_curve(c)}
 
-    def _bring_to_display(self, curves, lasers=None):
-        """Show ``curves`` in the display unit using each spectrum's laser.
+    def _sources(self, curve):
+        """Spectra a derived one was made from (only needed when made before version 1.5)."""
+        derived = curve.metadata.get("derived")
+        wanted = derived.get("source_curve_ids") if isinstance(derived, dict) else None
+        if not wanted or "origin" in _tag(curve):
+            return ()
+        if self._light:
+            return self.services.spectrum_snapshot(curve_ids=wanted).project.curves
+        return self.services.snapshot().project.curves
 
-        Returns ``(converted, missing)``: spectra changed and spectra that need a laser.
+    def _plan(self, curves, target, lasers=None, sources=()):
+        """What to change so that every spectrum is in the unit ``target(state, laser)``.
+
+        Returns ``(changes, missing, unknown)``: ``{curve id: (formula, unit, tag)}``, the
+        number of spectra that need a laser and the spectra whose current unit is unknown.
         """
-        if not hasattr(self.services, "apply_x_formula"):
-            self.say(_("Update CurveMole: this version cannot convert loaded spectra."))
-            return 0, 0
-        lasers = lasers or {}
-        display = self.display_unit()
-        groups, tags, missing = {}, {}, 0
+        changes, missing, unknown = {}, 0, []
         for curve in curves:
-            laser = lasers[curve.id] if curve.id in lasers else curve_laser(curve)
-            target_unit = loading_unit(display, laser)
-            missing += display == "raman" and target_unit != "raman"
-            formula = conversion_formula(state_of(curve), (target_unit, laser))
-            tag = tag_for(target_unit, laser)
-            if formula:
-                groups.setdefault(target_unit, {})[curve.id] = (formula, tag)
-            elif tag != _tag(curve):
-                tags[curve.id] = tag
-        converted = 0
-        for unit, items in groups.items():
-            label, symbol = axis_label(unit)
+            state = state_of(curve, sources)
+            laser = lasers[curve.id] if lasers else curve_laser(curve, state)
+            if state is None:
+                unknown.append(curve)
+                if lasers:
+                    changes[curve.id] = (None, None, {**_tag(curve), "laser_nm": laser})
+                continue
+            wanted = target(state, laser)
+            unit = loading_unit(wanted, laser)
+            missing += unit != wanted
+            formula = conversion_formula(state, (unit, laser if unit == "raman" else None))
+            if formula is None and stale_label(curve, unit):
+                formula = "x"  # the values are right: correct the axis label
+            changes[curve.id] = (formula, unit, updated_tag(curve, unit, laser, sources))
+        return changes, missing, unknown
+
+    def _commit(self, changes, curves, description, *, remember=False):
+        """Apply the formulas of a plan; returns the number of spectra converted."""
+        items = {i: change for i, change in changes.items() if change[0]}
+        config = self._current_settings() if remember else None
+        if items and self._light:  # everything is one undo step
             self.services.apply_x_formula(
-                list(items), lambda i, items=items: items[i][0],
-                description=_("SPE Manager: X axis to {unit}").format(unit=_(UNIT_TEXT[unit])),
-                x_label=label, x_unit=symbol, metadata_key=TAG_KEY,
-                metadata=lambda i, items=items: items[i][1])
-            converted += len(items)
-        if tags:
-            self.services.save_settings(self.services.settings(), metadata_key=TAG_KEY,
-                                        curve_metadata=tags)
-        return converted, missing
+                list(items), lambda i: items[i][0], description=description,
+                x_label=lambda i: axis_label(items[i][1])[0],
+                x_unit=lambda i: axis_label(items[i][1])[1], metadata_key=TAG_KEY,
+                metadata=lambda i: items[i][2], settings=config)
+        elif items:  # CurveMole before plugin API 1.4: one step for each unit
+            for unit in dict.fromkeys(change[1] for change in items.values()):
+                label, symbol = axis_label(unit)
+                self.services.apply_x_formula(
+                    [i for i, change in items.items() if change[1] == unit],
+                    lambda i: items[i][0], description=description, x_label=label,
+                    x_unit=symbol, metadata_key=TAG_KEY, metadata=lambda i: items[i][2])
+        if config is not None and items and self._light:
+            self.config, self._saved_unit = config, config["x_unit"]
+        elif config is not None:
+            self._remember_quietly()
+        self._warn_about_fits([c for c in curves if c.id in items])
+        return len(items)
+
+    def _warn_about_fits(self, curves):
+        """Fit functions keep their positions and widths in the old unit."""
+        if not curves:
+            return
+        context = self.services.spectrum_snapshot(include_models=True, **(
+            {"curve_ids": [c.id for c in curves if c.fit_ranges]} if self._light else {}))
+        models = getattr(context.project, "models", {})
+        now = {c.id: c for c in context.project.curves}
+        count = sum(1 for c in curves if (c.id in models and models[c.id].components) or (
+            c.fit_ranges and c.id in now and list(now[c.id].fit_ranges) == list(c.fit_ranges)))
+        if count:
+            self.say(ngettext(
+                "Warning: {count} converted spectrum has fit functions or a fit range set in the "
+                "previous unit. Undo the conversion, or check positions, widths, bounds and fit "
+                "range before fitting again.",
+                "Warning: {count} converted spectra have fit functions or fit ranges set in the "
+                "previous unit. Undo the conversion, or check positions, widths, bounds and fit "
+                "ranges before fitting again.", count).format(count=count))
 
     def apply_display(self):
         """The unit switch: show every SPE spectrum of the project in the chosen unit."""
         display = self.display_unit()
-        curves = list(self._spe_curves(self.services.snapshot()).values())
-        converted, missing = self._bring_to_display(curves)
-        self.hint.setText("")
-        if missing:
-            self.hint.setText(self._missing_text(missing))
-            if not converted and missing == len(curves):
+        try:
+            if not hasattr(self.services, "apply_x_formula"):
+                self.say(_("Update CurveMole: this version cannot convert loaded spectra."))
+                self._remember_quietly()
+                self._last_unit = display
+                return
+            project = self.services.snapshot().project
+            curves = [c for c in project.curves if is_spe_curve(c)]
+            changes, missing, unknown = self._plan(
+                curves, lambda _state, _laser: display, sources=project.curves)
+            hints = [self._missing_text(missing)] if missing else []
+            if unknown:
+                hints.append(self._unknown_text(len(unknown)))
+            self.hint.setText(" ".join(hints))
+            if missing and missing == len(curves) and not any(c[0] for c in changes.values()):
                 self._set_unit_button(self._last_unit)  # nothing could change: undo the switch
                 return
+            converted = self._commit(
+                changes, curves,
+                _("SPE Manager: X axis to {unit}").format(unit=_(UNIT_TEXT[display])), remember=True)
+        except Exception:
+            self._set_unit_button(self._last_unit)
+            raise
         if converted:
             self.say(ngettext("Showing {count} spectrum in {unit}.",
                               "Showing {count} spectra in {unit}.", converted).format(
                 count=converted, unit=_(UNIT_TEXT[display])))
         self._last_unit = display
+        self._shown = None
+        self.refresh()
+
+    @staticmethod
+    def _unknown_text(count):
+        return ngettext(
+            "{count} spectrum was left as it is because the unit of its X axis is not known: "
+            "select it and use “Set X unit…”.",
+            "{count} spectra were left as they are because the unit of their X axis is not known: "
+            "select each one and use “Set X unit…”.", count).format(count=count)
+
+    def declare_unit(self):
+        """Ask which unit the current X of the selected spectrum is in, and record it."""
+        snapshot = self.services.spectrum_snapshot()
+        curve = self._spe_curves(snapshot).get(snapshot.active_curve_id)
+        if curve is None:
+            return
+        texts = [_(UNIT_TEXT[unit]) for unit in UNITS]
+        text, accepted = QInputDialog.getItem(
+            self, _("Set X unit"),
+            _("The X values of {name} go from {low:.6g} to {high:.6g}. Which unit are they in?").format(
+                name=curve.name, low=float(np.nanmin(curve.x)), high=float(np.nanmax(curve.x))),
+            texts, 0, False)
+        if not accepted:
+            return
+        unit, laser = UNITS[texts.index(text)], curve_laser(curve)
+        if unit == "raman":
+            _need_laser(laser)
+        declared = (unit, laser if unit == "raman" else None)
+        self.services.save_settings(
+            self.services.settings(), metadata_key=TAG_KEY,
+            curve_metadata={curve.id: updated_tag(curve, unit, laser, self._sources(curve),
+                                                  declared=declared)})
+        self.say(_("{name}: X is in {unit}, as you set.").format(name=curve.name, unit=text))
         self._shown = None
         self.refresh()
 
@@ -908,8 +1385,22 @@ class SpePanel(QWidget):
         if not chosen:
             return
         lasers = {c.id: value or curve_file_laser(c) for c in chosen}
-        _converted, missing = self._bring_to_display(chosen, lasers)
-        self.hint.setText(self._missing_text(missing) if missing else "")
+        if not hasattr(self.services, "apply_x_formula"):
+            raise ValueError(_("Update CurveMole: this version cannot convert loaded spectra."))
+        display = self.display_unit()
+        sources = [source for c in chosen for source in self._sources(c)]
+        # Only a Raman shift depends on the laser: spectra in nm or cm-1 stay as they are.
+        changes, missing, unknown = self._plan(
+            chosen, lambda state, _laser: "raman" if display == "raman" else state[0],
+            lasers, sources)
+        tags = {i: change[2] for i, change in changes.items() if not change[0]}
+        if tags:
+            self.services.save_settings(self.services.settings(), metadata_key=TAG_KEY,
+                                        curve_metadata=tags)
+        self._commit(changes, chosen, _("SPE Manager: laser wavelength"))
+        self.hint.setText(" ".join((
+            *([self._missing_text(missing)] if missing else []),
+            *([self._unknown_text(len(unknown))] if unknown else []))))
         count = len(chosen)
         if value:
             self.say(ngettext("Laser wavelength set to {value} nm for {count} spectrum.",
@@ -929,7 +1420,13 @@ class SpePanel(QWidget):
         if snapshot.active_curve_id is not None:
             curve = snapshot.project.dataset.curve(snapshot.active_curve_id)
         spectrum = curve is not None and is_spe_curve(curve)
-        laser = curve_laser(curve) if spectrum else None
+        state = state_of(curve, self._sources(curve)) if spectrum else None
+        laser = curve_laser(curve, state) if spectrum else None
+        self.declare.setVisible(bool(spectrum) and state is None)
+        self.shown_as.setText("" if not spectrum else _(
+            "The X unit of the selected spectrum is not known. It is not converted or exported "
+            "until you set it.") if state is None else _("Selected spectrum: X in {unit}").format(
+                unit=_(UNIT_TEXT[state[0]])))
         self.laser.setEnabled(bool(spectrum))
         self.laser.setText(f"{laser:g}" if laser else "")
         self.laser.setPlaceholderText(_("not available") if spectrum else _("select an SPE spectrum"))
@@ -950,7 +1447,11 @@ class SpePanel(QWidget):
             curves = list(project.curves)
         spectra, skipped = [], []
         for curve in curves:
-            spectrum = curve_spectrum(curve)
+            try:
+                spectrum = curve_spectrum(curve, project.curves)
+            except ValueError as exc:
+                skipped.append((curve.name, str(exc)))
+                continue
             if spectrum is None:
                 skipped.append((curve.name, _("not an SPE spectrum")))
             else:
@@ -975,19 +1476,20 @@ class SpePanel(QWidget):
         folder = self._destination(self.export)
         if not folder:
             return
-        self.remember()
+        self._remember_quietly()
         self._write(spectra, self.export, folder)
 
     def _write(self, spectra, options, folder):
-        units, file_format, layout = options.values(self.display_unit())
+        units, file_format, layout = options.values("display")
         created, notes = export_spectra(spectra, folder, units, file_format, layout)
         for note in notes:
             self.say(note)
-        names = ", ".join(_(UNIT_TEXT[u]) for u in units)
+        shown = dict.fromkeys(s.unit if u == "display" else u for u in units for s in spectra)
+        names = ", ".join(_(UNIT_TEXT[u]) for u in shown)
         self.say(ngettext("Exported {count} file ({units}) to {folder}.",
                           "Exported {count} files ({units}) to {folder}.", len(created)).format(
             count=len(created), units=names, folder=folder))
-        if notes:
+        if "raman" in shown and any(plausible_laser(s.laser) is None for s in spectra):
             self.hint.setText(_(LASER_NEEDED))
 
     # automatic exporter
@@ -1020,7 +1522,7 @@ class SpePanel(QWidget):
             self.say(_("Automatic export stopped: choose a destination folder."))
             return
         self._seen.update(c.id for c in fresh)  # never retry: a failure is reported once
-        self._write([curve_spectrum(c) for c in fresh], self.auto_export, folder)
+        self._write([curve_spectrum(c, self._sources(c)) for c in fresh], self.auto_export, folder)
 
     def _convert(self, paths):
         if not paths:
@@ -1029,7 +1531,7 @@ class SpePanel(QWidget):
         folder = self._destination(self.convert)
         if not folder:
             return
-        self.remember()
+        self._remember_quietly()
         units, file_format, layout = self.convert.values(self.display_unit())
         created, skipped = convert_files(paths, folder, units, file_format, layout)
         self._report_skipped(skipped)
@@ -1073,6 +1575,7 @@ class SpePanel(QWidget):
         except ValueError:  # plugin disabled or unloaded
             self.timer.stop()
             return
+        self._follow_saved_unit()
         running = status["running"]
         self.start_button.setEnabled(not running)
         self.stop_button.setEnabled(running)
