@@ -326,10 +326,10 @@ def solve_odr(problem: Any, settings: Any, initial: np.ndarray, scales: np.ndarr
     Gram matrix is the shift-marginalised normal matrix.
     """
     from scipy import optimize, sparse
-    from scipy.optimize._numdiff import approx_derivative
 
     from curvemole.core.fitting import weighted_residual
     from curvemole.core.live_fit_progress import LIVE_REFRESH_EVERY
+    from curvemole.core.numdiff import approx_derivative
     from curvemole.core.numerics import derivative_steps, snap_to_bounds
 
     blocks = []
