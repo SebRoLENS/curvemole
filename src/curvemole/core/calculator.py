@@ -254,3 +254,76 @@ def apply_calculator_request(curve: Curve, request: dict[str, Any], operand: Cur
         apply_filter_operation(curve, name, parameters)
     else:
         apply_scalar(curve, operation, request.get("value"))
+
+
+def _converted_ranges(ranges, old_x, new_x, transformation: Transformation | None):
+    """``ranges`` on the new X, selecting the same points; None when that is not defined."""
+    if not ranges:
+        return []
+    usable = np.isfinite(old_x) & np.isfinite(new_x)
+    old, new = old_x[usable], new_x[usable]
+    order = np.argsort(old, kind="stable")
+    known, first = np.unique(old, return_index=True)
+    if not known.size or np.any(new[order] != new[first][np.searchsorted(known, old[order])]):
+        return None  # Points at the same X have moved apart.
+    values = new[first]
+    steps = np.diff(values)
+    if not (np.all(steps > 0) or np.all(steps < 0)):
+        return None
+
+    def selected(x, pair):
+        lower, upper = sorted(pair)
+        return (x >= lower) & (x <= upper)
+
+    result = []
+    for pair in ranges:
+        pair = tuple(sorted(map(float, pair)))
+        wanted = selected(old, pair)
+        candidates = []
+        if transformation is not None:
+            try:
+                limits, _y, _sigma = transformation.apply(np.array(pair), np.zeros(2), None)
+                candidates.append(limits)
+            except (DataValidationError, ArithmeticError, ValueError):
+                pass  # A limit outside the domain of the formula, such as 0 for 1e7 / x.
+        candidates.append(np.interp(pair, known, values))
+        for limits in candidates:
+            limits = tuple(sorted(float(value) for value in limits))
+            if not np.any(np.isnan(limits)) and np.array_equal(selected(new, limits), wanted):
+                result.append(limits)
+                break
+        else:
+            return None
+    return result
+
+
+def follow_x_change(before: Curve, after: Curve) -> bool:
+    """Move the fit and mask ranges of ``after`` to its new X values.
+
+    ``before`` is the same curve before the change, with the ranges to convert.
+    Every range keeps selecting the same points. Returns False, leaving the fit
+    ranges unchanged, when no such range exists (a folded or constant axis).
+    Transformations applied through the Python API keep the ranges as they are,
+    because ranges are set in the current X coordinate; call this function to
+    convert them.
+    """
+    _rows, old_index, new_index = np.intersect1d(before.row_indices, after.row_indices, return_indices=True)
+    old_x, new_x = before.x[old_index], after.x[new_index]
+    if np.array_equal(old_x, new_x, equal_nan=True):
+        return True
+    transformation = None
+    if len(after.transformations) == len(before.transformations) + 1:
+        last = after.transformations[-1]
+        if last.operation in {"x_add", "x_multiply"} or (
+                last.operation == "custom_formula" and str(last.parameters.get("axis", "")).lower() == "x"):
+            transformation = last
+    for key, mask in after.masks.items():
+        if key in before.masks:
+            ranges = _converted_ranges(before.masks[key].ranges, old_x, new_x, transformation)
+            if ranges is not None:  # Else the excluded rows remain valid; see Mask.effective_ranges.
+                mask.ranges = ranges
+    ranges = _converted_ranges(before.fit_ranges, old_x, new_x, transformation)
+    if ranges is None:
+        return False
+    after.fit_ranges = ranges
+    return True

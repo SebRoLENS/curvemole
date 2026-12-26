@@ -3104,11 +3104,16 @@ class MainWindow(QMainWindow):
             return
         # Stage the whole batch first: an incompatible column in one spectrum
         # must not leave the others changed or discard their redo history.
+        from curvemole.core.calculator import follow_x_change
+        from curvemole.gui.x_change import range_state, report_x_change, restore_ranges, x_changed
+
         def snapshot(curve):
-            return copy.deepcopy((curve.transformations, curve.redo_transformations, curve.state))
+            return (*copy.deepcopy((curve.transformations, curve.redo_transformations, curve.state)),
+                    range_state(curve))
 
         before = {curve.id: snapshot(curve) for curve in targets}
         after = {}
+        moved, unconverted = [], []
         try:
             operation = request.get("operation", "")
             operand = (self.project.dataset.curve(request["operand_curve_id"])
@@ -3119,17 +3124,23 @@ class MainWindow(QMainWindow):
                     apply_calculator_request(curve, request, operand)
                 except Exception as exc:
                     raise ValueError(f"{original.name}: {exc}") from exc
+                if x_changed(original, curve):
+                    moved.append(curve.id)
+                    if not follow_x_change(original, curve):
+                        unconverted.append(curve.id)
                 after[curve.id] = snapshot(curve)
 
             def restore(values):
-                for curve_id, state in values.items():
+                for curve_id, (*state, ranges) in values.items():
                     curve = self.project.dataset.curve(curve_id)
                     curve.transformations, curve.redo_transformations, curve.state = copy.deepcopy(state)
                     curve._recompute()
+                    restore_ranges(curve, ranges)
 
             self._push_change(self.tr("Restore original data") if request.get("restore") else self.tr("Data calculation"),
                               lambda: restore(after), lambda: restore(before),
                               modified_curve_ids=set(after), preserve_curve_ids=set(after))
+            report_x_change(self, moved, unconverted)
         except Exception as exc:
             self._show_error(self.tr("Data Calculator"), exc)
 

@@ -1273,6 +1273,12 @@ information criteria and uncertainty analyses requiring the data noise model are
 unavailable on the normalized data. Dividing by zero and normalizing a zero or
 invalid signal are rejected.
 
+When an operation changes X (shift, scale or formula), the fit ranges and mask ranges
+follow it, so they keep selecting the same points; Undo restores them. If that is not
+possible, for example because the formula folds the axis, the ranges are kept and a warning
+asks you to set them again. Model parameters are not converted: if the spectrum has a
+model, a warning reminds you to check positions, widths and limits before fitting.
+
 #### More normalisations
 
 All of them use every finite point, including masked ones, and propagate the Y
@@ -6517,6 +6523,9 @@ properties are read-only views: do not assign to `curve.x` or `curve.y`.
 `Mask(name, excluded, ranges=[], id=generated)` stores Boolean exclusions.
 `active_mask` selects the target for edits; it does not deactivate other masks.
 `curve.fit_ranges=[(lo,hi), ...]` defines a union of fitting intervals.
+The intervals are in the current X coordinate: a later X transformation does not
+move them, unless you call `curvemole.core.calculator.follow_x_change(before, after)`
+with a copy of the curve made before the change.
 `row_indices` retains original identities after point deletion.
 
 `Transformation(operation, parameters={}, description="", created_at=generated,
@@ -8294,7 +8303,7 @@ estimate.
 | `clear_masks` | Boolean; true clears existing named masks on selected curves |
 | `mask_intervals` | List of finite `[lower, upper]` pairs; inclusive masks |
 | `unmask_intervals` | List of finite pairs; clear matching active-mask exclusions |
-| `fit_ranges` | List of finite pairs; replaces the fitting-interval union |
+| `fit_ranges` | List of finite pairs in the X coordinate of this step; replaces the fitting-interval union. A later step that changes X keeps the values and gives a warning |
 | `background` | Mapping with `method` and algorithm parameters; adds an automatic background function |
 | `average` | Mapping; adds one new spectrum combining the selected curves |
 | `resample` | Mapping; adds new series with the selected curves on a common grid |
