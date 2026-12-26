@@ -11,6 +11,7 @@ user types for a spectrum. Without it a spectrum stays in nm and cannot become a
 from __future__ import annotations
 
 import contextlib
+import copy
 import functools
 import math
 import os
@@ -299,8 +300,8 @@ def curve_file_laser(curve):
 IMPORTED = "import"
 #: Largest relative change of the wavelengths that still counts as a calibration of the axis.
 CALIBRATION_LIMIT = 0.05
-#: Wavelengths (nm) a spectrometer with an SPE detector can plausibly record.
-DETECTOR_RANGE = (150.0, 3300.0)
+#: How far, relatively, a calibrated axis can plausibly lie outside the range of the detector.
+RANGE_TOLERANCE = 0.005
 _NUMBER = r"([+-]?[0-9.]+(?:e[+-]?[0-9]+)?)"
 _TO_RAMAN = re.compile(rf"{_NUMBER}-(?:1e7/x|\(1e7/x\))")
 _MIRROR = re.compile(rf"{_NUMBER}-x")
@@ -477,22 +478,63 @@ def _wavelength_range(curve, sources, depth=8):
     return None
 
 
-def _confirmed(x, claim, laser, nm_range):
-    """Whether the X values themselves support ``claim`` rather than another unit."""
-    states = [("nm", None), ("cm-1", None)] + ([("raman", laser)] if laser else [])
-    low, high = nm_range or DETECTOR_RANGE
-    outside = {}
-    for state in states:
+def _fitting_states(x, laser, nm_range):
+    """The states in which the X values lie in the wavelength range of the detector."""
+    low, high = nm_range
+    fitting = set()
+    for state in [("nm", None), ("cm-1", None)] + ([("raman", laser)] if laser else []):
         limits = _range(to_nm(x, state))
-        outside[state] = math.inf if limits is None or limits[0] <= 0 else \
-            max(0.0, low - limits[0], limits[1] - high)
-    if claim not in outside or outside[claim] > (CALIBRATION_LIMIT * high if nm_range else 0):
-        return False
-    # Restoring a spectrum brings back nm, so nm is the one unit that needs no stronger proof.
-    others = [value for state, value in outside.items() if state != claim]
-    if claim[0] == "nm":
-        return all(value >= outside[claim] for value in others)
-    return all(value > outside[claim] + 1e-6 * high for value in others)
+        if limits and limits[0] > 0 and max(low - limits[0], limits[1] - high) <= RANGE_TOLERANCE * high:
+            fitting.add(state)
+    return fitting
+
+
+def _past_curves(source, before=None):
+    """Copies of ``source`` at every stage of its history, those undone or restored included.
+
+    With ``before`` stages with a transformation made after that time are left out.
+    """
+    work = source.duplicate(source.name)  # a duplicate starts without the undone steps
+    work.redo_transformations = copy.deepcopy(source.redo_transformations)
+    while work.redo_transformation():
+        pass
+    while True:
+        if before is None or all(step.created_at <= before for step in work.transformations):
+            yield work
+        if not work.undo_transformation():
+            return
+
+
+def _state_from_sources(curve, sources):
+    """``(found, state)`` of the raw X of a derived spectrum, from the spectra it was made of.
+
+    An average keeps X values of its source, and a resampled spectrum normally starts at one:
+    the stage of the source with exactly these values is the one that was displayed. The state
+    is None if that stage has no known unit. Without such a stage ``state`` is the set of the
+    states of the stages whose range contains the spectrum.
+    """
+    derived = curve.metadata["derived"]
+    wanted = derived.get("source_curve_ids")
+    present = {source.id: source for source in sources}
+    present = [present[i] for i in wanted if i in present] if isinstance(wanted, list) else []
+    limits = _range(curve.original_x)
+    if limits is None:
+        return False, set()
+    for source in present:
+        for past in _past_curves(source):
+            if np.isin(limits, past.x).any():
+                return True, state_of(past, sources)
+    around = set()
+    for source in present:
+        for past in _past_curves(source, str(derived.get("created_at", ""))):
+            outer = _range(past.x)
+            if outer and outer[0] <= limits[0] and limits[1] <= outer[1]:
+                around.add(state_of(past, sources))
+    return False, around
+
+
+def _same_state(a, b):
+    return a is not None and b is not None and a[0] == b[0] and (a[0] != "raman" or _same(a[1], b[1]))
 
 
 def base_state(curve, sources=()):
@@ -505,25 +547,32 @@ def base_state(curve, sources=()):
         return "nm", None
     if tag.get("origin") == origin:
         return _as_state(tag.get("base"))
-    # A derived spectrum: its raw X is what its source displayed. The copied tag says so, but it
-    # was wrong if the source had been restored, so the values must confirm it.
+    # A derived spectrum: its raw X is what its source displayed.
+    found, state = _state_from_sources(curve, sources)
+    if found:
+        return state
+    # The copied tag says what that was, but it was wrong if the source had been restored.
     laser = plausible_laser(tag.get("laser_nm"))
     claim = _as_state((tag.get("x_unit", "nm"), laser)) or ("nm", None)
-    candidates = [claim]
+    claims = [claim]
     if "origin" not in tag:  # Before 1.5 the tag was also rewritten by later conversions.
-        candidates += [state for state in (("nm", None), ("cm-1", None), ("raman", laser))
-                       if state != claim and _as_state(state) and _replay(curve, state) == claim]
+        claims += [other for other in (("nm", None), ("cm-1", None), ("raman", laser))
+                   if other != claim and _as_state(other) and _same_state(_replay(curve, other), claim)]
+    if len(state) == 1 and None not in state:
+        (likely,) = state
+        if any(_same_state(likely, other) for other in claims):
+            return likely
+    # Only the values are left: they must fit the detector in the claimed unit and in no other.
     nm_range = _wavelength_range(curve, sources)
-    confirmed = [state for state in candidates
-                 if _confirmed(curve.original_x, state, laser, nm_range)]
-    return confirmed[0] if len(confirmed) == 1 else None
+    fitting = set() if nm_range is None else _fitting_states(curve.original_x, laser, nm_range)
+    return next(iter(fitting)) if len(fitting) == 1 and fitting <= set(claims) else None
 
 
 def state_of(curve, sources=()):
     """``(unit, laser_nm)`` of the current X of an SPE spectrum, or None when unknown.
 
-    ``sources`` are the other spectra of the project; they help with averages and resampled
-    spectra made before SPE Manager 1.5.
+    ``sources`` are the other spectra of the project: the unit of an average or resampled
+    spectrum that this plugin has not converted yet is that of the spectra it was made from.
     """
     tag = _tag(curve)
     anchor = tag.get("anchor") if tag.get("origin") == _origin(curve) else None
@@ -718,6 +767,10 @@ def is_spe_curve(curve):
             and imported.get("delimiter") == "whitespace")
 
 
+class UnknownUnitError(ValueError):
+    """The unit of the X axis cannot be established: the user has to set it."""
+
+
 class Spectrum(NamedTuple):
     """What is exported of a spectrum; plain ``(name, x_nm, y, laser_nm)`` tuples also work."""
 
@@ -753,14 +806,14 @@ def _changes_y(step):
 def curve_spectrum(curve, sources=()):
     """The ``Spectrum`` to export for an SPE curve, as displayed now; None for other curves.
 
-    X is the current X, with any calibration or shift. Raises ``ValueError`` when its unit
+    X is the current X, with any calibration or shift. Raises ``UnknownUnitError`` when its unit
     is not known.
     """
     if not is_spe_curve(curve):
         return None
     state = state_of(curve, sources)
     if state is None:
-        raise ValueError(_(UNKNOWN_UNIT))
+        raise UnknownUnitError(_(UNKNOWN_UNIT))
     x, y = np.array(curve.x), np.array(curve.y)
     extra, notes = [], []
     if curve.current_sigma_y is not None:
@@ -825,7 +878,7 @@ def _write_new(folder, stem, file_format, columns, header):
     """Write a table under a free name, complete or not at all."""
     folder.mkdir(parents=True, exist_ok=True)
     target = _reserve(folder, stem, file_format)
-    temporary = target.with_name(f".{target.stem}.{uuid.uuid4().hex[:8]}.tmp.{file_format}")
+    temporary = target.with_name(f".{uuid.uuid4().hex[:8]}.{file_format}")  # short: names have a limit
     try:
         write_table(temporary, columns, file_format, header=header)
         os.replace(temporary, target)
@@ -1064,6 +1117,8 @@ class SpePanel(QWidget):
         self._laser_targets = None  # the spectra the user is typing a laser for
         self._seen = set()  # spectra the automatic exporter has handled
         self._retries = {}  # {curve id: (failed attempts, time of the next one)}
+        self._unknown = set()  # spectra it cannot export until the user sets their unit
+        self._reported = set()  # those of them already mentioned in the log
         self._next_check = 0.0
         self._project_id = None
         layout = QVBoxLayout(self)
@@ -1266,7 +1321,7 @@ class SpePanel(QWidget):
             return
         if self.auto_switch.isChecked():
             self._stop_auto(_("Automatic export stopped: another project was opened."))
-        self._seen, self._retries = set(), {}
+        self._seen, self._retries, self._unknown, self._reported = set(), {}, set(), set()
         self.config = settings(self.services.settings())
         self._last_unit = self._saved_unit = self.config["x_unit"]
         self._set_unit_button(self._last_unit)
@@ -1348,14 +1403,27 @@ class SpePanel(QWidget):
         return {c.id: c for c in snapshot.project.curves if is_spe_curve(c)}
 
     def _sources(self, curve):
-        """Spectra a derived one was made from (only needed when made before version 1.5)."""
-        derived = curve.metadata.get("derived")
-        wanted = derived.get("source_curve_ids") if isinstance(derived, dict) else None
-        if not wanted or "origin" in _tag(curve):
-            return ()
-        if self._light:
-            return self.services.spectrum_snapshot(curve_ids=wanted).project.curves
-        return self.services.snapshot().project.curves
+        """Spectra a derived one was made from, and those they were made from in turn.
+
+        Only needed until its unit is recorded, which the first conversion does.
+        """
+        found, pending = {}, [curve]
+        while pending:
+            wanted = set()
+            for item in pending:
+                derived = item.metadata.get("derived")
+                if isinstance(derived, dict) and _tag(item).get("origin") != _origin(item):
+                    ids = derived.get("source_curve_ids")
+                    wanted.update(ids if isinstance(ids, list) else ())
+            wanted -= found.keys()
+            if not wanted:
+                break
+            if not self._light:
+                return self.services.snapshot().project.curves
+            copies = self.services.spectrum_snapshot(curve_ids=wanted).project.curves
+            pending = [c for c in copies if c.id in wanted]
+            found.update((c.id, c) for c in pending)
+        return list(found.values())
 
     def _plan(self, curves, target, lasers=None, sources=()):
         """What to change so that every spectrum is in the unit ``target(state, laser)``.
@@ -1489,6 +1557,7 @@ class SpePanel(QWidget):
             curve_metadata={curve.id: updated_tag(curve, unit, laser, self._sources(curve),
                                                   declared=declared)})
         self.say(_("{name}: X is in {unit}, as you set.").format(name=curve.name, unit=text))
+        self._unknown.clear()  # the automatic exporter can write it, and averages of it, now
         self._shown = None
         self.refresh()
 
@@ -1700,6 +1769,7 @@ class SpePanel(QWidget):
         # Spectra already in the project are left alone unless asked for.
         self._seen = set() if self.auto_existing.isChecked() else set(self._spectrum_ids())
         self._retries, self._next_check = {}, 0.0
+        self._unknown, self._reported = set(), set()
         self.say(_("Automatic export started: new spectra go to {folder}.").format(folder=folder))
         self.export_new()
 
@@ -1717,7 +1787,7 @@ class SpePanel(QWidget):
             curves = {c.id: c for c in self.services.snapshot().project.curves}
             self._next_check = time.monotonic() + 20 * (time.monotonic() - now)
             ids = tuple(curves)
-        fresh = [i for i in ids if i not in self._seen
+        fresh = [i for i in ids if i not in self._seen and i not in self._unknown
                  and self._retries.get(i, (0, 0.0))[1] <= now][:EXPORT_BATCH]
         if not fresh:
             return
@@ -1739,6 +1809,11 @@ class SpePanel(QWidget):
                 created, notes = _export_spectrum(spectrum, Path(folder), units, file_format, layout)
             except OSError as exc:
                 self._export_failed(identity, curve.name, exc)
+            except UnknownUnitError as exc:  # wait for "Set X unit"
+                self._unknown.add(identity)
+                if identity not in self._reported:
+                    self._reported.add(identity)
+                    self._report_skipped([(curve.name, str(exc))])
             except Exception as exc:  # trying again would not help
                 self._seen.add(identity)
                 self._report_skipped([(curve.name, str(exc))])

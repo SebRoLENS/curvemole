@@ -50,9 +50,11 @@ New files are loaded in the chosen unit, also while the automatic importer is ru
 The panel says which unit the selected spectrum is really in. It is worked out from the
 spectrum's own history, so it stays right after **Restore original data**, Undo, duplicating,
 averaging, resampling, deleting points, calibrating or shifting X, and reopening a project,
-including projects saved by older versions of the plugin. If it cannot be established, for
-example after a formula that is neither a unit conversion nor a small correction, the
-spectrum is neither converted nor exported until you state it with **Set X unit…**.
+including projects saved by older versions of the plugin. For an average or resampled
+spectrum not converted yet it is the unit of the spectra it was made from; if you have deleted
+them, the X values must fit the detector's range in one unit only. If the unit cannot be
+established, for example because two units fit or after a formula that is neither a unit
+conversion nor a small correction, the spectrum is neither converted nor exported until you state it with **Set X unit…**.
 
 **Fits:** functions already on a spectrum keep positions, widths and bounds in the previous
 unit; so do fit ranges in CurveMole 1.7.1 and older. The panel warns you: choose the unit
@@ -78,7 +80,8 @@ before fitting, or undo the conversion.
   (loaded from the panel, by the automatic importer, by CurveMole's own importer, or created as
   an average), using its own unit, layout, format and folder. Spectra already loaded are left
   alone unless you tick **Also export spectra already loaded**. A file that cannot be written is
-  reported and tried again a few times, less and less often. The exporter is off when the panel
+  reported and tried again a few times, less and less often. A spectrum whose X unit is not
+  known is exported once you set it. The exporter is off when the panel
   opens and stops when you open another project.
 * **Automatic importer**: watches a folder and loads each new SPE in the chosen unit.
   Enter a word to import only files whose name contains it. Several plugins can watch the
