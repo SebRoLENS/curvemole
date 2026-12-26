@@ -38,7 +38,7 @@ from curvemole.core.formats.base import (
 )
 from curvemole.core.formats.registry import register
 from curvemole.core.formats.textual import numeric_table
-from curvemole.i18n import N_, _
+from curvemole.i18n import N_, _, ngettext
 
 TWO_THETA = ("2θ", "°")
 
@@ -418,7 +418,25 @@ def sniff_gsas(head: bytes, path: Path) -> bool:
     if not text:
         return False
     lines = text.splitlines()[:6]
-    return any(re.match(r"^BANK\s+\d+\s+\d+\s+\d+\s+(CONS|RALF|SLOG)\s", line) for line in lines)
+    # Any binning type: the unsupported ones are refused by read_gsas instead of
+    # being imported as a meaningless text table.
+    return any(re.match(r"^BANK\s+\d+\s+\d+\s+\d+\s+[A-Z]\w*(\s|$)", line) for line in lines)
+
+
+def _gsas_std_field(field: str) -> tuple[float, int]:
+    """Counts per counter and number of counters of one ``I2,F6.0`` field.
+
+    "NCTR is the number of counters used to collect the data for each step and
+    YO is the number of counts per counter observed. If NCTR is zero or missing
+    then it is assumed to be one." (GSAS Technical Manual LAUR 86-748, 2004,
+    "GSAS Standard Powder Data File").
+    """
+    if len(field) < 8:  # The last field of a line whose blanks were stripped.
+        try:
+            return float(field), 1
+        except ValueError:
+            pass
+    return float(field[2:]), max(1, int(field[:2].strip() or 1))
 
 
 def read_gsas(path: Path, config: Any = None) -> FormatResult:
@@ -429,14 +447,14 @@ def read_gsas(path: Path, config: Any = None) -> FormatResult:
     index = 0
     while index < len(lines):
         line = lines[index]
-        match = re.match(r"^BANK\s+(\d+)\s+(\d+)\s+(\d+)\s+(\w+)\s+(.*)$", line)
+        match = re.match(r"^BANK\s+(\d+)\s+(\d+)\s+(\d+)\s+(\w+)\b\s*(.*)$", line)
         if not match:
             index += 1
             continue
         bank, points, records, binning, rest = int(match[1]), int(match[2]), int(match[3]), match[4], match[5].split()
         check_size(points)
-        style = rest[-1] if rest and rest[-1] in ("STD", "ESD", "ALT", "FXYE") else "STD"
-        if binning != "CONS" or style == "ALT":
+        style = rest[-1] if rest and rest[-1][0].isalpha() else "STD"
+        if binning not in ("CONS", "CONST") or style not in ("STD", "ESD", "FXYE"):
             raise FormatError(_("GSAS {binning}/{style} banks are not supported (CONS STD, ESD and FXYE are).").format(binning=binning, style=style))
         start, step = float(rest[0]) / 100, float(rest[1]) / 100
         body = lines[index + 1:index + 1 + records]
@@ -454,15 +472,22 @@ def read_gsas(path: Path, config: Any = None) -> FormatResult:
             y, sigma = pairs[:, 0], pairs[:, 1]
             x = start + step * np.arange(len(y))
         else:
-            counts: list[float] = []
+            cells: list[tuple[float, int]] = []
             for record in body:
                 for pos in range(0, min(len(record), 80), 8):
-                    field = record[pos:pos + 8]
-                    if field.strip():
-                        # I2 counter number + F6 intensity; blank counter = 1.
-                        counts.append(float(field[2:]) if len(field) == 8 else float(field))
-            y = np.array(counts[:points], dtype=float)
-            sigma = np.sqrt(np.clip(y, 0, None))
+                    if record[pos:pos + 8].strip():
+                        cells.append(_gsas_std_field(record[pos:pos + 8]))
+            y = np.array([value for value, _counters in cells[:points]], dtype=float)
+            counters = np.array([count for _value, count in cells[:points]], dtype=float)
+            # The mean of n counters: variance Y/n, as in GSAS-II (GetSTDdata in
+            # imports/G2pwd_fxye.py), which also gives points without counts no weight.
+            sigma = np.sqrt(np.clip(y, 0, None) / counters)
+            if empty := int(np.count_nonzero(sigma == 0)):
+                data_warnings.append(ngettext(
+                    "Bank {bank}: {count} point with zero counts has no uncertainty in the GSAS STD format; "
+                    "fits weighted by the data errors leave it out.",
+                    "Bank {bank}: {count} points with zero counts have no uncertainty in the GSAS STD format; "
+                    "fits weighted by the data errors leave them out.", empty).format(bank=bank, count=empty))
             x = start + step * np.arange(len(y))
         if len(y) != points:
             raise FormatError(_("GSAS bank {bank} declares {points} points but holds {count}.").format(bank=bank, points=points, count=len(y)))
@@ -554,8 +579,8 @@ register(FormatReader(
 ))
 register(FormatReader(
     key="gsas", label=N_("GSAS powder data"), category="XRD", extensions=(".gsa", ".gss", ".fxye", ".gsas"),
-    sniff=sniff_gsas, read=read_gsas, versions=N_("BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees)"),
-    metadata_fields=N_("title, bank, style; uncertainties (ESD, or √counts for STD)"),
+    sniff=sniff_gsas, read=read_gsas, versions=N_("BANK CONS/CONST STD, ESD and FXYE (constant-wavelength, centidegrees)"),
+    metadata_fields=N_("title, bank, style; uncertainties (ESD, or √(counts/counters) for STD)"),
     provenance="documented", text=True, priority=20,
 ))
 register(FormatReader(
