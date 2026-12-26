@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 import spe_manager as spe
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QPushButton
 
 from curvemole import Project
@@ -774,6 +775,8 @@ def test_restored_spectrum_gets_its_axis_label_back(desktop, tmp_path):
 
 def test_undo_and_redo_keep_unit_label_values_and_switch_together(desktop, tmp_path):
     window, panel = desktop
+    if not panel._light:
+        pytest.skip("older CurveMole versions need one step for each unit and one for the settings")
     curves = loaded(desktop, tmp_path, "cm-1", "a.spe", "b.spe")
     (tmp_path / "no_laser.spe").write_bytes(spe_bytes())
     panel._load([tmp_path / "no_laser.spe"])
@@ -915,3 +918,87 @@ def test_read_only_projects_can_still_be_exported(desktop, tmp_path):
         assert panel.display_unit() == "cm-1" and "Error" in panel.log.toPlainText()
     finally:
         window.project.read_only = False
+
+
+def type_laser(panel, text):
+    """Type in the box like a user, then leave it."""
+    panel.laser.selectAll()
+    QTest.keyClicks(panel.laser, text)
+    panel.laser.editingFinished.emit()
+
+
+def two_lasers(desktop, tmp_path, monkeypatch):
+    window, panel = desktop
+    (tmp_path / "a.spe").write_bytes(spe_bytes(laser=LASER))
+    (tmp_path / "b.spe").write_bytes(spe_bytes(laser=532.0))
+    choose(panel, "raman")
+    panel._load([tmp_path / "a.spe", tmp_path / "b.spe"])
+    ids = [c.id for c in window.project.curves]
+    window.active_curve_id = ids[0]
+    monkeypatch.setattr(window.curve_tree, "selected_curve_ids", lambda: list(ids))
+    panel._shown = None
+    panel.refresh()
+    return ids
+
+
+def lasers_of(window):
+    return [spe.state_of(c)[1] for c in window.project.curves]
+
+
+def test_visiting_the_laser_box_changes_nothing(desktop, tmp_path, monkeypatch):
+    window, panel = desktop
+    two_lasers(desktop, tmp_path, monkeypatch)
+    steps, before = window.undo_stack.index(), [c.x.copy() for c in window.project.curves]
+    assert panel.laser.text() == "659.6254491"
+    panel.laser.editingFinished.emit()
+    type_laser(panel, "659.6254491")  # retyping what is shown is not a change either
+    assert window.undo_stack.index() == steps and lasers_of(window) == [LASER, 532.0]
+    for curve, x in zip(window.project.curves, before, strict=True):
+        np.testing.assert_array_equal(curve.x, x)
+
+
+@pytest.mark.parametrize(("text", "value"), [("532,1", 532.1), ("532.1 nm", 532.1), ("659,62", 659.62)])
+def test_laser_accepts_a_decimal_comma(desktop, tmp_path, monkeypatch, text, value):
+    window, panel = desktop
+    two_lasers(desktop, tmp_path, monkeypatch)
+    type_laser(panel, text)
+    assert lasers_of(window) == [value, value]
+    np.testing.assert_allclose(window.project.curves[0].x, closed_form(RAW, "raman", value), atol=1e-6)
+
+
+@pytest.mark.parametrize("text", ["1,234", "abc", "5", "532 cm-1"])
+def test_unclear_laser_values_are_refused_with_a_message(desktop, tmp_path, monkeypatch, text):
+    window, panel = desktop
+    two_lasers(desktop, tmp_path, monkeypatch)
+    lines = panel.log.toPlainText().count("\n")
+    type_laser(panel, text)
+    assert lasers_of(window) == [LASER, 532.0] and panel.log.toPlainText().count("\n") > lines
+    assert panel.laser.text() == "659.6254491"
+
+
+def test_laser_goes_to_the_spectra_selected_when_typing_began(desktop, tmp_path, monkeypatch):
+    """The automatic importer can select a new spectrum while the user types."""
+    window, panel = desktop
+    first, second = two_lasers(desktop, tmp_path, monkeypatch)
+    monkeypatch.setattr(window.curve_tree, "selected_curve_ids", lambda: [window.active_curve_id])
+    QTest.keyClicks(panel.laser, "")
+    panel.laser.selectAll()
+    QTest.keyClicks(panel.laser, "78")
+    window.active_curve_id = second
+    panel.refresh()
+    assert panel.laser.text() == "78"  # not overwritten
+    QTest.keyClicks(panel.laser, "5")
+    panel.laser.editingFinished.emit()
+    assert lasers_of(window) == [785.0, 532.0]
+    assert panel.laser.text() == "532"
+
+
+def test_laser_of_a_spectrum_in_nm_does_not_change_its_unit(desktop, tmp_path):
+    window, panel = desktop
+    (tmp_path / "a.spe").write_bytes(spe_bytes())
+    add(window, spe.load_curves(tmp_path / "a.spe")[0])
+    panel.refresh()
+    type_laser(panel, "532")
+    curve = window.project.curves[0]
+    assert spe.state_of(curve) == ("nm", None) and spe.curve_laser(curve) == 532.0
+    np.testing.assert_array_equal(curve.x, curve.original_x)

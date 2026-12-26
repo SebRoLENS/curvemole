@@ -20,7 +20,6 @@ from xml.etree import ElementTree as ET
 
 import numpy as np
 from PySide6.QtCore import QTimer
-from PySide6.QtGui import QDoubleValidator
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -37,6 +36,18 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+
+try:
+    from curvemole.plugin_api import parse_number
+except ImportError:  # CurveMole before plugin API 1.4: the fallback of docs/plugins.md
+    def parse_number(text, *, suffix="", **_options):
+        body = str(text).strip().replace("\u2212", "-").removesuffix(suffix.strip()).strip()
+        if not re.fullmatch(r"[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?", body, re.ASCII):
+            raise ValueError(_("“{text}” is not a number.").format(text=text)) from None
+        if re.fullmatch(r"[+-]?[1-9]\d{0,2},\d{3}", body):
+            raise ValueError(_("“{text}” is ambiguous: write {decimal} or {whole}.").format(
+                text=text, decimal=body.replace(",", "."), whole=body.replace(",", ""))) from None
+        return float(body.replace(",", "."))
 
 
 # --- translations -------------------------------------------------------------
@@ -956,6 +967,8 @@ class SpePanel(QWidget):
         self._shown = None
         self._last_unit = self._saved_unit = self.config["x_unit"]
         self._was_checked = False
+        self._laser_text = ""  # what the laser box showed before the user typed in it
+        self._laser_targets = None  # the spectra the user is typing a laser for
         self._seen = set()  # spectra the automatic exporter has handled
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
@@ -982,7 +995,8 @@ class SpePanel(QWidget):
             # Clicking the unit already chosen converts spectra that are not shown in it yet.
             button.pressed.connect(lambda button=button: setattr(self, "_was_checked", button.isChecked()))
             button.clicked.connect(lambda: self._was_checked and self.guard(self.apply_display))
-        self.laser.editingFinished.connect(lambda: self.guard(self.set_laser))
+        self.laser.textEdited.connect(self._laser_typed)
+        self.laser.editingFinished.connect(lambda: self.guard(self.laser_edited))
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
         self.timer.timeout.connect(self.refresh)
@@ -1026,9 +1040,9 @@ class SpePanel(QWidget):
         form = _form(box)
         self.laser = QLineEdit(box)
         self.laser.setPlaceholderText(_("not available"))
-        self.laser.setValidator(QDoubleValidator(0.0, 20000.0, 6, self.laser))
         self.laser.setEnabled(False)
-        self.laser.setToolTip(_("Laser wavelength of the selected spectrum, in nm."))
+        self.laser.setToolTip(_("Laser wavelength of the selected spectrum, in nm. A new value is given "
+                                "to every selected spectrum."))
         form.addRow(_("Laser λ (nm)"), self.laser)
         layout.addLayout(form)
         self.shown_as = QLabel("", box)
@@ -1369,20 +1383,60 @@ class SpePanel(QWidget):
             button.setChecked(key == unit)
             button.blockSignals(False)
 
-    def set_laser(self):
-        """The laser box was edited: apply it to the selected spectra."""
-        text = self.laser.text().strip().replace(",", ".")
-        value = plausible_laser(text) if text else None
-        if text and value is None:
-            self.say(_("The laser wavelength must be between 100 and 20000 nm."))
-            self._shown = None
+    def _laser_ids(self):
+        """The spectra a laser typed now is for: the selection the shown spectrum belongs to."""
+        snapshot = self.services.spectrum_snapshot(include_selected=True)
+        active, selected = snapshot.active_curve_id, tuple(snapshot.selected_curve_ids)
+        ids = dict.fromkeys(selected if active in selected else (active,))
+        curves = self._spe_curves(snapshot)
+        return [i for i in ids if i in curves]
+
+    def _laser_typed(self):
+        if self._laser_targets is None:
+            self._laser_targets = self._laser_ids()
+            count = len(self._laser_targets)
+            if count > 1:
+                self.hint.setText(_("The laser wavelength will be set for {count} selected "
+                                    "spectra.").format(count=count))
+
+    def laser_edited(self):
+        """Editing ended. Qt says so whenever the box loses the focus, typed in or not."""
+        if not self.laser.isModified():
+            return
+        if self.laser.text().strip() == self._laser_text:
+            self.laser.setModified(False)
+            self._laser_targets, self._shown = None, None
+            self.hint.setText("")
             self.refresh()
             return
-        snapshot = self.services.spectrum_snapshot(include_selected=True)
+        self.set_laser()
+
+    def set_laser(self):
+        """Give the laser typed in the box to the spectra selected when typing began."""
+        targets, self._laser_targets = self._laser_targets, None
+        self.laser.setModified(False)
+        self._shown = None  # show the recorded value again whatever happens
+        text = self.laser.text().strip()
+        try:
+            value = plausible_laser(parse_number(text, suffix="nm")) if text else None
+            if text and value is None:
+                raise ValueError(_("The laser wavelength must be between 100 and 20000 nm."))
+        except ValueError as exc:
+            self.say(str(exc))
+            self.refresh()
+            return
+        if targets is None:
+            targets = self._laser_ids()
+        if self._light:
+            snapshot = self.services.spectrum_snapshot(curve_ids=targets)
+        elif set(targets) <= set(self._laser_ids()):
+            snapshot = self.services.spectrum_snapshot(include_selected=True)
+        else:  # the selection changed while the user was typing
+            snapshot = self.services.snapshot()
         curves = self._spe_curves(snapshot)
-        ids = [i for i in (*snapshot.selected_curve_ids, snapshot.active_curve_id) if i in curves]
-        chosen = [curves[i] for i in dict.fromkeys(ids)]
+        chosen = [curves[i] for i in targets if i in curves]
         if not chosen:
+            self.refresh()
             return
         lasers = {c.id: value or curve_file_laser(c) for c in chosen}
         if not hasattr(self.services, "apply_x_formula"):
@@ -1405,7 +1459,7 @@ class SpePanel(QWidget):
         if value:
             self.say(ngettext("Laser wavelength set to {value} nm for {count} spectrum.",
                               "Laser wavelength set to {value} nm for {count} spectra.",
-                              count).format(value=f"{value:g}", count=count))
+                              count).format(value=f"{value:.10g}", count=count))
         else:
             self.say(ngettext("Laser wavelength cleared for {count} spectrum.",
                               "Laser wavelength cleared for {count} spectra.",
@@ -1427,8 +1481,11 @@ class SpePanel(QWidget):
             "The X unit of the selected spectrum is not known. It is not converted or exported "
             "until you set it.") if state is None else _("Selected spectrum: X in {unit}").format(
                 unit=_(UNIT_TEXT[state[0]])))
+        if self.laser.isModified():
+            return  # the user is typing: the value goes to the spectra selected at that time
         self.laser.setEnabled(bool(spectrum))
-        self.laser.setText(f"{laser:g}" if laser else "")
+        self._laser_text = f"{laser:.10g}" if laser else ""
+        self.laser.setText(self._laser_text)
         self.laser.setPlaceholderText(_("not available") if spectrum else _("select an SPE spectrum"))
 
     # export and conversion
