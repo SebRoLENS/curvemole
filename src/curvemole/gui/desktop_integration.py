@@ -15,6 +15,7 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication
 
 from curvemole import app_paths
+from curvemole.gui.update_platform import running_appimage
 
 DESKTOP_FILENAME = "curvemole.desktop"
 MIME_TYPE = "application/x-curvemole-project"
@@ -97,11 +98,7 @@ def _command_is_usable(command: str) -> bool:
 
 def current_appimage() -> Path | None:
     """Return the running AppImage path when Linux exposes it."""
-    value = os.environ.get("APPIMAGE", "").strip()
-    if not value:
-        return None
-    path = Path(value).expanduser().absolute()
-    return path if path.is_file() else None
+    return running_appimage()
 
 
 def linux_integration_is_current(

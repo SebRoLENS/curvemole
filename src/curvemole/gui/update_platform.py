@@ -36,15 +36,33 @@ def trusted_download_url(url: str) -> bool:
             and not parsed.userInfo() and parsed.host().lower() in DOWNLOAD_HOSTS)
 
 
+def running_appimage() -> Path | None:
+    """The AppImage this process runs from, or None.
+
+    ``APPIMAGE`` alone proves nothing: every program started from another AppImage
+    (an editor, a terminal) inherits it. The AppImage runtime sets it together with
+    ``APPDIR``, also with ``APPIMAGE_EXTRACT_AND_RUN``
+    (https://docs.appimage.org/packaging-guide/environment-variables.html), so the
+    file is ours only when this packaged executable lies inside ``APPDIR``.
+    """
+    appimage = os.environ.get("APPIMAGE", "").strip()
+    appdir = os.environ.get("APPDIR", "").strip()
+    if not appimage or not appdir or not getattr(sys, "frozen", False):
+        return None
+    try:
+        root = Path(appdir).resolve()
+        if root == Path(root.anchor) or not Path(sys.executable).resolve().is_relative_to(root):
+            return None
+    except OSError:
+        return None
+    path = Path(appimage).expanduser().absolute()
+    return path if path.is_file() else None
+
+
 def _running_desktop_binary() -> Path | None:
     system = platform.system()
     if system == "Linux":
-        appimage = os.environ.get("APPIMAGE", "").strip()
-        if appimage:
-            path = Path(appimage).expanduser().absolute()
-            if path.is_file():
-                return path
-        return None
+        return running_appimage()
     if system == "Windows" and getattr(sys, "frozen", False):
         path = Path(sys.executable).absolute()
         if path.is_file():
