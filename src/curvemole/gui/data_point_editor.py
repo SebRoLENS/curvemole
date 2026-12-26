@@ -280,7 +280,7 @@ class DataPointEditor(QWidget):
         self._update_selection((x, y))
 
     def _preview_point(self, index, x, y):
-        from curvemole.gui.rendering import _optimise_plot_data_item
+        from curvemole.gui.rendering import _optimise_plot_data_item, unmasked_connections
 
         curve = self._curve()
         xx, yy = curve.x.copy(), curve.y.copy()
@@ -290,7 +290,7 @@ class DataPointEditor(QWidget):
         keep = ~curve.effective_mask
         item = self.workspace._data_items.get(curve.id)
         if item is not None:
-            item.setData(xx[keep] + x_offset, display_y[keep])
+            item.setData(xx[keep] + x_offset, display_y[keep], connect=unmasked_connections(~keep))
             _optimise_plot_data_item(item, adaptive=self.workspace.display_mode.currentIndex() != 0)
         if self._points is not None:
             self._points.setData(xx[keep] + x_offset, display_y[keep])

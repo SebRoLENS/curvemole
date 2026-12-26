@@ -121,13 +121,39 @@ class _PixelReduction:
             last = min(len(inside), int(np.searchsorted(inside, right, "right")) + 1)
             start, stop = start + first, start + max(first, last)
         x, y = x[start:stop], y[start:stop]
-        connect = None if connect is None else np.asarray(connect[start:stop], dtype=bool)
+        if connect is not None:
+            connect = np.asarray(connect[start:stop], dtype=bool)
+            if full.yAllFinite is not True:
+                # pyqtgraph would bridge missing values when flags are given.
+                present = np.isfinite(y)
+                connect = connect & present & np.append(present[1:], False)
         indices = visible_samples(x, y, left, right, columns, connect)
         if indices is not None:
             x, y = x[indices], y[indices]
             connect = None if connect is None else _reduced_connections(connect, indices)
         return type(full)(x, y, True if full.xAllFinite else None,
                           True if full.yAllFinite else None, connect)
+
+
+def unmasked_connections(masked):
+    """How to join the unmasked samples: ``"auto"``, or flags broken at masked regions.
+
+    A line across an excluded region looks like measured data there. A single
+    excluded sample does not interrupt the line, and a sample alone between two
+    regions stays joined to the previous one: without markers it would vanish.
+    """
+    rows = np.flatnonzero(~np.asarray(masked, dtype=bool))
+    joined = np.diff(rows) <= 2
+    if joined.all():
+        return "auto"
+    alone = np.flatnonzero(np.r_[True, ~joined] & np.r_[~joined, True])
+    joined[np.maximum(alone - 1, 0)] = True
+    return np.append(joined, False)
+
+
+def run_connections(selected):
+    """Join only neighbouring rows of a selection, so one item can draw many runs."""
+    return np.append(np.diff(np.flatnonzero(selected)) == 1, False)
 
 
 def _normalise_display_x(item: pg.PlotDataItem) -> bool:

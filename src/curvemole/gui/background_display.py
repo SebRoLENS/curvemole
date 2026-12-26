@@ -24,6 +24,7 @@ from curvemole.gui.plot_appearance import (
     plot_mode_flags,
     qt_pen_style,
 )
+from curvemole.gui.rendering import run_connections
 
 if TYPE_CHECKING:
     from curvemole.gui.plot import PlotWorkspace
@@ -173,14 +174,13 @@ def _masked_sample_renderer(workspace: PlotWorkspace) -> None:
                 isolated_x.append(float(x[point]))
                 isolated_y.append(float(y[point]))
 
-        if draw_lines:
-            for run in runs:
-                if run.size == 1:
-                    continue
-                item = workspace.plot.plot(x[run], y[run], pen=line_pen)
-                item._curvemole_masked_data = True
-                item.curve_id = curve.id
-                item.setZValue(4.0)
+        if draw_lines and any(run.size > 1 for run in runs):
+            # One item for all runs: scattered masks can have thousands of them.
+            rows = np.flatnonzero(masked)
+            item = workspace.plot.plot(x[rows], y[rows], pen=line_pen, connect=run_connections(masked))
+            item._curvemole_masked_data = True
+            item.curve_id = curve.id
+            item.setZValue(4.0)
 
         # A single masked sample has no line segment, so it is always rendered
         # as a marker even when the experimental-data mode is Lines.

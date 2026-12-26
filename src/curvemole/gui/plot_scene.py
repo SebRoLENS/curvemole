@@ -21,6 +21,7 @@ from curvemole.gui.plot_appearance import (
     colour_with_opacity,
     marker_for_curve,
 )
+from curvemole.gui.rendering import unmasked_connections
 
 
 def _label_offset(placed, left, top, right, bottom, step, limit):
@@ -134,6 +135,7 @@ class SceneRenderer(QObject):
                 background = np.zeros_like(curve.y)
             data_y = y - background if subtract else y
             unmasked = ~curve.effective_mask
+            connect = unmasked_connections(~unmasked)
             symbol = marker_for_curve(appearance, index)
             data_width = float(appearance["data_line_width"]) * (
                 1.35 if curve.id == workspace._active_curve_id else 1.0
@@ -142,6 +144,7 @@ class SceneRenderer(QObject):
                 x[unmasked],
                 data_y[unmasked],
                 name=curve.name,
+                connect=connect,
                 **workspace._plot_options(
                     str(appearance["data_style"]),
                     curve.colour,
@@ -232,6 +235,7 @@ class SceneRenderer(QObject):
                 draw(("residual", curve.id), workspace.residual_plot,
                     x[unmasked],
                     residual[unmasked],
+                    connect=connect,
                     **workspace._plot_options(
                         str(appearance["residual_style"]),
                         curve.colour,

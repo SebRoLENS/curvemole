@@ -282,3 +282,77 @@ def test_missing_values_still_interrupt_a_dense_line(shown):
     flags = _reduced_connections(connect, kept)
     broken = np.flatnonzero(~flags[:-1])
     assert [(kept[i], kept[i + 1]) for i in broken] == [(30_000, 30_001)]
+
+
+def _bridged(item, low, high):
+    """Whether the drawn line of an item crosses the open interval (low, high)."""
+    path = item.curve.getPath()
+    previous = None
+    for index in range(path.elementCount()):
+        element = path.elementAt(index)
+        if previous is not None and element.isLineTo() and previous <= low and element.x >= high:
+            return True
+        previous = element.x
+    return False
+
+
+@pytest.mark.parametrize("log_x", [False, True])
+@pytest.mark.parametrize("step", [0.5, -0.5, 0.0005])
+def test_lines_do_not_cross_masked_regions(shown, step, log_x):
+    x = np.arange(1, 101, abs(step))[:: 1 if step > 0 else -1]
+    curve = Curve("d", x, np.sin(x) + 2)
+    curve.mask_interval(40, 60)
+    curve.mask_point(80)
+    window, workspace = shown(curve, components=[(curve, Component.create("constant", initial={"offset": 2.0}))])
+    workspace.set_log_x(log_x)
+    workspace.auto_range()
+    _process()
+    residual = workspace._render_items[("residual", curve.id)][1]
+    edge = np.log10 if log_x else float
+    for item in (workspace._data_items[curve.id], residual):
+        assert not _bridged(item, edge(40), edge(60))
+        # A single excluded sample does not cut the line.
+        assert _bridged(item, edge(79.9), edge(80.1)) or abs(step) < 0.01
+        assert item.curve.getPath().elementCount() > 2
+    # Removing the mask joins the line again.
+    curve.masks.clear()
+    workspace.refresh()
+    assert isinstance(workspace._data_items[curve.id].opts["connect"], str)
+
+
+def test_connections_never_hide_a_sample_between_two_masks():
+    from curvemole.gui.rendering import unmasked_connections
+
+    masked = np.array([0, 0, 1, 1, 0, 1, 1, 0, 0, 1, 1, 0], dtype=bool)
+    # kept rows: 0 1 | 4 | 7 8 | 11 -> rows 4 and 11 stay joined to the previous one
+    assert unmasked_connections(masked).tolist() == [True, True, False, True, True, False]
+    assert unmasked_connections(np.zeros(4, dtype=bool)) == "auto"
+    assert unmasked_connections(np.ones(4, dtype=bool)) == "auto"
+
+
+def test_scattered_masks_use_one_item_and_keep_every_run(shown):
+    x = np.linspace(0, 100, 5000)
+    curve = Curve("d", x, np.sin(x))
+    curve._mask(None).excluded[np.random.default_rng(0).random(5000) < 0.3] = True
+    window, workspace = shown(curve)
+    masked = [item for item in workspace.plot.listDataItems()
+              if getattr(item, "_curvemole_masked_data", False)]
+    assert len(masked) <= 2
+    drawn = np.unique(np.concatenate([item.getOriginalDataset()[0] for item in masked]))
+    np.testing.assert_array_equal(drawn, x[curve.effective_mask])
+
+
+def test_exported_view_keeps_the_gaps_of_masked_regions(shown):
+    from curvemole.gui.current_view_export import capture_plot_snapshot
+
+    x = np.arange(20.0)
+    curve = Curve("d", x, x + 1, sigma_y=np.full(20, 0.1))
+    curve.mask_interval(5, 7)
+    curve.mask_interval(12, 14)
+    window, workspace = shown(curve)
+    snapshot = capture_plot_snapshot(workspace)
+    data = next(trace for trace in snapshot.traces if trace.kind == "data")
+    assert np.isnan(data.y).sum() == 2 and len(data.x) == len(data.y_error_minus) == 16
+    np.testing.assert_array_equal(data.x[np.isfinite(data.y)], x[~curve.effective_mask])
+    masked = [trace.x.tolist() for trace in snapshot.traces if trace.kind == "masked"]
+    assert masked == [[5, 6, 7], [12, 13, 14]]
