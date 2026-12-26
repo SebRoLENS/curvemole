@@ -10,6 +10,18 @@ import numpy as np
 from PySide6.QtCore import Qt
 
 from curvemole.core.figure_export import PlotSnapshot, PlotTrace
+from curvemole.gui.data_errors import y_error_widths
+
+
+def _drawn_in_reverse(x, drawn_x) -> bool:
+    """Whether the item holds the rows of a descending spectrum in ascending X order.
+
+    ``rendering._normalise_display_x`` reverses them for drawing, while errors
+    read from the spectrum keep the original row order. A waterfall offset does
+    not matter here.
+    """
+    steps, drawn = np.diff(x), np.diff(np.asarray(drawn_x))
+    return bool(np.all(steps <= 0) and np.any(steps < 0) and np.all(drawn >= 0))
 
 
 def capture_plot_snapshot(workspace) -> PlotSnapshot:
@@ -24,7 +36,6 @@ def capture_plot_snapshot(workspace) -> PlotSnapshot:
         has_line = hasattr(pen, "style") and pen.style() != Qt.PenStyle.NoPen
         brush = pen if has_line else item.opts.get("symbolBrush")
         color = brush.color().name() if hasattr(brush, "color") else None
-        symbol = item.opts.get("symbol")
         styles = {Qt.PenStyle.NoPen: "none", Qt.PenStyle.SolidLine: "-",
                   Qt.PenStyle.DashLine: "--", Qt.PenStyle.DotLine: ":",
                   Qt.PenStyle.DashDotLine: "-."}
@@ -32,13 +43,15 @@ def capture_plot_snapshot(workspace) -> PlotSnapshot:
         options = {}
         if kind == "data" and curve is not None and workspace.error_bars_toggle.isChecked():
             keep = ~curve.effective_mask
-            minus, plus = curve.current_error_y_minus, curve.current_error_y_plus
-            if minus is None:
-                minus = plus = curve.current_sigma_y
-            for key, values in (("y_error_minus", minus), ("y_error_plus", plus),
+            widths = y_error_widths(curve) or (None, None)
+            reversed_rows = _drawn_in_reverse(curve.x[keep], item.xData)
+            for key, values in (("y_error_minus", widths[0]), ("y_error_plus", widths[1]),
                                 ("x_error", curve.current_sigma_x)):
                 if values is not None:
-                    options[key] = np.asarray(values)[keep].copy()
+                    values = np.asarray(values)[keep]
+                    options[key] = (values[::-1] if reversed_rows else values).copy()
+        # The markers of a dense line are drawn by a separate, thinned item.
+        symbol = item.opts.get("symbol") or getattr(item, "_curvemole_symbols", None) is not None
         return PlotTrace(label=label, x=np.asarray(item.xData).copy(),
                          y=np.asarray(item.yData).copy(), kind=kind, color=color,
                          line_style=line_style, marker=bool(symbol), **options)

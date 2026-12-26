@@ -145,3 +145,57 @@ def test_point_only_snapshot_preserves_marker_colour():
     project.dirty = False
     window.close()
     app.processEvents()
+
+
+def _capture(main_window, curve, *, style=None, offsets=False):
+    project = Project("errors")
+    project.add_curve(Curve("first", [0., 1.], [0., 1.]))
+    project.add_curve(curve)
+    window = main_window(project)
+    plot = window.plot_workspace
+    plot.error_bars_toggle.setChecked(True)
+    plot.display_mode.setCurrentIndex(2)
+    plot.scope_project.setChecked(True)
+    plot.x_offset.setValue(3. if offsets else 0.)
+    if style:
+        plot._plot_appearance["data_style"] = style
+    window.refresh_all()
+    return next(trace for trace in capture_plot_snapshot(plot).traces if trace.label == curve.name)
+
+
+@pytest.mark.parametrize("points", [5, 2000])
+@pytest.mark.parametrize("order", ["ascending", "descending", "unsorted", "repeated"])
+@pytest.mark.parametrize("errors", ["symmetric", "asymmetric"])
+def test_every_exported_error_bar_belongs_to_its_point(main_window, points, order, errors):
+    x = np.linspace(1., 9., points)
+    if order == "descending":
+        x = x[::-1].copy()
+    elif order == "unsorted":
+        x = np.random.default_rng(3).permutation(x)
+    elif order == "repeated":
+        x = np.repeat(x[::-2], 2)[:points]
+    points = len(x)
+    y = 10. + np.arange(points)  # identifies each row
+    minus = .1 + np.arange(points) / points
+    plus = 2 * minus if errors == "asymmetric" else minus
+    values = ({"sigma_y": minus} if errors == "symmetric"
+              else {"error_y_minus": minus, "error_y_plus": plus})
+    curve = Curve("measured", x, y, sigma_x=.01 * minus, **values)
+    curve.masks[curve.active_mask].excluded[1] = True
+    trace = _capture(main_window, curve, offsets=True)
+    assert len(trace.x) == points - 1
+    y_offset = trace.y.min() - 10.
+    rows = np.rint(trace.y - 10. - y_offset).astype(int)
+    np.testing.assert_allclose(trace.x, x[rows] + 3.)
+    np.testing.assert_allclose(trace.y_error_minus, minus[rows])
+    np.testing.assert_allclose(trace.y_error_plus, plus[rows])
+    np.testing.assert_allclose(trace.x_error, .01 * minus[rows])
+
+
+@pytest.mark.parametrize("points", [1000, 2000])
+def test_dense_lines_and_points_keep_their_markers(main_window, points):
+    x = np.linspace(0., 1., points)
+    trace = _capture(main_window, Curve("dense", x, x), style="lines_points")
+    assert trace.marker and trace.line_style == "-"
+    trace = _capture(main_window, Curve("dense", x, x), style="lines")
+    assert not trace.marker
