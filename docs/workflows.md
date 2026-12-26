@@ -102,12 +102,12 @@ is also 4 when a `compare_models` candidate could not be fitted (`failed_candida
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 2 | Command-line usage error |
+| 2 | Command-line usage error, or a bundle file that already exists while `overwrite` is false |
 | 3 | Invalid workflow: `validate` found problems (listed in `failures`) or `run` refused the workflow, including unreadable YAML, a wrong `schema_version`, unknown function IDs, parameter names or curve names; also data errors at `run` such as a missing column or invalid values |
 | 4 | The fit failed or did not succeed (`success: false`), or a comparison candidate could not be fitted |
 | 5 | Project archive failure |
 | 6 | Other CurveMole errors: missing input file/directory or a glob without matches, plugin trust/loading errors, refused project overwrite |
-| 10 | Unexpected failure, including some malformed nested YAML or bundle file collisions |
+| 10 | Unexpected failure, including some malformed nested YAML |
 
 Run `validate` first: it lists all problems at once, including misspelt function
 IDs, parameter names and curve names (with a "Did you mean" suggestion), while
@@ -214,8 +214,7 @@ folders.
 The validator rejects unknown keys in supported workflow blocks instead of
 silently accepting typos. Function-specific initial-parameter and constraint names
 are checked at execution after the function configuration/plugins are available. The 1.1.0 runner can ignore some unused keys, so validation
-there is weaker. Some checks happen only at `run`: custom function identifiers
-that collide with built-ins, percentage link tolerances of 100 or more, `similar`
+there is weaker. Some checks happen only at `run`: percentage link tolerances of 100 or more, `similar`
 links with zero tolerance, and non-integer construction options such as
 polynomial `order: 2.0`. Validation is not a substitute for inspecting imported curves,
 resolved parameters, convergence and output contents.
@@ -224,7 +223,7 @@ resolved parameters, convergence and output contents.
 
 | Key | Type/default | Contract |
 | --- | --- | --- |
-| `schema_version` | Required integer | Use `3`; legacy `1` and `2` accept only their older fields, with current global composition semantics. Any schema-3 feature (batch imports, `curves`/`match` selectors, `preprocess`, nested `spectra`, templates, `project_overwrite`) in a schema 1/2 file fails validation |
+| `schema_version` | Required integer | Use `3`; legacy `1` and `2` accept only their older fields, with current global composition semantics. Any schema-3 feature (batch imports, `curves`/`match` selectors, `preprocess`, nested `spectra`, templates, `project_overwrite`) in a schema 1/2 file fails validation; `compare_models` is accepted with every schema |
 | `name` | String; workflow filename stem | New project name |
 | `series_name` | String; `Workflow data` | Name of the single imported series |
 | `custom_functions` | List; `[]` | Formula function definitions; registered before plugins and models |
@@ -521,11 +520,51 @@ Built-in function identifiers and parameters:
 | `polynomial` | `c0 … cN: 0` | `metadata: {order: N}`; default N=2, allowed integer range 0-50 |
 | `cubic_spline` | `y0 … yN: 0` | **Required** `metadata.x_nodes`: at least two finite strictly increasing X nodes (one `yK` per node). Without it the run fails |
 
+The other built-in functions, with the defaults of version 1.7.2
+(`curvemole functions list` prints the list of the installed version):
+
+| Identifier | Function | Kind | Parameters and defaults |
+| --- | --- | --- | --- |
+| `pearson_vii` | Pearson VII | peak | `area: 1`, `center: 0`, `fwhm: 1`, `m: 2` |
+| `moffat` | Moffat | peak | `area: 1`, `center: 0`, `alpha: 1`, `beta: 2.5` |
+| `logistic_peak` | Logistic peak | peak | `area: 1`, `center: 0`, `fwhm: 1` |
+| `pearson_iv` | Pearson IV | peak | `area: 1`, `center: 0`, `width: 1`, `m: 2`, `nu: 0` |
+| `split_pseudo_voigt` | Split pseudo-Voigt | peak | `area: 1`, `center: 0`, `fwhm_left: 1`, `fwhm_right: 1`, `eta: 0.5` |
+| `split_gaussian` | Split Gaussian | peak | `area: 1`, `center: 0`, `fwhm_left: 1`, `fwhm_right: 1` |
+| `split_lorentzian` | Split Lorentzian | peak | `area: 1`, `center: 0`, `fwhm_left: 1`, `fwhm_right: 1` |
+| `exp_modified_gaussian` | Exponentially modified Gaussian | peak | `area: 1`, `center: 0`, `sigma: 1`, `tau: 1` |
+| `skew_normal` | Skew-normal Gaussian | peak | `area: 1`, `center: 0`, `sigma: 1`, `alpha: 0` |
+| `asymmetric_gaussian` | Asymmetric Gaussian (variable width) | peak | `area: 1`, `center: 0`, `fwhm: 1`, `asymmetry: 0` |
+| `asymmetric_lorentzian` | Asymmetric Lorentzian (variable width) | peak | `area: 1`, `center: 0`, `fwhm: 1`, `asymmetry: 0` |
+| `lognormal_peak` | Log-normal peak | peak | `area: 1`, `center: 0`, `fwhm: 1`, `rho: 1.5` |
+| `breit_wigner_fano` | Breit-Wigner-Fano | peak | `height: 1`, `center: 0`, `gamma: 1`, `q: -10` |
+| `fano` | Fano resonance | peak | `amplitude: 1`, `center: 0`, `gamma: 1`, `q: 3` |
+| `doniach_sunjic` | Doniach-Šunjić | peak | `amplitude: 1`, `center: 0`, `gamma: 1`, `alpha: 0.1` |
+| `tch_pseudo_voigt` | Thompson-Cox-Hastings pseudo-Voigt | peak | `area: 1`, `center: 0`, `fwhm_g: 1`, `fwhm_l: 0.5` |
+| `hypermet` | Hypermet (Gaussian + tail) | peak | `area: 1`, `center: 0`, `sigma: 1`, `tail_fraction: 0.1`, `tail_slope: 1` |
+| `exp_decay` | Exponential decay | generic | `amplitude: 1`, `tau: 1` |
+| `exp_decay_2` | Double exponential decay | generic | `amplitude1: 1`, `tau1: 1`, `amplitude2: 1`, `tau2: 10` |
+| `exp_decay_3` | Triple exponential decay | generic | `amplitude1: 1`, `tau1: 1`, `amplitude2: 1`, `tau2: 10`, `amplitude3: 1`, `tau3: 100` |
+| `stretched_exponential` | Stretched exponential (KWW) | generic | `amplitude: 1`, `tau: 1`, `beta: 0.5` |
+| `rise_decay` | Rise and decay exponential | generic | `amplitude: 1`, `t0: 0`, `tau_rise: 1`, `tau_decay: 10` |
+| `arrhenius` | Arrhenius | generic | `prefactor: 1e+09`, `ea: 50000` |
+| `sigmoid` | Sigmoid (logistic step) | generic | `amplitude: 1`, `center: 0`, `width: 1` |
+| `erf_step` | Error-function step | generic | `amplitude: 1`, `center: 0`, `sigma: 1` |
+| `arctan_step` | Arctangent step | generic | `amplitude: 1`, `center: 0`, `width: 1` |
+| `fermi_dirac_edge` | Fermi-Dirac edge | generic | `amplitude: 1`, `center: 0`, `kt: 0.025` |
+| `power_law` | Power law | generic | `amplitude: 1`, `x0: 0`, `exponent: 1` |
+| `logarithmic_growth` | Logarithm | generic | `amplitude: 1`, `x0: 0`, `scale: 1` |
+| `gompertz` | Gompertz | generic | `amplitude: 1`, `center: 0`, `rate: 1` |
+| `planck_wavelength` | Planck black body (wavelength, nm) | generic | `amplitude: 1`, `temperature: 5000` |
+| `planck_wavenumber` | Planck black body (wavenumber, cm⁻¹) | generic | `amplitude: 1`, `temperature: 1000` |
+| `chebyshev` | Chebyshev polynomial | generic | `c0 … cN: 0`; `metadata: {order: N, x_min: -1, x_max: 1}`, default N=3; set `x_min`/`x_max` to the fitted range |
+| `tabulated_background` | Automatic background estimated in the desktop application | generic | `scale: 1`, `offset: 0`; **required** `metadata.x` and `metadata.y`, the stored background table. Normally written by `dump_workflow`, not by hand |
+
 Peak areas and centers are unbounded by default. Positive built-in width lower
 bounds are the float64 normal minimum (about `2.225e-308`). `Component.create` clamps initial values to the
 function's default bounds; explicit constraint bounds are subsequently validated
 against the resulting value. Set sensible positive initial widths and physically
-appropriate bounds explicitly. All eight functions are usable as any component
+appropriate bounds explicitly. All built-in functions are usable as any component
 role. Construction options are distinct from fitted parameters: polynomial
 `metadata.order` must be an actual integer from 0 through 50 (not `2.0`, a string,
 or a Boolean). Function-declared option defaults are inserted by

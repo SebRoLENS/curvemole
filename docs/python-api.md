@@ -41,7 +41,8 @@ Import `FitMode` and `CancellationToken` from `curvemole.core.fitting`, and
 `SequentialFitPlan` from `curvemole.core.sequential_fit` (also exported by
 `curvemole.core`). The additional module-level helpers below are not root exports.
 `FunctionRegistry()` starts empty; `default_registry()` is a shared mutable
-registry containing the eight built-ins.
+registry containing all built-in functions (listed in the YAML automation audit and by
+`curvemole functions list`).
 
 Choose Python for loops, conditionals, existing-project editing, transformations,
 masks, explicit uncertainty analysis, custom export selections, or acquisition
@@ -592,7 +593,8 @@ for spec in project.custom_functions:
 ```
 
 Plugin modules expose `register(api)` (the legacy entry point can accept a
-registry-compatible facade). `api.version == "1"`;
+registry-compatible facade). `api.version` is the plugin API version, `"1.3"`: compare its parts as numbers, not the
+whole string;
 `api.register(FunctionDefinition)` adds a function;
 `api.add(kind, identifier, label, callback, *, description="", auto_show=False)`
 returns `<plugin_identifier>:<local_id>`; local IDs must be unique across kinds.
@@ -1103,7 +1105,7 @@ limits unless explicitly overridden through the Python API.
 
 `portable=True` strips local paths; `strip_source_paths=True` keeps only the
 source file names (the export bundle's project copy uses it). Detached snapshots require
-`update_project_path=False` when saving. Project schema is **4** and model schema
+`update_project_path=False` when saving. Project schema is **5** and model schema
 is **2**. Workflow schema is **2** in 1.1.0 and **3** from 1.2.0
 additions; legacy workflow schemas 1/2 remain accepted for their older fields.
 Archives contain JSON/numeric arrays, not pickle. Older project schemas remain

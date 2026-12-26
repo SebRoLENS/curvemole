@@ -95,8 +95,9 @@ The application configuration directory (reported by Python's
 `platformdirs.user_config_path("CurveMole")`) contains `plugins/installed.json`.
 This stores manifest paths and enabled state, not a copy of the module. Moving or
 changing the local manifest/module requires review again. Keep helper files and
-external dependencies under your own version control: the fingerprint checks the
-manifest and primary module, not every imported dependency. Legacy Python package
+external dependencies under your own version control: the fingerprint covers the
+manifest, the main module, the local modules it imports and the manifest's `files`, not
+packages installed elsewhere. Legacy Python package
 entry points in `curvemole.functions` remain discoverable; their version is checked.
 
 ## Trust model and permissions
@@ -350,7 +351,8 @@ folder needs `write_files`. See
 ## Registration API
 
 `register(api)` runs once per load. Do registration here, not calculations or dialogs.
-`api.version` is `"1"`; `api.identifier` is the manifest identifier.
+`api.version` is the API version of the running CurveMole, now `"1.3"` (compare its parts
+as numbers, not the whole string); `api.identifier` is the manifest identifier.
 
 `api.add(kind, local_id, label, callback, description="...")` returns an identifier
 `<plugin identifier>:<local_id>`. Local IDs must be unique across a plugin's kinds.
@@ -374,8 +376,8 @@ compatibility with existing function plugins.
 
 Menus with no contributions are hidden. Plot lines must have finite, matching 1D
 arrays. They are excluded from automatic view bounds, and cleared on the next plot
-refresh; invoke the command again to redraw. Panel widgets are hosted in independent
-windows and closed when their plugin is removed. Panel snapshots do not track later
+refresh; invoke the command again to redraw. Panel widgets are hosted in dockable
+panels of the main window and closed when their plugin is removed. Panel snapshots do not track later
 project changes; reconnecting arbitrary internal Qt methods is outside this API.
 
 ### Project context and safe edits
@@ -666,8 +668,8 @@ path is not re-imported within the session. Failed files are retried after chang
 or via **Retry failed files**. Closing the panel keeps the session running;
 **Stop automatic import** ends it. Switching projects stops the session.
 
-Calibrated 1D WinSpec SPE 2.x acquisitions are supported alongside text inputs;
-SPE 3.x, uncalibrated axes and image/multiple-ROI acquisitions require export to
+Calibrated 1D WinSpec SPE 2.x and LightField SPE 3.0 acquisitions are supported alongside
+text inputs; uncalibrated axes and image/multiple-ROI acquisitions require export to
 calibrated X/Y text first. SPE columns are wavelength in nm followed by one intensity
 column per frame. Automatic import includes every calibrated frame.
 

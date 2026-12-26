@@ -120,3 +120,31 @@ def test_manual_contains_complete_current_reference(document: str, marker: str, 
     embedded = manual.split(start, 1)[1].split(end, 1)[0].strip()
     expected = _as_appendix((DOCS / document).read_text(encoding="utf-8"), title)
     assert embedded == expected, f"Regenerate Appendix {title.split('.')[0]} from {document}"
+
+
+def test_documents_list_every_builtin_function_with_its_parameters() -> None:
+    from curvemole.core.registry import default_registry
+
+    text = (DOCS / "workflows.md").read_text(encoding="utf-8")
+    registry = default_registry()
+    metadata = {"cubic_spline": {"x_nodes": [0, 1]}}
+    series = {"polynomial", "chebyshev", "cubic_spline"}  # documented as "c0 … cN"
+    for identifier in registry.identifiers():
+        rows = re.findall(rf"^\| `{identifier}` \|.*$", text, re.MULTILINE)
+        assert len(rows) == 1, f"workflows.md must have one row for {identifier}"
+        if identifier in series:
+            continue
+        for spec in registry.get(identifier).specs(metadata.get(identifier, {})):
+            assert f"`{spec.name}: {spec.default:g}`" in rows[0], (identifier, spec.name, spec.default)
+
+
+def test_documents_state_the_current_versions() -> None:
+    from curvemole.version import PLUGIN_API_VERSION, PROJECT_SCHEMA_VERSION
+
+    python_api = (DOCS / "python-api.md").read_text(encoding="utf-8")
+    assert f"Project schema is **{PROJECT_SCHEMA_VERSION}**" in python_api
+    for document in ("python-api.md", "plugins.md", "ai-plugin-audit.md"):
+        text = (DOCS / document).read_text(encoding="utf-8")
+        line = next(line for line in text.splitlines() if "api.version" in line)
+        following = text[text.index(line):][:200]
+        assert f'"{PLUGIN_API_VERSION}"' in following, document
