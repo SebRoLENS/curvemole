@@ -29,6 +29,7 @@ from curvemole.core.background_status import background_component_status
 from curvemole.core.data import CurveState
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.expressions import SafeExpression
+from curvemole.core.number_parsing import parse_number
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry
 from curvemole.core.results_store import ResultKey
@@ -1097,7 +1098,7 @@ class ModelPanel(QWidget):
             if field == "fixed":
                 value: Any = item.checkState() == Qt.CheckState.Checked
             elif field == "minimum":
-                value = float(item.text()) if item.text().strip() else -math.inf
+                value = parse_number(item.text(), allow_infinite=True) if item.text().strip() else -math.inf
                 positive_floor = item.data(POSITIVE_BOUND_ROLE)
                 if positive_floor is not None:
                     if not item.text().strip() or value == 0:
@@ -1109,13 +1110,11 @@ class ModelPanel(QWidget):
                         self.refresh_parameters()
                         return
             elif field == "maximum":
-                value = float(item.text()) if item.text().strip() else math.inf
+                value = parse_number(item.text(), allow_infinite=True) if item.text().strip() else math.inf
             else:
-                value = float(item.text())
-                if not math.isfinite(value):
-                    raise ValueError(item.text())
-        except ValueError:
-            QMessageBox.warning(self, self.tr("Parameter"), self.tr("Enter a valid number."))
+                value = parse_number(item.text())
+        except ValueError as exc:
+            QMessageBox.warning(self, self.tr("Parameter"), self.tr("Enter a valid number.") + f"\n{exc}")
             self.refresh_parameters()
             return
         self.parameterChangeRequested.emit(component_id, name, field, value)

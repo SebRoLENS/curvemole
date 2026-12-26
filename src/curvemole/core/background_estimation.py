@@ -37,6 +37,7 @@ import numpy as np
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.method_docs import MethodDoc
+from curvemole.core.number_parsing import NumberFormatError, parse_number
 from curvemole.i18n import N_, _
 
 __all__ = [
@@ -87,9 +88,10 @@ class AlgorithmParameter:
         if isinstance(value, (bool, np.bool_)):
             raise DataValidationError(_("{label} must be a number.").format(label=_(self.label)))
         try:
-            number = float(value)
+            number = parse_number(value, allow_infinite=True) if isinstance(value, str) else float(value)
         except (TypeError, ValueError) as exc:
-            raise DataValidationError(_("{label} must be a number.").format(label=_(self.label))) from exc
+            detail = f" {exc}" if isinstance(exc, NumberFormatError) else ""
+            raise DataValidationError(_("{label} must be a number.").format(label=_(self.label)) + detail) from exc
         if not math.isfinite(number):
             raise DataValidationError(_("{label} must be finite.").format(label=_(self.label)))
         if self.kind == "int":

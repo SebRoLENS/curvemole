@@ -31,7 +31,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from curvemole.core.number_parsing import NumberFormatError, format_number, parse_integer, parse_number
+from curvemole.core.number_parsing import (
+    format_number,
+    parse_integer,
+    parse_number,
+)
 
 __all__ = ["IntegerSpinBox", "NumberSpinBox", "get_number", "numbers_accepted"]
 

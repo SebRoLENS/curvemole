@@ -791,12 +791,17 @@ Choose **View > Language**:
 
 The new language is used the next time you start CurveMole. Standard Qt dialogs
 (file choosers, buttons) follow the same language. The language never changes
-numbers: '.' remains the decimal separator, and projects, exported tables,
+numbers: '.' remains the decimal separator shown, and projects, exported tables,
 reports, YAML workflows and the command-line interface stay identical whatever
 language the interface uses. Method explanations shown inside CurveMole are
 translated; this manual is available in English only. The environment variable
 `CURVEMOLE_LANGUAGE` (for example `CURVEMOLE_LANGUAGE=en`) overrides the setting
 for one session.
+
+When you type a number, both `1.5` and `1,5` are accepted, as are exponents (`1e-3`) and
+grouped digits (`1 234,5`). `1,234` is refused, because it may mean 1.234 or 1234: write
+one or the other. When a text is not one clear number, or is outside the allowed range,
+the field returns to its previous value and says why.
 
 To improve a translation or add a language, see
 [docs/translations.md](translations.md): translations are edited on Weblate, or
@@ -823,6 +828,15 @@ CurveMole detects common delimiters:
 
 It also proposes decimal point or decimal comma and whether the first data row is a
 header. Always inspect the preview before accepting the mapping.
+
+The decimal separator is decided from the whole table, not only from its first rows, and
+each column can correct it: `0,125` or `1,5` can only contain a decimal comma, `1,234.5`
+only a thousands comma. Thousands groups (`1,234.5`, `1.234,5`, `1 234,5`), Unicode minus
+signs and Fortran `D` exponents are read. When nothing in the table settles the question,
+for example when every value looks like `1,000`, CurveMole uses the proposed separator and
+**warns you** with both readings (1 or 1000): if the choice is wrong, change **Decimal**
+in the import window. Cells that contradict the rest of the column are treated as missing
+and reported, never guessed.
 
 #### Instrument and data-container formats
 
@@ -1911,6 +1925,8 @@ appropriate.
 
 #### Cubic spline
 
+When you add a spline, separate the x nodes with semicolons (`0; 2,5; 10`); a comma inside
+a number is a decimal comma, and lists that could be read in two ways are refused.
 Spline x nodes are metadata, rather than optimizer parameters. Their y values (`y0`, `y1`, and so on) are normal
 parameters that may be fitted, fixed, bounded, or linked. Two nodes produce a straight
 line. Three or more nodes produce a natural cubic spline. Outside the node range the

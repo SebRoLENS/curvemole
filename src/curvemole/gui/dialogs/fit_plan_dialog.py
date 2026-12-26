@@ -11,7 +11,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -21,7 +20,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -30,12 +28,14 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.fitting import FitMode, FitPlan, FitSettings
+from curvemole.core.number_parsing import parse_number
 from curvemole.core.plugin_identity import contribution_tooltip
 from curvemole.core.project import Project
 from curvemole.gui.dialogs._shared import (
     _name_accept,
     _set_table_checked,
 )
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
@@ -145,8 +145,8 @@ class FitPlanDialog(QDialog):
         self.de_bounds = QWidget()
         bound_row = QHBoxLayout(self.de_bounds)
         bound_row.setContentsMargins(0, 0, 0, 0)
-        self.de_lower_percent = QDoubleSpinBox()
-        self.de_upper_percent = QDoubleSpinBox()
+        self.de_lower_percent = NumberSpinBox()
+        self.de_upper_percent = NumberSpinBox()
         for spin, value in ((self.de_lower_percent, settings.de_lower_percent),
                             (self.de_upper_percent, settings.de_upper_percent)):
             spin.setRange(0.001, 10000)
@@ -176,10 +176,10 @@ class FitPlanDialog(QDialog):
             self.loss.itemData(index, Qt.ItemDataRole.ToolTipRole) or ""))
         self.loss.setCurrentText(settings.loss)
         self.loss.setToolTip(self.loss.currentData(Qt.ItemDataRole.ToolTipRole) or "")
-        self.max_nfev = QSpinBox()
+        self.max_nfev = IntegerSpinBox()
         self.max_nfev.setRange(1, 10_000_000)
         self.max_nfev.setValue(settings.max_nfev)
-        self.confidence = QDoubleSpinBox()
+        self.confidence = NumberSpinBox()
         self.confidence.setRange(50, 99.999)
         self.confidence.setDecimals(3)
         self.confidence.setValue(settings.confidence_level * 100)
@@ -197,7 +197,7 @@ class FitPlanDialog(QDialog):
         self.loss.currentIndexChanged.connect(self._update_loss_options)
         self._update_loss_options()
         advanced.addRow(self.tr("Maximum evaluations"), self.max_nfev)
-        self.workers = QSpinBox()
+        self.workers = IntegerSpinBox()
         self.workers.setRange(1, max(1, os.cpu_count() or 1))
         self.workers.setValue(min(settings.workers, self.workers.maximum()))
         self.workers.setToolTip(self.tr(
@@ -321,12 +321,12 @@ class FitPlanDialog(QDialog):
                 continue
             curve_id = str(use.data(Qt.ItemDataRole.UserRole))
             curve_ids.append(curve_id)
-            weights[curve_id] = float(self.curves.item(row, 2).text())
+            weights[curve_id] = parse_number(self.curves.item(row, 2).text())
         settings = FitSettings(**asdict(self.settings))
         settings.solver = self.solver.currentData()
         settings.loss = self.loss.currentText()
         if settings.loss != "linear":
-            settings.f_scale = float(self.f_scale.text())
+            settings.f_scale = parse_number(self.f_scale.text())
         self.solver_options.apply(settings)
         settings.de_lower_percent = self.de_lower_percent.value()
         settings.de_upper_percent = self.de_upper_percent.value()
@@ -348,6 +348,8 @@ class FitPlanDialog(QDialog):
         validate_link_scope(self.project, plan, self)
 
     def _base_accept(self) -> None:
+        if not numbers_accepted(self):
+            return
         try:
             plan = self.plan()
             plan.validate()
