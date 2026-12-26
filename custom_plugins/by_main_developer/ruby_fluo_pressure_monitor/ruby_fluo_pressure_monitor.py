@@ -853,6 +853,12 @@ def complete_pressure_uncertainty(context, curve, model, r1, meta, s, cancellati
         meta["full_uncertainty_note"] = N_("Combined uncertainty unavailable because a pressure-scale contribution is missing.")
 
 
+def require_wavelength_axis(curve):
+    unit = (curve.x_unit or "").strip()
+    if unit.casefold() in WRONG_X_UNITS:
+        raise RubyError(N_("The X axis is in {unit}: convert it to wavelength in nm first."), unit=unit)
+
+
 def analyse_curve(curve, s, cancellation=None):
     from scipy.ndimage import gaussian_filter1d
     from scipy.signal import find_peaks, peak_widths
@@ -861,9 +867,7 @@ def analyse_curve(curve, s, cancellation=None):
     from curvemole.core.models import Component, Model
 
     validate(s)
-    unit = (curve.x_unit or "").strip()
-    if unit.casefold() in WRONG_X_UNITS:
-        raise RubyError(N_("The X axis is in {unit}: convert it to wavelength in nm first."), unit=unit)
+    require_wavelength_axis(curve)
     x, y = np.asarray(curve.x), np.asarray(curve.y)
     if np.any(np.diff(x) <= 0):
         raise RubyError(N_("The wavelength axis must be increasing and expressed in nm."))
@@ -1348,6 +1352,7 @@ def calculate_result(context, curve, cancellation=None, *, defer_uncertainty=Fal
         meta["pressure_error"] = N_("The current model must contain exactly two enabled pseudo-Voigt peaks.")
         return meta
     try:
+        require_wavelength_axis(curve)  # The axis may have been converted after the acquisition.
         values = context.project.resolved_parameter_values()
         peaks.sort(key=lambda c: values[model.parameter_path(curve.id, c.id, "center")])
         for peak, label in zip(peaks, ("R2", "R1"), strict=True):

@@ -1240,3 +1240,14 @@ def test_destroying_the_panel_cancels_the_bootstrap(monkeypatch):
         window.project.dirty = False
         window.close()
         extensions.entries.pop(identifier, None)
+
+
+def test_recalculate_refuses_an_axis_converted_after_the_acquisition():
+    context, curve, _log = _analysed()
+    saved = ruby.current_result(context, curve)["pressure_GPa"]
+    curve.x_unit = "cm⁻¹"
+    with pytest.raises(ValueError, match="convert it to wavelength in nm"):
+        ruby.recalculate_curve(context, curve)
+    assert ruby.current_result(context, curve)["pressure_GPa"] == saved  # The earlier result is not lost.
+    curve.x_unit = "nm"
+    assert ruby.recalculate_curve(context, curve)["pressure_GPa"] == saved
