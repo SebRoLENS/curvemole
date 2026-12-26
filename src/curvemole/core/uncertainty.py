@@ -575,6 +575,9 @@ def _resample_trial_body(
         mask = trial.add_mask(name)
         mask.excluded[:] = True
         mask.excluded[output.indices] = False
+        # The mask already selects the baseline rows. Fit ranges would drop
+        # points whose perturbed abscissa crosses a range limit.
+        trial.fit_ranges = []
         trial_curves[curve_id] = trial
     try:
         trial_fitter = (Fitter(fitter.registry, _compute_inference=False) if type(fitter) is Fitter else fitter)
