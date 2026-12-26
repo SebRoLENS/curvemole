@@ -8,6 +8,7 @@ import math
 import multiprocessing
 import os
 import time
+from collections import Counter
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import ExitStack
@@ -28,7 +29,7 @@ from curvemole.core.errors import (
 )
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.extensions import with_owner_extensions
-from curvemole.core.fit_records import fit_model_matches
+from curvemole.core.fit_records import baseline_for_curve, fit_model_matches
 from curvemole.core.fitting import (
     GLOBAL_SEARCH_SOLVERS,
     CancellationToken,
@@ -970,6 +971,11 @@ class UncertaintyAnalyzer:
         cancellation: CancellationToken | None = None,
         progress: Callable[[float | None, str], None] | None = None,
     ) -> ProfileResult:
+        if (baseline.mode != FitMode.GLOBAL and len(baseline.curve_outputs) > 1
+                and curve.id in baseline.curve_outputs):
+            # Degrees of freedom and active bounds are those of this spectrum's
+            # own fit, not of the whole batch.
+            baseline = baseline_for_curve(baseline, curve.id)
         if baseline.mode == FitMode.GLOBAL and len(baseline.curve_outputs) > 1:
             for path, estimate in baseline.parameters.items():
                 if estimate.link and any(
@@ -1494,22 +1500,32 @@ def covariance_at_confidence_level(result: FitResult, confidence_level: float) -
     from scipy.special import ndtri
     from scipy.stats import t
 
-    def critical(level):
-        probability = 0.5 + level / 2
-        dof = result.statistics.get("degrees_of_freedom") or 0
-        known = all(output.statistics.get("noise_scale_known", 0) for output in result.curve_outputs.values())
+    def critical(dof, known):
+        probability = 0.5 + confidence_level / 2
         if result.settings.loss == "linear" and not known and dof > 0:
             return float(t.ppf(probability, dof))
         return float(ndtri(probability))
 
-    factor = critical(confidence_level)
+    outputs = result.curve_outputs
+    if result.mode == FitMode.GLOBAL or len(outputs) <= 1:
+        common = critical(result.statistics.get("degrees_of_freedom") or 0,
+                          all(output.statistics.get("noise_scale_known", 0) for output in outputs.values()))
+        factors = dict.fromkeys(outputs, common)
+    else:
+        # A batch of independent fits: every spectrum has its own degrees of
+        # freedom and its own noise scale, as when it was fitted.
+        counts = Counter(path.split(".", 1)[0] for path in result.free_parameter_paths)
+        factors = {cid: critical(len(output.residual) - counts[cid],
+                                 bool(output.statistics.get("noise_scale_known", 0)))
+                   for cid, output in outputs.items()}
     rescaled = copy.copy(result)
     rescaled.settings = copy.deepcopy(result.settings)
     rescaled.settings.confidence_level = confidence_level
     rescaled.parameters = {}
     for path, estimate in result.parameters.items():
         error = estimate.standard_error
-        if error is not None and estimate.ci_low is not None and estimate.ci_high is not None:
+        factor = factors.get(path.split(".", 1)[0])
+        if factor is not None and error is not None and estimate.ci_low is not None and estimate.ci_high is not None:
             low = estimate.global_minimum if estimate.global_minimum is not None else estimate.minimum
             high = estimate.global_maximum if estimate.global_maximum is not None else estimate.maximum
             estimate = copy.copy(estimate)
