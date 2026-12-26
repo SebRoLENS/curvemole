@@ -11,8 +11,6 @@ from PySide6.QtWidgets import (
     QTableWidget,
 )
 
-from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
-
 
 def _set_list_checked(widget: QListWidget, checked: bool) -> None:
     state = Qt.CheckState.Checked if checked else Qt.CheckState.Unchecked

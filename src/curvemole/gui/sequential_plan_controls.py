@@ -252,7 +252,11 @@ def sequential_source_changed(dialog: Any) -> None:
 def update_sequential_controls(dialog: Any) -> None:
     sequential = dialog.mode.currentData() == FitMode.SEQUENTIAL
     dialog.sequential_box.setVisible(sequential)
-    if sequential and len(_checked_curve_ids(dialog)) < 2:
+    entered = sequential and not getattr(dialog, "_was_sequential", False)
+    dialog._was_sequential = sequential
+    # Propose the spectra after the source once, on choosing the mode: a monitor
+    # switch must not tick again what the user cleared.
+    if entered and len(_checked_curve_ids(dialog)) < 2:
         source_id = str(dialog.sequential_source.currentData())
         include = False
         for row in range(dialog.curves.rowCount()):

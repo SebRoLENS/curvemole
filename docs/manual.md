@@ -3837,8 +3837,11 @@ spectrum in the global fit.
 
 The Fit dialog uses the same **Active series / All series** scope for independent,
 sequential and global fits, with colored series headings. Hidden spectra are excluded
-from the plan; the sequential source chooser follows the same scope. Weights and
-checkbox choices are retained while switching scope. Function selection and
+from the plan; the sequential source chooser follows the same scope. The dialog opens
+with **All series** when the selected spectra belong to several series, and tells when
+ticked spectra are hidden. Weights and checkbox choices are retained while switching
+scope. After a fit of the same spectra the dialog reopens with its mode, weights and
+balancing. Function selection and
 enabled/background checkboxes are described in Section 5.4.
 
 The Fit dialog accepts a positive numeric spectrum weight for every selected curve.

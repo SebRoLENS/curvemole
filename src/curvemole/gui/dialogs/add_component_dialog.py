@@ -30,7 +30,6 @@ from curvemole.gui.dialogs._shared import (
 from curvemole.gui.function_picker import FunctionComboBox
 from curvemole.gui.method_help import MethodHelpPane
 from curvemole.gui.number_input import numbers_accepted
-from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
 class AddComponentDialog(QDialog):

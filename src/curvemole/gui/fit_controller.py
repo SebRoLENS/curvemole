@@ -368,7 +368,8 @@ class FitController(QObject):
         selected = window.curve_tree.selected_curve_ids()
         if not selected and window.active_curve_id:
             selected = {window.active_curve_id}
-        with transient_widget(FitPlanDialog(window.project, selected, window.fit_settings, window)) as dialog:
+        with transient_widget(FitPlanDialog(window.project, selected, window.fit_settings, window,
+                                              last_plan=window.last_fit_plan)) as dialog:
             if dialog.exec() != dialog.DialogCode.Accepted:
                 return
             plan = dialog.plan()

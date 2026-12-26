@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import asdict
 
-from PySide6.QtCore import QT_TR_NOOP, Qt
+from PySide6.QtCore import QT_TR_NOOP, QSignalBlocker, Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -28,7 +29,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.fitting import FitMode, FitPlan, FitSettings
-from curvemole.core.number_parsing import parse_number
+from curvemole.core.number_parsing import format_number, parse_number
 from curvemole.core.plugin_identity import contribution_tooltip
 from curvemole.core.project import Project
 from curvemole.gui.dialogs._shared import (
@@ -36,7 +37,6 @@ from curvemole.gui.dialogs._shared import (
     _set_table_checked,
 )
 from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
-from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
 class FitPlanDialog(QDialog):
@@ -46,7 +46,9 @@ class FitPlanDialog(QDialog):
         selected_curve_ids: set[str],
         settings: FitSettings,
         parent: QWidget | None = None,
+        last_plan: FitPlan | None = None,
     ) -> None:
+        """``last_plan`` gives back the mode and weights of the last fit of these spectra."""
         super().__init__(parent)
         self.project = project
         self.settings = settings
@@ -99,12 +101,19 @@ class FitPlanDialog(QDialog):
         self.curves.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         self.curves.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         layout.addWidget(self.curves)
+        self.hidden_note = QLabel()
+        self.hidden_note.setWordWrap(True)
+        layout.addWidget(self.hidden_note)
+        if any(project.dataset.series_for(curve_id).id != self.scope_series_id
+               for curve_id in initially_used if curve_id in selected_curve_ids):
+            self.all_series.setChecked(True)  # hidden rows are not fitted: show every chosen spectrum
         self._filter_series()
+        self.curves.itemChanged.connect(self._update_hidden_note)
         curve_buttons = QHBoxLayout()
         self.select_all_curves_button = QPushButton(self.tr("Select all"))
         self.deselect_all_curves_button = QPushButton(self.tr("Deselect all"))
-        self.select_all_curves_button.clicked.connect(lambda: _set_table_checked(self.curves, 0, True))
-        self.deselect_all_curves_button.clicked.connect(lambda: _set_table_checked(self.curves, 0, False))
+        self.select_all_curves_button.clicked.connect(lambda: self._check_all_curves(True))
+        self.deselect_all_curves_button.clicked.connect(lambda: self._check_all_curves(False))
         curve_buttons.addWidget(self.select_all_curves_button)
         curve_buttons.addWidget(self.deselect_all_curves_button)
         curve_buttons.addStretch(1)
@@ -142,6 +151,12 @@ class FitPlanDialog(QDialog):
         self.solver_help.setMaximumHeight(150)
         self.solver.currentIndexChanged.connect(self._update_solver_options)
         self.solver.setCurrentIndex(max(0, self.solver.findData(settings.solver)))
+        self.solver_missing = QLabel(self.tr(
+            "⚠ The algorithm “{solver}” used before is not available (is its plugin enabled?): "
+            "“{replacement}” is selected instead.").format(
+                solver=settings.solver, replacement=self.solver.itemText(0)))
+        self.solver_missing.setWordWrap(True)
+        self.solver_missing.setVisible(self.solver.findData(settings.solver) < 0)
         self.de_bounds = QWidget()
         bound_row = QHBoxLayout(self.de_bounds)
         bound_row.setContentsMargins(0, 0, 0, 0)
@@ -180,11 +195,13 @@ class FitPlanDialog(QDialog):
         self.max_nfev.setRange(1, 10_000_000)
         self.max_nfev.setValue(settings.max_nfev)
         self.confidence = NumberSpinBox()
-        self.confidence.setRange(50, 99.999)
+        self.confidence.setRange(50, 99.9999999)
         self.confidence.setDecimals(3)
         self.confidence.setValue(settings.confidence_level * 100)
         self.solver_form = advanced
         advanced.addRow(self.tr("Algorithm"), self.solver)
+        if not self.solver_missing.isHidden():
+            advanced.addRow(self.solver_missing)
         advanced.addRow(self.solver_help)
         advanced.addRow(self.tr("Automatic search limits"), self.de_bounds)
         advanced.addRow(self.tr("Loss"), self.loss)
@@ -264,6 +281,34 @@ class FitPlanDialog(QDialog):
 
         sequential_plan_controls.build_sequential_controls(self)
         sequential_plan_controls.build_propagation_controls(self)
+        self._restore_plan(last_plan)
+
+    def _restore_plan(self, plan: FitPlan | None) -> None:
+        """Reopen with the last mode, weights and balancing when they concern these spectra."""
+        checked = {curve.id for curve in self._checked_curves()}
+        if plan is None or not checked or not checked <= set(plan.curve_ids):
+            return
+        for row in self._series_rows:
+            weight = plan.spectrum_weights.get(str(self.curves.item(row, 0).data(Qt.ItemDataRole.UserRole)), 1.0)
+            if weight != 1.0:
+                self.curves.item(row, 2).setText(format_number(weight))
+        self.equal_contribution.setChecked(plan.equal_contribution)
+        if len(checked) > 1:
+            self.mode.setCurrentIndex(max(0, self.mode.findData(plan.mode)))
+
+    def _check_all_curves(self, checked: bool) -> None:
+        with QSignalBlocker(self.curves):  # one update of the notes, not one for each row
+            _set_table_checked(self.curves, 0, checked)
+        self.x_uncertainty.refresh()
+        self._update_hidden_note()
+
+    def _update_hidden_note(self, *_args: object) -> None:
+        hidden = sum(self.curves.isRowHidden(row) and self.curves.item(row, 0).checkState() == Qt.CheckState.Checked
+                     for row in self._series_rows)
+        self.hidden_note.setText(self.tr(
+            "%n ticked spectrum(s) of other series are hidden and will not be fitted: choose All series to "
+            "include them.", "", hidden))
+        self.hidden_note.setVisible(hidden > 0)
 
     def _update_solver_options(self, index: int) -> None:
         self.solver.setToolTip(self.solver.itemData(index, Qt.ItemDataRole.ToolTipRole) or "")
@@ -307,10 +352,21 @@ class FitPlanDialog(QDialog):
     def _filter_series(self):
         for row, series_id in {**self._series_rows, **self._heading_rows}.items():
             self.curves.setRowHidden(row, not self.all_series.isChecked() and series_id != self.scope_series_id)
+        self._update_hidden_note()
         if hasattr(self, "x_uncertainty"):
             self.x_uncertainty.refresh()
         if hasattr(self, "_refresh_sources"):
             self._refresh_sources()
+
+    def _weight(self, row: int) -> float:
+        name = self.curves.item(row, 1).text()
+        try:
+            weight = parse_number(self.curves.item(row, 2).text())
+        except ValueError as exc:
+            raise ValueError(self.tr("Spectrum weight of “{name}”: {error}").format(name=name, error=exc)) from exc
+        if not (math.isfinite(weight) and weight > 0):
+            raise ValueError(self.tr("The spectrum weight of “{name}” must be finite and positive.").format(name=name))
+        return weight
 
     def _base_plan(self) -> FitPlan:
         curve_ids: list[str] = []
@@ -321,12 +377,15 @@ class FitPlanDialog(QDialog):
                 continue
             curve_id = str(use.data(Qt.ItemDataRole.UserRole))
             curve_ids.append(curve_id)
-            weights[curve_id] = parse_number(self.curves.item(row, 2).text())
+            weights[curve_id] = self._weight(row)
         settings = FitSettings(**asdict(self.settings))
         settings.solver = self.solver.currentData()
         settings.loss = self.loss.currentText()
         if settings.loss != "linear":
-            settings.f_scale = parse_number(self.f_scale.text())
+            try:
+                settings.f_scale = parse_number(self.f_scale.text())
+            except ValueError as exc:
+                raise ValueError(f"{self.tr('Loss scale (f_scale)')}: {exc}") from exc
         self.solver_options.apply(settings)
         settings.de_lower_percent = self.de_lower_percent.value()
         settings.de_upper_percent = self.de_upper_percent.value()
