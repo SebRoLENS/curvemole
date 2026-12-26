@@ -130,6 +130,110 @@ def test_repeated_spectrum_reference_repairs_cosmic_ray_on_real_peak():
     assert repaired[peak_index] == pytest.approx(clean[peak_index], rel=0.03)
 
 
+def _band(noise, seed, *, base=10.0, height=1e4, sigma=60.0):
+    """A band on a flat baseline; ``noise`` is "poisson" or a standard deviation."""
+    rng = np.random.default_rng(seed)
+    x = np.arange(1000.0)
+    clean = base + height * np.exp(-0.5 * ((x - 500) / sigma) ** 2)
+    if noise == "poisson":
+        return x, clean, rng.poisson(clean).astype(float)
+    return x, clean, clean + rng.normal(0, noise, x.size)
+
+
+def _repeats(noise, seed, count=5, **band):
+    return [Curve(str(i), *_band(noise, 100 * seed + i, **band)[::2]) for i in range(count)]
+
+
+@pytest.mark.parametrize("position", [500, 480])
+@pytest.mark.parametrize("amplitude", [100, 300, 900, 1100])
+def test_spike_on_a_band_is_found_whatever_its_strength(position, amplitude):
+    """1.7.2 audit PLG-MISC-1: the width of the band was attributed to a spike on its apex."""
+    curves = _repeats(1.0, 1, base=100, height=1000, sigma=30)
+    values = np.array(curves[0].y)
+    values[position] += amplitude
+    target = Curve("spike", curves[0].x, values)
+    for candidates in (cosmic.detect_single(target.x, values),
+                       cosmic.detect_ensemble(target, [target, *curves[1:]])):
+        assert [c.start <= position <= c.end for c in candidates] == [True]
+
+
+@pytest.mark.parametrize("base, height, sigma", [(10, 1e4, 60), (10, 1e5, 60), (100, 1e4, 60), (10, 1e4, 20),
+                                                 (0.2, 0, 1), (1, 0, 1)])
+def test_counting_noise_is_not_mistaken_for_spikes(base, height, sigma):
+    """1.7.2 audit PLG-MISC-2: up to 20 fluctuations per spectrum were preselected as Safe."""
+    for seed in range(10):
+        curves = _repeats("poisson", seed, base=base, height=height, sigma=sigma)
+        assert cosmic.detect_single(curves[0].x, curves[0].y) == []
+        for count in (3, 5):
+            assert cosmic.detect_ensemble(curves[0], curves[:count]) == []
+
+
+def test_spike_is_found_on_a_band_with_counting_noise():
+    for seed in range(10):
+        curves = _repeats("poisson", seed)
+        values = np.array(curves[0].y)
+        values[500] += 3000  # 30 standard deviations of the counts there
+        target = Curve("spike", curves[0].x, values)
+        for candidates in (cosmic.detect_single(target.x, values),
+                           cosmic.detect_ensemble(target, [target, *curves[1:3]])):
+            assert len(candidates) == 1 and candidates[0].start <= 500 <= candidates[0].end
+
+
+@pytest.mark.parametrize("count", [3, 4, 5])
+def test_repeated_spectra_keep_a_real_line_on_a_flat_baseline(count):
+    """Least squares gave the other acquisitions a zero slope, so the line looked unique to one."""
+    x = np.arange(1000.0)
+    for fwhm in (1.0, 2.0, 3.0):
+        clean = 100 + 600 * np.exp(-0.5 * ((x - 500.2) / (fwhm / 2.3548)) ** 2)
+        for seed in range(5):
+            rng = np.random.default_rng(seed)
+            curves = [Curve(str(i), x, scale * rng.poisson(clean).astype(float))
+                      for i, scale in enumerate((1.0, 0.7, 1.4, 1.0, 1.1)[:count])]
+            assert not any(c.accepted for c in cosmic.detect_ensemble(curves[0], curves))
+
+
+def test_repeated_spectra_do_not_include_the_spectrum_under_test_in_the_reference():
+    curves = _repeats(1.0, 4, count=3, height=0)
+    reference = cosmic.ensemble_reference(curves[0], curves)
+    np.testing.assert_allclose(reference, (curves[1].y + curves[2].y) / 2, atol=0.5)
+    for seed in range(20):  # threshold 5 gave 7 false candidates per spectrum
+        curves = _repeats(1.0, seed, count=3, height=500, sigma=20)
+        assert cosmic.detect_ensemble(curves[0], curves, threshold=5) == []
+
+
+def test_spike_in_one_of_two_other_acquisitions_does_not_reach_the_reference():
+    curves = _repeats(1.0, 2, count=3, height=0)
+    values = np.array(curves[1].y)
+    values[300] += 5000
+    curves[1] = Curve("spiked repeat", curves[1].x, values)
+    assert cosmic.ensemble_reference(curves[0], curves)[300] == pytest.approx(10, abs=5)
+
+
+def test_single_point_line_with_wings_is_not_preselected():
+    """1.7.2 audit PLG-MISC-23: a line one point wide still raises both neighbours."""
+    for seed in range(20):
+        x, y, _centre = _narrow_line(150, 1.0, seed)
+        assert not any(candidate.accepted for candidate in cosmic.detect_single(x, y))
+
+
+@pytest.mark.parametrize("position", [2, 4, 995, 997])
+def test_spikes_near_the_ends_are_found(position):
+    x, _clean, y = _band(1.0, 3, height=0)
+    y[position] += 1000
+    for window in (11, 101):
+        candidate, = cosmic.detect_single(x, y, window=window)
+        assert candidate.start <= position <= candidate.end
+        assert cosmic.cleaned_values(y, [candidate])[position] == (
+            pytest.approx(10, abs=6) if candidate.accepted else y[position])
+
+
+def test_nonfinite_points_are_named_in_the_error():
+    x, _clean, y = _band(1.0, 3)
+    y[7] = np.nan
+    with pytest.raises(ValueError, match="1 point without a finite"):
+        cosmic.detect_single(x, y)
+
+
 def test_each_candidate_can_be_rejected_independently():
     x, clean = smooth_spectrum()
     measured = clean.copy()
