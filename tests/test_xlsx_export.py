@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from curvemole import Component, Curve, Fitter, Project
 from curvemole.core.data import CurveState
@@ -115,3 +116,44 @@ def test_binary_sources_are_exported_as_text_not_with_their_extension(tmp_path):
         project.add_curve(curve)
     files = export_spectra(project, tmp_path / "out", [project.curves[0].id])
     assert files[0].suffix == ".txt"
+
+
+def test_tables_longer_than_a_sheet_continue_in_numbered_sheets(tmp_path, monkeypatch):
+    import pandas as pd
+
+    from curvemole.core.export import xlsx
+
+    monkeypatch.setattr(xlsx, "MAX_ROWS", 5000)
+    monkeypatch.setattr(xlsx, "_CHUNK_ROWS", 700)
+    values = np.arange(12345)
+    sheets = {"Data": pd.DataFrame({"n": values, "half": values / 2}), "Other": [{"a": 1}]}
+    read = read_workbook(xlsx.write_workbook(tmp_path / "long.xlsx", sheets, units={"Data": {"half": "cm"}}))
+    assert list(read) == ["Data", "Data (2)", "Data (3)", "Other"]
+    parts = [read[name] for name in ("Data", "Data (2)", "Data (3)")]
+    assert [len(part) for part in parts] == [5000, 5000, 12345 - 2 * 4999 + 1]
+    assert all(part[0] == ["n", "half [cm]"] for part in parts)
+    assert [row for part in parts for row in part[1:]] == [[n, n / 2] for n in values.tolist()]
+    exact = read_workbook(xlsx.write_workbook(tmp_path / "exact.xlsx", {"Data": sheets["Data"].iloc[:4999]}))
+    assert list(exact) == ["Data"]
+
+
+def test_too_many_columns_are_refused(tmp_path, monkeypatch):
+    from curvemole.core.errors import CurveMoleError
+    from curvemole.core.export import xlsx
+
+    monkeypatch.setattr(xlsx, "MAX_COLUMNS", 3)
+    with pytest.raises(CurveMoleError, match="4 columns"):
+        xlsx.write_workbook(tmp_path / "wide.xlsx", {"Data": [[1, 2, 3, 4]]})
+    assert not (tmp_path / "wide.xlsx").exists()
+
+
+def test_text_is_never_a_formula_an_error_or_invalid_xml(tmp_path):
+    import openpyxl
+
+    texts = ["=1+1", "=1+1: area", "+a", "@b", "-c", "#N/A", "#REF!", "bad\ufffe\uffff\ud800\x01 end", " spaced ", "a\nb"]
+    path = write_table_xlsx(tmp_path / "text.xlsx", [dict.fromkeys(texts, text) for text in texts])
+    sheet = openpyxl.load_workbook(path).active
+    expected = [text.replace("\ufffe\uffff\ud800\x01", "") for text in texts]
+    for number, row in enumerate(sheet.iter_rows()):
+        assert {cell.data_type for cell in row} == {"s"}
+        assert [cell.value for cell in row] == (expected if number == 0 else [expected[number - 1]] * len(texts))
