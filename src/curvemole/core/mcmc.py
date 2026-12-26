@@ -476,7 +476,10 @@ def run_mcmc(
                 progress(steps / settings.max_steps,
                          _("MCMC: step {step}/{total}, autocorrelation time {tau}").format(
                              step=steps, total=settings.max_steps, tau=tau_text))
-            if settings.stop_when_converged and long_enough and stable:
+            # A burn-in chosen by the user is discarded in full: keep sampling
+            # until the part after it is long enough too.
+            enough_kept = not settings.burn_in or steps - settings.burn_in >= settings.tau_factor * largest
+            if settings.stop_when_converged and long_enough and stable and enough_kept:
                 stopped_converged = True
                 break
         return sampler, steps, history, stopped_converged
@@ -510,7 +513,8 @@ def run_mcmc(
         burn_in = steps // 2
         warnings.append(_("The automatic burn-in exceeded the chain length; half of the chain was discarded."))
     thin = settings.thin or (max(1, int(0.5 * float(np.min(tau)))) if finite_tau else 1)
-    converged = finite_tau and steps >= settings.tau_factor * largest
+    kept = steps - settings.burn_in  # an automatic burn-in is part of the 50 tau rule
+    converged = finite_tau and kept >= settings.tau_factor * largest
     if not converged:
         if finite_tau:
             text = _("The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times "
@@ -520,7 +524,7 @@ def run_mcmc(
             text = _("The MCMC chain has not converged: {steps} steps is shorter than {factor:g} times "
                      "the autocorrelation time (undetermined). Increase the maximum number of steps "
                      "before interpreting the intervals.")
-        warnings.append(text.format(steps=steps, factor=settings.tau_factor,
+        warnings.append(text.format(steps=kept, factor=settings.tau_factor,
                                     needed=settings.tau_factor * largest if finite_tau else 0.0))
     acceptance = np.asarray(sampler.acceptance_fraction, dtype=float)
     mean_acceptance = float(np.mean(acceptance))
