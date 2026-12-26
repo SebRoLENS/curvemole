@@ -95,7 +95,10 @@ aligned median reference. No correction is committed during preview.
 ## Parameters and limitations
 
 - **Sensitivity threshold**: higher values are more conservative. The default 10
-  is deliberately conservative.
+  is deliberately conservative. Since version 1.2.0 the score uses the noise at each
+  signal level, so at the same threshold weak spikes are found less often than
+  before, above all with repeated spectra, in exchange for far fewer false
+  candidates. If a weak spike is missed, lower the threshold and review the list.
 - **Median window**: local window used to separate narrow spikes from the signal.
 - **Maximum spike width**: rejects broad features using their prominence width
   on the original spectrum. The default is 5 points because detector cosmic-ray
