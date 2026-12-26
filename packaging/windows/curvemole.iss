@@ -41,7 +41,6 @@ UninstallDisplayIcon={app}\CurveMole.exe
 ChangesAssociations=yes
 CloseApplications=yes
 RestartApplications=yes
-AppMutex=CurveMole
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
