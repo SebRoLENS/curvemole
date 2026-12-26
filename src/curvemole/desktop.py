@@ -1,6 +1,7 @@
 """Launch independent desktop sessions and group incoming file-open requests."""
 from __future__ import annotations
 
+import logging
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -42,10 +43,19 @@ def main(argv: Sequence[str] | None = None, *, instance_directory: Path | None =
     receives_files = instance.acquire()
     if paths and not receives_files:
         app = QCoreApplication(arguments)
-        instance.forward(paths)
-        # Keep the event dispatcher alive until synchronous forwarding is done.
-        del app
-        return 0
+        try:
+            instance.forward(paths)
+        except (RuntimeError, ValueError) as exc:
+            # The receiver is busy, for example with a long import: open the files
+            # in this independent session instead of losing them.
+            logging.getLogger(__name__).warning("%s The files open in a separate session.", exc)
+            app.shutdown()  # Also deletes the Qt objects created so far.
+            instance = DesktopInstance(instance_directory)
+            receives_files = instance.acquire()
+        else:
+            # Keep the event dispatcher alive until synchronous forwarding is done.
+            del app
+            return 0
 
     try:
         from PySide6.QtWidgets import QApplication

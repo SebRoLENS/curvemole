@@ -99,7 +99,10 @@ class DesktopInstance(QObject):
     def forward(self, paths, *, timeout_ms=20_000):
         paths = absolute_paths(paths)
         request_id = uuid.uuid4().hex
-        body = json.dumps(dict(protocol=1, request_id=request_id, paths=paths),
+        # A receiver that was busy longer than this must not open the files later:
+        # the caller has reported the failure or opened them itself.
+        body = json.dumps(dict(protocol=1, request_id=request_id, paths=paths,
+                               expires=time.time() + timeout_ms / 1000),
                           ensure_ascii=False).encode("utf-8")
         if len(body) > MAX_MESSAGE_BYTES or len(paths) > MAX_PATHS:
             raise ValueError("Too many file paths for one CurveMole open request.")
@@ -172,6 +175,7 @@ class DesktopInstance(QObject):
             message = json.loads(buffer[4:])
             paths = message["paths"]
             request_id = message["request_id"]
+            expires = message.get("expires")
             if (message.get("protocol") != 1 or not isinstance(request_id, str)
                     or len(request_id) != 32 or any(char not in "0123456789abcdef" for char in request_id)
                     or not isinstance(paths, list) or len(paths) > MAX_PATHS
@@ -179,6 +183,9 @@ class DesktopInstance(QObject):
                            or not Path(path).is_absolute() for path in paths)):
                 raise ValueError("Invalid file-open message")
         except (ValueError, KeyError, TypeError, UnicodeError):
+            socket.abort()
+            return
+        if isinstance(expires, (int, float)) and time.time() > expires:
             socket.abort()
             return
         self._buffers[socket] = None  # Keep ownership until the client closes.
