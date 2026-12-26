@@ -53,7 +53,7 @@ def _column_roles(frame: pd.DataFrame) -> tuple | None:
 
 
 def _format_key(frame: pd.DataFrame) -> str | None:
-    if frame.attrs.get("sample_grid") == "spe_detector":
+    if frame.attrs.get("file_format") == "spe":
         return "spe"
     return (frame.attrs.get("format") or {}).get("key")
 

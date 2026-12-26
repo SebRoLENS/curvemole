@@ -29,6 +29,7 @@ from curvemole.core.formats.base import (
 from curvemole.core.formats.containers import (
     MAX_COLUMNS,
     complex_message,
+    proposed_axes,
     unpacked,
     unpacked_message,
 )
@@ -524,7 +525,8 @@ def _read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> For
                 if not matlab and np.asarray(handle.attrs[key]).size <= 16}
     metadata["dataset"] = table
     frame = _generic_frame(handle, kind, datasets, notes)
-    return FormatResult(frame=frame, metadata=metadata, tables=names, table=table,
+    axes = proposed_axes({str(name): frame[name].to_numpy() for name in frame}) if kind == "vectors" else None
+    return FormatResult(frame=frame, metadata=metadata, tables=names, table=table, proposed_axes=axes,
                         warnings=notes.info, data_warnings=notes.data)
 
 

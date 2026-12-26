@@ -449,3 +449,55 @@ def test_default_columns_skip_an_empty_first_column_and_empty_pairs_are_refused(
     np.testing.assert_array_equal(curve.y, [2, 3, 4, 5])
     with pytest.raises(DataValidationError, match="no numeric pairs"):
         load_curves(path, 0, 2)
+
+
+def test_folder_that_disappears_gives_no_files_and_resumes(tmp_path):
+    folder = tmp_path / "usb"
+    folder.mkdir()
+    scan = FolderScan(folder, settle=.1)
+    folder.rmdir()
+    assert scan.ready(0) == [] and not scan.available
+    folder.mkdir()
+    (folder / "a.txt").write_text("1 2\n2 3\n")
+    assert scan.ready(1) == [] and scan.available
+    assert [path.name for path, _signature in scan.ready(2)] == ["a.txt"]
+
+
+def test_spe3_without_sensor_mapping_keeps_every_frame(tmp_path):
+    import re
+
+    from curvemole.core.importers import default_mapping
+    from curvemole.gui.folder_import import load_curves
+
+    path = tmp_path / "frames.spe"
+    data = re.sub(rb'<SensorMapping[^>]*/>', b"", spe3_bytes(nx=8, frames=5, sensor_start=0))
+    data = data.replace(b'calibrations="2,3"', b'calibrations="2"')
+    path.write_bytes(re.sub(rb"<Wavelength>[^<]*<", b"<Wavelength>1,2,3,4,5,6,7,8<", data))
+    assert "sample_grid" not in read_spe_frame(path).attrs
+    assert inspect_file(path).format_key == "spe"
+    curves = load_curves(path)
+    assert len(curves) == 5 and len(import_file(path, *default_mapping(path))) == 5
+    assert curves[0].metadata["import"]["format_key"] == "spe"
+    assert "sample_grid" not in curves[0].metadata["import"]
+
+
+def test_lost_folder_is_reported_once_and_the_session_goes_on(main_window, tmp_path):
+    folder = tmp_path / "usb"
+    folder.mkdir()
+    window = main_window(Project())
+    controller = window.folder_import
+    controller.start(folder)
+    folder.rmdir()
+
+    def scan():
+        for session in controller.sessions.values():
+            session.scanned_at = None
+        controller.tick()
+
+    scan()
+    scan()
+    assert window.log.toPlainText().count("The folder is not available") == 1 and controller.scan is not None
+    folder.mkdir()
+    scan()
+    assert "available again" in window.log.toPlainText()
+    controller.stop()

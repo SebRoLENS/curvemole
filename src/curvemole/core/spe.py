@@ -234,6 +234,7 @@ def read_spe_frame(path: str | Path, *, nrows: int | None = None) -> pd.DataFram
     columns = {"Wavelength [nm]": x}
     columns.update({f"Intensity {i + 1}": row.astype(float) for i, row in enumerate(y)})
     frame = pd.DataFrame(columns)
+    frame.attrs["file_format"] = "spe"
     if detector_grid:
         frame.attrs["sample_grid"] = "spe_detector"
     return frame

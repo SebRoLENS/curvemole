@@ -835,8 +835,13 @@ only a thousands comma. Thousands groups (`1,234.5`, `1.234,5`, `1 234,5`), Unic
 signs and Fortran `D` exponents are read. When nothing in the table settles the question,
 for example when every value looks like `1,000`, CurveMole uses the proposed separator and
 **warns you** with both readings (1 or 1000): if the choice is wrong, change **Decimal**
-in the import window. Cells that contradict the rest of the column are treated as missing
-and reported, never guessed.
+in the import window. The same warning appears when a single value such as `1,5` makes the
+whole column decimal although all the others look like thousands (`1,000`, `2,000`). Cells
+that contradict the rest of the column are treated as missing and reported, never guessed.
+
+In a table separated by blanks, a row with fewer values than the other rows does not show
+which value is missing. Only its first value is imported; the others become missing points
+and a warning lists the rows. Export with tabs, commas or semicolons to keep them.
 
 #### Instrument and data-container formats
 
@@ -866,7 +871,10 @@ What happens after detection:
   `axes` and `AXISNAME_indices` attributes (2-D signals become one spectrum per
   row, `*_errors` datasets become `sigma_y`). For generic HDF5 files every numeric
   2-D dataset, and every group of equally long 1-D datasets, is a table whose
-  columns you map like a text file. Excel sheets use exactly the same header and
+  columns you map like a text file. Such a group does not say which dataset is X:
+  when the first one is neither in order nor named like an axis (HDF5 lists
+  `counts` before `wavelength`), CurveMole proposes an increasing or decreasing one
+  and warns; the same holds for NumPy, MATLAB and NetCDF arrays. Excel sheets use exactly the same header and
   ignored-rows controls as text files. HDF5 values kept in other files (virtual
   datasets, external raw storage, external links) are read only when those files
   are in the folder of the opened file or below it; others are refused.
@@ -946,7 +954,8 @@ UV-Vis-NIR, so check the X unit after import.
 
 Blank lines are ignored. Lines whose first non-space character is `#`, `;`, `%`, or
 `!` are treated as comments by the default importer. UTF-8 with an optional byte
-order mark is the default encoding.
+order mark is the default encoding; a file that is not valid UTF-8 is read as Western
+Windows text (cp1252), so that names such as `Länge (µm)` stay readable.
 
 CurveMole also detects leading instrument metadata or preamble lines before the
 rectangular table. **Ignore first rows** shows the proposed number of physical lines
@@ -1099,7 +1108,8 @@ at the same path is not imported twice within a session. Each successful acquisi
 is one Undo operation. Failed files appear in the log; correct them or the settings
 and choose **Retry failed files**. Imports wait while fitting, a desktop automation
 or a modal dialog is active. Closing the monitor panel leaves it running; choose
-**Stop** or **File > Stop automatic import** to stop. Changing projects ends the
+**Stop** or **File > Stop automatic import** to stop. If the folder disappears (unplugged
+drive, network share), the log says so and the import resumes when it is back. Changing projects ends the
 session, and reopening CurveMole does not start monitoring automatically.
 
 ### 6.5 Invalid numeric cells

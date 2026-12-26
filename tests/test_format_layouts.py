@@ -8,7 +8,14 @@ import numpy as np
 import pytest
 
 from curvemole.core.errors import DataValidationError
-from curvemole.core.importers import default_mapping, import_file, non_numeric_summary
+from curvemole.core.importers import (
+    ColumnMapping,
+    ImportConfig,
+    default_mapping,
+    detect_config,
+    import_file,
+    non_numeric_summary,
+)
 
 
 def curves(path):
@@ -371,3 +378,75 @@ def test_excel_layout_is_the_same_when_the_table_starts_late(tmp_path):
     rows = [[f"note {i}"] for i in range(1500)] + [["x", "y"]] + [[i, i] for i in range(10)]
     curve = curves(_workbook(tmp_path / "late.xlsx", rows))[0]
     np.testing.assert_array_equal(curve.y, np.arange(10))
+
+
+def test_short_rows_of_a_blank_separated_table_do_not_shift_columns(tmp_path):
+    path = tmp_path / "gap.txt"
+    path.write_text("x y s\n1 10 0.1\n2 20 0.2\n3    0.3\n4 40 0.4\n5 50 0.5\n")
+    curve = import_file(path, ColumnMapping(x=0, y=[1], sigma_y=2))[0]
+    np.testing.assert_array_equal(curve.y, [10, 20, np.nan, 40, 50])
+    np.testing.assert_array_equal(curve.sigma_y, [.1, .2, np.nan, .4, .5])
+    assert "3" in non_numeric_summary([curve])
+    # A header with more words than there are columns says nothing about empty cells.
+    path.write_text("Raman shift intensity\n1 10\n2 20\n3 30\n")
+    curve = import_file(path, ColumnMapping(x=0, y=[1]), ImportConfig(header=True))[0]
+    np.testing.assert_array_equal(curve.y, [10, 20, 30])
+    assert non_numeric_summary([curve]) is None
+
+
+def test_text_that_is_not_utf8_is_read_as_cp1252(tmp_path):
+    text = "Länge (µm)\tIntensität\n" + "".join(f"{i}\t{i * i}\n" for i in range(5))
+    for encoding, expected in (("cp1252", "cp1252"), ("utf-8", "utf-8-sig"), ("utf-8-sig", "utf-8-sig")):
+        path = tmp_path / f"{encoding}.txt"
+        path.write_bytes(text.encode(encoding))
+        assert detect_config(path).encoding == expected
+        curve = curves(path)[0]
+        assert (curve.x_label, curve.y_label) == ("Länge (µm)", "Intensität")
+    # A multi-byte character cut by the end of the examined sample is still UTF-8.
+    for shift in range(3):
+        path.write_bytes(b"#" + b"a" * shift + ("€" * 700_000).encode() + b"\n1 2\n2 3\n3 4\n")
+        assert detect_config(path).encoding == "utf-8-sig"
+
+
+def test_lone_decimal_comma_among_apparent_thousands_is_reported(tmp_path):
+    def read(cells):
+        path = tmp_path / "t.txt"
+        path.write_text("x\ty\n" + "".join(f"{i}\t{cell}\n" for i, cell in enumerate(cells)))
+        return curves(path)[0]
+
+    curve = read(["1,000", "2,000", "1,5", "3,000", "4,000"])
+    assert "'1,000'" in non_numeric_summary([curve])
+    for cells in (["1,234", "2,5", "1,75", "3,125"], ["0,125", "1,234", "2,345"], ["1,25", "2,5", "3,75"]):
+        assert non_numeric_summary([read(cells)]) is None
+
+
+@pytest.mark.parametrize("kind", ["npz", "h5", "mat"])
+def test_containers_propose_a_monotonic_column_as_x(tmp_path, kind):
+    x, y = np.linspace(400, 409, 10), np.array([1., 5, 2, 8, 3, 9, 4, 7, 6, 0])
+
+    def write(name, **arrays):
+        path = tmp_path / f"{name}.{kind}"
+        if kind == "npz":
+            np.savez(path, **arrays)
+        elif kind == "mat":
+            pytest.importorskip("scipy.io").savemat(path, arrays)
+        else:
+            with pytest.importorskip("h5py").File(path, "w") as handle:
+                for key, values in arrays.items():
+                    handle[key] = values
+        return path
+
+    path = write("swapped", counts=y, wavelength=x)
+    curve = curves(path)[0]
+    np.testing.assert_array_equal(curve.x, x)
+    np.testing.assert_array_equal(curve.y, y)
+    assert "wavelength" in non_numeric_summary([curve])
+    # A usable first column, or no better one, keeps the order of the file.
+    for name, arrays in (("plain", {"a": x, "b": y}), ("none", {"a": y, "b": y[::-1]}),
+                         ("both", {"a": x, "wavelength": x + 1})):
+        curve = curves(write(name, **arrays))[0]
+        np.testing.assert_array_equal(curve.x, arrays["a"])
+        assert non_numeric_summary([curve]) is None
+    # Two possible axes: the known name wins.
+    curve = curves(write("named", counts=y, row=np.arange(10.), energy=x))[0]
+    np.testing.assert_array_equal(curve.x, x)

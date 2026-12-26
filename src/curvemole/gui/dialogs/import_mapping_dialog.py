@@ -243,7 +243,7 @@ class ImportMappingDialog(QDialog):
         self._update_format_controls()
         self.table.currentIndexChanged.connect(self._table_changed)
         self.plain_text.toggled.connect(self._plain_text_changed)
-        self.apply_default_mapping(self.inspection.default_mapping)
+        self.apply_default_mapping(self.inspection.default_mapping or self.inspection.proposed_mapping)
         from curvemole.gui.import_preview import SpectrumImportPreview
         self.spectrum_preview = SpectrumImportPreview(self)
         layout.insertWidget(layout.indexOf(self.preview) + 1, self.spectrum_preview)
@@ -322,7 +322,7 @@ class ImportMappingDialog(QDialog):
         self._apply_config_widgets(config)
         self.inspection.config = config
         self._reload()
-        self.apply_default_mapping(self.inspection.default_mapping)
+        self.apply_default_mapping(self.inspection.default_mapping or self.inspection.proposed_mapping)
 
     def _plain_text_changed(self, checked: bool) -> None:
         try:
@@ -336,7 +336,7 @@ class ImportMappingDialog(QDialog):
         self._apply_config_widgets(config)
         self._reload()
         self._update_format_controls()
-        self.apply_default_mapping(self.inspection.default_mapping)
+        self.apply_default_mapping(self.inspection.default_mapping or self.inspection.proposed_mapping)
 
     def apply_default_mapping(self, mapping: ColumnMapping | None) -> None:
         """Preselect the spectra and uncertainties identified by a format reader."""

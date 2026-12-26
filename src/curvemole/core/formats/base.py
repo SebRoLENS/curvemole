@@ -91,6 +91,8 @@ class FormatResult:
     warnings: list[str] = field(default_factory=list)
     #: Rows or values the reader skipped or imported as missing; shown to the user.
     data_warnings: list[str] = field(default_factory=list)
+    #: (X, Y) columns to propose for ``frame`` when its first column cannot be X.
+    proposed_axes: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)

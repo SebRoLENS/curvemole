@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -73,6 +74,9 @@ def unpacked_message(name: str, applied: list[str]) -> str:
         name=name, attributes=", ".join(applied))
 
 
+_VECTORS = "1-D arrays with "
+
+
 def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
     """Group arrays: each 2-D array is a table; 1-D arrays of equal length share one."""
     tables: dict[str, dict[str, np.ndarray]] = {}
@@ -96,12 +100,44 @@ def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
             (name, values), = group.items()
             tables[name] = {"Index": np.arange(length, dtype=float), name: values}
         else:
-            tables[f"1-D arrays with {length} points"] = dict(list(group.items())[:MAX_COLUMNS])
+            tables[f"{_VECTORS}{length} points"] = dict(list(group.items())[:MAX_COLUMNS])
     for table, columns in tables.items():
         if len(columns) == 1:
             (name, values), = columns.items()
             tables[table] = {"Index": np.arange(len(values), dtype=float), name: values}
     return tables
+
+
+#: Array names that mean an X axis (compared without case, blanks and punctuation).
+_AXIS_NAME = re.compile(r"(?:photon|binding|kinetic)?energy.*|wavelength.*|wavenumber.*|freq.*|ramanshift.*|"
+                        r"(?:two|2)theta.*|tth|theta|angle.*|time.*|lambda|x|q|xaxis|xdata")
+_ERROR_NAME = re.compile(r"(?:^|[^a-z])(?:d?err(?:ors?)?|sigma|std|stdev|unc|uncertaint(?:y|ies))(?:$|[^a-z])")
+
+
+def _is_axis_name(name: str) -> bool:
+    return _AXIS_NAME.fullmatch(re.sub(r"[^a-z0-9]", "", name.lower())) is not None
+
+
+def proposed_axes(columns: Mapping[str, np.ndarray]) -> tuple[str, str] | None:
+    """(X, Y) for vectors in file order, or None to keep the first two columns.
+
+    HDF5 lists its datasets alphabetically, so ``counts`` precedes ``wavelength``.
+    Another column is proposed only when the first one is neither ordered nor
+    named like an axis.
+    """
+    def ordered(values: np.ndarray) -> bool:
+        steps = np.diff(values)
+        return bool(np.all(steps > 0) or np.all(steps < 0))
+
+    names = list(columns)
+    if len(names) < 2 or _is_axis_name(names[0]) or ordered(columns[names[0]]):
+        return None
+    candidates = [name for name in names[1:] if ordered(columns[name])]
+    if not candidates:
+        return None
+    x = next((name for name in candidates if _is_axis_name(name)), candidates[0])
+    others = [name for name in names if name != x]
+    return x, next((name for name in others if not _ERROR_NAME.search(name.lower())), others[0])
 
 
 def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str | None, *,
@@ -122,6 +158,7 @@ def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str 
     frame = pd.DataFrame({key: np.asarray(values, dtype=float) for key, values in columns.items()})
     return FormatResult(frame=frame, tables=names, table=name, metadata={**(metadata or {}), kind: name},
                         warnings=list(warnings),
+                        proposed_axes=proposed_axes(columns) if name.startswith(_VECTORS) else None,
                         data_warnings=[complex_message(source) for source, values in (arrays or {}).items()
                                        if np.iscomplexobj(values)
                                        and any(key == source or key.startswith(source + "[") for key in columns)])
