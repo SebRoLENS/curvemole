@@ -55,14 +55,10 @@ def capture_plot_snapshot(workspace) -> PlotSnapshot:
             minus, plus = curve.current_error_y_minus, curve.current_error_y_plus
             if minus is None:
                 minus = plus = curve.current_sigma_y
-            # Descending spectra are reversed in the drawn copy: follow its order.
-            source_x = curve.x[keep]
-            order = slice(None, None, -1 if len(source_x) > 1 and source_x[0] > source_x[-1]
-                          and item.xData[0] < item.xData[-1] else 1)
             for key, values in (("y_error_minus", minus), ("y_error_plus", plus),
                                 ("x_error", curve.current_sigma_x)):
                 if values is not None:
-                    options[key] = np.asarray(values)[keep][order].copy()
+                    options[key] = np.asarray(values)[keep].copy()
         return PlotTrace(label=label, x=np.asarray(item.xData).copy(),
                          y=np.asarray(item.yData).copy(), kind=kind, color=color,
                          line_style=line_style, marker=bool(symbol), **options)

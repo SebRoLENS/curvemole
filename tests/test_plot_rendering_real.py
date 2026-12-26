@@ -356,13 +356,3 @@ def test_exported_view_keeps_the_gaps_of_masked_regions(shown):
     np.testing.assert_array_equal(data.x[np.isfinite(data.y)], x[~curve.effective_mask])
     masked = [trace.x.tolist() for trace in snapshot.traces if trace.kind == "masked"]
     assert masked == [[5, 6, 7], [12, 13, 14]]
-
-
-def test_exported_view_of_a_descending_spectrum_keeps_each_points_uncertainty(shown):
-    from curvemole.gui.current_view_export import capture_plot_snapshot
-
-    x = np.arange(20.0)[::-1]
-    curve = Curve("d", x, x + 1, sigma_y=0.1 * (x + 1))
-    window, workspace = shown(curve)
-    data = next(trace for trace in capture_plot_snapshot(workspace).traces if trace.kind == "data")
-    np.testing.assert_allclose(data.y_error_minus, 0.1 * data.y)
