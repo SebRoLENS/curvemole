@@ -146,3 +146,26 @@ def test_parameter_change_limit_of_200_percent_never_pauses() -> None:
     assert not _parameter_jump_exceeds(jump, 10.0)
     assert _parameter_jump_exceeds(jump, 1.99)
     assert _parameter_jump_exceeds(0.75, 0.75)  # the limit itself still pauses below 200 %
+
+
+def test_sequence_without_propagated_limits_keeps_the_intrinsic_domain_and_completes():
+    import numpy as np
+
+    from curvemole import Component, Curve, Fitter, Model
+    from curvemole.core.fitting import FitMode
+    from curvemole.core.sequential_fit import SequentialFitPlan
+
+    x = np.linspace(0, 100, 201)
+    curves = [Curve(f"s{i}", x, 10 * np.exp(-0.5 * ((x - 50 - i) / 5) ** 2)
+                    + np.random.default_rng(i).normal(0, 0.05, x.size)) for i in range(3)]
+    peak = Component.create("gaussian", initial={"area": 125, "center": 50, "sigma": 5})
+    peak.parameters["center"].minimum, peak.parameters["center"].maximum = 40, 50.5
+    peak.parameters["sigma"].maximum = 6
+    models = {curves[0].id: Model(components=[peak])}
+    plan = SequentialFitPlan([c.id for c in curves], FitMode.SEQUENTIAL, propagate_bounds=False)
+    result = Fitter().fit(plan, curves, models)
+    assert result.success, result.message
+    last = models[curves[2].id].components[0].parameters
+    assert last["center"].value == pytest.approx(52, abs=0.05)
+    assert last["center"].maximum == np.inf
+    assert 0 <= last["sigma"].minimum < 1e-6 and last["sigma"].maximum == np.inf

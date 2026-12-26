@@ -84,11 +84,13 @@ def discover(version: str) -> list[dict]:
                 raise ValueError("Zenodo returned an invalid DOI")
             results.append({"version": target, "doi": doi})
         else:
-            print(f"DOI for v{target} pending; the hourly schedule will retry.")
+            print(f"DOI for v{target} pending; the schedule retries every six hours.")
     return results
 
 
-def apply(path: Path) -> None:
+def apply(path: Path) -> bool:
+    """Write the findings; tell whether the website's stable citation or DOI changed."""
+    changed = False
     findings = json.loads(path.read_text(encoding="utf-8"))
     for item in findings:
         version, doi = item["version"], item["doi"]
@@ -109,6 +111,7 @@ def apply(path: Path) -> None:
         subprocess.run(["git", "add", *paths], check=True)
         subprocess.run(["git", "commit", "-m", "Update missing Zenodo metadata [skip release]"], check=True)
         subprocess.run(["git", "push", "origin", "HEAD:main"], check=True)
+        changed = True
     for item in findings:
         tag, doi = "v" + item["version"], item["doi"]
         body = gh("release", "view", tag, "--json", "body", "--jq", ".body")
@@ -117,6 +120,9 @@ def apply(path: Path) -> None:
             continue
         Path("doi-release-notes.md").write_text(updated, encoding="utf-8")
         subprocess.run(["gh", "release", "edit", tag, "--notes-file", "doi-release-notes.md"], check=True)
+        # The website is gated on the notes of the current release only.
+        changed = changed or item["version"] == zenodo.current_version()
+    return changed
 
 
 def gh_git(*args: str) -> str:
@@ -130,7 +136,9 @@ def main() -> None:
     parser.add_argument("--file", type=Path, default=Path("discovered-dois.json"))
     args = parser.parse_args()
     if args.command == "apply":
-        apply(args.file)
+        changed = apply(args.file)
+        with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as stream:
+            stream.write(f"changed={str(changed).lower()}\n")
         return
     findings = discover(args.version)
     args.file.write_text(json.dumps(findings), encoding="utf-8")

@@ -2,6 +2,9 @@
 rules:
   dangerous-triggers:
     ignore:
-      # The deploy job accepts workflow_run events only from this repository,
-      # checks out main (never the triggering head) and runs no artifact code.
+      # The build job accepts workflow_run events only from this repository, checks out
+      # main (never the triggering head) with a read-only token and runs no artifact code.
       - website.yml
+      # Checks out the default branch only, runs one script that reads run and job
+      # metadata, and can do nothing but request a rerun.
+      - retry-unassigned-jobs.yml

@@ -5,8 +5,11 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 from PySide6.QtCore import QCoreApplication, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
@@ -15,7 +18,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -24,14 +26,15 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
 )
 
 from curvemole.core.data import DEFAULT_CURVE_COLOUR, Series
+from curvemole.core.errors import DataValidationError
 from curvemole.core.extensions import extensions
 from curvemole.core.fitting import CancellationToken
 from curvemole.core.folder_import import (
+    CURVE_RESULT_MAPS,
     FolderScan,
     merge_acquisition_results,
     plan_import_series,
@@ -40,6 +43,7 @@ from curvemole.core.folder_import import (
 from curvemole.core.importers import ColumnMapping, import_file
 from curvemole.core.plugin_identity import contribution_tooltip
 from curvemole.core.project import Project
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.gui.plugin_host import ImportProcessorContext
 
 
@@ -54,16 +58,41 @@ def _colour_imports(curves, palette, offset=0):
             used[curve.colour] += 1
 
 
+def _same_record(left, right):
+    """Equality of plain result records, including arrays, across project copies."""
+    if left is right:
+        return True
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_same_record(left[key], right[key]) for key in left)
+    if isinstance(left, (list, tuple)) and isinstance(right, (list, tuple)):
+        return len(left) == len(right) and all(map(_same_record, left, right))
+    if isinstance(left, np.ndarray) or isinstance(right, np.ndarray):
+        return np.array_equal(left, right)
+    try:
+        return bool(left == right) or (left != left and right != right)
+    except (TypeError, ValueError):
+        return False
+
+
 def load_curves(path, x_column=0, y_column=1):
-    """Import one file headlessly with CurveMole's own engine (instrument formats keep all spectra)."""
+    """Import one file headlessly with CurveMole's own engine.
+
+    Instrument formats keep all their spectra; the columns apply to plain tables. The
+    default pair skips a leading empty column, like every unattended import.
+    """
     from curvemole.core.importers import default_mapping, inspect_file
 
     inspection = inspect_file(path, rows=1)
-    if inspection.default_mapping is not None or inspection.format_key == "spe":
+    if inspection.default_mapping is not None or inspection.format_key == "spe" or (x_column, y_column) == (0, 1):
         # Instrument formats know their spectra; SPE keeps all frames.
         mapping, config = default_mapping(path, inspection.config)
-        return import_file(path, mapping, config)
-    return import_file(path, ColumnMapping(x=x_column, y=[y_column]), inspection.config)
+    else:
+        mapping, config = ColumnMapping(x=x_column, y=[y_column]), inspection.config
+    curves = import_file(path, mapping, config)
+    if not any(np.any(np.isfinite(curve.x) & np.isfinite(curve.y)) for curve in curves):
+        raise DataValidationError(QCoreApplication.translate(
+            "CurveMole", "The chosen X and Y columns contain no numeric pairs. Check the column numbers."))
+    return curves
 
 
 def prepare_file(path, signature, x_column, y_column, entry, settings, cancellation):
@@ -149,9 +178,9 @@ class FolderImportDialog(QDialog):
                                            Qt.ItemDataRole.ToolTipRole)
         self.processor.currentIndexChanged.connect(self.processor_changed)
         form.addRow(self.tr("Automatic workflow"), self.processor)
-        self.x_column = QSpinBox()
+        self.x_column = IntegerSpinBox()
         self.x_column.setRange(1, 10000)
-        self.y_column = QSpinBox()
+        self.y_column = IntegerSpinBox()
         self.y_column.setRange(1, 10000)
         self.y_column.setValue(2)
         columns = QHBoxLayout()
@@ -159,8 +188,12 @@ class FolderImportDialog(QDialog):
         columns.addWidget(self.x_column)
         columns.addWidget(QLabel("Y"))
         columns.addWidget(self.y_column)
-        form.addRow(self.tr("Columns (1-based; SPE: wavelength, intensity)"), columns)
-        self.settle = QDoubleSpinBox()
+        for widget in (self.x_column, self.y_column):
+            widget.setToolTip(self.tr(
+                "Used for text tables and worksheets. Instrument formats, SPE included, "
+                "use their own axes and import every spectrum."))
+        form.addRow(self.tr("Columns of text tables (1-based)"), columns)
+        self.settle = NumberSpinBox()
         self.settle.setRange(0.5, 60)
         self.settle.setValue(2)
         self.settle.setSuffix(" s")
@@ -219,6 +252,8 @@ class FolderImportDialog(QDialog):
                 self.contains.setText(data["filename_contains"])
 
     def start(self):
+        if not numbers_accepted(self):
+            return
         try:
             self.controller.start(
                 self.folder.text(),
@@ -251,6 +286,9 @@ class FolderImportDialog(QDialog):
 
 
 _ALL = object()
+SCAN_INTERVAL_MS = 500
+#: How often a running import job is checked; the next file starts right after it.
+JOB_INTERVAL_MS = 25
 
 
 class _Session:
@@ -266,7 +304,27 @@ class _Session:
         self.generation = generation
         self.project_id = project_id
         self.digests = {}
+        #: Files found complete by the last scan, still to be imported.
+        self.queue = deque()
+        self.scanned_at = None
         self.token = CancellationToken()
+
+
+    def next_file(self):
+        """The next complete file, scanning the folder at most once per interval."""
+        while self.queue:
+            path, signature = self.queue[0]
+            # Written again since the scan: it must settle again before it is read.
+            if (self.scan.signature(path) == signature and self.scan.failed.get(path) != signature
+                    and self.scan.consumed.get(path) != signature):
+                return path, signature
+            self.queue.popleft()
+        now = time.monotonic()
+        if self.scanned_at is not None and now - self.scanned_at < SCAN_INTERVAL_MS / 1000 * 0.9:
+            return None
+        self.scanned_at = now
+        self.queue.extend(self.scan.ready(now))
+        return self.queue[0] if self.queue else None
 
 
 class FolderImportController:
@@ -292,7 +350,7 @@ class FolderImportController:
         self.pending_key = None
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="curvemole-import")
         self.timer = QTimer(window)
-        self.timer.setInterval(500)
+        self.timer.setInterval(SCAN_INTERVAL_MS)
         self.timer.timeout.connect(self.tick)
         self.generation = 0
         self.action = QAction(window.tr("Automatic folder import…"), window)
@@ -467,6 +525,9 @@ class FolderImportController:
         except Exception as exc:
             self.log(self.window.tr("Automatic import stopped: {error}").format(error=exc))
             self.stop()
+        interval = SCAN_INTERVAL_MS if self.future is None else JOB_INTERVAL_MS
+        if self.timer.interval() != interval:
+            self.timer.setInterval(interval)
 
     def ask_duplicates(self, path, session):
         """Return True when the user accepts importing the same file twice."""
@@ -525,7 +586,6 @@ class FolderImportController:
                 session.scan.failed[path] = signature
                 self.log(window.tr("{file}: {error} — retry after correcting the file/settings.").format(
                     file=path.name, error=exc))
-            return
         if not self.sessions or self.busy():
             return
         keys = list(self.sessions)
@@ -534,8 +594,7 @@ class FolderImportController:
             session = self.sessions.get(key)
             if session is None:
                 continue
-            ready = session.scan.ready()
-            if not ready:
+            if session.next_file() is None:
                 continue
             entry = extensions.entries.get(session.processor_id) if session.processor_id else None
             if session.processor_id and (
@@ -544,15 +603,16 @@ class FolderImportController:
                 self.stop(key)
                 self.log(window.tr("Selected workflow is unavailable."))
                 return
-            path, signature = ready[0]
+            path, signature = session.queue[0]
             if not self.duplicates_allowed and self._conflicts(session, path, signature):
                 if self.ask_duplicates(path, session):
                     self.duplicates_allowed = True
                 else:
-                    for other, other_signature in ready:
+                    for other, other_signature in session.queue:
                         if self._conflicts(session, other, other_signature):
                             session.scan.consumed[other] = other_signature
                     return
+            session.queue.popleft()
             data = (
                 window.project.ui_state.get("plugin_data", {}).get(entry.owner, {})
                 if entry
@@ -614,14 +674,23 @@ class FolderImportController:
         component_before = window.selected_component_id
         active_after = incoming[-1 if automatic else 0].id
         added_ids = {group.id for group in added_groups}
+        # Undo of a general plugin command replaces the whole Project: redo/undo find
+        # series and results in the current one by id/key, never through these objects.
+        added_records = {key: value for key, value in results.items() if key in CURVE_RESULT_MAPS}
         changed_results = {key: value for key, value in merged_results.items()
-                           if key not in previous_results or value is not previous_results[key]}
+                           if key not in added_records
+                           and (key not in previous_results or value is not previous_results[key])}
         added_curves = [(group, tuple(group.curves)) for group in added_groups]
+        appended = [(target.id, target.name, dict(target.metadata), tuple(curves)) for target, curves in appends]
 
         def redo():
             # All validation/copying precedes QUndoStack.push: a Python exception
             # from a Qt redo virtual cannot be relied on to abort that push.
-            for target, curves in appends:
+            for identity, name, metadata, curves in appended:
+                target = next((item for item in window.project.dataset.series if item.id == identity), None)
+                if target is None:
+                    target = Series(name, id=identity, metadata=dict(metadata))
+                    window.project.dataset.series.append(target)
                 target.curves.extend(curves)
             for group, curves in added_curves:
                 retained = next((item for item in window.project.dataset.series if item.id == group.id), None)
@@ -632,6 +701,8 @@ class FolderImportController:
                     retained.curves[:0] = curves
             window.project.models.update(next_models)
             window.project.results.update(changed_results)
+            for key, records in added_records.items():
+                window.project.results[key] = {**window.project.results.get(key, {}), **records}
             if follow:
                 window.active_curve_id = active_after
                 window.selected_component_id = None
@@ -644,8 +715,15 @@ class FolderImportController:
             ]
             for identity in ids:
                 window.project.models.pop(identity, None)
+            for key, records in added_records.items():
+                remaining = {item: value for item, value in window.project.results.get(key, {}).items()
+                             if item not in records and item not in ids}
+                if remaining or key in previous_results:
+                    window.project.results[key] = remaining
+                else:
+                    window.project.results.pop(key, None)
             for key, value in changed_results.items():
-                if window.project.results.get(key) is value:
+                if key in window.project.results and _same_record(window.project.results[key], value):
                     if key in previous_results:
                         window.project.results[key] = previous_results[key]
                     else:

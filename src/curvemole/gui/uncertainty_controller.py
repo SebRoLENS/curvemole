@@ -32,6 +32,7 @@ from curvemole.core.fitting import (
     FitResult,
     Fitter,
 )
+from curvemole.core.number_parsing import parse_number
 from curvemole.core.results_store import ResultKey
 from curvemole.core.uncertainty import (
     AdaptiveReplicateSettings,
@@ -219,11 +220,13 @@ class UncertaintyController(QObject):
             return
         profile_points = window.uncertainty_panel.profile_points.value()
         try:
-            profile_lower = float(window.uncertainty_panel.profile_lower.text()) if window.uncertainty_panel.profile_lower.text().strip() else None
-            profile_upper = float(window.uncertainty_panel.profile_upper.text()) if window.uncertainty_panel.profile_upper.text().strip() else None
-        except ValueError:
+            profile_lower, profile_upper = (
+                parse_number(edit.text()) if edit.text().strip() else None
+                for edit in (window.uncertainty_panel.profile_lower, window.uncertainty_panel.profile_upper))
+        except ValueError as exc:
             if method == "profile_likelihood":
-                window._notify(window.tr("Profile limits must be numeric, or blank for automatic."), warning=True)
+                message = window.tr("Profile limits must be numeric, or blank for automatic.")
+                window._notify(f"{message} {exc}", warning=True)
                 return
             profile_lower = profile_upper = None
         # The worker gets its own registry snapshot: disabling a plugin on the

@@ -12,18 +12,17 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from curvemole.gui.colours import MODEL_SUM_COLOUR
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 
 PLOT_STYLES: tuple[tuple[str, str], ...] = (
     ("lines", QT_TR_NOOP("Lines")),
@@ -291,7 +290,7 @@ class PlotAppearanceDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
-        buttons.accepted.connect(self.accept)
+        buttons.accepted.connect(lambda: numbers_accepted(self) and self.accept())
         buttons.rejected.connect(self.reject)
         footer.addWidget(buttons)
         layout.addLayout(footer)
@@ -303,16 +302,16 @@ class PlotAppearanceDialog(QDialog):
         return combo
 
     @staticmethod
-    def _float_spin(minimum: float, maximum: float, step: float) -> QDoubleSpinBox:
-        spin = QDoubleSpinBox()
+    def _float_spin(minimum: float, maximum: float, step: float) -> NumberSpinBox:
+        spin = NumberSpinBox()
         spin.setRange(minimum, maximum)
         spin.setDecimals(2)
         spin.setSingleStep(step)
         return spin
 
     @staticmethod
-    def _percent_spin() -> QSpinBox:
-        spin = QSpinBox()
+    def _percent_spin() -> IntegerSpinBox:
+        spin = IntegerSpinBox()
         spin.setRange(0, 100)
         spin.setSuffix(" %")
         return spin

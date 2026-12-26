@@ -19,7 +19,12 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-from curvemole.core.errors import CurveMoleError, PluginTrustError
+from curvemole.core.errors import (
+    CurveMoleError,
+    DataValidationError,
+    FitCancelled,
+    PluginTrustError,
+)
 from curvemole.core.plugin_sandbox import (
     parse_permissions,
     plugin_scope,
@@ -352,6 +357,18 @@ class PluginManager:
         return fingerprint(root, excluded_paths=excluded, included_paths=owned, sources=sources)
 
     def invoke(self, owner: str, callback: Any, *args: Any, **kwargs: Any) -> Any:
+        """Run plugin code; any failure disables its owner."""
+        return self._invoke((FitCancelled,), owner, callback, *args, **kwargs)
+
+    def invoke_command(self, owner: str, callback: Any, *args: Any, **kwargs: Any) -> Any:
+        """Like :meth:`invoke` for commands acting on user input.
+
+        ``DataValidationError`` reports input the plugin cannot use (a wrong file, no
+        selected spectrum): the caller shows it and the plugin stays enabled.
+        """
+        return self._invoke((FitCancelled, DataValidationError), owner, callback, *args, **kwargs)
+
+    def _invoke(self, expected: tuple, owner: str, callback: Any, *args: Any, **kwargs: Any) -> Any:
         if (owner in self._disabled_owners or
                 (owner not in self._loading and owner in self.installed
                  and not self.installed[owner].get("enabled", False))):
@@ -364,8 +381,7 @@ class PluginManager:
         except KeyboardInterrupt:
             raise  # The user interrupted CurveMole; the plugin did not fail.
         except BaseException as exc:
-            from curvemole.core.errors import FitCancelled
-            if isinstance(exc, FitCancelled):
+            if isinstance(exc, expected):
                 raise
             with self._state_lock:
                 self.errors[owner] = str(exc)

@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFrame,
     QHBoxLayout,
     QInputDialog,
@@ -28,6 +27,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry
+from curvemole.gui.number_input import NumberSpinBox
 from curvemole.gui.plot_appearance import (
     colour_with_opacity,
     normalize_plot_appearance,
@@ -925,8 +925,8 @@ class PlotWorkspace(QWidget):
         self.coordinate_label.setText(text)
 
 
-def _offset_spin() -> QDoubleSpinBox:
-    spin = QDoubleSpinBox()
+def _offset_spin() -> NumberSpinBox:
+    spin = NumberSpinBox(rounded=True)  # Also set by dragging the curve.
     spin.setDecimals(6)
     spin.setRange(-1e12, 1e12)
     spin.setSingleStep(1.0)

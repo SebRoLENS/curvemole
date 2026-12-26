@@ -522,15 +522,14 @@ Peak areas and centers are unbounded by default. Positive built-in width lower
 bounds are the float64 normal minimum (about `2.225e-308`). `Component.create` clamps initial values to the
 function's default bounds; explicit constraint bounds are subsequently validated
 against the resulting value. Set sensible positive initial widths and physically
-appropriate bounds explicitly. All eight functions are usable as any component
+appropriate bounds explicitly. All built-in functions are usable as any component
 role. Construction options are distinct from fitted parameters: polynomial
 `metadata.order` must be an actual integer from 0 through 50 (not `2.0`, a string,
 or a Boolean). Function-declared option defaults are inserted by
 `Component.create`; declared option types/ranges are validated before parameter
 construction. Python/plugin point-initialization callbacks are not YAML stages.
-Two spline nodes use linear interpolation between the nodes and constant
-endpoint values outside that interval; three or more use a natural cubic spline
-with extrapolation.
+A spline is a natural cubic spline (a straight line with two nodes). Outside the
+nodes it continues as a straight line with the slope at the end node.
 
 Global composition first sums all Add functions and subtracts all Subtract
 functions. Multiply, Divide and Convolve then act on that complete sum. Their
@@ -629,7 +628,8 @@ derivative, order: 1, ...}` or `{operation: normalize_snv}` (`normalize_peak`,
 `normalize_interval_area`, `normalize_interval_mean`, `normalize_minmax`,
 `normalize_snv` with the fields above). Smoothing and derivatives propagate Y
 uncertainties exactly and mark them as correlated; fit raw data when you need
-unbiased widths and χ². `average` adds its spectrum (default name “Average of N
+unbiased widths and χ². `normalize_interval_area` integrates between exactly the two
+limits. `average` and `resample` leave masked points out. `average` adds its spectrum (default name “Average of N
 spectra”) to the series of the first selected curve; `resample` adds a series
 “<series> (resampled)” per source series. Select the created spectra in later
 steps or models with `match` on their names, for example `match: "Average*"`.

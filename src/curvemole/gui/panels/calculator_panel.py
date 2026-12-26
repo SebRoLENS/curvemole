@@ -15,7 +15,6 @@ from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
@@ -25,7 +24,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QToolButton,
     QVBoxLayout,
     QWidget,
@@ -39,6 +37,7 @@ from curvemole.gui.app_settings import SettingKey
 from curvemole.gui.calculator_columns import ColumnSelector, choose_column
 from curvemole.gui.function_picker import FunctionComboBox, PickerItem
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.i18n import _
 
 _SMOOTHING = {"smooth_savgol", "smooth_moving_average", "smooth_gaussian", "derivative_1", "derivative_2"}
@@ -48,11 +47,9 @@ _COMBINE = {"combine_average", "combine_sum"}
 _SCALAR = {"y_add", "y_subtract", "y_multiply", "y_divide", "x_add", "x_multiply"}
 
 
-class _CalculatorValue(QDoubleSpinBox):
-    def textFromValue(self, value: float) -> str:
-        text = super().textFromValue(value)
-        separator = self.locale().decimalPoint()
-        return text.rstrip("0").removesuffix(separator) if separator in text else text
+class _CalculatorValue(NumberSpinBox):
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent, trim_zeros=True)
 
 
 class CalculatorPanel(QWidget):
@@ -145,11 +142,11 @@ class CalculatorPanel(QWidget):
             widget.setRange(-1e100, 1e100)
         self.norm_half_width.setMinimum(0.0)
         self.interval_upper.setValue(1.0)
-        self.smooth_window = QSpinBox()
+        self.smooth_window = IntegerSpinBox()
         self.smooth_window.setRange(3, 100001)
         self.smooth_window.setSingleStep(2)
         self.smooth_window.setValue(11)
-        self.polyorder = QSpinBox()
+        self.polyorder = IntegerSpinBox()
         self.polyorder.setRange(0, 12)
         self.polyorder.setValue(3)
         self.gaussian_sigma = _CalculatorValue()
@@ -753,6 +750,8 @@ class CalculatorPanel(QWidget):
     # -- apply ---------------------------------------------------------------
 
     def _apply(self) -> None:
+        if not numbers_accepted(self):
+            return
         operation = self.operation.currentData()
         if operation == "column_formula" and self.column_target.currentData() is None:
             QMessageBox.warning(self, self.tr("Data Calculator"), self.tr("Choose a destination column."))

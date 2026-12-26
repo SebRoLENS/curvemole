@@ -260,6 +260,12 @@ restarts, and identifies it in the error. Failed registration rolls back everyth
 registered by that plugin. `SystemExit` is also contained at these boundaries.
 Fit cancellation is not treated as a broken plugin.
 
+To report input your command cannot use (a wrong file, no suitable spectrum), raise
+`curvemole.core.errors.DataValidationError` with a clear message. Since CurveMole
+1.7.2 the host shows the message, changes nothing and leaves the plugin enabled;
+earlier versions disable the plugin. This does not apply to model functions and
+fit solvers.
+
 A session marker remains after a crash or forced termination. On the next launch,
 CurveMole disables all persisted plugins before importing their code, displays a
 recovery explanation and lets you review them in **File > Plugin Manager**. Re-enable
@@ -531,10 +537,51 @@ mechanism: it names a plugin API level, not an application version, so it keeps 
 whichever version number the next stable release gets. Alternatively keep `"1"` and
 feature-detect with `hasattr`, as the SPE Manager does.
 
+### Numbers typed by the user or read from files
+
+Do not parse numbers with `float(text.replace(",", "."))` and do not use
+`QDoubleValidator` or a plain `QDoubleSpinBox`: Qt drops the characters its locale does
+not allow, so `532,1` becomes 5321. Since plugin API 1.4 `curvemole.plugin_api` offers
+CurveMole's own rules:
+
+| Name | Use |
+| --- | --- |
+| `parse_number(text, suffix="", allow_infinite=False)` | One number: `1.5`, `1,5`, `1e-3`, `−4,5`, `1 234,5`; `suffix="nm"` also allows `532,1 nm` |
+| `parse_integer(text, suffix="")` | One whole number |
+| `parse_numbers(text)`, `format_numbers(values)` | A list, written `0.5; 1; 2.25` |
+| `parse_quantity(text)` | `"532,1 nm"` → `(532.1, "nm")` |
+| `parse_column(cells, decimal=".")` | A file column: `.values`, `.decimal`, and `.ambiguous` when the user should be warned |
+| `NumberSpinBox`, `IntegerSpinBox` | Replacements for `QDoubleSpinBox` and `QSpinBox` (desktop only) |
+| `numbers_accepted(dialog)` | Call it first in `accept()`; it reports a refused number and returns `False` |
+
+Partial or ambiguous text (`1,234` may be 1.234 or 1234) raises `NumberFormatError`, a
+`ValueError` whose message can be shown to the user. A `QLineEdit` read with
+`parse_number` needs no validator.
+
+Declare `"api_compatibility": "1.4"` if you rely on these names. A plugin that must also
+run on older versions keeps `"1"` and carries a small, strict fallback:
+
+```python
+try:
+    from curvemole.plugin_api import parse_number
+except ImportError:  # CurveMole older than 1.7.2
+    import re
+
+    def parse_number(text, *, suffix="", **_options):
+        body = str(text).strip().replace("\u2212", "-").removesuffix(suffix.strip()).strip()
+        if not re.fullmatch(r"[+-]?(\d+([.,]\d*)?|[.,]\d+)([eE][+-]?\d+)?", body, re.ASCII):
+            raise ValueError(f"'{text}' is not a number.")
+        if re.fullmatch(r"[+-]?[1-9]\d{0,2},\d{3}", body):
+            raise ValueError(f"'{text}' is ambiguous: write {body.replace(',', '.')} or {body.replace(',', '')}.")
+        return float(body.replace(",", "."))
+```
+
 `current_language()` is the interface language CurveMole resolved at start-up
 (`"en"` when untranslated); `load_catalog` accepts `.po` or compiled `.mo` files
 and falls back from a regional variant to its base language.
 `install_qt_translations(directory, prefix)` loads `<prefix>_<lang>.qm` or `.ts`.
+Texts that CurveMole or Qt already translate keep their translation, and disabling
+or removing the plugin removes its catalog.
 These functions exist since plugin API 1.2; declare `"api_compatibility": "1.2"`
 if you rely on them.
 Write whole sentences with named placeholders and translate them before
@@ -731,6 +778,16 @@ and recreate it when appropriate. A session expires on data, project, active
 spectrum, visibility or plugin-availability changes, emits `invalidated()`, and
 sets `closed=True`. Subsequent preview/picking requests on it are rejected.
 Feature-detect `plot_session` to show a clear upgrade message on older hosts.
+
+Call services on the GUI thread only: from a worker thread they raise
+`RuntimeError` (since 1.7.2; the call could crash CurveMole before). Send worker
+results to a slot of a `QObject` of the GUI thread and call the service there.
+
+An action may change its snapshot (`context.project`) or call services, not both.
+A service changes the live project immediately, after the snapshot was taken. If
+the snapshot was changed too, CurveMole keeps the service's change, does not apply
+the snapshot and tells the user. An action that does not read
+`context.project` and leaves `context.data` as it was adds no Undo step.
 
 Services reject disabled plugins; settings writes reject read-only projects and
 running fits. A settings-only action sets `context.settings_only = True` so the
