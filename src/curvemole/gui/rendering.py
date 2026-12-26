@@ -1,11 +1,159 @@
 """Shared pixel-aware rendering for loaded spectra and import previews."""
 from __future__ import annotations
 
+import weakref
+
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtGui import QPen
 
 _ADAPTIVE_RENDER_MIN_POINTS = 1500
+
+
+def _reverse_connections(connect):
+    """Connection flags ("this sample joins the next one") for reversed samples."""
+    return np.append(connect[:-1][::-1], False) if isinstance(connect, np.ndarray) else connect
+
+
+def visible_samples(x, y, left, right, columns, connect=None):
+    """Indices of the samples that draw the same picture as all of them.
+
+    ``x`` is ascending and, like ``left``/``right``, in displayed coordinates
+    (log10 on a logarithmic axis). Each of the ``columns`` pixel columns keeps
+    its first, lowest, highest and last sample, so extremes, isolated points
+    and sparse regions survive whatever the spacing of the data. Samples are
+    selected, never averaged or moved. Returns None when nothing is dropped.
+    """
+    count = len(x)
+    # Below about twice the size of the result, selecting costs more than drawing.
+    if count <= 8 * columns or not right > left:
+        return None
+    with np.errstate(over="ignore", invalid="ignore"):
+        column = np.floor((x - left) * (columns / (right - left)))
+    starts = np.r_[0, np.flatnonzero(column[1:] != column[:-1]) + 1]
+    if 2 * len(starts) >= count:
+        return None
+    sizes = np.diff(np.r_[starts, count])
+    group = np.repeat(np.arange(len(starts)), sizes)
+    finite = np.isfinite(y)
+    keep = np.zeros(count, dtype=bool)
+    keep[starts] = True
+    keep[starts + sizes - 1] = True
+
+    def keep_first(selected):
+        indices = np.flatnonzero(selected)
+        if len(indices):
+            groups = group[indices]
+            keep[indices[np.r_[True, groups[1:] != groups[:-1]]]] = True
+
+    all_finite = bool(finite.all())
+    lowest = np.minimum.reduceat(y if all_finite else np.where(finite, y, np.inf), starts)
+    highest = np.maximum.reduceat(y if all_finite else np.where(finite, y, -np.inf), starts)
+    keep_first(y == lowest[group])
+    keep_first(y == highest[group])
+    if not all_finite:
+        keep_first(~finite)  # one missing value keeps the line interrupted
+    if connect is not None:
+        breaks = np.flatnonzero(~connect[:-1])
+        if len(breaks) <= columns:
+            keep[breaks] = keep[breaks + 1] = True
+    return np.flatnonzero(keep)
+
+
+def _reduced_connections(connect, indices):
+    """Two kept samples stay joined only when nothing between them is interrupted."""
+    gaps = np.r_[0, np.cumsum(~connect)]
+    return np.append(gaps[indices[1:]] == gaps[indices[:-1]], False)
+
+
+class _PixelReduction:
+    """Clip and thin one PlotDataItem for the current view, in displayed coordinates.
+
+    pyqtgraph's own automatic downsampling groups a fixed number of samples
+    chosen from the *mean* spacing, which distorts spectra on a logarithmic
+    axis or with a variable step. This replaces that stage of the item (its
+    ``_getDisplayDataset`` method) and leaves mapping and drawing to pyqtgraph.
+    """
+
+    def __init__(self, item: pg.PlotDataItem) -> None:
+        self._item = weakref.ref(item)
+        self._result = None
+        self._key = None
+
+    def __call__(self):
+        item = self._item()
+        base = pg.PlotDataItem._getDisplayDataset
+        view = item.getViewBox()
+        if item._dataset is None or not item.opts["clipToView"] or not isinstance(view, pg.ViewBox):
+            return base(item)
+        (left, right), y_range = view.viewRange()
+        clip = not view.autoRangeEnabled()[0]
+        columns = max(1, int(view.width()))
+        if item.opts["pen"] is None:
+            columns = max(1, columns // 2)  # markers are always wider than a pixel
+        key = (left, right, *y_range, columns, clip)
+        if item._datasetDisplay is not None and item._datasetDisplay is self._result and key == self._key:
+            return self._result
+        item._datasetDisplay = None
+        item.opts["clipToView"] = False
+        try:
+            full = base(item)
+        finally:
+            item.opts["clipToView"] = True
+        self._key = key
+        self._result = item._datasetDisplay = self._reduce(full, left, right, columns, clip)
+        return self._result
+
+    @staticmethod
+    def _reduce(full, left, right, columns, clip):
+        x, y, connect = full.x, full.y, full.connect
+        start, stop = 0, len(x)
+        if full.xAllFinite is not True:
+            # Zero and negative X have no logarithm; ascending data have them first.
+            finite = np.isfinite(x)
+            if not finite.any():
+                return full
+            start = int(np.argmax(finite))
+        if clip:
+            # One sample beyond each edge keeps the line reaching the border.
+            inside = x[start:stop]
+            first = max(0, int(np.searchsorted(inside, left, "left")) - 1)
+            last = min(len(inside), int(np.searchsorted(inside, right, "right")) + 1)
+            start, stop = start + first, start + max(first, last)
+        x, y = x[start:stop], y[start:stop]
+        if connect is not None:
+            connect = np.asarray(connect[start:stop], dtype=bool)
+            if full.yAllFinite is not True:
+                # pyqtgraph would bridge missing values when flags are given.
+                present = np.isfinite(y)
+                connect = connect & present & np.append(present[1:], False)
+        indices = visible_samples(x, y, left, right, columns, connect)
+        if indices is not None:
+            x, y = x[indices], y[indices]
+            connect = None if connect is None else _reduced_connections(connect, indices)
+        return type(full)(x, y, True if full.xAllFinite else None,
+                          True if full.yAllFinite else None, connect)
+
+
+def unmasked_connections(masked):
+    """How to join the unmasked samples: ``"auto"``, or flags broken at masked regions.
+
+    A line across an excluded region looks like measured data there. A single
+    excluded sample does not interrupt the line, and a sample alone between two
+    regions stays joined to the previous one: without markers it would vanish.
+    """
+    rows = np.flatnonzero(~np.asarray(masked, dtype=bool))
+    joined = np.diff(rows) <= 2
+    if joined.all():
+        return "auto"
+    alone = np.flatnonzero(np.r_[True, ~joined] & np.r_[~joined, True])
+    joined[np.maximum(alone - 1, 0)] = True
+    return np.append(joined, False)
+
+
+def run_connections(selected):
+    """Join only neighbouring rows of a selection, so one item can draw many runs."""
+    return np.append(np.diff(np.flatnonzero(selected)) == 1, False)
 
 
 def _normalise_display_x(item: pg.PlotDataItem) -> bool:
@@ -20,7 +168,8 @@ def _normalise_display_x(item: pg.PlotDataItem) -> bool:
     if np.all(delta >= 0) and np.any(delta > 0):
         return True
     if np.all(delta <= 0) and np.any(delta < 0):
-        item.setData(x=x[::-1], y=np.asarray(y_data)[::-1])
+        item.setData(x=x[::-1], y=np.asarray(y_data)[::-1],
+                     connect=_reverse_connections(item.opts["connect"]))
         return True
     return False
 
@@ -35,16 +184,14 @@ def _optimise_plot_data_item(item: pg.PlotDataItem, *, adaptive: bool) -> None:
     if x_data is None:
         return
     monotonic = _normalise_display_x(item)
+    # The reduction below works on pixel columns; pyqtgraph's stays off.
+    item.setDownsampling(ds=1, auto=False)
+    if monotonic and not isinstance(item.__dict__.get("_getDisplayDataset"), _PixelReduction):
+        item._getDisplayDataset = _PixelReduction(item)
+        item._datasetDisplay = None
+        if item.opts["clipToView"]:
+            item.updateItems(styleUpdate=False)
     item.setClipToView(monotonic)
-    # Automatic "peak" reduction only engages with more samples than pixels and
-    # keeps every pixel column's minimum and maximum, so a dense spectrum looks
-    # the same while drawing far fewer segments, in Single view as well.
-    use_downsampling = monotonic and len(x_data) >= _ADAPTIVE_RENDER_MIN_POINTS
-    item.setDownsampling(
-        ds=None if use_downsampling else 1,
-        auto=use_downsampling,
-        method="subsample" if has_symbols else "peak",
-    )
     if adaptive and has_line:
         pen = item.opts.get("pen")
         if isinstance(pen, QPen) and not np.isclose(pen.widthF(), 1.0):
@@ -54,7 +201,7 @@ def _optimise_plot_data_item(item: pg.PlotDataItem, *, adaptive: bool) -> None:
 
 
 def _split_dense_symbols(plot: pg.PlotItem, item: pg.PlotDataItem) -> pg.PlotDataItem | None:
-    """Keep peak-preserving line reduction separate from real sampled markers."""
+    """Thin the markers separately: they are wider than the line and need fewer samples."""
     if item.opts.get("pen") is None or item.opts.get("symbol") is None:
         return None
     x, y = item.getOriginalDataset()

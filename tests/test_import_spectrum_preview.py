@@ -23,8 +23,9 @@ def test_preview_full_data_mapping_cache_and_descending_axis(tmp_path):
     px, py = item.getOriginalDataset()
     np.testing.assert_allclose(px, x[::-1])
     assert max(py) == 100  # Far beyond the numeric table's first rows.
-    assert item.opts["autoDownsample"]
-    assert item.opts["downsampleMethod"] == "peak"
+    drawn_x, drawn_y = item.getData()
+    assert len(drawn_x) < len(item.getOriginalDataset()[0])
+    assert np.nanmax(drawn_y) == np.nanmax(item.getOriginalDataset()[1])
     assert preview.graph.viewRange()[1][1] >= 100
     dialog.y_columns.item(1).setCheckState(Qt.CheckState.Unchecked)
     dialog.y_columns.item(2).setCheckState(Qt.CheckState.Checked)
@@ -36,7 +37,7 @@ def test_preview_full_data_mapping_cache_and_descending_axis(tmp_path):
     dialog.x_column.setCurrentText("z")
     preview.refresh()
     item = preview.graph.listDataItems()[0]
-    assert not item.opts["autoDownsample"]  # Nonmonotonic X: same rule as loaded spectra.
+    assert len(item.getData()[0]) == len(item.getOriginalDataset()[0])  # Nonmonotonic X: same rule as loaded spectra.
     dialog.y_columns.item(2).setCheckState(Qt.CheckState.Unchecked)
     preview.refresh()
     assert not preview.graph.listDataItems()

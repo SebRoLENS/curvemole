@@ -97,6 +97,7 @@ from curvemole.core.state import copy_result_maps
 from curvemole.core.transactions import ModelEdit, restore_model_state
 from curvemole.core.uncertainty import AdaptiveReplicateSettings
 from curvemole.core.uncertainty_status import uncertainty_warning
+from curvemole.gui.background_display import resolved_component
 from curvemole.gui.colours import (
     DEFAULT_SERIES_PALETTE,
     SERIES_PALETTES,
@@ -2891,10 +2892,13 @@ class MainWindow(QMainWindow):
         area_parameter = component.parameters.get(scale_name)
         if centre_parameter and centre_parameter.link and centre_parameter.link_relation == "equal":
             self._linked_notice(centre_parameter.link)
+            self.refresh_all()  # put the handle back on the unchanged peak
             return
         if area_parameter and area_parameter.link and area_parameter.link_relation == "equal":
             self._linked_notice(area_parameter.link)
+            self.refresh_all()
             return
+        shape = resolved_component(self.plot_workspace, self.active_curve_id, component)
         changes: list[tuple[Any, float, float]] = []
         if centre_parameter:
             if centre_parameter.fixed and not control:
@@ -2908,12 +2912,13 @@ class MainWindow(QMainWindow):
                 self._fixed_notice()
             else:
                 try:
-                    new_area = area_for_height(component, height, registry=self.registry, parameter=scale_name)
+                    new_area = area_for_height(shape, height, registry=self.registry, parameter=scale_name)
                     lower, upper = self._parameter_edit_bounds(area_parameter)
                     new_area = min(max(new_area, lower), upper)
                     changes.append((area_parameter, area_parameter.value, new_area))
                 except Exception as exc:
                     self._show_error(self.tr("Peak drag"), exc)
+                    self.refresh_all()
                     return
         if not changes:
             self.refresh_all()
@@ -2921,9 +2926,14 @@ class MainWindow(QMainWindow):
         self._apply_parameter_drag_changes(changes, self.tr("Drag peak"))
 
     def drag_width(self, component_id: str, fwhm: float, control: bool) -> None:
-        if not self.active_curve_id or fwhm <= 0:
+        if not self.active_curve_id:
+            return
+        if fwhm <= 0:
+            self.refresh_all()
             return
         component = self.project.model_for(self.active_curve_id).component(component_id)
+        # Linked widths and shapes count with their resolved values, as drawn.
+        shape = resolved_component(self.plot_workspace, self.active_curve_id, component)
         names_and_values: list[tuple[str, float]]
         if component.function_id == "gaussian":
             names_and_values = [("sigma", fwhm / 2.354820045)]
@@ -2933,7 +2943,7 @@ class MainWindow(QMainWindow):
             names_and_values = [("fwhm", fwhm)]
         elif component.function_id == "voigt":
             definition = self.registry.get("voigt")
-            values = {name: parameter.value for name, parameter in component.parameters.items()}
+            values = {name: parameter.value for name, parameter in shape.parameters.items()}
             current = definition.derived_values(values, component.metadata).get("FWHM") or fwhm
             ratio = fwhm / current
             names_and_values = [("sigma", values["sigma"] * ratio), ("gamma", values["gamma"] * ratio)]
@@ -2944,12 +2954,13 @@ class MainWindow(QMainWindow):
             from curvemole.core.peak_roles import width_parameter_names
             definition = self.registry.get(component.function_id)
             names = width_parameter_names(definition, set(component.parameters))
-            values = {name: parameter.value for name, parameter in component.parameters.items()}
+            values = {name: parameter.value for name, parameter in shape.parameters.items()}
             try:
                 current = definition.derived_values(values, component.metadata).get("FWHM")
             except Exception:
                 current = None
             if not names or not current or current <= 0:
+                self.refresh_all()
                 return
             ratio = fwhm / current
             names_and_values = [(name, values[name] * ratio) for name in names]
@@ -2958,9 +2969,11 @@ class MainWindow(QMainWindow):
             parameter = component.parameters[name]
             if parameter.link and parameter.link_relation == "equal":
                 self._linked_notice(parameter.link)
+                self.refresh_all()
                 return
             if parameter.fixed and not control:
                 self._fixed_notice()
+                self.refresh_all()
                 return
             lower, upper = self._parameter_edit_bounds(parameter)
             changes.append((parameter, parameter.value, min(max(value, lower), upper)))
@@ -2977,6 +2990,7 @@ class MainWindow(QMainWindow):
             return
         if parameter.link and parameter.link_relation == "equal":
             self._linked_notice(parameter.link)
+            self.refresh_all()
             return
         if parameter.fixed and not control:
             self._fixed_notice()
@@ -3021,7 +3035,18 @@ class MainWindow(QMainWindow):
             self._show_error(self.tr("Parameter constraint"), exc)
             self.refresh_all()
             return
+        curve_id, component_id = edits[0][0][:2]
+        candidate = Component.from_dict(copy.deepcopy(
+            self.project.model_for(curve_id).component(component_id).to_dict()))
         assign(0)
+        from curvemole.gui.edit_function_points import update_subtracted_background
+        try:
+            if update_subtracted_background(self, curve_id, candidate, text):
+                return
+        except Exception as exc:
+            self._show_error(text, exc)
+            self.refresh_all()
+            return
         self._push_change(text, lambda: assign(1), lambda: assign(0),
                           modified_curve_ids={key[0] for key, *_ in edits})
 

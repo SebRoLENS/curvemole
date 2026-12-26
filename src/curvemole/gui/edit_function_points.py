@@ -70,6 +70,57 @@ def editable_points(component, registry, *, values=None, curve_id=None):
     return list(zip(map(float, x), map(float, y), strict=True))
 
 
+def push_background_edit(window, curve_id, before, after, history, text):
+    """Commit a model edit and its recalculated background subtraction as one Undo step."""
+    project = window.project
+    curve = project.dataset.curve(curve_id)
+    before_history = copy.deepcopy(curve.transformations)
+    before_redo = copy.deepcopy(curve.redo_transformations)
+    before_state = curve.state
+
+    # Undo callbacks outlive the editing session: they use the project and the
+    # curve identity captured here, never the editor's fields.
+    def restore(model_state, transformations, redo):
+        restore_model_state(project, curve_id, model_state)
+        target = project.dataset.curve(curve_id)
+        target.transformations = copy.deepcopy(transformations)
+        target.redo_transformations = copy.deepcopy(redo)
+        target._recompute()
+        target.state = before_state
+
+    window._push_change(text,
+        lambda: restore(after, history, []),
+        lambda: restore(before, before_history, before_redo),
+        modified_curve_ids={curve_id})
+
+
+def update_subtracted_background(window, curve_id, candidate, text):
+    """Commit a dragged background whose subtraction is recorded in the data.
+
+    The recorded subtraction is recalculated with the edited function, exactly
+    as Edit function points does. Returns False, changing nothing, when the
+    component is not a subtracted background: the caller then edits the model.
+    Raises when the subtraction cannot be recalculated.
+    """
+    if not candidate.is_background:
+        return False
+    project = window.project
+    prefix = f"{curve_id}.{candidate.id}."
+    context = {path: p for path, p in project.parameter_map().items() if not path.startswith(prefix)}
+    context.update({prefix + name: p for name, p in candidate.parameters.items()})
+    before = project.model_for(curve_id).to_dict()
+    after = Model.from_dict(copy.deepcopy(before))
+    index = next(i for i, c in enumerate(after.components) if c.id == candidate.id)
+    after.components[index] = candidate
+    history = updated_background_history(
+        project.dataset.curve(curve_id), after, candidate,
+        values=resolve_parameter_values(context), registry=window.registry)
+    if history is None:
+        return False
+    push_background_edit(window, curve_id, before, after.to_dict(), history, text)
+    return True
+
+
 class FunctionPointEditor(QObject):
     def __init__(self, window):
         super().__init__(window)
@@ -108,6 +159,7 @@ class FunctionPointEditor(QObject):
         self.legacy_view = bool(getattr(workspace, "_background_subtracted_view", False))
         self.viewport = (copy.deepcopy(workspace.view_box.viewRange()),
                          copy.deepcopy(workspace.residual_plot.getViewBox().viewRange()))
+        self.view_scale = workspace._log_axes()
         self.initial_points = _normalise_points(points)
         self.original = copy.deepcopy(component.to_dict())
         self.draft = self._effective_component()
@@ -221,31 +273,14 @@ class FunctionPointEditor(QObject):
             curve = self.project.dataset.curve(self.curve_id)
             history = updated_background_history(curve, after, candidate,
                 values=values, registry=window.registry)
-            before_history = copy.deepcopy(curve.transformations)
-            before_redo = copy.deepcopy(curve.redo_transformations)
-            before_state = curve.state
             after_dict = after.to_dict()
-
-            # Undo callbacks must outlive this editor session, whose fields are
-            # cleared on close. Capture the project and curve identity by value.
-            project, curve_id = self.project, self.curve_id
-            def restore(model_state, transformations, redo, state):
-                restore_model_state(project, curve_id, model_state)
-                target = project.dataset.curve(curve_id)
-                target.transformations = copy.deepcopy(transformations)
-                target.redo_transformations = copy.deepcopy(redo)
-                target._recompute()
-                target.state = state
-
             self.committing = True
             try:
                 if history is None:
                     window._push_model_state(self.curve_id, before, after_dict, self.tr("Edit function points"))
                 else:
-                    window._push_change(self.tr("Edit function points and update background"),
-                        lambda: restore(after_dict, history, [], before_state),
-                        lambda: restore(before, before_history, before_redo, before_state),
-                        modified_curve_ids={curve_id})
+                    push_background_edit(window, self.curve_id, before, after_dict, history,
+                                         self.tr("Edit function points and update background"))
             finally:
                 self.committing = False
         except Exception as exc:
@@ -274,9 +309,13 @@ class FunctionPointEditor(QObject):
                 self.legacy_view or any(o.background == "subtract" and not o.original for o in self.view_options.values()))
             window.background_subtracted_view_action.blockSignals(False)
             workspace.refresh()
-            main, residual = self.viewport
-            workspace.view_box.setRange(xRange=main[0], yRange=main[1], padding=0)
-            workspace.residual_plot.getViewBox().setRange(yRange=residual[1], padding=0)
+            if workspace._log_axes() != self.view_scale:
+                # The saved range is in the units of the previous axis scale.
+                workspace.auto_range()
+            else:
+                main, residual = self.viewport
+                workspace.view_box.setRange(xRange=main[0], yRange=main[1], padding=0)
+                workspace.residual_plot.getViewBox().setRange(yRange=residual[1], padding=0)
         # Do not retain a replaced project's arrays in this reusable controller.
         self.project = self.draft = self.original = None
         self.view_options = {}

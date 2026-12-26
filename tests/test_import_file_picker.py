@@ -31,7 +31,9 @@ def test_file_highlight_and_column_preview_before_acceptance(tmp_path):
     assert dialog.result() != QFileDialog.DialogCode.Accepted
     assert (dialog.x_column.currentIndex(), dialog.y_column.currentIndex()) == (0, 1)
     item = dialog.graph.listDataItems()[0]
-    assert item.opts["autoDownsample"]
+    drawn_x, drawn_y = item.getData()
+    assert len(drawn_x) < len(item.getOriginalDataset()[0])
+    assert np.nanmax(drawn_y) == np.nanmax(item.getOriginalDataset()[1])
     assert dialog.graph.viewRange()[1][1] >= 12
     dialog.y_column.setCurrentIndex(2)
     np.testing.assert_allclose(dialog.graph.listDataItems()[0].yData, x**2)

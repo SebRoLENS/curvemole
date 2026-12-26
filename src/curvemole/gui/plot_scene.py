@@ -21,6 +21,7 @@ from curvemole.gui.plot_appearance import (
     colour_with_opacity,
     marker_for_curve,
 )
+from curvemole.gui.rendering import unmasked_connections
 
 
 def _label_offset(placed, left, top, right, bottom, step, limit):
@@ -134,6 +135,7 @@ class SceneRenderer(QObject):
                 background = np.zeros_like(curve.y)
             data_y = y - background if subtract else y
             unmasked = ~curve.effective_mask
+            connect = unmasked_connections(~unmasked)
             symbol = marker_for_curve(appearance, index)
             data_width = float(appearance["data_line_width"]) * (
                 1.35 if curve.id == workspace._active_curve_id else 1.0
@@ -142,6 +144,7 @@ class SceneRenderer(QObject):
                 x[unmasked],
                 data_y[unmasked],
                 name=curve.name,
+                connect=connect,
                 **workspace._plot_options(
                     str(appearance["data_style"]),
                     curve.colour,
@@ -163,29 +166,11 @@ class SceneRenderer(QObject):
                 if background_removed(workspace, curve.id):
                     bar_y = y - background
                 errors = error_bar_item(curve, x, bar_y, unmasked,
-                    colour_with_opacity(curve.colour, int(appearance["data_opacity"])))
+                    colour_with_opacity(curve.colour, int(appearance["data_opacity"])),
+                    log=workspace._log_axes())
                 if errors is not None:
                     workspace.plot.addItem(errors)
                     workspace._error_items[curve.id] = errors
-            for mask in (() if getattr(workspace, "_lightweight_masks", False) else curve.masks.values()):
-                for lower, upper in mask.effective_ranges(curve.x):
-                    if math.isclose(lower, upper):
-                        continue
-                    view_lower = workspace._view_x(lower + index * x_step)
-                    view_upper = workspace._view_x(upper + index * x_step)
-                    if not math.isfinite(view_upper):
-                        continue
-                    if not math.isfinite(view_lower):
-                        # Log axis: the region starts at or below zero.
-                        view_lower = min(workspace.view_box.viewRange()[0][0], view_upper)
-                    region = pg.LinearRegionItem(
-                        values=(view_lower, view_upper),
-                        movable=False,
-                        brush=pg.mkBrush(120, 120, 120, 38),
-                        pen=pg.mkPen(120, 120, 120, 70),
-                    )
-                    region.setZValue(-20)
-                    workspace.plot.addItem(region)
             model = None if workspace.display_replays(curve) else project.models.get(curve.id)
             if model and model.components:
                 try:
@@ -231,6 +216,7 @@ class SceneRenderer(QObject):
                 draw(("residual", curve.id), workspace.residual_plot,
                     x[unmasked],
                     residual[unmasked],
+                    connect=connect,
                     **workspace._plot_options(
                         str(appearance["residual_style"]),
                         curve.colour,
@@ -300,6 +286,10 @@ class SceneRenderer(QObject):
                         label = workspace._add_component_label(component.name, x, component_y)
                         if label is not None:
                             workspace._component_labels_by_key[key] = label
+                            if subtract and component.is_background:
+                                # The background itself is not shown in this view.
+                                label.hide()
+                                workspace._component_label_specs.pop()
                 if curve.id == workspace._active_curve_id and workspace._selected_component_id:
                     workspace._add_component_handles(
                         curve,
@@ -409,45 +399,20 @@ class SceneRenderer(QObject):
         if component.function_id not in workspace.registry.identifiers():
             return
         definition = workspace.registry.get(component.function_id)
-        if component.function_id == "cubic_spline":
-            for index, x_node in enumerate(component.metadata.get("x_nodes", [])):
-                parameter = component.parameters.get(f"y{index}")
-                if parameter is None:
-                    continue
-                node_x = workspace._view_x(float(x_node) + x_offset)
-                node_y = workspace._view_y(parameter.value + y_offset)
-                if not (math.isfinite(node_x) and math.isfinite(node_y)):
-                    continue
-                target = pg.TargetItem(
-                    pos=(node_x, node_y),
-                    size=10,
-                    movable=True,
-                    pen=pg.mkPen("#009E73", width=2),
-                    brush=pg.mkBrush(255, 255, 255, 180),
-                )
-                target.setToolTip(
-                    workspace.tr(
-                        "Drag an unlocked spline y node. Fixed nodes stay locked unless Ctrl is held; "
-                        "the x position always remains fixed."
-                    )
-                )
-                workspace.plot.addItem(target)
-                target.sigPositionChangeFinished.connect(
-                    lambda item, component_id=component.id, node=index, xo=node_x,
-                    yo=y_offset: workspace._emit_spline_node(
-                        item, component_id, node, xo, yo
-                    )
-                )
-                workspace._handles.append(target)
-            return
         if definition.kind != "peak" or "center" not in component.parameters:
             return
+        from curvemole.gui.background_display import component_baseline, resolved_component
+
+        component = resolved_component(workspace, curve.id, component)
         height = component_height(component, registry=workspace.registry)
         if height is None:
             return
         centre = component.parameters["center"].value
+        baseline, sign = component_baseline(workspace, component, centre)
+        height = float(baseline[0] + sign * height)
         handle_x = workspace._view_x(centre + x_offset)
         handle_y = workspace._view_y(height + y_offset)
+        # (an unavailable background leaves the height undefined: no handles)
         if not (math.isfinite(handle_x) and math.isfinite(handle_y)):
             return
         target = pg.TargetItem(

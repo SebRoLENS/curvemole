@@ -579,9 +579,14 @@ numeric coordinates. Current-view figure exports preserve the selected display
 positions, including waterfall offsets.
 
 The compact coordinate readout displays the pointer position on one line. Hover
-over it to see the full values and the nearest finite point from the active curve. Overlay and Waterfall views use adaptive peak-preserving
-downsampling and clip drawing to the visible range for dense spectra. Single view
-keeps the full display resolution. Descending x arrays may be reversed only in the
+over it to see the full values and the nearest finite point from the active curve.
+
+In every display mode, a spectrum with many more samples than the plot has pixels
+is drawn from a selection of its samples. Each pixel column of the plot, as
+displayed (also on logarithmic axes and with a variable step), keeps its first,
+lowest, highest and last sample, so peaks, isolated outliers and sparse regions
+are always visible in the Lines and Points styles; nothing is averaged or moved.
+Zoom in to see every sample. Descending x arrays may be reversed only in the
 temporary display copy so that fast clipping remains available. Fitting, project
 storage, and numeric export use full-resolution data, rather than that display
 copy. Fits use current transformed observations with the selected masks and fit
@@ -1029,9 +1034,9 @@ The import preview shows the supplied errors at their original confidence.
 
 The spectrum preview below the numeric table updates as you change X/Y columns,
 uncertainty mappings, delimiter, decimal separator, header or skipped rows. It plots
-the complete file, reusing the main graph's peak-preserving downsampling and clipping
+the complete file, reusing the main graph's extreme-preserving reduction and clipping
 rules. Parsed data are cached while changing columns. Descending X is reversed for
-display; nonmonotonic X is not clipped/downsampled. The view bounds always come from
+display; nonmonotonic X is not clipped or reduced. The view bounds always come from
 full-resolution finite X/Y pairs. With no selected Y or an invalid mapping, the
 preview clears and explains the problem. For batch import, it previews the file
 named in the mapping dialog.
@@ -3092,6 +3097,18 @@ points as parameters. Point-derived configurations can declare their own minimum
 Polynomial starts with two distinct x positions and adapts its degree as points are
 added or removed. Cubic spline requires at least two distinct x positions.
 
+Points are read where you see them. When the model has a background and it is shown
+in the plot, a function that is added to the model is drawn on top of it: clicking
+points on the data therefore gives the function that, together with the background,
+passes through them. A subtracted function hangs from the background in the same way.
+With the background removed from the view, and for functions marked **Background** or
+used as a factor or convolution kernel, points are the function's own values. The
+saved points are always the function's own values, so projects from earlier versions
+are unchanged; only where the points are drawn differs. (Up to 1.7.1 the background
+was not taken into account, and points clicked on the data gave a function that was
+too high by the background.) If the background cannot be evaluated at the position
+you click, the point is refused with a message.
+
 The placement bar offers **Add points**, **Delete points** and **Move points**.
 Delete points removes the point you click; clicking empty space does nothing.
 Move points lets you click and drag a point to a new x/y position, with a live
@@ -3167,7 +3184,12 @@ control points. Unlock the relevant parameters before dragging a point in x and 
 For a spline, unlock that node's y parameter: dragging also updates its stored x
 position and keeps nodes sorted. For other functions, at least one parameter must
 be free; CurveMole refines those free values against the moved control points while
-retaining fixed and linked values. Each completed drag is undoable. Exact numeric
+retaining fixed and linked values. Handles are drawn on the curve they edit, on top
+of the background when it is shown, and follow linked parameters; a drag that a fixed
+or linked parameter does not allow puts the handle back. Dragging a handle of a
+background that was already subtracted recalculates that subtraction with the new
+function, like **Edit function points**: the data and the function change together and
+one **Undo** restores both. Each completed drag is undoable. Exact numeric
 parameter edits are available in the table.
 
 For normal peak centre/width handles, fixed values cannot normally be changed by

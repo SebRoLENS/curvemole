@@ -94,6 +94,19 @@ class ViewState(QObject):
         workspace.plot.setLogMode(x=enabled, y=None)
         workspace.residual_plot.setLogMode(x=enabled, y=False)
 
+    def _axis_scale_changed(self, *_: Any) -> None:
+        """Redraw and frame the data again after an axis changed scale.
+
+        The previous range is in the old units (data or log10), so restoring it
+        on the new axis would show an unrelated, usually empty, region.
+        """
+        workspace = self.workspace
+        workspace.residual_plot.setLogMode(x=self._log_axes()[0], y=None)
+        workspace._preserve_view_on_refresh = False
+        workspace.refresh()
+        if workspace.autoscale_toggle.isChecked():
+            workspace._apply_autoscale()
+
     def set_log_y(self, enabled: bool) -> None:
         workspace = self.workspace
         workspace.plot.setLogMode(x=None, y=enabled)

@@ -6,10 +6,30 @@ log-transformed, clipped or downsampled for display.
 """
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 from PySide6.QtCore import Qt
 
 from curvemole.core.figure_export import PlotSnapshot, PlotTrace
+
+
+def _line_breaks(item) -> np.ndarray | None:
+    """Positions where the drawn line of an item is interrupted (None: nowhere)."""
+    connect = item.opts.get("connect")
+    if item.opts.get("pen") is None or not isinstance(connect, np.ndarray) or len(connect) != len(item.xData):
+        return None
+    return np.flatnonzero(~connect[:-1].astype(bool)) + 1
+
+
+def _interrupted(trace: PlotTrace, breaks: np.ndarray | None) -> PlotTrace:
+    """Insert a missing sample at every break, so the exported line has the same gaps."""
+    if breaks is None or not len(breaks):
+        return trace
+    changes = {name: np.insert(np.asarray(values, dtype=float), breaks, np.nan)
+               for name in ("y", "y_error_minus", "y_error_plus", "x_error")
+               if (values := getattr(trace, name)) is not None}
+    return replace(trace, x=np.insert(trace.x, breaks, trace.x[breaks]), **changes)
 
 
 def capture_plot_snapshot(workspace) -> PlotSnapshot:
@@ -47,7 +67,7 @@ def capture_plot_snapshot(workspace) -> PlotSnapshot:
         curve = curves.get(curve_id)
         captured = trace(item, curve.name if curve else str(curve_id), "data", curve)
         if captured is not None:
-            traces.append(captured)
+            traces.append(_interrupted(captured, _line_breaks(item)))
     for curve_id, item in workspace._sum_items.items():
         curve = curves.get(curve_id)
         captured = trace(item, f"{curve.name if curve else curve_id} · model", "fit")
@@ -65,15 +85,24 @@ def capture_plot_snapshot(workspace) -> PlotSnapshot:
     for item in workspace.plot.listDataItems():
         if getattr(item, "_curvemole_masked_data", False):
             captured = trace(item, "Excluded observations", "masked")
-            if captured is not None:
+            if captured is None:
+                continue
+            breaks = _line_breaks(item)
+            if breaks is None:
                 traces.append(captured)
+                continue
+            # One item draws every excluded run; export the runs separately.
+            # Single samples have no line and are captured with their markers.
+            for x, y in zip(np.split(captured.x, breaks), np.split(captured.y, breaks), strict=True):
+                if len(x) > 1:
+                    traces.append(replace(captured, x=x, y=y))
 
     residuals = []
     if workspace.residual_toggle.isChecked():
         for item in workspace.residual_plot.listDataItems():
             captured = trace(item, "", "residual")
             if captured is not None:
-                residuals.append(captured)
+                residuals.append(_interrupted(captured, _line_breaks(item)))
 
     log_x = bool(workspace.plot.getAxis("bottom").logMode)
     log_y = bool(workspace.plot.getAxis("left").logMode)

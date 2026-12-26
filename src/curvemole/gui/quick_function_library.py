@@ -310,7 +310,8 @@ def _quick_add_option_changed(window: MainWindow, option: str, checked: bool) ->
         return
     if option == "background":
         if window._pending_component is not None:
-            window._pending_component.is_background = checked
+            workspace.placement.change_role(
+                lambda: setattr(window._pending_component, "is_background", checked))
     else:
         if window.registry.get(str(identifier)).kind == "peak" and not checked:
             # Changing a preference must not add an automatically guessed peak.

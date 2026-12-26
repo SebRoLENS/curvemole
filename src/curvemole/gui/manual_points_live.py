@@ -29,21 +29,6 @@ from curvemole.gui.point_initialisation import (  # noqa: E402,F401 - compatibil
 from curvemole.i18n import _
 
 
-def _preview_x(workspace: PlotWorkspace, point_x: np.ndarray) -> np.ndarray:
-    curve = workspace._project.dataset.curve(workspace._active_curve_id)
-    finite = np.asarray(curve.x[np.isfinite(curve.x)], dtype=float)
-    if not len(finite):
-        return point_x
-    lower = float(min(np.min(finite), np.min(point_x)))
-    upper = float(max(np.max(finite), np.max(point_x)))
-    if math.isclose(lower, upper):
-        span = max(abs(lower) * 0.1, 1.0)
-        lower -= span
-        upper += span
-    count = max(400, min(4000, len(finite) * 2))
-    return np.linspace(lower, upper, count)
-
-
 def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
     workspace._clear_placement_items()
     workspace._manual_points_error = ""
@@ -62,7 +47,7 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
 
     markers = workspace.plot.plot(
         node_x + x_offset,
-        node_y + y_offset,
+        np.asarray([point[1] for point in workspace.placement.shown_points(selected)]) + y_offset,
         pen=None,
         symbol="o",
         symbolSize=9,
@@ -76,7 +61,7 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
     if component is None:
         return
 
-    preview_x = _preview_x(workspace, node_x)
+    preview_x = workspace.placement.preview_x(node_x)
     if component.function_id == "cubic_spline" and len(selected) == 1:
         preview_y = np.full_like(preview_x, node_y[0], dtype=float)
     else:
@@ -117,6 +102,8 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
             )
         except Exception:
             return
+    shown = workspace.placement.shown_points(zip(preview_x, preview_y, strict=True))
+    preview_y = np.asarray([point[1] for point in shown], dtype=float)
     finite = np.isfinite(preview_x) & np.isfinite(preview_y)
     if not np.any(finite):
         return
@@ -296,6 +283,16 @@ def _apply_manual_point_drag(
         window.refresh_all()
         return
 
+    from curvemole.gui.edit_function_points import update_subtracted_background
+    try:
+        if update_subtracted_background(
+                window, curve_id, fitted, window.tr("Drag manual control point and update background")):
+            return
+    except Exception as exc:
+        window._show_error(window.tr("Manual control point"), exc)
+        window.refresh_all()
+        return
+
     def restore(state: dict[str, Any]) -> None:
         restored = Component.from_dict(copy.deepcopy(state))
         current = window.project.model_for(curve_id).component(component_id)
@@ -321,13 +318,14 @@ def _finish_control_point_drag(
     if not isinstance(owner, MainWindow):
         return
     position: QPointF = item.pos()
-    _apply_manual_point_drag(
-        owner,
-        component_id,
-        point_index,
-        workspace._data_x(float(position.x())) - x_offset,
-        workspace._data_y(float(position.y())) - y_offset,
-    )
+    x = workspace._data_x(float(position.x())) - x_offset
+    y = workspace._data_y(float(position.y())) - y_offset
+    component = workspace._project.model_for(workspace._active_curve_id).component(component_id)
+    y = workspace.placement.function_value(x, y, component)
+    if not (math.isfinite(x) and math.isfinite(y)):
+        workspace.refresh()
+        return
+    _apply_manual_point_drag(owner, component_id, point_index, x, y)
 
 
 def _install_live_manual_points() -> None:
@@ -360,7 +358,9 @@ def _install_live_manual_points() -> None:
         editor = getattr(workspace.window(), "_function_point_editor", None)
         if editor is not None and editor.active and editor.draft.id == component.id:
             return
-        points = _stored_points(component)
+        from curvemole.gui.background_display import resolved_component
+
+        points = _stored_points(resolved_component(workspace, curve.id, component))
         try:
             definition = workspace.registry.get(component.function_id)
         except DataValidationError:
@@ -369,7 +369,7 @@ def _install_live_manual_points() -> None:
             original_add_handles(workspace, curve, model, x_offset, y_offset)
             return
 
-        for index, (x_value, y_value) in enumerate(points):
+        for index, (x_value, y_value) in enumerate(workspace.placement.shown_points(points, component)):
             movable = _point_is_movable(component, index)
             view_x = workspace._view_x(x_value + x_offset)
             view_y = workspace._view_y(y_value + y_offset)
