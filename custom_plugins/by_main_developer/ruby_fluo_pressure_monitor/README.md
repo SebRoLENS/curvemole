@@ -31,8 +31,10 @@ can still load this plugin and use their own import layout.
    spectrum on Enter or focus loss, and marks its pressure as needing recalculation.
 6. **Calibration and fit settings…** selects Mao–Xu–Bell (1986) or IPPS
    Ruby2020 and edits the selected spectrum's settings.
-   The most recently edited settings are also defaults for subsequent acquisitions;
-   merely selecting an older spectrum does not change those acquisition defaults.
+   A value you **edit** also becomes the default for subsequent acquisitions. The
+   spectrum's other settings do not: selecting, reviewing or recalculating an older
+   spectrum, or pressing **Start** while it is shown, never changes the acquisition
+   defaults. The panel shows the temperature and scale that new acquisitions will use.
 7. Click **Start**. Enable **Also import existing matching files** if needed.
    The panel displays running status and the active ruby spectrum's pressure.
 8. Click **Stop** to stop acquisition processing. Existing spectra remain editable.

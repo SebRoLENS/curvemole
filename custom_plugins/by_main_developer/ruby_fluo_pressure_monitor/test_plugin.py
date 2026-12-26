@@ -779,3 +779,70 @@ def test_automatic_import_shows_pressure_before_uncertainty(tmp_path, monkeypatc
         extensions.entries.pop(processor_id, None)
         window.project.dirty = False
         window.close()
+
+
+def _reviewing_panel(monkeypatch, defaults, spectrum):
+    """A monitor panel showing one spectrum acquired with other settings than the defaults."""
+    monkeypatch.setenv("CURVEMOLE_DISABLE_PLUGINS", "1")
+    window = CurveMoleMainWindow(Project())
+    identifier = ruby.OWNER + ":automatic"
+    extensions.entries[identifier] = Contribution(ruby.OWNER, identifier, "Ruby", "import_processors", ruby.process)
+    window.project.add_curve(synthetic_curve())
+    curve = window.project.curves[0]
+    context = PluginContext(window.project, curve.id, (curve.id,), ruby.OWNER)
+    context.data.update(ruby.settings(spectrum))
+    ruby.process(context)
+    window.project.ui_state["plugin_data"] = {ruby.OWNER: ruby.settings(defaults)}
+    window.active_curve_id = curve.id
+    window.refresh_all()
+    panel = ruby.monitor_panel(window.plugin_host.context(ruby.OWNER, with_services=True))
+    return window, curve, panel, identifier
+
+
+def _close_panel(window, panel, identifier):
+    panel.timer.stop()
+    panel.cancel_uncertainty()
+    panel.deleteLater()
+    window.folder_import.stop()
+    window.project.dirty = False
+    window.close()
+    extensions.entries.pop(identifier, None)
+
+
+def test_reviewing_an_old_spectrum_keeps_the_acquisition_defaults(tmp_path, monkeypatch):
+    window, curve, panel, identifier = _reviewing_panel(
+        monkeypatch, {}, {"temperature_K": 450.0, "pressure_scale": "ruby2020", "A_GPa": 1950.0})
+
+    def defaults():
+        return ruby.settings(window.project.ui_state["plugin_data"][ruby.OWNER])
+
+    try:
+        assert panel.temperature.value() == 450
+        panel.temperature.editingFinished.emit()  # Focus loss without an edit.
+        assert defaults() == ruby.settings()
+        panel.recalculate.click()
+        assert defaults() == ruby.settings()
+        assert "296" in panel.acquisition_defaults.text()
+        assert "Mao" in panel.acquisition_defaults.text()
+        panel.folder.setText(str(tmp_path))
+        panel.start.click()
+        assert window.folder_import.scan is not None
+        stored = defaults()
+        assert stored.pop("monitor_folder") == str(tmp_path)
+        assert stored == ruby.settings()
+        # Only the edited value becomes a default; the spectrum keeps its scale.
+        panel.temperature.setValue(400)
+        assert defaults()["temperature_K"] == 400
+        assert defaults()["pressure_scale"] == "mao_1986" and defaults()["A_GPa"] == 1904.0
+        own = curve.metadata["ruby_monitor"]["settings"]
+        assert (own["temperature_K"], own["pressure_scale"], own["A_GPa"]) == (400, "ruby2020", 1950.0)
+        # The settings dialog follows the same rule.
+        monkeypatch.setattr(ruby, "configure_dialog", lambda ctx: ctx.data.update(eta=0.6) or True)
+        panel.configure()
+        assert defaults()["eta"] == 0.6 and defaults()["pressure_scale"] == "mao_1986"
+        assert curve.metadata["ruby_monitor"]["settings"]["pressure_scale"] == "ruby2020"
+        # Switching the uncertainty on is a choice for new acquisitions, its temperature is not.
+        panel.full_uncertainty.click()
+        assert defaults()["full_pressure_uncertainty"] and defaults()["pressure_scale"] == "mao_1986"
+    finally:
+        _close_panel(window, panel, identifier)

@@ -910,8 +910,14 @@ def configure(context):
         return
     updates = {}
     if curve:
-        curve.metadata["ruby_monitor"]["settings"] = settings(context.data)
+        previous = curve_settings(context, curve)
+        edited = settings(context.data)
+        curve.metadata["ruby_monitor"]["settings"] = copy.deepcopy(edited)
         updates[curve.id] = curve.metadata["ruby_monitor"]
+        # This spectrum's other values must not become defaults of new acquisitions.
+        changed = {key: value for key, value in edited.items() if previous.get(key) != value}
+        context.data.clear()
+        context.data.update({**settings(original), **changed})
     if getattr(context, "services", None):
         context.services.save_settings(context.data, metadata_key="ruby_monitor", curve_metadata=updates)
         if curve:
@@ -920,7 +926,7 @@ def configure(context):
 
 def curve_settings(context, curve):
     s = settings(curve.metadata["ruby_monitor"].get("settings"))
-    if "uncertainty" in context.data:
+    if context.data.get("uncertainty") is not None:
         s["uncertainty"] = uncertainty_settings(context.data["uncertainty"])
     return s
 
@@ -1171,6 +1177,10 @@ def monitor_panel(context):
             acquisition.addRow(_("Acquisition folder"), row)
             acquisition.addRow(_("Filename contains"), self.contains)
             layout.addLayout(acquisition)
+            self.acquisition_defaults = QLabel()
+            self.acquisition_defaults.setObjectName("acquisition_defaults")
+            self.acquisition_defaults.setWordWrap(True)
+            layout.addWidget(self.acquisition_defaults)
             self.existing = QCheckBox(_("Also import existing matching files"))
             self.follow = QCheckBox(_("Show new spectra automatically"))
             self.follow.setChecked(False)
@@ -1233,7 +1243,8 @@ def monitor_panel(context):
             self.temperature_pending = True
             self.refresh()
 
-        def save(self):
+        def save(self, full_uncertainty=None):
+            """Save the panel's edits; only values the user changed become acquisition defaults."""
             snapshot = self.snapshot()
             if snapshot.project.id != self.project_id:
                 self.refresh()
@@ -1241,10 +1252,22 @@ def monitor_panel(context):
             curve = self.displayed_curve(snapshot)
             data = copy.deepcopy(snapshot.data)
             s = curve_settings(snapshot, curve) if curve else settings(data)
-            s["temperature_K"] = self.temperature.value()
-            s["full_pressure_uncertainty"] = self.full_uncertainty.isChecked()
+            shown = self.loaded_settings or s
+            changed = {}
+            # The spin box rounds, so compare with the value it was given.
+            if self.temperature.value() != round(shown["temperature_K"], self.temperature.decimals()):
+                changed["temperature_K"] = self.temperature.value()
+            if full_uncertainty is not None:
+                changed["full_pressure_uncertainty"] = full_uncertainty
+            s.update(changed)
             validate(s)
-            data.update(s, filename_contains=self.contains.text().strip(), monitor_folder=self.folder.text())
+            data.update(changed)
+            for key, text, stored in (
+                ("filename_contains", self.contains.text().strip(), settings(data)["filename_contains"]),
+                ("monitor_folder", self.folder.text(), data.get("monitor_folder", "")),
+            ):
+                if text != stored:
+                    data[key] = text
             updates = {}
             if curve:
                 meta = curve.metadata["ruby_monitor"]
@@ -1271,7 +1294,7 @@ def monitor_panel(context):
                 with QSignalBlocker(self.full_uncertainty):
                     self.full_uncertainty.setChecked(checked)
             self.temperature.interpretText()
-            self.save()
+            self.save(full_uncertainty=checked)
             if self.curve_id is not None:
                 self.recalculate_saved_pressure()
 
@@ -1419,6 +1442,11 @@ def monitor_panel(context):
                     self.full_uncertainty.blockSignals(True)
                     self.full_uncertainty.setChecked(s["full_pressure_uncertainty"])
                     self.full_uncertainty.blockSignals(False)
+                defaults = settings(snapshot.data)
+                self.acquisition_defaults.setText(
+                    _("New acquisitions use: T = {temperature} K; {scale}.").format(
+                        temperature=f"{defaults['temperature_K']:g}",
+                        scale=_(PRESSURE_SCALES[defaults["pressure_scale"]][0])))
                 running = status["running"]
                 self.status.setText(_("Running — new spectra are fitted automatically") if running else
                                     _("Another automatic import is running") if status["other_running"] else
