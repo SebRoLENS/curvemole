@@ -380,8 +380,9 @@ passes it as `context.path` (a string). The plugin writes the file itself; this
 is not undoable. The chosen path may always be written, so exporters declare
 `"permissions": []`. When partial output would be harmful, build the content in
 memory or in the system temporary folder (`tempfile`) and then write or copy it to
-`context.path`; a temporary file next to the destination is a different path and
-would need `write_files`.
+`context.path`, or write a sibling named `context.path + ".tmp"` and `os.replace` it.
+Siblings are allowed only when their name is the chosen name followed by `.` or `~`;
+other names in that folder need `write_files`.
 
 ```python
 import numpy as np
@@ -928,13 +929,14 @@ fitter = Fitter(registry)
 | Permission | Allows |
 | --- | --- |
 | `network` | Sockets: connect, bind, send, host-name resolution (`urllib`, `http.client`, `requests`...). |
-| `subprocess` | `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. |
-| `write_files` | Creating, writing, appending, truncating, deleting, renaming, linking, `chmod` of files and folders anywhere. |
+| `subprocess` | `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`, and sending signals (`os.kill`, `Popen.terminate`). |
+| `write_files` | Creating, writing, appending, truncating, deleting, renaming, linking, `chmod` of files and folders anywhere, also with `dir_fd`; writing to the Windows registry. |
 | `native_code` | Loading native libraries with `ctypes`. |
 
 Always allowed without permissions: reading files and listing folders; writing in
-the system temporary folder (`tempfile.gettempdir()`) and `os.devnull`; writing the
-files the user chose for the plugin (an exporter's `context.path`); calling
+the system temporary folder (`tempfile.gettempdir()`, including
+`tempfile.TemporaryDirectory`) and `os.devnull`; writing the files the user chose for
+the plugin (an exporter's `context.path`); calling
 CurveMole APIs and `context.services`, which run with CurveMole's rights; NumPy,
 SciPy and other computation.
 

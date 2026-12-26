@@ -158,15 +158,15 @@ A manifest declares the operating-system resources its code needs:
 | Permission | Covers |
 | --- | --- |
 | `network` | Connecting, binding, sending and resolving host names (`socket`, `urllib`, `http.client`, `requests`...). |
-| `subprocess` | Starting other programs: `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. |
-| `write_files` | Creating, changing or deleting files and folders anywhere: opening for writing, appending or truncating, `os.remove`, `os.rename`, `os.mkdir`, `os.rmdir`, `shutil.rmtree`, `chmod`, links and similar. |
+| `subprocess` | Starting other programs: `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. Also sending signals to processes (`os.kill`, `Popen.terminate`...). |
+| `write_files` | Creating, changing or deleting files and folders anywhere: opening for writing, appending or truncating, `os.remove`, `os.rename`, `os.mkdir`, `os.rmdir`, `shutil.rmtree`, `chmod`, links and similar, also with `dir_fd`; writing to the Windows registry with `winreg`. |
 | `native_code` | Loading native libraries with `ctypes` (`ctypes.CDLL`, `cdll.LoadLibrary`...). |
 
 Always allowed, with or without permissions:
 
 - reading files and listing folders;
-- writing inside the system temporary folder (`tempfile.gettempdir()`) and to
-  `os.devnull`;
+- writing inside the system temporary folder (`tempfile.gettempdir()`, including
+  `tempfile.TemporaryDirectory`) and to `os.devnull`;
 - writing the files you chose for the plugin, such as an exporter's `context.path`;
 - everything done through CurveMole's own APIs and `context.services` (for example
   `import_files`). These run with CurveMole's rights, not the plugin's;
@@ -247,6 +247,12 @@ must still be trusted:
 - A refusal is a `PermissionError`: plugin code that catches it keeps running, and
   a refusal outside a hosted callback (for example in a slot) fails that operation
   without disabling the plugin.
+- Python reports some operations incompletely. `os.mkfifo` and `os.mknod` are not
+  reported at all, and `os.open` with `dir_fd` is judged as if its relative path
+  started in the current folder. Other operations with `dir_fd` are checked at their
+  real location, and refused when the system cannot tell it.
+- A path is checked just before it is used. Code that swaps a folder for a link at
+  that moment can redirect the operation.
 - Operations performed by native code, including Qt classes such as `QSettings`
   and `QFile` and C extensions writing files themselves, are not audited.
 - Reading files, including private ones, is always possible.
@@ -328,9 +334,10 @@ the built-in export commands remain available. The callback owns the external fi
 write; use a temporary file followed by atomic replacement if partial output would
 be a problem. File writes cannot be undone by CurveMole's Undo.
 `"permissions": []` is enough: the destination chosen by the user may always be
-written, so the exporter needs no `write_files` permission. A temporary file
-created next to the destination for an atomic replacement is a different path and
-needs `write_files`; the system temporary folder does not. See
+written, so the exporter needs no `write_files` permission. This includes a temporary
+file next to the destination for an atomic replacement, if its name is the chosen name
+followed by `.` or `~` (`results.csv.tmp` for `results.csv`); any other name in that
+folder needs `write_files`. See
 [Permissions](#permissions) before adding network, program or other file access.
 
 ## Registration API

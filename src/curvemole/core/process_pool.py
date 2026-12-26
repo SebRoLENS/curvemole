@@ -8,6 +8,8 @@ import time
 from concurrent.futures import FIRST_COMPLETED, wait
 from contextlib import contextmanager
 
+from curvemole.core.plugin_sandbox import host_scope
+
 # Each worker already runs one fit or replica. Letting OpenBLAS/MKL/OpenMP start
 # one thread per core inside every worker oversubscribes the CPU many times over
 # (measured: 12 workers on 24 threads were 7-10x slower than single-threaded BLAS).
@@ -72,16 +74,19 @@ def _managed_process_pool(pool, *, drain=None):
             if drain is not None:
                 drain()
             manager.join(timeout=.02)
-        # Cancellation and a stuck finalizer must not depend on solver cooperation.
+        # Cancellation and a stuck finalizer must not depend on solver cooperation,
+        # nor on the permissions of a plugin whose code started this computation.
         for process in processes:
             if process.is_alive():
-                process.terminate()
+                with host_scope():
+                    process.terminate()
         deadline = time.monotonic() + 1
         for process in processes:
             process.join(timeout=max(0, deadline - time.monotonic()))
         for process in processes:
             if process.is_alive():
-                process.kill()
+                with host_scope():
+                    process.kill()
         deadline = time.monotonic() + 1
         for process in processes:
             process.join(timeout=max(0, deadline - time.monotonic()))
