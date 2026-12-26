@@ -4081,14 +4081,16 @@ class MainWindow(QMainWindow):
                 failures.setdefault(curve_id, {})[task["method"]] = {
                     "message": message, "reason": "timeout" if timeout else "background_analysis",
                 }
-            self.project.touch()
+            if not self.project.read_only:
+                self.project.touch()
         if cancelled:
             self._notify(self.tr("Task cancelled; the previous valid result was retained."), warning=True)
         else:
             if getattr(self, "_fit_task_active", False):
                 for curve_id in self._running_fit_plan.curve_ids:
                     self.project.dataset.curve(curve_id).state = CurveState.FAILED
-                self.project.touch()
+                if not self.project.read_only:
+                    self.project.touch()
             self._show_error(self.tr("Task failed"), RuntimeError(message))
         self.refresh_all()
 
@@ -4098,6 +4100,7 @@ class MainWindow(QMainWindow):
             self.fit_lifecycle.done()
         finally:
             self.fit_controller.task_done()
+            self.session.task_finished()
 
     def _reset_task_state(self) -> None:
         """Idempotent busy-state cleanup, also used if a completion hook fails."""
@@ -4325,6 +4328,11 @@ class MainWindow(QMainWindow):
         self._queue_tool_tab_refresh()
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if getattr(self, "_project_loading", False):
+            # The file being read would otherwise be adopted, with its lock, by a closed session.
+            self._notify(self.tr("Wait for project loading to finish."), warning=True)
+            event.ignore()
+            return
         if self.automation_runner.process is not None:
             QMessageBox.information(self, self.tr("Automation running"),
                                     self.tr("Stop the automation or wait for it to finish before closing."))

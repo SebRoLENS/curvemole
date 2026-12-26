@@ -496,8 +496,8 @@ class FitController(QObject):
             raise
 
     def _partial_fit_result(self, item: tuple[str, FitResult]) -> None:
-        window = self.window
         """Expose a completed independent spectrum while other fits are queued."""
+        window = self.window
         curve_id, result = item
         curve = window.project.dataset.curve(curve_id)
         if result.success:
@@ -689,8 +689,8 @@ class FitController(QObject):
             method=label)
 
     def _recover_missing_fit_records(self) -> None:
-        window = self.window
         """Recover successful spectra from an older, partially failed batch fit."""
+        window = self.window
         from curvemole.core.fit_records import baseline_for_curve, individual_plan, plan_to_record
 
         attempt = window.project.results.get(ResultKey.LAST_ATTEMPT)
