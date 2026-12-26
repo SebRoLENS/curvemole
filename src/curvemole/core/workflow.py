@@ -21,7 +21,7 @@ from curvemole.core.plugins import PluginManager
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.core.results_store import ResultKey
-from curvemole.core.serialization import save_project
+from curvemole.core.serialization import project_file_path, save_project
 from curvemole.core.workflow_inputs import format_import_name, resolve_import_paths
 from curvemole.core.workflow_selection import SELECTOR_KEYS, select_curve_ids
 from curvemole.core.workflow_steps import apply_preprocessing
@@ -166,9 +166,7 @@ def run_workflow(
     export_spec = workflow.get("export", {})
     project_output = None
     if "project" in export_spec:
-        project_output = _resolve(root, export_spec["project"])
-        if project_output.suffix.lower() != ".fitproj":
-            project_output = project_output.with_suffix(".fitproj")
+        project_output = project_file_path(_resolve(root, export_spec["project"]))
         if project_output.exists() and not export_spec.get("project_overwrite", True):
             raise CurveMoleError(_("Project output already exists (project_overwrite is false): {project_output}").format(project_output=project_output))
 

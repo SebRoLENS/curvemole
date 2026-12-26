@@ -5210,6 +5210,9 @@ candidates that were not fitted. `--sigma-y COLUMN` weights the fit with Y stand
 uncertainties. Background choices are none, constant, or linear. Parameters are
 printed as `spectrum / function / parameter: value ± standard error`.
 
+`--output` always names a `.fitproj` file: the suffix is added if missing. An existing
+file is replaced only with `--force`.
+
 Exit codes: 0 success, 2 usage (for example an existing `--output` without
 `--force`), 3 data (including a missing input file), 4 unsuccessful fit
 (`success: false`), 5 project file, 6 plugin or other domain error, 10 unexpected

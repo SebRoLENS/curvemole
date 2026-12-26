@@ -13,6 +13,10 @@ curvemole fit spectrum.csv --x wavenumber --y absorbance \
   --function gaussian --background linear --output result.fitproj
 ```
 
+`--output` always names a `.fitproj` file (the suffix is added, or replaces another
+one). An existing file is never replaced: the command stops with exit code 2 before
+reading the data, unless `--force` is given.
+
 Run a reproducible workflow:
 
 ```bash

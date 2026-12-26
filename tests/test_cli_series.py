@@ -76,3 +76,24 @@ def test_sequential_mode_accepts_a_single_file(tmp_path, capsys):
     path = _series(tmp_path)[0]
     assert cli.main(["fit-series", path, "--x", "x", "--y", "y", "--mode", "sequential", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["statistics"]["k"] == 4
+
+
+@pytest.mark.parametrize("command", ["fit", "fit-series"])
+def test_output_without_suffix_does_not_replace_an_existing_project(tmp_path, capsys, command):
+    path = _series(tmp_path)[0]
+    existing = tmp_path / "result.fitproj"
+    existing.write_text("keep")
+    arguments = [command, path, "--x", "x", "--y", "y", "--output", str(tmp_path / "result"), "--json"]
+    assert cli.main(arguments) == cli.EXIT_USAGE
+    assert existing.read_text() == "keep"
+    capsys.readouterr()
+    assert cli.main([*arguments, "--force"]) == 0
+    assert json.loads(capsys.readouterr().out)["output"] == str(existing)
+    assert load_project(existing).curves
+
+
+def test_existing_output_is_refused_before_reading_the_data(tmp_path):
+    existing = tmp_path / "result.fitproj"
+    existing.write_text("keep")
+    assert cli.main(["fit", str(tmp_path / "missing.csv"), "--x", "0", "--y", "1",
+                     "--output", str(existing)]) == cli.EXIT_USAGE

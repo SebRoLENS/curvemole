@@ -25,6 +25,7 @@ from curvemole.core.sequential_fit import fit_series_from_first
 from curvemole.core.serialization import (
     load_fitmodel,
     load_project,
+    project_file_path,
     save_project,
     validate_project_archive,
 )
@@ -347,6 +348,8 @@ def _dispatch(args: argparse.Namespace) -> Any:
 def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
     if args.peaks < 1:
         raise DataValidationError("--peaks must be at least 1.")
+    output = project_file_path(args.output) if args.output else None
+    _refuse_existing([output], args.force)
     project = Project(name=inputs[0].stem if len(inputs) == 1 else "CurveMole series")
     x_column = _column_value(args.x)
     y_column = _column_value(args.y)
@@ -393,13 +396,11 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
         x_uncertainty=getattr(args, "x_uncertainty", "effective_variance"),
     )
     plan = FitPlan([curve.id for curve in project.curves], mode, settings)
-    if args.output and args.output.exists() and not args.force:
-        raise FileExistsError(f"Output exists; use --force to replace: {args.output}")
     fit = fit_series_from_first if mode == FitMode.SEQUENTIAL else Fitter().fit
     result = fit(plan, {curve.id: curve for curve in project.curves}, project.models)
     project.results[ResultKey.LAST_FIT] = result
-    if args.output:
-        save_project(project, args.output)
+    if output:
+        output = save_project(project, output)
     labels = _parameter_labels(project)
     return {
         "success": result.success,
@@ -408,8 +409,15 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
         "parameters": {path: {**value.to_dict(), "label": labels.get(path, path)}
                        for path, value in result.parameters.items()},
         "warnings": [*warnings, *result.warnings],
-        "output": str(args.output) if args.output else None,
+        "output": str(output) if output else None,
     }
+
+
+def _refuse_existing(outputs: Sequence[Path | None], force: bool) -> None:
+    """Usage error (exit code 2) rather than replacing a file without ``--force``."""
+    for output in outputs:
+        if output is not None and output.exists() and not force:
+            raise FileExistsError(f"Output exists; use --force to replace: {output}")
 
 
 def _parameter_labels(project: Project) -> dict[str, str]:
