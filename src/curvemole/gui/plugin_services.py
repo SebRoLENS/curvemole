@@ -28,6 +28,27 @@ def _require_gui_thread(name):
             "for example from a slot connected to a signal of the worker.").format(name=name))
 
 
+def _linked_models(models, curve_id):
+    """The model of ``curve_id`` and every model its parameter links reach, in project order."""
+    from curvemole.core.errors import CurveMoleError
+    from curvemole.core.expressions import SafeExpression
+
+    wanted, pending = set(), [curve_id]
+    while pending:
+        current = pending.pop()
+        if current in wanted or current not in models:
+            continue
+        wanted.add(current)
+        for parameter in models[current].parameter_map(current).values():
+            if parameter.link:
+                try:
+                    references = SafeExpression.compile(parameter.link).references
+                except CurveMoleError:
+                    return models  # An unreadable link: keep everything, as resolving it reports the problem.
+                pending.extend(reference.split(".", 1)[0] for reference in references)
+    return {key: model for key, model in models.items() if key in wanted}
+
+
 def _host_services(cls):
     """Run every public method with CurveMole's rights (see ``plugin_sandbox.host_scope``).
 
@@ -123,8 +144,14 @@ class PluginServices:
         return PluginContext(project, window.active_curve_id, selected, self.owner, services=self)
 
     def active_model_snapshot(self):
-        """Active spectrum, linked models and owner settings; omit fit outputs."""
-        return self.spectrum_snapshot(include_models=True, include_settings=True)
+        """Active spectrum, its model, the models it links to and owner settings.
+
+        Only these models are copied, so polling costs the same in a large project.
+        """
+        snapshot = self.spectrum_snapshot(include_settings=True)
+        snapshot.project.models = copy.deepcopy(_linked_models(self._window().project.models,
+                                                               snapshot.active_curve_id))
+        return snapshot
 
     def save_settings(self, data, *, metadata_key=None, curve_metadata=None):
         """Undoable settings/metadata only; preserve fit state and selection."""
