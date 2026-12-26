@@ -360,7 +360,9 @@ def _install_live_manual_points() -> None:
         editor = getattr(workspace.window(), "_function_point_editor", None)
         if editor is not None and editor.active and editor.draft.id == component.id:
             return
-        points = _stored_points(component)
+        from curvemole.gui.background_display import resolved_component
+
+        points = _stored_points(resolved_component(workspace, curve.id, component))
         try:
             definition = workspace.registry.get(component.function_id)
         except DataValidationError:

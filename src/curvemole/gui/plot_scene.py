@@ -447,10 +447,17 @@ class SceneRenderer(QObject):
             return
         if definition.kind != "peak" or "center" not in component.parameters:
             return
+        from curvemole.gui.background_display import component_baseline, resolved_component
+
+        component = resolved_component(workspace, curve.id, component)
         height = component_height(component, registry=workspace.registry)
         if height is None:
             return
         centre = component.parameters["center"].value
+        placed = component_baseline(workspace, component, centre)
+        if placed is None:
+            return
+        height = float(placed[0][0] + placed[1] * height)
         handle_x = workspace._view_x(centre + x_offset)
         handle_y = workspace._view_y(height + y_offset)
         if not (math.isfinite(handle_x) and math.isfinite(handle_y)):

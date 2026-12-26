@@ -8,6 +8,7 @@ importing the main window, which formed an 11-module import cycle.
 
 from __future__ import annotations
 
+import copy
 import math
 from typing import TYPE_CHECKING, Any
 
@@ -15,7 +16,8 @@ import numpy as np
 import pyqtgraph as pg
 
 from curvemole.core.data import Curve
-from curvemole.core.errors import DataValidationError
+from curvemole.core.errors import CurveMoleError, DataValidationError
+from curvemole.core.models import Component
 from curvemole.core.parameters import resolve_parameter_values
 from curvemole.gui import mask_display as _mask_display
 from curvemole.gui.plot_appearance import (
@@ -230,49 +232,64 @@ def _label_position(x: np.ndarray, y: np.ndarray) -> tuple[float, float] | None:
     return float(x[index]), float(y[index])
 
 
-def _shift_selected_peak_handle(
-    workspace: PlotWorkspace,
-    backgrounds: dict[str, np.ndarray],
-    y_step: float,
-) -> None:
-    if background_removed(workspace, workspace._active_curve_id):
-        return
-    project = workspace._project
-    curve_id = workspace._active_curve_id
-    component_id = workspace._selected_component_id
-    if project is None or not curve_id or not component_id:
-        return
-    if workspace.display_replays(project.dataset.curve(curve_id)):
-        return
+def resolved_component(workspace: PlotWorkspace, curve_id: str, component: Component) -> Component:
+    """Copy of a component with linked values resolved, as its curve is drawn.
+
+    A linked parameter keeps its last own value in ``Parameter.value``; handles
+    placed from it would not follow the function its link refers to.
+    """
+    values = getattr(workspace, "_render_values", None)
+    if values is None:
+        values = getattr(workspace, "_live_parameter_values", None)
+    if values is None:
+        try:
+            values = workspace._project.resolved_parameter_values()
+        except CurveMoleError:
+            values = {}
+    resolved = Component.from_dict(copy.deepcopy(component.to_dict()))
+    for name, parameter in resolved.parameters.items():
+        parameter.value = float(values.get(f"{curve_id}.{component.id}.{name}", parameter.value))
+    return resolved
+
+
+def component_baseline(
+    workspace: PlotWorkspace, component: Component, x: Any,
+) -> tuple[np.ndarray, float] | None:
+    """How the active spectrum's plot draws a component: ``baseline(x) + sign * f(x)``.
+
+    Additive functions stand on the background and subtracted ones hang from
+    it, unless the background is removed from the view. Every other function
+    is drawn at its own values. Returns None when the background cannot be
+    evaluated at ``x``: treating it as zero would silently shift the values.
+    """
+    x = np.atleast_1d(np.asarray(x, dtype=float))
+    plain = np.zeros(len(x)), 1.0
+    project, curve_id = workspace._project, workspace._active_curve_id
+    if (project is None or not curve_id or background_removed(workspace, curve_id)
+            or component.is_background or component.operator not in {"add", "subtract"}):
+        return plain
+    sign = 1.0 if component.operator == "add" else -1.0
     model = project.models.get(curve_id)
-    if model is None:
-        return
+    if model is None or not any(item.enabled and item.is_background for item in model.components):
+        return plain[0], sign
     try:
-        component = model.component(component_id)
-        curve = project.dataset.curve(curve_id)
-    except KeyError:
-        return
-    if component.is_background or component.operator != "add" or "center" not in component.parameters:
-        return
-    background = backgrounds.get(curve_id)
-    if background is None or not np.any(background):
-        return
-    centre = float(component.parameters["center"].value)
-    finite = np.isfinite(curve.x) & np.isfinite(background)
-    if not np.any(finite):
-        return
-    indices = np.flatnonzero(finite)
-    index = int(indices[np.argmin(np.abs(curve.x[finite] - centre))])
-    baseline = float(background[index])
-    if not np.isfinite(baseline) or baseline == 0.0:
-        return
-    for handle in workspace._handles:
-        if isinstance(handle, pg.TargetItem):
-            position = handle.pos()
-            view_y = workspace._view_y(workspace._data_y(float(position.y())) + baseline)
-            if math.isfinite(view_y):
-                handle.setPos(float(position.x()), view_y)
-            break
+        values = project.resolved_parameter_values()
+        if all(item.operator in {"add", "subtract"} for item in model.components if item.enabled):
+            baseline = model.background(x, curve_id=curve_id, values=values, registry=workspace.registry)
+        else:
+            # Convolution and products need the whole axis, not single positions.
+            curve = project.dataset.curve(curve_id)
+            whole = np.asarray(model.background(
+                curve.x, curve_id=curve_id, values=values, registry=workspace.registry), dtype=float)
+            order = np.argsort(curve.x, kind="stable")
+            order = order[np.isfinite(curve.x[order]) & np.isfinite(whole[order])]
+            baseline = np.interp(x, curve.x[order], whole[order])
+        baseline = np.asarray(baseline, dtype=float)
+    except Exception:
+        return None
+    if baseline.shape != x.shape or not np.all(np.isfinite(baseline)):
+        return None
+    return baseline, sign
 
 
 def _apply_background_aware_display(
@@ -320,5 +337,3 @@ def _apply_background_aware_display(
                 specs.append((label, position[0], position[1]))
         workspace._component_label_specs = specs
         workspace._layout_component_labels()
-
-    _shift_selected_peak_handle(workspace, backgrounds, y_step)
