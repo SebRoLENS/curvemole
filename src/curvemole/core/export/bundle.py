@@ -960,9 +960,12 @@ SEPARATOR = ''' + repr(delimiter) + '''
 
 def load():
     """Return observations, components and curve metadata; join by IDs, never X."""
-    observations = pd.read_csv(ROOT / "observations.csv", sep=SEPARATOR)
-    components = pd.read_csv(ROOT / "components.csv", sep=SEPARATOR)
-    curves = pd.read_csv(ROOT / "curves.csv", sep=SEPARATOR, keep_default_na=False)
+    # Only the empty cell is missing ("NA" may be a name); numbers are read back exactly.
+    options = dict(sep=SEPARATOR, keep_default_na=False, na_values=[""], float_precision="round_trip",
+                   dtype=dict.fromkeys(("curve_id", "component_id", "component"), str))
+    observations = pd.read_csv(ROOT / "observations.csv", **options)
+    components = pd.read_csv(ROOT / "components.csv", **options)
+    curves = pd.read_csv(ROOT / "curves.csv", sep=SEPARATOR, keep_default_na=False, dtype={"curve_id": str})
     return observations, components, curves
 
 
