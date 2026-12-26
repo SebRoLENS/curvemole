@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import http.client
 import importlib.util
+import io
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,3 +93,45 @@ def test_release_and_doi_sync_preserve_official_links_and_citation_details(tmp_p
     first_sync = citation.read_text(encoding="utf-8")
     zenodo.apply_metadata("1.0.1", "10.5281/zenodo.99999999")
     assert citation.read_text(encoding="utf-8") == first_sync
+
+
+@pytest.mark.parametrize("stage, error", [
+    ("open", TimeoutError("The read operation timed out")),
+    ("open", ConnectionResetError("Connection reset by peer")),
+    ("read", TimeoutError("The read operation timed out")),
+    ("read", http.client.IncompleteRead(b"{")),
+    ("read", None),  # a truncated body that is not JSON
+])
+def test_every_zenodo_transport_failure_is_reported_as_a_lookup_error(monkeypatch, stage, error) -> None:
+    zenodo = _module()
+
+    class Response(io.BytesIO):
+        def read(self, *args):
+            if error is not None:
+                raise error
+            return super().read(*args)
+
+    def urlopen(request, timeout):
+        if stage == "open":
+            raise error
+        return Response(b'{"hits": ')
+
+    monkeypatch.setattr(zenodo.urllib.request, "urlopen", urlopen)
+    # Callers catch RuntimeError and retry; anything else aborted the release sync.
+    with pytest.raises(RuntimeError, match="Zenodo API"):
+        zenodo.zenodo_records("1.7.1")
+
+
+def test_unreadable_http_error_body_keeps_the_status_code(monkeypatch) -> None:
+    zenodo = _module()
+
+    class Body(io.BytesIO):
+        def read(self, *args):
+            raise TimeoutError("The read operation timed out")
+
+    def urlopen(request, timeout):
+        raise zenodo.urllib.error.HTTPError(request.full_url, 503, "Unavailable", {}, Body())
+
+    monkeypatch.setattr(zenodo.urllib.request, "urlopen", urlopen)
+    with pytest.raises(RuntimeError, match="HTTP 503"):
+        zenodo.zenodo_records("1.7.1")

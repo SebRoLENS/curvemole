@@ -139,11 +139,13 @@ def _component_source_hash(curve, metadata: Mapping[str, Any]) -> str:
 
 
 def estimate_for_curve(curve, method: str, parameters: Mapping[str, Any] | None = None, *,
-                       respect_masks: bool = True, respect_fit_ranges: bool = True) -> np.ndarray:
+                       respect_masks: bool = True, respect_fit_ranges: bool = True,
+                       notes: list[str] | None = None) -> np.ndarray:
     from curvemole.core.background_estimation import estimate_background
 
     excluded = excluded_points(curve, respect_masks=respect_masks, respect_fit_ranges=respect_fit_ranges)
-    return estimate_background(curve.x, curve.y, method, excluded=excluded, **dict(parameters or {}))
+    return estimate_background(curve.x, curve.y, method, excluded=excluded, notes=notes,
+                               **dict(parameters or {}))
 
 
 def _finite_table(x: np.ndarray, baseline: np.ndarray) -> tuple[list[float], list[float]]:
@@ -190,10 +192,13 @@ def make_component(curve, method: str, parameters: Mapping[str, Any] | None = No
     """Estimate the background of ``curve`` and return it as a new component."""
     from curvemole.core.models import Component
 
+    notes: list[str] = []
     baseline = estimate_for_curve(curve, method, parameters, respect_masks=respect_masks,
-                                  respect_fit_ranges=respect_fit_ranges)
+                                  respect_fit_ranges=respect_fit_ranges, notes=notes)
     metadata = table_metadata(curve, baseline, method, parameters or {}, respect_masks=respect_masks,
                               respect_fit_ranges=respect_fit_ranges)
+    if notes:
+        metadata["estimate_warnings"] = notes
     component = Component.create(FUNCTION_ID, registry=registry, name=name or default_name(method),
                                  metadata=metadata)
     component.is_background = True
@@ -230,8 +235,12 @@ def recompute_component(curve, component) -> None:
     parameters = dict(metadata.get("algorithm_parameters", {}))
     respect_masks = bool(metadata.get("respect_masks", True))
     respect_fit_ranges = bool(metadata.get("respect_fit_ranges", True))
+    notes: list[str] = []
     baseline = estimate_for_curve(curve, method, parameters, respect_masks=respect_masks,
-                                  respect_fit_ranges=respect_fit_ranges)
+                                  respect_fit_ranges=respect_fit_ranges, notes=notes)
+    metadata.pop("estimate_warnings", None)
+    if notes:
+        metadata["estimate_warnings"] = notes
     metadata.update(table_metadata(curve, baseline, method, parameters, respect_masks=respect_masks,
                                    respect_fit_ranges=respect_fit_ranges))
 

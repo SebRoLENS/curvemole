@@ -133,13 +133,18 @@ def normalise_parameters(operation: str, parameters: Mapping[str, Any] | None = 
             raise DataValidationError(_("half_width cannot be negative."))
         return {"x": _number(values["x"], "x"), "half_width": half_width}
     if operation in {"normalize_interval_area", "normalize_interval_mean"}:
-        _check_keys(values, {"lower", "upper"}, N_("Interval normalisation"))
+        area = operation == "normalize_interval_area"
+        _check_keys(values, {"lower", "upper", "interpolate_limits"} if area else {"lower", "upper"},
+                    N_("Interval normalisation"))
         if "lower" not in values or "upper" not in values:
             raise DataValidationError(_("Interval normalisation needs lower and upper X limits."))
         lower, upper = sorted((_number(values["lower"], "lower"), _number(values["upper"], "upper")))
         if lower == upper:
             raise DataValidationError(_("The normalisation interval must have a nonzero width."))
-        return {"lower": lower, "upper": upper}
+        result = {"lower": lower, "upper": upper}
+        if values.get("interpolate_limits"):
+            result["interpolate_limits"] = True
+        return result
     raise DataValidationError(_("Unknown preprocessing operation: {operation}").format(operation=operation))
 
 
@@ -198,6 +203,30 @@ def _local_polynomial_weights(xs: np.ndarray, window: int, order: int, derivativ
         weights[start:stop] = (pseudo_inverse[:, derivative, :] * math.factorial(derivative)
                                / scale[:, None] ** derivative)
     return columns, weights
+
+
+def check_filter_windows(x: np.ndarray, y: np.ndarray, operation: str, parameters: Mapping[str, Any]) -> None:
+    """Reject a Savitzky-Golay window with too few distinct X for its polynomial.
+
+    The local polynomial is then not determined by the data. Not called when a
+    recorded step is replayed, so that every saved project still opens.
+    """
+    p = normalise_parameters(operation, parameters)
+    if operation != "derivative" and p.get("method") != "savgol":
+        return
+    order = p["polyorder"] if operation == "derivative" else p["order"]
+    x = np.asarray(x, dtype=float)
+    xs = x[_usable_order(x, np.asarray(y, dtype=float))]
+    window = p["window"]
+    if len(xs) < window:
+        return  # filter_matrix reports this.
+    distinct = np.r_[0, np.cumsum(np.diff(xs) > 0)]
+    fewest = int(np.min(distinct[window - 1:] - distinct[:len(xs) - window + 1])) + 1
+    if fewest <= order:
+        raise DataValidationError(
+            _("A window of {window} points contains only {count} distinct X values because some X values are "
+              "repeated; a polynomial of order {order} needs at least {needed}. Use a larger window or average "
+              "the repeated points first.").format(window=window, count=fewest, order=order, needed=order + 1))
 
 
 def filter_matrix(x: np.ndarray, y: np.ndarray, operation: str, parameters: Mapping[str, Any]):
@@ -267,7 +296,7 @@ def propagate_filter(matrix, minus: np.ndarray, plus: np.ndarray | None = None) 
 
     Lower/upper output errors take the lower/upper input error for positive
     weights and the opposite one for negative weights (as in
-    ``scale_interval``). Unusable rows return NaN.
+    :func:`scale_interval`). Unusable rows return NaN.
     """
     plus = minus if plus is None else plus
     positive = matrix.copy()
@@ -286,6 +315,25 @@ def propagate_filter(matrix, minus: np.ndarray, plus: np.ndarray | None = None) 
 # ---------------------------------------------------------------------------
 # Normalisations
 # ---------------------------------------------------------------------------
+
+def _interval_area_coefficients(x: np.ndarray, finite: np.ndarray, lower: float, upper: float) -> np.ndarray:
+    """``c`` with ``c·y`` = integral from ``lower`` to ``upper`` of the lines joining the points."""
+    xs = x[finite]
+    if lower < xs[0] or upper > xs[-1]:
+        # Beyond the data there is nothing to interpolate: integrate what was measured.
+        lower, upper = max(lower, xs[0]), min(upper, xs[-1])
+    if not lower < upper:
+        raise DataValidationError(_("The normalisation interval lies outside the data."))
+    span = np.diff(xs)
+    low, high = np.clip(lower, xs[:-1], xs[1:]), np.clip(upper, xs[:-1], xs[1:])
+    width = high - low
+    with np.errstate(divide="ignore", invalid="ignore"):
+        middle = np.where(span > 0, ((low + high) / 2 - xs[:-1]) / span, 0.0)
+    coefficients = np.zeros_like(x)
+    coefficients[finite[:-1]] += width * (1 - middle)
+    coefficients[finite[1:]] += width * middle
+    return coefficients
+
 
 def coefficient_normalization(x: np.ndarray, y: np.ndarray, operation: str,
                               parameters: Mapping[str, Any]) -> tuple[float, np.ndarray]:
@@ -318,11 +366,14 @@ def coefficient_normalization(x: np.ndarray, y: np.ndarray, operation: str,
     else:
         lower, upper = p["lower"], p["upper"]
         inside = finite[(xs >= lower) & (xs <= upper)]
-        if operation == "normalize_interval_mean":
+        if operation == "normalize_interval_area" and p.get("interpolate_limits"):
+            coefficients = _interval_area_coefficients(x, finite, lower, upper)
+        elif operation == "normalize_interval_mean":
             if not len(inside):
                 raise DataValidationError(_("No data point lies inside the normalisation interval."))
             coefficients[inside] = 1.0 / len(inside)
         else:
+            # Steps recorded before version 1.7.2: from the first to the last inner point.
             if len(inside) < 2:
                 raise DataValidationError(_("The normalisation interval must contain at least two points."))
             steps = np.diff(x[inside]) / 2
@@ -338,7 +389,7 @@ def _finite_or_zero(values: np.ndarray) -> np.ndarray:
 
 
 def scale_interval(minus, plus, factor):
-    """Lower and upper errors after multiplication; a negative factor swaps them."""
+    """Lower and upper error of ``factor * y``; a negative factor swaps them."""
     magnitude = np.abs(factor)
     return (np.where(factor < 0, plus, minus) * magnitude, np.where(factor < 0, minus, plus) * magnitude)
 
@@ -419,4 +470,5 @@ __all__ = [
     "filter_matrix",
     "normalise_parameters",
     "propagate_filter",
+    "scale_interval",
 ]

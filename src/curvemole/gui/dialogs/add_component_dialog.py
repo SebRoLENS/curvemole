@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
 from curvemole.core.data import Curve
 from curvemole.core.function_catalog import function_doc
 from curvemole.core.models import Component
+from curvemole.core.number_parsing import format_numbers, parse_numbers
 from curvemole.core.plugin_identity import function_tooltip
 from curvemole.core.registry import FunctionRegistry
 from curvemole.gui.dialogs._shared import (
@@ -28,6 +29,7 @@ from curvemole.gui.dialogs._shared import (
 )
 from curvemole.gui.function_picker import FunctionComboBox
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.gui.number_input import numbers_accepted
 from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
@@ -60,6 +62,10 @@ class AddComponentDialog(QDialog):
         self.add_as_background.setToolTip(self.tr("Mark this function as part of the spectrum background."))
         self.spline_nodes = QLineEdit()
         self.spline_nodes_label = QLabel(self.tr("Spline x nodes"))
+        self.spline_nodes.setPlaceholderText("0; 2.5; 10")
+        self.spline_nodes.setToolTip(self.tr(
+            "Separate the nodes with semicolons, for example 0; 2.5; 10. "
+            "A comma inside a number is a decimal comma."))
         self.spline_help = QLabel(
             self.tr("For manual initialization, select nodes on the graph after pressing OK. Otherwise edit the node values below.")
         )
@@ -68,7 +74,7 @@ class AddComponentDialog(QDialog):
             finite_x = curve.x[~curve.invalid]
             if len(finite_x):
                 nodes = [np for np in (float(min(finite_x)), float(np_median(finite_x)), float(max(finite_x)))]
-                self.spline_nodes.setText(", ".join(f"{value:.8g}" for value in nodes))
+                self.spline_nodes.setText(format_numbers(nodes))
         self.description = QLabel()
         self.description.setWordWrap(True)
         form.addRow(self.tr("Function"), self.function)
@@ -114,9 +120,7 @@ class AddComponentDialog(QDialog):
         identifier = self.function.currentData()
         metadata = self.options_widget.metadata()
         if identifier == "cubic_spline":
-            metadata["x_nodes"] = [
-                float(value.strip()) for value in self.spline_nodes.text().split(",") if value.strip()
-            ]
+            metadata["x_nodes"] = parse_numbers(self.spline_nodes.text())
             import math
             nodes = metadata["x_nodes"]
             if any(not math.isfinite(node) for node in nodes) or any(
@@ -182,6 +186,8 @@ class AddComponentDialog(QDialog):
             self.validation_error.setText(str(exc))
 
     def accept(self) -> None:
+        if not numbers_accepted(self):
+            return
         try:
             self.component()
             self.options_widget.remember()

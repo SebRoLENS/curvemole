@@ -158,13 +158,21 @@ def baseline_for_curve(result: FitResult, curve_id: str) -> FitResult:
         curve_outputs={curve_id: output},
         statistics=(copy.deepcopy(result.statistics) if single else
                     _global_statistics({curve_id: output}, len(indices), result.settings.loss)),
-        warnings=copy.deepcopy(result.warnings),
+        warnings=_curve_warnings(result, curve_id),
         settings=copy.deepcopy(result.settings),
         provenance=select_fit_record(result.provenance, curve_id),
         free_parameter_paths=[result.free_parameter_paths[i] for i in indices],
         covariance=matrices["covariance"],
         correlation=matrices["correlation"],
     )
+
+
+def _curve_warnings(result: FitResult, curve_id: str) -> list[str]:
+    """The warnings of ``curve_id``'s own fit; every one if the record predates them."""
+    for execution in result.provenance.get("executions", []):
+        if isinstance(execution, dict) and execution.get("curve_ids") == [curve_id] and "warnings" in execution:
+            return list(execution["warnings"])
+    return copy.deepcopy(result.warnings)
 
 
 def _shared_output(output):

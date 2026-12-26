@@ -123,7 +123,8 @@ def _validate_transformation(value: Any) -> list[str]:
                     if set(expression.variables) - {target} or expression.references:
                         errors.append(_("custom formula may use only {target}").format(target=target))
                 else:
-                    compile_column_formula(formula, target)
+                    expression = compile_column_formula(formula, target)
+                expression.check_argument_counts()
             except CurveMoleError as exc:
                 errors.append(str(exc))
     else:

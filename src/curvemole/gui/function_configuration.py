@@ -13,12 +13,10 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFormLayout,
     QHeaderView,
     QLabel,
     QLineEdit,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -26,8 +24,10 @@ from PySide6.QtWidgets import (
 )
 
 from curvemole.core.errors import CurveMoleError
+from curvemole.core.number_parsing import parse_number
 from curvemole.core.parameters import Parameter
 from curvemole.gui.app_settings import settings_for
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.gui.parameter_limits import _NUMERICAL_FLOORS
 from curvemole.i18n import _
 
@@ -71,13 +71,13 @@ class FunctionOptionsWidget(QWidget):
             except (ValueError, CurveMoleError):
                 value = spec.default
             if spec.kind == "integer":
-                control = QSpinBox()
+                control = IntegerSpinBox()
                 control.setRange(int(spec.minimum if spec.minimum is not None else -2147483647),
                                  int(spec.maximum if spec.maximum is not None else 2147483647))
                 control.setValue(value)
                 control.valueChanged.connect(lambda *_: self.changed.emit())
             elif spec.kind == "number":
-                control = QDoubleSpinBox()
+                control = NumberSpinBox()
                 control.setDecimals(12)
                 control.setRange(spec.minimum if spec.minimum is not None else -1e100,
                                  spec.maximum if spec.maximum is not None else 1e100)
@@ -167,6 +167,8 @@ class FunctionOptionsDialog(QDialog):
         layout.addWidget(buttons)
 
     def accept(self):
+        if not numbers_accepted(self):
+            return
         try:
             self.options.metadata()
             self.options.remember()
@@ -225,7 +227,8 @@ class InitialParametersTable(QTableWidget):
         for row in range(self.rowCount()):
             name = self.item(row, 0).text()
             try:
-                value, lower, upper = (float(self.item(row, col).text().strip().replace("∞", "inf")) for col in (1, 2, 3))
+                value, lower, upper = (
+                    parse_number(self.item(row, col).text(), allow_infinite=True) for col in (1, 2, 3))
                 spec = specs[name]
                 if not math.isfinite(value) or math.isnan(lower) or math.isnan(upper):
                     raise ValueError(self.tr("Use a finite initial value and valid limits."))

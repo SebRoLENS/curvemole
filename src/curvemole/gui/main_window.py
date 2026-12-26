@@ -69,16 +69,17 @@ from PySide6.QtWidgets import (
 )
 from shiboken6 import getCppPointer
 
+from curvemole.core.batch_mapping import BatchMapping, ImportStructureError
 from curvemole.core.calculator import apply_calculator_request
 from curvemole.core.data import Curve, CurveState, Series
-from curvemole.core.errors import ConstraintError
+from curvemole.core.errors import ConstraintError, DataValidationError
 from curvemole.core.export import export_bundle, export_function_parameters
 from curvemole.core.fitting import (
     FitPlan,
     FitResult,
     FitSettings,
 )
-from curvemole.core.importers import ImportColumnError, ImportPreview, import_file
+from curvemole.core.importers import ImportColumnError, ImportPreview, detect_config, import_file
 from curvemole.core.initialization import (
     PeakSuggestion,
     initialise_peak_component,
@@ -117,6 +118,7 @@ from curvemole.gui.dialogs import (
 from curvemole.gui.dock_collapse import DockCollapseControls, DockViewport
 from curvemole.gui.external import open_with_host_application
 from curvemole.gui.legacy_updates import _update_notification_due  # noqa: F401
+from curvemole.gui.number_input import get_number
 from curvemole.gui.panels import (
     CalculatorPanel,
     DiagnosticsPanel,
@@ -1843,9 +1845,8 @@ class MainWindow(QMainWindow):
         colour_offset = len(self.project.curves)
         imported_ids = set()
         destination_id = None
-        shared_mapping = None
-        shared_config = None
-        position_mapping = None
+        shared = None
+        excluded = []
         use_positions = False
         apply_all = False
         batch = getattr(self, "_external_import_batch", None)
@@ -1856,18 +1857,21 @@ class MainWindow(QMainWindow):
                 if batch is not None:
                     batch.index = index
                 curves = None
-                file_mapping = shared_mapping
                 missing_column = None
                 remember_choice = False
                 if apply_all:
-                    preview = ImportPreview(path, shared_config)
+                    preview = None
                     try:
-                        curves = preview.curves(position_mapping if use_positions else shared_mapping)
-                    except ImportColumnError as exc:
+                        preview = ImportPreview(path, shared.config)
+                        if shared.wants_own_config(preview.frame):
+                            preview = ImportPreview(path, detect_config(path))
+                        curves = preview.curves(shared.resolve(preview.frame, by_position=use_positions))
+                    except DataValidationError as exc:
                         missing_column = str(exc)
-                        if not use_positions:
+                        if (not use_positions and isinstance(exc, ImportColumnError)
+                                and not isinstance(exc, ImportStructureError)):
                             try:
-                                preview.check_columns(position_mapping)
+                                preview.check_columns(shared.resolve(preview.frame, by_position=True))
                             except ImportColumnError:
                                 pass
                             else:
@@ -1878,7 +1882,9 @@ class MainWindow(QMainWindow):
                                     return
                                 if decision == "position":
                                     use_positions = remember_choice
-                                    curves = preview.curves(position_mapping)
+                                    curves = preview.curves(shared.resolve(preview.frame, by_position=True))
+                    if curves is not None and (extra := shared.additional_columns(preview.frame)):
+                        excluded.append((Path(path).name, extra))
                 if curves is None:
                     with transient_widget(ImportMappingDialog(path, batch_size=len(paths), parent=self)) as dialog:
                         if missing_column is not None:
@@ -1918,12 +1924,11 @@ class MainWindow(QMainWindow):
                         file_config = dialog.config()
                         share_mapping = dialog.apply_all.isChecked()
                         if missing_column is None or remember_choice or share_mapping:
-                            shared_mapping = file_mapping
-                            shared_config = file_config
                             apply_all = share_mapping
                             use_positions = dialog.match_column_positions.isChecked()
                             if apply_all:
-                                position_mapping = shared_mapping.by_position(dialog.inspection.columns)
+                                shared = BatchMapping.confirmed(
+                                    file_mapping, file_config, dialog.inspection.preview)
                     curves = import_file(path, file_mapping, file_config)
                 for curve in curves:
                     curve.colour = default_palette[
@@ -1946,6 +1951,13 @@ class MainWindow(QMainWindow):
             self._notify(self.tr("Imported %n curve(s).", "", len(series.curves)))
             from curvemole.core.importers import non_numeric_summary
 
+            if excluded:
+                self._notify(self.tr(
+                    "Columns not present in the first file were not imported: {files}. "
+                    "Import these files separately to choose their columns."
+                ).format(files="; ".join(
+                    f"{name} ({', '.join(columns[:5])}{', …' if len(columns) > 5 else ''})"
+                    for name, columns in excluded)), warning=True)
             if (issues := non_numeric_summary(series.curves)) is not None:
                 self._notify(issues, warning=True)
         except Exception as exc:
@@ -2852,7 +2864,7 @@ class MainWindow(QMainWindow):
                           modified_curve_ids=set(after))
 
     def set_mask_tolerance(self) -> None:
-        value, ok = QInputDialog.getDouble(
+        value, ok = get_number(
             self,
             self.tr("Mask transfer tolerance"),
             self.tr("Maximum |x_target − x_source| for point-mask transfer:"),

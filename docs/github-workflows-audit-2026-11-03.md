@@ -274,6 +274,7 @@ e DOI beta richiedono anche `!cancelled()`. CI cancella l'intera run PR superata
 su main conserva una coda non cancellabile, perché può contenere pubblicazioni.
 Testing builds mantiene la politica esistente: completa la run corrente e
 conserva quella pendente più recente, senza costruire ogni commit intermedio.
+(Aggiornamento: con `queue: max` ora esegue tutte le run in attesa, in ordine.)
 I test controllano anche i limiti dei job e la coerenza dei lock dei writer.
 
 ### 3.17 Cache, conservazione artifact e istruzioni obsolete — priorità bassa

@@ -371,6 +371,9 @@ not `parameters`. Creation uses only valid function parameter specs: missing key
 use defaults, unknown initial keys are ignored, and values are clipped to spec
 bounds. Later explicit parameter validation rejects invalid values.
 
+The table lists the eight basic functions; `curvemole functions list` prints every
+built-in ID, and the manual (section 8) describes all of them.
+
 | Built-in ID | Parameters/defaults | Convention/metadata |
 | --- | --- | --- |
 | `gaussian` | `area=1`, `center=0`, `sigma=1` | Signed integrated area; Gaussian standard deviation; FWHM = `2.354820045*sigma` |
@@ -383,9 +386,9 @@ bounds. Later explicit parameter validation rejects invalid values.
 | `cubic_spline` | `y0=0` ... | Required `metadata={"x_nodes": [...]}`; at least two finite increasing nodes |
 
 Peak widths have lower bound `np.finfo(np.float64).tiny` (about 2.2e-308); area/center may be
-negative. Two-node splines use `np.interp` linear interpolation with constant
-endpoint tails. Splines with three or more nodes use natural cubic boundaries
-and cubic extrapolation. Components are not automatically marked as
+negative. Splines use natural cubic boundaries (two nodes give a straight line) and
+continue as a straight line outside the nodes, with the slope at the end node,
+whatever the number of nodes. Components are not automatically marked as
 background: set `.is_background=True`. Other component fields: `enabled=True`,
 `group=None`, `metadata`, `id`, `name`, `function_id`, `parameters`, `operator`,
 `output_scale=1.0` (multiplies the component output).
@@ -857,7 +860,8 @@ instrument noise.
 `FitResult` fields: `success`, `mode`, `message`, `status`, `evaluations`,
 `parameters`, `curve_outputs`, `statistics`, `warnings`, `settings`,
 `free_parameter_paths`, `covariance`, `correlation`, `timestamp`,
-`elapsed_seconds`, `cancelled`, `paused_curve_id`, `provenance`.
+`elapsed_seconds`, `cancelled`, `paused_curve_id`, `provenance`, `x_warnings`
+(the warnings about X uncertainties, also included in `warnings`).
 
 `parameters[path]` is `ParameterEstimate` with `path`, `value`, `standard_error`,
 `ci_low`, `ci_high`, `minimum`, `maximum`, `status`, `link`, `at_bound`, `fixed`,

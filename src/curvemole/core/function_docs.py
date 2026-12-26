@@ -232,10 +232,15 @@ def builtin_docs() -> dict[str, MethodDoc]:
             good_for=["XPS core levels of metals and conductors with an asymmetric tail"],
             avoid_when=["You need a peak area (the DS area diverges for alpha > 0)",
                         "Instrumental broadening matters (convolve with a Gaussian)"],
-            parameters={"amplitude": "Height of the alpha = 0 Lorentzian limit.", "center": "Line position.",
+            parameters={"amplitude": "Height of the alpha = 0 Lorentzian limit (the maximum is higher).",
+                        "center": "Line position; for alpha > 0 the maximum lies at slightly higher x.",
                         "gamma": "Lifetime half width.", "alpha": "Asymmetry (singularity index), 0 = Lorentzian."},
             typical_values={"alpha": "0.05-0.2 for metals"},
-            notes=["The tail extends to higher x (binding-energy axis). For a kinetic-energy axis, reverse the axis."],
+            notes=["The tail extends to higher x (binding-energy axis). For a kinetic-energy axis, reverse the axis.",
+                   "With alpha = 0.1 the maximum lies 0.08 gamma above center and is 1.06 times amplitude; with "
+                   "alpha = 0.2, 0.18 gamma and 1.13 times.",
+                   "The FWHM is searched within 200 gamma of center; above alpha of about 0.8 the upper "
+                   "half-maximum lies beyond it and no FWHM is reported."],
             references=["S. Doniach, M. Šunjić, J. Phys. C 3, 285 (1970)."]),
         MethodDoc(
             "tch_pseudo_voigt", "Thompson-Cox-Hastings pseudo-Voigt with separate Gaussian and Lorentzian FWHM.",

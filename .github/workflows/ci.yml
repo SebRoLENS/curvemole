@@ -25,7 +25,7 @@ jobs:
       candidate: ${{ steps.plan.outputs.candidate }}
       plugins_only: ${{ steps.plan.outputs.plugins_only }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 1
       - id: plan
@@ -37,8 +37,9 @@ jobs:
     uses: ./.github/workflows/validate.yml
     with:
       source_ref: ${{ github.sha }}
-      # Plugin-only changes cannot affect the source tests; lint still runs and
-      # the plugins job validates the submission on Linux, Windows and macOS.
+      # Plugin-only changes skip the source matrix. Lint and the quick job, with every
+      # source test that reads the plugins, still run, and the plugins job validates
+      # the submission on Linux, Windows and macOS.
       run_tests: ${{ needs.plan.outputs.plugins_only != 'true' }}
 
   release:

@@ -13,7 +13,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGroupBox,
     QLabel,
@@ -27,6 +26,7 @@ from PySide6.QtWidgets import (
 from curvemole.core.fitting import FitMode
 from curvemole.core.sequential_fit import SequentialFitPlan
 from curvemole.gui.app_settings import settings_for
+from curvemole.gui.number_input import NumberSpinBox
 
 
 def _checked_curve_ids(dialog: Any) -> list[str]:
@@ -165,14 +165,14 @@ def build_sequential_controls(dialog: Any) -> None:
     dialog.sequential_monitor_residuals.setChecked(
         settings.value("sequential/monitor_residuals", True, type=bool)
     )
-    dialog.sequential_residual_ratio = QDoubleSpinBox()
+    dialog.sequential_residual_ratio = NumberSpinBox()
     dialog.sequential_residual_ratio.setRange(1.01, 1000.0)
     dialog.sequential_residual_ratio.setDecimals(2)
     dialog.sequential_residual_ratio.setSingleStep(0.25)
     dialog.sequential_residual_ratio.setValue(
         float(settings.value("sequential/residual_ratio", 2.5))
     )
-    dialog.sequential_residual_delta = QDoubleSpinBox()
+    dialog.sequential_residual_delta = NumberSpinBox()
     dialog.sequential_residual_delta.setRange(0.0, 100.0)
     dialog.sequential_residual_delta.setDecimals(2)
     dialog.sequential_residual_delta.setSuffix(" %")
@@ -192,7 +192,7 @@ def build_sequential_controls(dialog: Any) -> None:
     dialog.sequential_monitor_parameters.setChecked(
         settings.value("sequential/monitor_parameters", True, type=bool)
     )
-    dialog.sequential_parameter_change = QDoubleSpinBox()
+    dialog.sequential_parameter_change = NumberSpinBox()
     # The change is |after - before| / max(|before|, |after|, scale): it cannot
     # exceed 200 %. A limit of 200 % never pauses, also for saved limits above
     # 200 % (allowed up to 1.7.0), which the box caps there.

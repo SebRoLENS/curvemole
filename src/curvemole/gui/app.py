@@ -167,9 +167,12 @@ def _open_paths(window: MainWindow, values: Sequence[str]) -> None:
         return
     paths = [Path(value) for value in values if value and Path(value).exists()]
     projects = [path for path in paths if path.suffix.lower() == ".fitproj"]
-    if projects:
-        window.open_project(projects[0])
     data = [str(path) for path in paths if path.suffix.lower() != ".fitproj"]
+    if projects:
+        from curvemole.gui.external_files import open_external_project
+
+        if not open_external_project(window, projects, data):
+            return
     if data:
         window.import_data(data)
 
@@ -246,6 +249,9 @@ class CurveMoleMainWindow(MainWindow):
                 self.tr("CurveMole could not update the desktop integration:\n{error}").format(error=exc),
             )
             return
+        for problem in result.refresh_problems:
+            # Best effort: desktops also pick the files up at the next login.
+            self._log(f"{self.tr('Desktop integration')}: {problem}")
         detail = (
             self.tr("The existing launcher was adopted and updated.")
             if result.adopted_existing_launcher
