@@ -2012,6 +2012,22 @@ def export(context):
         "thermal_model",
         "pressure_error",
         "warnings",
+        # Added after version 1.3.0: everything needed to repeat the calculation.
+        "reference_wavelength_nm",
+        "reference_temperature_K",
+        "scale_A_GPa",
+        "scale_B",
+        "thermal_shift_nm",
+        "x_axis_medium",
+        "eta",
+        "background_fixed",
+        *(name for name, _label in ENTERED_UNCERTAINTIES.values()),
+        *ENTERED_UNCERTAINTIES,
+        "reference_same_instrument",
+        "background_lag1_autocorrelation",
+        "correlated_noise_factor",
+        "correlated_noise_corrected",
+        "free_background_pressure_GPa",
     ]
     with Path(context.path).open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns)
@@ -2021,6 +2037,13 @@ def export(context):
             if not meta:
                 continue
             row = {key: meta.get(key) for key in columns}
+            if meta.get("pressure_GPa") is not None and meta.get("settings"):
+                used = settings(meta["settings"])
+                A, B = PRESSURE_SCALES[used["pressure_scale"]].coefficients
+                row.update({key: used[key] for key in (
+                    "reference_temperature_K", "x_axis_medium", "eta", "background_fixed", "reference_same_instrument",
+                    *ENTERED_UNCERTAINTIES)})
+                row.update(reference_wavelength_nm=reference_wavelength(used), scale_A_GPa=used[A], scale_B=used[B])
             row.update(
                 spectrum=curve.name,
                 thermal_model=meta.get("settings", {}).get("thermal_model"),

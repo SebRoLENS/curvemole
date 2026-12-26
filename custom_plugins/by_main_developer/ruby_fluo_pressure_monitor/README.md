@@ -4,22 +4,20 @@
 
 Extract the ZIP and select the enclosed plugin folder in CurveMole’s Plugin Manager.
 
-Version 1.2.1. Fits ruby fluorescence spectra with **two pseudo-Voigt peaks,
+Fits ruby fluorescence spectra with **two pseudo-Voigt peaks,
 independent free FWHM values and a fixed mixing parameter η = 0.5**. It estimates
 a linear background, refines the doublet and calculates pressure from R1, the
 peak at the longer wavelength. All processing is local.
 
 ## Requirements and installation
 
-Requires **CurveMole 0.25.2 or later** with the existing generic panel services.
-On newer hosts, periodic refresh copies only the active spectrum, linked models
-and this plugin's settings, omitting historical fits and uncertainty samples.
-Polling pauses while the panel is hidden. Older hosts retain the full-snapshot
-fallback.
-Persistent series routing uses the newer automatic import processor API. On
-supporting hosts this plugin declares one **Ruby fluorescence** series per project.
-CurveMole preserves the series after a user rename. Earlier versions of CurveMole
-can still load this plugin and use their own import layout.
+Requires **CurveMole 1.5.0 or later**. The panel refreshes from a copy of only the
+active spectrum, linked models and this plugin's settings. CurveMole 1.7.1 and earlier
+copy all models, so in projects where that is slow the panel refreshes less often;
+model edits then appear within 3 seconds. Polling pauses while the panel is hidden.
+The plugin declares one **Ruby fluorescence** series per project. CurveMole preserves
+the series after a user rename.
+
 1. In **File > Plugin Manager > Choose plugin folder…**, choose this directory.
 2. Select `ruby_fluo_pressure_monitor`, review its source and choose
    **Review and trust selected plugin…**.
@@ -95,7 +93,8 @@ Each acquisition is undoable.
 
 ## Fitting workflow
 
-The X axis must be increasing wavelength in **nm**. Search limits, prominence,
+The X axis must be increasing wavelength in **nm**. An axis labelled with another
+known unit (for example cm⁻¹ or eV) is refused; a missing unit is accepted. Search limits, prominence,
 allowed peak separation and width limits are configurable.
 
 1. Detect a candidate doublet and estimate initial widths from the data.
@@ -111,6 +110,11 @@ allowed peak separation and width limits are configurable.
    joint background refinement if desired. The stored model keeps the same
    constraints as the recorded fit. Unlocking the line for manual refinement
    changes the model and requires a new fit before uncertainty analysis.
+   At ±2 FWHM a Lorentzian tail is still about 6% of the peak, and a curved
+   background is not a line, so the fixed line can be biased. After each fit the plugin
+   repeats the peak fit with the line free, only as a check: if the pressure would
+   change by more than 2σ (and 0.001 GPa) it warns and reports both values. The
+   result itself does not change unless you turn off **Fix the background…**.
 5. Use the longer-wavelength center, R1, for pressure calculation. The final band
    mask remains active and editable; it is never reinstalled over manual edits.
 
@@ -119,7 +123,8 @@ allowed peak separation and width limits are configurable.
 The panel, import log, report and CSV include pressure and its **1σ fit uncertainty**.
 For wavelength-corrected center `L = R1 − thermal_shift`, the propagation is
 
-`u(P) = abs((A / lambda_ref) * (L / lambda_ref) ** (B − 1)) * u(R1)`.
+`u(P) = abs((A / lambda_ref) * (L / lambda_ref) ** (B − 1)) * u(R1)`
+(for Ruby2020, `abs(A / lambda_ref * (1 + 2 B (L / lambda_ref − 1))) * u(R1)`).
 
 `u(R1)` is the center's standard error from CurveMole's fit covariance, including
 its correlations with other free fit parameters. This is first-order uncertainty
@@ -132,6 +137,16 @@ and the CSV field is blank; it never invents a zero uncertainty. After mask/mode
 edits, the saved pressure and uncertainty remain visible with a stale warning.
 Recalculate after a fresh fit updates both; without a refit, the new pressure
 can be evaluated but no fit uncertainty is claimed.
+
+The fit covariance assumes **independent noise** in neighbouring points. Smoothing,
+interpolation or the detector's resolution correlate them, and u(R1) is then too
+small. The plugin measures the autocorrelation ρ(k) of the background residuals,
+after removing slow trends, and warns with the factor `√(1 + 2 Σρ(k))` when it is
+significant and above 1.2. **Correct the fit uncertainty for correlated noise** (off by
+default) multiplies the fit uncertainty by that factor. In simulated spectra with
+first-order autoregressive noise (ρ = 0.6) the uncorrected uncertainty was about half
+the true scatter; the corrected one agreed with it within a few percent. The block
+bootstrap below covers only the separately fitted line, not this effect.
 
 **Calculate full pressure uncertainty** is off by default. Enable it for
 new acquisitions or for a previously fitted ruby. The pressure appears as soon
@@ -146,7 +161,7 @@ fit evaluations per replica. Leaving the evaluation limit at its default reuses
 the original fit's limit. The settings apply to new acquisitions and when
 recalculating existing spectra.
 
-- For a fixed background, 200 moving-block residual draws resample the recorded
+- For a fixed background, moving-block residual draws (500 by default) resample the recorded
   background regions without crossing masked gaps. Each replica perturbs the
   fixed line coefficients and refits the peaks on unchanged peak intensities.
   The pressure spread estimates the uncertainty of the separately fitted line.
@@ -157,11 +172,22 @@ recalculating existing spectra.
   range and with its published coefficients, the plugin treats these bounds as
   rectangular Type B uncertainties and divides by √3. It combines the fit,
   background and scale terms in quadrature, assuming independence. The scale
-  term is shared by measurements using the same calibration.
+  term is shared by measurements using the same calibration. Down to −0.25 GPa, where
+  a ruby at ambient pressure can fall, the scale term uses |P|.
+- **Temperature, λ₀ and wavelength calibration** often dominate below a few GPa, but only
+  you know them. Enter their standard uncertainties (1σ) in **Calibration and fit
+  settings…**; 0 means unknown, and the result then names what is not included. Near
+  room temperature and ambient pressure 1 K is about 0.019 GPa and 0.01 nm on λ₀ is
+  about 0.027 GPa. They are propagated to first order and added in quadrature.
+- If λ₀ was measured **with the same instrument**, tick that option: a calibration error
+  then moves R1 and λ₀ together, and only the small part `(1 − λ/λ₀)` of it remains.
+  Errors of λ₀, calibration and scale are common to all spectra that share them: they do
+  not average out, and they largely cancel in differences between such spectra.
 
 The panel and exports retain the individual contributions and give the reason
-when an uncertainty cannot be calculated. This calculation excludes the
-instrument's wavelength calibration, temperature and reference wavelength uncertainties.
+when an uncertainty cannot be calculated. Without entered values the calculation excludes
+the instrument's wavelength calibration, temperature and reference wavelength uncertainties.
+A negative pressure is flagged when it is below zero by more than 2σ and 0.02 GPa.
 
 Unresolved doublets or failed fits retain the raw acquisition and an error without
 a pressure. Strong overlap, parameters at bounds and solver diagnostics are flagged
@@ -179,6 +205,10 @@ or an unknown temperature.
 Both sample and reference temperatures must be in the selected correction's range.
 This plugin limits operation to 600 K and does not extrapolate temperature.
 These choices are not an exhaustive catalog of historical ruby calibrations.
+Relative to 296 K, Ragan and Datchi differ by about 0.07 nm (0.2 GPa) at 15 K, 0.10 nm
+(0.3 GPa) at 50 K and 0.07 nm at 500 K. Below 50 K the plugin warns: the Ragan cubic turns
+back below 49.5 K (up to 0.025 nm), and the piecewise Datchi correction jumps by
+0.0095 nm at 50 K, as published.
 
 The default pressure scale is **Mao–Xu–Bell (1986)**, with A = 1904 GPa and
 B = 7.665. Its default ambient-pressure reference is **694.281 nm at 296 K**,
@@ -191,8 +221,27 @@ corrected_wavelength = R1_center − thermal_shift
 P = A/B × [(corrected_wavelength/reference_wavelength)^B − 1]
 ```
 
+**Reference λ₀.** Both scales depend only on λ/λ₀, so λ₀ belongs to the ruby, the instrument
+and the temperature, not to the scale. The two defaults differ (694.281 and 694.25 nm):
+switching scale therefore also shifts the pressure by about 0.085 GPa, even at ambient
+pressure. The settings show this warning, and every result states the λ₀, temperature and
+X-axis convention used. **Use the Mao–Xu–Bell λ₀ below for both scales** removes the
+difference; it is off by default. Best practice, also recommended by Shen et al., is to
+measure λ₀ on a ruby from the same batch at ambient pressure, under the same conditions,
+and enter it with its temperature.
+
+**Air or vacuum.** The X axis and λ₀ must be wavelengths in the same medium. The default
+λ₀ values agree with wavelengths in **air** (694.281 nm in air is 694.473 nm in vacuum); Shen
+et al. do not state the medium. An axis in vacuum, or computed as 10⁷/ν̃ from absolute
+wavenumbers, used with these defaults adds about **0.53 GPa**. Either enter a λ₀ in vacuum, or
+set **X axis wavelengths** to *Vacuum, with λ₀ in air*: R1 is then converted with the
+Ciddor (1996) index of standard air. By default nothing is converted.
+
 The alternative **IPPS Ruby2020** scale (Shen et al., 2020) uses independently
-editable defaults A = 1870 GPa, B = 5.63 and λ₀ = 694.25 nm:
+editable defaults A = 1870 GPa, B = 5.63 and λ₀ = 694.25 nm. The paper gives this λ₀ only
+as "near 694.25 nm at ambient conditions", without a temperature; the plugin applies its
+reference temperature (296 K) to it. If your λ₀ refers to 298 K, set that temperature: the
+difference is about 0.04 GPa.
 
 ```text
 x = corrected_wavelength/ruby2020_reference_wavelength − 1
@@ -225,13 +274,22 @@ Sources:
 - Hemley, Mao & Struzhkin (2005), [ruby pressure scale accuracy](https://journals.iucr.org/s/issues/2005/02/00/xg5001/index.html).
 - Ragan, Gustavsen & Schiferl (1992), [doi:10.1063/1.351951](https://doi.org/10.1063/1.351951), Eq. (3).
 - Datchi et al. (2007), [doi:10.1080/08957950701659593](https://doi.org/10.1080/08957950701659593), Eqs. (1)–(4).
+- Ciddor (1996), refractive index of air, [doi:10.1364/AO.35.001566](https://doi.org/10.1364/AO.35.001566).
+
+The Datchi article is not openly available, so its constants were checked on secondary
+sources: [arXiv:2303.01204](https://arxiv.org/abs/2303.01204) (supplement) quotes 694.281 nm at
+296 K, the leading term 0.00746 nm/K up to 900 K and the line 0.00726(1) nm/K up to 600 K;
+the code of [OceanDAC](https://github.com/Traecp/OceanDAC) uses the same coefficients for both
+cubics, the −0.887 nm plateau and the 50 K limit. The Ruby2020 constants were checked in the
+[accepted manuscript](https://par.nsf.gov/servlets/purl/10253512).
 
 ## Results and compatibility
 
 Models, masks, results and the settings used for each acquisition are stored in
 its project. **Tools > Analysis > Ruby fluorescence: results and references** shows
 the report; **File > Exporters > Ruby fluorescence: export pressures as CSV** exports
-the table. Results describe the last automatic or explicitly requested pressure calculation.
+the table. Each CSV row contains the coefficients, λ₀, temperatures and options needed to repeat
+the calculation; stored notes and warnings are in English. Results describe the last automatic or explicitly requested pressure calculation.
 Later edits are flagged until Recalculate is pressed.
 
 CurveMole 1.4.2 and later support calibrated, one-dimensional, single-region

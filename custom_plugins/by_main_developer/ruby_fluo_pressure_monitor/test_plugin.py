@@ -260,6 +260,13 @@ def test_english_report_and_csv(tmp_path):
     assert float(rows[0]["R1_nm"]) == pytest.approx(695.2, abs=1e-5)
     assert float(rows[0]["pressure_GPa"]) == pytest.approx(report[0]["pressure_GPa"])
     assert rows[0]["thermal_model"] == "ragan"
+    # The row alone is enough to repeat the calculation.
+    row = {key: float(rows[0][key]) for key in ("R1_nm", "thermal_shift_nm", "reference_wavelength_nm",
+                                                "scale_A_GPa", "scale_B", "reference_temperature_K")}
+    ratio = (row["R1_nm"] - row["thermal_shift_nm"]) / row["reference_wavelength_nm"]
+    assert row["scale_A_GPa"] / row["scale_B"] * (ratio ** row["scale_B"] - 1) == pytest.approx(
+        float(rows[0]["pressure_GPa"]))
+    assert row["reference_temperature_K"] == 296 and rows[0]["x_axis_medium"] == "as_reference"
     assert float(rows[0]["pressure_std_GPa"]) == pytest.approx(report[0]["pressure_std_GPa"])
 
 
