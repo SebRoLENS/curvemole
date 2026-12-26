@@ -159,11 +159,12 @@ class PluginHost:
         self.help_menu.aboutToShow.connect(self._refresh_help)
         self.refresh()
 
-    def context(self, owner: str, path: str | None = None, *, with_services: bool = False) -> PluginContext:
+    def context(self, owner: str, path: str | None = None, *, with_services: bool = False,
+                snapshot: ProjectSnapshot | None = None) -> PluginContext:
         window = self.window
         from curvemole.gui.plugin_services import PluginServices
 
-        return PluginContext(self._snapshots.capture(window.project), window.active_curve_id,
+        return PluginContext(snapshot or self._snapshots.capture(window.project), window.active_curve_id,
                              tuple(window.curve_tree.selected_curve_ids()), owner, path,
                              services=PluginServices(self, owner) if with_services else None)
 
@@ -392,11 +393,14 @@ class PluginHost:
                 self.window.plot_workspace.plot.removeItem(item)
 
     def emit(self, event: str) -> None:
+        # One snapshot per event: it is immutable, each hook expands its own copy.
+        snapshot = None
         for entry in extensions.values("hooks"):
             if entry.owner in self.window.plugin_manager.errors:
                 continue
             try:
-                entry.callback(event, self.context(entry.owner))
+                snapshot = snapshot or self._snapshots.capture(self.window.project)
+                entry.callback(event, self.context(entry.owner, snapshot=snapshot))
             except Exception as exc:
                 self.window._log(str(exc))
                 self.refresh()

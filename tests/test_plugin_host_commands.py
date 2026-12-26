@@ -113,3 +113,22 @@ def test_services_refuse_worker_threads(host):
     assert "save_settings" in raised[0] and "worker thread" in raised[0]
     services.save_settings({"a": 1})
     assert services.settings() == {"a": 1}
+
+
+def test_hooks_of_one_event_share_a_snapshot_but_not_their_copies(host, monkeypatch):
+    seen = []
+
+    def hook(event, context):
+        seen.append(context.project.curves[0].name)
+        context.project.curves[0].name = "changed by a hook"
+
+    api = PluginAPI(host.window.plugin_manager, OWNER)
+    for index in range(3):
+        api.add("hooks", f"hook{index}", "Hook", hook)
+    captured = []
+    store = host.window.plugin_host._snapshots
+    capture = store.capture
+    monkeypatch.setattr(store, "capture", lambda project: captured.append(1) or capture(project))
+    host.window.plugin_host.emit("project_refreshed")
+    assert seen == ["c"] * 3 and len(captured) == 1
+    assert host.window.project.curves[0].name == "c"
