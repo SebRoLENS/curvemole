@@ -441,9 +441,10 @@ class CalculatorPanel(QWidget):
                 enabled = False
                 self.result_targets.setText(self.tr("Choose the operand spectrum."))
             elif operand in targets:
-                self.result_targets.setText(result + "\n" + self.tr(
+                warning = self.tr(
                     "⚠ The operand “{name}” is also a spectrum to change: it is combined with itself.").format(
-                        name=self.operand.currentText()))
+                        name=self.operand.currentText())
+                self.result_targets.setText(f"{result}\n{warning}")
         self.apply_button.setEnabled(enabled)
         self.restore_button.setEnabled(self._has_curves if count is None else count > 0)
         self.restore_button.setToolTip(self.tr("Restore original data for this scope. Undo remains available."))

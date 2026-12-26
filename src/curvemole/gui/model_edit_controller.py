@@ -142,8 +142,9 @@ class ModelEditController(QObject):
                 "Delete {function} from {spectrum}? This action can be undone."
             ).format(function=names[0][1], spectrum=names[0][0])
         else:
-            question = window.tr("Delete the selected components? This action can be undone.") + "\n\n" + "\n".join(
-                [f"{spectrum} / {function}" for spectrum, function in names[:12]] + ["…"] * (count > 12))
+            question = "\n".join([
+                window.tr("Delete the selected components? This action can be undone."), "",
+                *(f"{spectrum} / {function}" for spectrum, function in names[:12]), *["…"] * (count > 12)])
         if Qt.mightBeRichText(question):  # names are plain text
             question = html.escape(question).replace("\n", "<br>")
         grouped: dict[str, set[str]] = defaultdict(set)
