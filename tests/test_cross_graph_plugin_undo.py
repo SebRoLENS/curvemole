@@ -167,3 +167,29 @@ def test_plugin_services_native_commands_survive_full_graph_restores(cross_windo
         np.testing.assert_array_equal(restored.y, np.full(9, 50.))
     else:
         assert restored.active_mask == "edited"
+
+
+def acquisition(name, results=False):
+    project = Project(name)
+    project.add_series(Series(name, [Curve(name, np.arange(5.), np.arange(5.))]))
+    if results:
+        curve = project.curves[0].id
+        project.results = {"fit_by_curve": {curve: {"values": np.arange(3.)}}, "note": {"values": np.arange(2.)}}
+    return project
+
+
+def test_import_into_a_series_can_be_redone_after_a_plugin_undo(cross_window):
+    window, curves, _ = cross_window
+    destination = window.project.dataset.series[0]
+    window.project.results["fit_by_curve"] = {curves[0]: {"values": np.arange(2.)}}
+    window.folder_import.commit(acquisition("added", results=True), destination=destination, automatic=False)
+    added = destination.curves[-1].id
+    plugin_checkpoint(window)
+    window.undo_stack.undo()
+    assert [curve.id for curve in window.project.curves] == curves
+    assert set(window.project.results["fit_by_curve"]) == {curves[0]} and "note" not in window.project.results
+    window.undo_stack.redo()
+    assert [curve.id for curve in window.project.dataset.series[0].curves] == [curves[0], added]
+    assert set(window.project.results["fit_by_curve"]) == {curves[0], added}
+    assert window.active_curve_id == added
+    assert set(window.project.models) == {*curves, added}

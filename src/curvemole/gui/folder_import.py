@@ -7,6 +7,7 @@ import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 
+import numpy as np
 from PySide6.QtCore import QCoreApplication, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
@@ -32,6 +33,7 @@ from curvemole.core.data import DEFAULT_CURVE_COLOUR, Series
 from curvemole.core.extensions import extensions
 from curvemole.core.fitting import CancellationToken
 from curvemole.core.folder_import import (
+    CURVE_RESULT_MAPS,
     FolderScan,
     merge_acquisition_results,
     plan_import_series,
@@ -52,6 +54,22 @@ def _colour_imports(curves, palette, offset=0):
         if curve.colour.upper() == DEFAULT_CURVE_COLOUR:
             curve.colour = min(order, key=used.__getitem__)
             used[curve.colour] += 1
+
+
+def _same_record(left, right):
+    """Equality of plain result records, including arrays, across project copies."""
+    if left is right:
+        return True
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_same_record(left[key], right[key]) for key in left)
+    if isinstance(left, (list, tuple)) and isinstance(right, (list, tuple)):
+        return len(left) == len(right) and all(map(_same_record, left, right))
+    if isinstance(left, np.ndarray) or isinstance(right, np.ndarray):
+        return np.array_equal(left, right)
+    try:
+        return bool(left == right) or (left != left and right != right)
+    except (TypeError, ValueError):
+        return False
 
 
 def load_curves(path, x_column=0, y_column=1):
@@ -614,14 +632,23 @@ class FolderImportController:
         component_before = window.selected_component_id
         active_after = incoming[-1 if automatic else 0].id
         added_ids = {group.id for group in added_groups}
+        # Undo of a general plugin command replaces the whole Project: redo/undo find
+        # series and results in the current one by id/key, never through these objects.
+        added_records = {key: value for key, value in results.items() if key in CURVE_RESULT_MAPS}
         changed_results = {key: value for key, value in merged_results.items()
-                           if key not in previous_results or value is not previous_results[key]}
+                           if key not in added_records
+                           and (key not in previous_results or value is not previous_results[key])}
         added_curves = [(group, tuple(group.curves)) for group in added_groups]
+        appended = [(target.id, target.name, dict(target.metadata), tuple(curves)) for target, curves in appends]
 
         def redo():
             # All validation/copying precedes QUndoStack.push: a Python exception
             # from a Qt redo virtual cannot be relied on to abort that push.
-            for target, curves in appends:
+            for identity, name, metadata, curves in appended:
+                target = next((item for item in window.project.dataset.series if item.id == identity), None)
+                if target is None:
+                    target = Series(name, id=identity, metadata=dict(metadata))
+                    window.project.dataset.series.append(target)
                 target.curves.extend(curves)
             for group, curves in added_curves:
                 retained = next((item for item in window.project.dataset.series if item.id == group.id), None)
@@ -632,6 +659,8 @@ class FolderImportController:
                     retained.curves[:0] = curves
             window.project.models.update(next_models)
             window.project.results.update(changed_results)
+            for key, records in added_records.items():
+                window.project.results[key] = {**window.project.results.get(key, {}), **records}
             if follow:
                 window.active_curve_id = active_after
                 window.selected_component_id = None
@@ -644,8 +673,15 @@ class FolderImportController:
             ]
             for identity in ids:
                 window.project.models.pop(identity, None)
+            for key, records in added_records.items():
+                remaining = {item: value for item, value in window.project.results.get(key, {}).items()
+                             if item not in records and item not in ids}
+                if remaining or key in previous_results:
+                    window.project.results[key] = remaining
+                else:
+                    window.project.results.pop(key, None)
             for key, value in changed_results.items():
-                if window.project.results.get(key) is value:
+                if key in window.project.results and _same_record(window.project.results[key], value):
                     if key in previous_results:
                         window.project.results[key] = previous_results[key]
                     else:
