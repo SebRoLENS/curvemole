@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import inspect
 from pathlib import Path
 
 import numpy as np
@@ -98,10 +99,60 @@ def robust_z(values):
     return (values - center) / scale
 
 
+#: Points used to estimate the noise around each channel.
+NOISE_WINDOW = 31
+
+
+def _local_noise(values):
+    """Noise standard deviation around each channel, for signal-dependent noise.
+
+    Counting noise grows with the signal, so one scale for the whole spectrum
+    mistakes ordinary fluctuations on an intense band for spikes. Fourth
+    differences cancel the baseline and all but the narrowest bands; their
+    running median ignores isolated spikes.
+    """
+    from scipy.ndimage import median_filter
+
+    values = np.asarray(values, dtype=float)
+    # Binomial weights 1, -4, 6, -4, 1: noise of variance s^2 gives 70 s^2.
+    difference = np.abs(np.diff(values, 4)) / (0.6745 * np.sqrt(70.0))
+    noise = median_filter(difference, size=min(NOISE_WINDOW, len(difference)), mode="mirror")
+    return np.maximum(np.pad(noise, 2, mode="edge"), _count_step(values))
+
+
+def _count_step(values):
+    """Size of one count when most neighbouring channels are equal, else 0.
+
+    At very low counts the median noise vanishes and any count would stand out.
+    """
+    steps = np.abs(np.diff(values))
+    changes = steps[steps > 64 * np.finfo(float).eps * float(np.max(np.abs(values)))]
+    if max(20, 0.05 * len(steps)) <= len(changes) < 0.5 * len(steps):
+        return float(np.median(changes))
+    return 0.0
+
+
+def _signal_z(residual, noise):
+    """Robust score using the larger of the spectrum-wide and the local noise."""
+    centered = residual - np.median(residual)
+    scale = 1.4826 * np.median(np.abs(centered))
+    if not np.isfinite(scale) or scale <= np.finfo(float).eps:
+        scale = np.std(residual)
+    scale = np.maximum(scale, noise)
+    usable = scale > np.finfo(float).eps
+    return np.divide(centered, scale, out=np.zeros_like(centered), where=usable)
+
+
 def _validate_xy(x, y):
     x, y = np.asarray(x, float), np.asarray(y, float)
-    if len(x) != len(y) or len(x) < 15 or not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
+    if len(x) != len(y) or len(x) < 15:
         raise ValueError(_("The spectrum needs at least 15 finite x/y points."))
+    invalid = int(np.count_nonzero(~(np.isfinite(x) & np.isfinite(y))))
+    if invalid:
+        raise ValueError(ngettext(
+            "The spectrum has {count} point without a finite x or y value. Remove it first.",
+            "The spectrum has {count} points without a finite x or y value. Remove them first.",
+            invalid).format(count=invalid))
     difference = np.diff(x)
     if not (np.all(difference > 0) or np.all(difference < 0)):
         raise ValueError(_("The x axis must be strictly monotonic."))
@@ -148,18 +199,21 @@ def _groups(flags, grow, max_width):
     # (_peak_morphology), and only drop runs far wider than any accepted spike.
     longest = 3 * max(int(max_width), 1) + 2 * grow
     for group in groups:
-        start, end = max(0, group[0] - grow), min(len(flags) - 1, group[-1] + grow)
+        # Keep the end points outside: a repair needs a measured point on each side.
+        start, end = max(1, group[0] - grow), min(len(flags) - 2, group[-1] + grow)
         if end - start + 1 <= longest:
             result.append((start, end))
     return result
 
 
-def _peak_morphology(y, start, end, max_width, peaks=None):
+def _peak_morphology(y, start, end, max_width, peaks=None, window=11):
     """Return the local peak and its FWHM-like prominence width.
 
     A modified-Z residual can be narrow even at the apex of a broad Raman/IR
     band. Measuring width on the original signal rejects that high-pass
-    artefact before it becomes a candidate.
+    artefact before it becomes a candidate. The prominence is measured within
+    a neighbourhood: from the foot of the whole band, a spike on its apex would
+    be given the width of the band and never be reported.
     """
     from scipy.signal import find_peaks, peak_prominences, peak_widths
 
@@ -172,10 +226,11 @@ def _peak_morphology(y, start, end, max_width, peaks=None):
     peak = int(peaks[np.argmax(y[peaks])])
     if not np.isclose(y[peak], np.max(y[start : end + 1]), rtol=1e-12, atol=1e-12):
         return None
-    prominence = float(peak_prominences(y, [peak])[0][0])
+    reach = max(2 * int(window) + 1, 4 * int(max_width) + 1)
+    prominence = float(peak_prominences(y, [peak], wlen=reach)[0][0])
     if not np.isfinite(prominence) or prominence <= np.finfo(float).eps:
         return None
-    width = float(peak_widths(y, [peak], rel_height=0.5)[0][0])
+    width = float(peak_widths(y, [peak], rel_height=0.5, wlen=reach)[0][0])
     if not np.isfinite(width) or width > float(max_width):
         return None
     return peak, width
@@ -205,6 +260,19 @@ def _confidence(score, threshold, width, max_width, repeated=False):
     return "Uncertain"
 
 
+def _has_line_wings(y, peak, noise):
+    """Whether the channels beside a single-point peak also carry some of its signal.
+
+    Even a line only one point wide (half height) leaves about 6 % of its height
+    in both neighbours; a cosmic ray confined to one channel leaves none.
+    """
+    if not 2 <= peak < len(y) - 2:
+        return True  # too close to the end to tell
+    base = np.interp([-1, 0, 1], [-2, 2], [y[peak - 2], y[peak + 2]])
+    excess = y[peak - 1 : peak + 2] - base
+    return bool(max(excess[0], excess[2]) > max(4 * noise[peak], 0.03 * excess[1]))
+
+
 def detect_single(x, y, threshold=10.0, window=11, max_width=5, grow=1):
     """Whitaker–Hayes style modified-Z detection of positive, narrow spikes."""
     x, y = _validate_xy(x, y)
@@ -212,23 +280,27 @@ def detect_single(x, y, threshold=10.0, window=11, max_width=5, grow=1):
     from scipy.signal import find_peaks
 
     window = max(3, int(window) | 1)
-    residual_z = robust_z(y - median_filter(y, size=window, mode="nearest"))
+    noise = _local_noise(y)
+    residual_z = _signal_z(y - median_filter(y, size=window, mode="nearest"), noise)
     derivative_z = np.abs(robust_z(np.diff(y)))
     edges = np.zeros(len(y), dtype=bool)
     hit = derivative_z >= threshold * 0.65
     edges[:-1] |= hit
     edges[1:] |= hit
     flags = (residual_z >= threshold) & edges
-    margin = min(window // 2, len(y) // 4)
-    flags[:margin] = flags[-margin:] = False
+    # The first and last points have no neighbour on one side to repair from.
+    flags[[0, -1]] = False
     candidates = []
     peaks, _properties = find_peaks(y)
     for start, end in _groups(flags, int(grow), int(max_width)):
-        morphology = _peak_morphology(y, start, end, max_width, peaks)
+        morphology = _peak_morphology(y, start, end, max_width, peaks, window)
         if morphology is None:
             continue
-        _peak, width = morphology
+        peak, width = morphology
         score = float(np.max(residual_z[start : end + 1]))
+        confidence = _confidence(score, threshold, width, max_width)
+        if confidence == "Safe" and _has_line_wings(y, peak, noise):
+            confidence = "Possible"
         candidates.append(
             Candidate(
                 start,
@@ -236,7 +308,7 @@ def detect_single(x, y, threshold=10.0, window=11, max_width=5, grow=1):
                 score,
                 SOURCE_MODIFIED_Z,
                 interpolate_interval(x, y, start, end),
-                confidence=_confidence(score, threshold, width, max_width),
+                confidence=confidence,
                 peak_width=width,
             )
         )
@@ -254,46 +326,123 @@ def _onto_grid(curve, target_x):
     return np.asarray(PchipInterpolator(x[order], y[order])(target_x))
 
 
-def ensemble_reference(target, selected):
-    """Robust median of repeated spectra after iterative affine intensity alignment."""
+def _align_intensity(other, y):
+    """Slope and offset bringing ``other`` onto the intensity scale of ``y``.
+
+    Both spectra are noisy. Ordinary least squares then underestimates the slope,
+    down to zero for a line on a flat baseline, and the line itself would look
+    like a feature of ``y`` alone. Deming regression allows for both errors.
+    """
+    from scipy.ndimage import median_filter
+
+    noise_y, noise_other = _local_noise(y), _local_noise(other)
+    variance_y, variance_other = np.median(noise_y) ** 2, np.median(noise_other) ** 2
+    height = np.abs(other - np.median(other))
+
+    def refit(mask, slope):
+        first, second = other[mask], y[mask]
+        first, second = first - first.mean(), second - second.mean()
+        sxx, syy, sxy = np.mean(first**2), np.mean(second**2), np.mean(first * second)
+        structure = sxx - variance_other
+        if sxy <= 0 or structure <= 5 * variance_other * np.sqrt(2 / mask.sum()):
+            return slope  # nothing but noise: keep the assumed exposure ratio
+        if variance_other <= np.finfo(float).tiny:
+            return sxy / sxx
+        ratio = variance_y / variance_other
+        gap = syy - ratio * sxx
+        return (gap + np.sqrt(gap**2 + 4 * ratio * sxy**2)) / (2 * sxy)
+
+    # Medians over five points remove spikes before comparing the overall intensities.
+    smooth_y, smooth_other = median_filter(y, 5, mode="nearest"), median_filter(other, 5, mode="nearest")
+    spread = np.std(smooth_other)
+    starts = [1.0, refit(np.ones(len(y), dtype=bool), 1.0)]
+    if spread > np.finfo(float).eps:
+        starts.append(float(np.std(smooth_y) / spread))
+    best = None
+    for slope in starts:
+        for _iteration in range(6):
+            offset = np.median(y - slope * other)
+            # Intense lines have more noise and may vary a little between
+            # acquisitions; only a clear disagreement is a spike in either.
+            tolerance = np.sqrt(noise_y**2 + (slope * noise_other) ** 2 + (0.1 * slope * height) ** 2)
+            tolerance = np.maximum(tolerance, np.finfo(float).eps * max(1.0, np.max(np.abs(y))))
+            distance = np.abs(y - slope * other - offset) / tolerance
+            mask = distance < 4.5
+            cost = float(np.mean(np.minimum(distance, 4.5) ** 2))
+            if best is None or cost < best[0]:
+                best = cost, slope, offset, mask
+            if mask.sum() < 10:
+                break
+            updated = refit(mask, slope)
+            if np.isclose(updated, slope, rtol=1e-9):
+                break
+            slope = updated
+    _cost, slope, offset, mask = best
+    if mask.sum() >= 10:
+        offset = np.mean((y - slope * other)[mask])
+    return slope, offset
+
+
+def _aligned_repeats(target, selected):
+    """The other acquisitions, on the grid and intensity scale of ``target``."""
     x, y = _validate_xy(target.x, target.y)
     if len(selected) < 3:
         raise ValueError(_("Select at least three repeated spectra, including the active spectrum."))
-    aligned = [y]
+    aligned = []
     for curve in selected:
         if curve.id == target.id:
             continue
         other = _onto_grid(curve, x)
-        mask = np.ones(len(y), dtype=bool)
-        for _iteration in range(4):
-            if mask.sum() < 10:
-                break
-            slope, offset = np.polyfit(other[mask], y[mask], 1)
-            scaled = slope * other + offset
-            z = np.abs(robust_z(y - scaled))
-            mask = z < 4.5
+        slope, offset = _align_intensity(other, y)
         aligned.append(slope * other + offset)
-    return np.median(np.vstack(aligned), axis=0)
+    return np.vstack(aligned)
+
+
+def _combine_repeats(aligned):
+    """Reference from the other acquisitions: their median.
+
+    The spectrum under test is left out; included, it would be its own reference
+    wherever it is the median, which makes the noise look too small. Two
+    spectra have no median: use their mean, or the lower one where they disagree
+    (a spike in one of them).
+    """
+    if len(aligned) != 2:
+        return np.median(aligned, axis=0)
+    difference = aligned[0] - aligned[1]
+    disagree = np.abs(_signal_z(difference, _local_noise(difference))) > 5
+    return np.where(disagree, np.min(aligned, axis=0), np.mean(aligned, axis=0))
+
+
+def ensemble_reference(target, selected):
+    """Robust reference from the other repeated spectra after affine intensity alignment."""
+    return _combine_repeats(_aligned_repeats(target, selected))
 
 
 def detect_ensemble(target, selected, threshold=10.0, window=11, max_width=5, grow=1):
+    from scipy.ndimage import median_filter
     from scipy.signal import find_peaks
 
     x, y = _validate_xy(target.x, target.y)
-    reference = ensemble_reference(target, selected)
-    residual_z = robust_z(y - reference)
-    derivative_z = np.abs(robust_z(np.diff(y - reference)))
+    aligned = _aligned_repeats(target, selected)
+    reference = _combine_repeats(aligned)
+    residual = y - reference
+    # A narrow sample line is noisier than its surroundings: the scatter of the
+    # other acquisitions at the same channels shows by how much.
+    scatter = 1.4826 * median_filter(np.median(np.abs(aligned - reference), axis=0), size=3, mode="nearest")
+    local = 1.4826 * median_filter(np.abs(residual - np.median(residual)), size=NOISE_WINDOW, mode="mirror")
+    noise = np.maximum.reduce([_local_noise(residual), scatter, local])
+    residual_z = _signal_z(residual, np.maximum(noise, _count_step(y)))
+    derivative_z = np.abs(robust_z(np.diff(residual)))
     edges = np.zeros(len(y), dtype=bool)
     hit = derivative_z >= threshold * 0.5
     edges[:-1] |= hit
     edges[1:] |= hit
     flags = (residual_z >= threshold) & edges
-    margin = min((int(window) | 1) // 2, len(y) // 4)
-    flags[:margin] = flags[-margin:] = False
+    flags[[0, -1]] = False
     candidates = []
     peaks, _properties = find_peaks(y)
     for start, end in _groups(flags, int(grow), int(max_width)):
-        morphology = _peak_morphology(y, start, end, max_width, peaks)
+        morphology = _peak_morphology(y, start, end, max_width, peaks, window)
         if morphology is None:
             continue
         _peak, width = morphology
@@ -325,6 +474,7 @@ def cosmic_ray_panel(context):
     from PySide6.QtGui import QColor
     from PySide6.QtWidgets import (
         QAbstractItemView,
+        QCheckBox,
         QComboBox,
         QDoubleSpinBox,
         QFormLayout,
@@ -357,6 +507,7 @@ def cosmic_ray_panel(context):
             self.curve_hash = None
             self.base_x = self.base_y = None
             self.candidates = []
+            self.detection = None
             self._updating = False
             self._plot_session = None
             layout = QVBoxLayout(self)
@@ -471,6 +622,22 @@ def cosmic_ray_panel(context):
             row.addWidget(none_button)
             row.addWidget(remove)
             layout.addLayout(row)
+            self.mask_repaired = QCheckBox(_("Mask repaired points"))
+            self.mask_repaired.setObjectName("mask_repaired")
+            self.mask_repaired.setEnabled(self.can_mask())
+            self.mask_repaired.setToolTip(
+                _("Exclude the repaired points from fits through the active mask. They stay visible, "
+                  "and the same Undo step restores them.")
+                if self.can_mask() else
+                _("Requires CurveMole 1.7.2 or later. Mask the repaired intervals yourself before fitting.")
+            )
+            layout.addWidget(self.mask_repaired)
+            repaired_note = QLabel(
+                _("Repaired points are interpolated, not measured, and keep the uncertainty of the "
+                  "spike. Unless they are masked, a fit counts them as independent data.")
+            )
+            repaired_note.setWordWrap(True)
+            layout.addWidget(repaired_note)
             self.accept = QPushButton(_("Accept modifications"))
             self.accept.setObjectName("accept_modifications")
             self.accept.setToolTip(
@@ -486,6 +653,14 @@ def cosmic_ray_panel(context):
             self.timer.timeout.connect(self.refresh_visible)
             self.timer.start()
             self.refresh()
+
+        @staticmethod
+        def can_mask():
+            """Whether this CurveMole can mask the repaired points in the same Undo step."""
+            try:
+                return "mask_rows" in inspect.signature(services.apply_y_replacement).parameters
+            except (AttributeError, TypeError, ValueError):
+                return False
 
         def guard(self, callback):
             try:
@@ -632,6 +807,8 @@ def cosmic_ray_panel(context):
             curve = self.current(snapshot)
             if curve is None:
                 raise ValueError(_("Select a spectrum first."))
+            if curve.id != self.curve_id or curve.content_hash != self.curve_hash:
+                self.candidates = []  # marked on other data
             self.base_x, self.base_y, self.curve_id = curve.x.copy(), curve.y.copy(), curve.id
             self.curve_hash = curve.content_hash
             args = (
@@ -640,6 +817,16 @@ def cosmic_ray_panel(context):
                 self.max_width.value(),
                 self.grow.value(),
             )
+            # A new detection must not discard what the user marked by hand.
+            manual = [c for c in self.candidates if c.source == SOURCE_MANUAL]
+            # Record what was used here: the controls may change before Accept.
+            detection = {
+                "method": DETECTION_METHODS[self.method.currentIndex()],
+                "threshold": args[0],
+                "median_window": args[1],
+                "max_width": args[2],
+                "grow": args[3],
+            }
             if self.method.currentIndex() == 0:
                 self.candidates = detect_single(curve.x, curve.y, *args)
             else:
@@ -647,6 +834,14 @@ def cosmic_ray_panel(context):
                 if curve.id not in {c.id for c in chosen}:
                     chosen.append(curve)
                 self.candidates = detect_ensemble(curve, chosen, *args)
+                detection["references"] = [
+                    {"id": c.id, "name": c.name} for c in chosen if c.id != curve.id
+                ]
+            self.detection = detection
+            self.candidates = sorted(manual + [
+                c for c in self.candidates
+                if not any(m.start <= c.start and c.end <= m.end for m in manual)
+            ], key=lambda c: c.start)
             self.update_table()
             self.update_plot()
             self.status.setText(self.candidate_summary())
@@ -794,10 +989,14 @@ def cosmic_ray_panel(context):
             result = cleaned_values(self.base_y, chosen)
             metadata = copy.deepcopy(curve.metadata.get(METADATA_KEY, {}))
             history = list(metadata.get("history", []))
+            automatic = any(c.source != SOURCE_MANUAL for c in chosen)
+            mask_rows = None
+            if self.mask_repaired.isChecked() and self.can_mask():
+                mask_rows = sorted({row for c in chosen for row in range(c.start, c.end + 1)})
             history.append(
                 {
-                    "method": DETECTION_METHODS[self.method.currentIndex()],
-                    "threshold": self.threshold.value(),
+                    **(self.detection if automatic else {"method": SOURCE_MANUAL}),
+                    "masked": mask_rows is not None,
                     "intervals": [
                         {
                             "x_min": float(min(curve.x[c.start], curve.x[c.end])),
@@ -821,6 +1020,7 @@ def cosmic_ray_panel(context):
                 description=_("Accept cosmic-ray corrections"),
                 metadata_key=METADATA_KEY,
                 metadata=metadata,
+                **({} if mask_rows is None else {"mask_rows": mask_rows}),
             )
             self.candidates = []
             self.base_y = result
@@ -833,7 +1033,10 @@ def cosmic_ray_panel(context):
                 "Accepted {count} correction. Use Undo to restore the original spectrum.",
                 "Accepted {count} corrections. Use Undo to restore the original spectrum.",
                 len(chosen),
-            ).format(count=len(chosen)))
+            ).format(count=len(chosen)) + " " + (
+                _("The repaired points are masked.") if mask_rows is not None else
+                _("The repaired points are not masked: mask them before fitting if they matter.")
+            ))
 
     return CosmicRayPanel()
 

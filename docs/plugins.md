@@ -699,9 +699,9 @@ path is not re-imported within the session. Failed files are retried after chang
 or via **Retry failed files**. Closing the panel keeps the session running;
 **Stop automatic import** ends it. Switching projects stops the session.
 
-Calibrated 1D WinSpec SPE 2.x acquisitions are supported alongside text inputs;
-SPE 3.x, uncalibrated axes and image/multiple-ROI acquisitions require export to
-calibrated X/Y text first. SPE columns are wavelength in nm followed by one intensity
+Calibrated 1D WinSpec SPE 2.x and LightField SPE 3.x acquisitions are supported
+alongside text inputs; uncalibrated axes and image/multiple-ROI acquisitions require
+export to calibrated X/Y text first. SPE columns are wavelength in nm followed by one intensity
 column per frame. Automatic import includes every calibrated frame.
 
 ### Nonmodal monitor panels
@@ -736,7 +736,9 @@ Fit and mask ranges follow the new X; model parameters do not, and the user is w
 `apply_y_replacement(curve_id, values, description=..., metadata_key=...,
 metadata=...)` validates and commits one finite, full-length Y array as an
 ordinary undoable transformation; it preserves the x grid and invalidates stale
-fit results. Use it only after an explicit user confirmation in a panel.
+fit results. From CurveMole 1.7.2, `mask_rows` (row indices) also excludes
+those rows through the active mask in the same Undo step; check
+`inspect.signature` before passing it. Use it only after an explicit user confirmation in a panel.
 `edit_data_points(curve_id, axes="xy")` opens the native point editor for the
 currently active, visible spectrum; `axes` may be `"x"`, `"y"` or `"xy"`.
 Opening the editor does not alter data. Subsequent drags and deletions use the
@@ -807,8 +809,8 @@ These lightweight contexts omit models, fit results, history and plugin settings
 by default. Newer hosts accept `include_models=True` and `include_settings=True`.
 The models option copies all models to preserve parameter links to other spectra;
 the settings option copies only this owner's settings. `active_model_snapshot()`
-is a feature-detectable shortcut for those two options with only the active
-spectrum. It omits fit outputs, uncertainty samples and history, making it useful
+is a feature-detectable shortcut with only the active spectrum, its model, the models
+its parameter links reach and this owner's settings. It omits fit outputs, uncertainty samples and history, making it useful
 for periodically displaying derived values from model parameters. Use the full
 `snapshot()` when fit outputs or history are needed. Pause preview polling while the
 panel is hidden.

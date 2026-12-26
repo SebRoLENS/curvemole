@@ -33,11 +33,11 @@ msgstr "Columna de datos negativa"
 msgid "At least two points are required"
 msgstr "Se requieren al menos dos puntos"
 
+msgid "The Fityk project is too large to import."
+msgstr "El proyecto Fityk es demasiado grande para importarlo."
+
 msgid "Choose a Fityk .fit project"
 msgstr "Elige un proyecto .fit de Fityk"
-
-msgid "The Fityk project is too large to import."
-msgstr ""
 
 msgid "This is not a Fityk project (.fit saved state or script)"
 msgstr "Esto no es un proyecto de Fityk (estado guardado .fit o script)"
@@ -51,8 +51,27 @@ msgstr "Espectros, máscaras activas y modelos compatibles de picos/fondo"
 msgid "Spline requires at least two X/Y nodes"
 msgstr "La spline requiere al menos dos nodos X/Y"
 
+msgid "Spline X nodes must be strictly increasing"
+msgstr "Los nodos X de la spline deben ser estrictamente crecientes"
+
+#, python-brace-format
+msgid "{parameter} was computed from other parameters ({expression}); it is now independent"
+msgstr "{parameter} se calculaba a partir de otros parámetros ({expression}); ahora es independiente"
+
+#, python-brace-format
+msgid "the limits of {parameter} exclude its saved value; they were not imported"
+msgstr "los límites de {parameter} excluyen el valor guardado; no se han importado"
+
+#, python-brace-format
+msgid "the limits of {parameter} have no equivalent and were not imported"
+msgstr "los límites de {parameter} no tienen equivalente y no se han importado"
+
+#, python-brace-format
+msgid "{parameter} was fixed and has no equivalent; it can now change in a fit"
+msgstr "{parameter} era fijo y no tiene equivalente; ahora puede cambiar en un ajuste"
+
 msgid "The data file does not contain readable numeric columns."
-msgstr ""
+msgstr "El archivo de datos no contiene columnas numéricas legibles."
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."
@@ -71,12 +90,23 @@ msgid "Unsupported function {name}"
 msgstr "Función no compatible {name}"
 
 #, python-brace-format
+msgid "the limits of {parameter} are not valid; they were not imported"
+msgstr "los límites de {parameter} no son válidos; no se han importado"
+
+msgid "The file is not UTF-8: check accented letters in titles."
+msgstr "El archivo no está en UTF-8: compruebe las letras acentuadas de los títulos."
+
+#, python-brace-format
 msgid "No readable Fityk spectra found. {details}"
 msgstr "No se encontraron espectros de Fityk legibles. {details}"
 
 #, python-brace-format
-msgid "Skipped: {warnings}"
-msgstr "Omitido: {warnings}"
+msgid "Not imported or changed: {warnings}"
+msgstr "No importado o modificado: {warnings}"
+
+#, python-brace-format
+msgid "The Fityk project cannot be read: {error}"
+msgstr "No se puede leer el proyecto Fityk: {error}"
 
 #, python-brace-format
 msgid "Transformation or zero-shift was not applied: {command}"
@@ -87,19 +117,53 @@ msgid "@{index}: fewer than two points"
 msgstr "@{index}: menos de dos puntos"
 
 #, python-brace-format
+msgid "${variable} was shared by several parameters that are not all linked now"
+msgstr "${variable} era compartido por varios parámetros, que ahora no están todos vinculados"
+
+#, python-brace-format
+msgid "{count} more message is stored in the project."
+msgid_plural "{count} more messages are stored in the project."
+msgstr[0] "{count} mensaje más está guardado en el proyecto."
+msgstr[1] "{count} mensajes más están guardados en el proyecto."
+
+#, python-brace-format
 msgid "Unresolved Fityk variable: {name}"
 msgstr "Variable de Fityk sin resolver: {name}"
+
+#, python-brace-format
+msgid "Command not imported: {command}"
+msgstr "Comando no importado: {command}"
+
+#, python-brace-format
+msgid "@{index}: {count} data point is missing from the file or unreadable"
+msgid_plural "@{index}: {count} data points are missing from the file or unreadable"
+msgstr[0] "@{index}: {count} punto falta en el archivo o no es legible"
+msgstr[1] "@{index}: {count} puntos faltan en el archivo o no son legibles"
+
+#, python-brace-format
+msgid "@{index}: no positive uncertainties; the spectrum is not weighted"
+msgstr "@{index}: ninguna incertidumbre positiva; el espectro no está ponderado"
+
+#, python-brace-format
+msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"
+msgstr "@{index} %{name}: los datos activos se extienden más allá de los nodos de la spline, donde CurveMole continúa la curva de forma distinta a Fityk"
+
+msgid "PseudoVoigt shape must be within [0, 1]"
+msgstr "La forma de PseudoVoigt debe estar en [0, 1]"
 
 #, python-brace-format
 msgid "@{index}: inline model functions were not imported"
 msgstr "@{index}: no se importaron las funciones de modelo en línea"
 
 #, python-brace-format
-msgid "Dataset @{index} has missing point indices"
-msgstr "Al conjunto de datos @{index} le faltan índices de puntos"
+msgid "@{index}: {count} point without a positive uncertainty is left out of fits"
+msgid_plural "@{index}: {count} points without a positive uncertainty are left out of fits"
+msgstr[0] "@{index}: {count} punto sin incertidumbre positiva queda fuera de los ajustes"
+msgstr[1] "@{index}: {count} puntos sin incertidumbre positiva quedan fuera de los ajustes"
 
-msgid "PseudoVoigt shape must be within [0, 1]"
-msgstr "La forma de PseudoVoigt debe estar en [0, 1]"
+#, python-brace-format
+msgid "@{index}: the data file has no uncertainties. Fityk weights such data by max(1, sqrt(y)); here the fit is not weighted"
+msgstr "@{index}: el archivo de datos no tiene incertidumbres. Fityk pondera estos datos con max(1, sqrt(y)); aquí el ajuste no está ponderado"
 
 msgid "PseudoVoigtA shape must be within [0, 1]"
 msgstr "La forma de PseudoVoigtA debe estar en [0, 1]"
