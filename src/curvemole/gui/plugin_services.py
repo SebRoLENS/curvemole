@@ -334,6 +334,7 @@ class PluginServices:
 
         from curvemole.core.calculator import apply_custom_formula
         from curvemole.core.data import Series
+        from curvemole.core.importers import non_numeric_summary
         from curvemole.core.project import Project
         from curvemole.gui.folder_import import load_curves
 
@@ -381,6 +382,8 @@ class PluginServices:
         for group in groups:
             acquisition.add_series(group)
         window.folder_import.commit(acquisition, automatic=False, follow=True)
+        if (issues := non_numeric_summary(acquisition.curves)) is not None:
+            window._notify(issues, warning=True)
         return {"series": [g.id for g in groups],
                 "curves": [c.id for g in groups for c in g.curves]}
 
