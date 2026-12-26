@@ -25,7 +25,7 @@ curvemole run workflow.yml --json
 
 `fit` and `fit-series` initialise peaks from the automatic suggestions. Use
 `--peaks N` to fit the N most prominent peaks (a warning reports additional
-candidates), and `--sigma-y COLUMN` to weight the fit with Y standard
+candidates; if fewer than N are found, only those are fitted, also with a warning), and `--sigma-y COLUMN` to weight the fit with Y standard
 uncertainties. `--sigma-x COLUMN` adds X standard uncertainties, which enter the fit
 as chosen with `--x-uncertainty` (`effective_variance`, the default, `odr` for full
 orthogonal-distance regression, or `ignore`); they need `--sigma-y`. The text output lists parameters as `spectrum / function / parameter:
@@ -47,7 +47,8 @@ A `.csv` output is comma-separated; any other suffix is tab-separated text. Exis
 tables are replaced only with `--force` (exit code 2 otherwise). When several spectra
 share a name, `--curve` needs the ID: the error message lists them.
 
-Other commands are `gui`, `export`, `inspect`, and `validate`. Run
+`curvemole formats` lists the supported data formats; its first column is the key for
+`--format`. Other commands are `gui`, `export`, `inspect`, and `validate`. Run
 `curvemole <command> --help` for every option.
 
 `curvemole export PROJECT DIRECTORY` writes the analysis bundle. Choose items with

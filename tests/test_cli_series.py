@@ -147,3 +147,51 @@ def test_compare_models_refuses_one_file_for_two_tables(tmp_path):
     _project, path = _project_with_candidates(tmp_path)
     table = str(tmp_path / "new.csv")
     assert cli.main(["compare-models", str(path), "--output", table, "--summary-output", table]) == cli.EXIT_USAGE
+
+
+def test_missing_peaks_are_reported_instead_of_invented(tmp_path, capsys):
+    path = tmp_path / "one.csv"
+    x = np.linspace(500, 600, 401)
+    y = 40 * np.exp(-0.5 * ((x - 540) / 3) ** 2) + 2 + np.random.default_rng(1).normal(0, 0.1, len(x))
+    np.savetxt(path, np.c_[x, y], delimiter=",", header="x,y", comments="")
+    assert cli.main(["fit", str(path), "--x", "x", "--y", "y", "--peaks", "3", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["statistics"]["k"] == 4
+    assert any("1 of the 3" in warning for warning in payload["warnings"])
+
+
+def test_without_a_clear_peak_the_start_comes_from_the_data(tmp_path, capsys):
+    path = tmp_path / "edge.csv"  # monotonic: the maximum is on the edge, so there is no candidate
+    x = np.linspace(500, 600, 101)
+    np.savetxt(path, np.c_[x, 40 * np.exp(-0.5 * ((x - 600) / 20) ** 2) + 2],
+               delimiter=",", header="x,y", comments="")
+    assert cli.main(["fit", str(path), "--x", "x", "--y", "y", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    values = {item["label"].rsplit(" / ")[-1]: item["value"] for item in payload["parameters"].values()}
+    assert values["center"] == pytest.approx(600, abs=0.5) and values["sigma"] == pytest.approx(20, abs=0.5)
+    assert any("no clear peak" in warning for warning in payload["warnings"])
+
+
+@pytest.mark.parametrize("kind", ["constant", "linear"])
+def test_command_line_background_is_marked_as_background(tmp_path, capsys, kind):
+    path, output = _series(tmp_path)[0], tmp_path / "bg.fitproj"
+    assert cli.main(["fit", path, "--x", "x", "--y", "y", "--background", kind, "--output", str(output)]) == 0
+    project = load_project(output)
+    components = project.models[project.curves[0].id].components
+    assert {item.function_id: item.is_background for item in components} == {kind: True, "gaussian": False}
+
+
+def test_formats_text_lists_the_key_that_format_expects(capsys):
+    from curvemole.core.formats import readers
+
+    assert cli.main(["formats"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split("\t")[0] for line in lines] == [reader.key for reader in readers()]
+    assert all(reader.label in line for reader, line in zip(readers(), lines, strict=True))
+
+
+def test_gui_command_returns_the_exit_code_of_the_desktop(monkeypatch, capsys):
+    import curvemole.desktop
+
+    monkeypatch.setattr(curvemole.desktop, "main", lambda argv: 7)
+    assert cli.main(["gui"]) == 7

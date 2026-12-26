@@ -5206,7 +5206,9 @@ uses `fwhm`.
 If no initial peak override is supplied, the CLI uses the strongest automatic
 positive peak suggestion when available. `--peaks N` fits the N most prominent
 suggestions (the overrides apply to the first peak); a warning reports additional
-candidates that were not fitted. `--sigma-y COLUMN` weights the fit with Y standard
+candidates that were not fitted. If fewer than N peaks are found, only those are
+fitted and a warning says so; without any clear peak, one peak starts from the highest
+point. `--sigma-y COLUMN` weights the fit with Y standard
 uncertainties. Background choices are none, constant, or linear. Parameters are
 printed as `spectrum / function / parameter: value ± standard error`.
 

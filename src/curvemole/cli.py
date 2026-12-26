@@ -12,11 +12,18 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
+from curvemole.core.data import Curve
 from curvemole.core.errors import CurveMoleError, DataValidationError, FitError, ProjectFormatError
 from curvemole.core.export import export_bundle
 from curvemole.core.fitting import FitMode, FitPlan, FitSettings, Fitter
 from curvemole.core.importers import ColumnMapping, import_file, inspect_file
-from curvemole.core.initialization import component_from_suggestion, find_peak_suggestions
+from curvemole.core.initialization import (
+    PeakSuggestion,
+    component_from_suggestion,
+    find_peak_suggestions,
+)
 from curvemole.core.models import Component
 from curvemole.core.project import Project
 from curvemole.core.registry import default_registry
@@ -187,6 +194,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         payload = _dispatch(args)
         _print(payload, json_output)
+        if args.command == "gui":
+            return payload["exit_code"]
         if args.command == "validate" and not payload["valid"]:
             return EXIT_PROJECT if args.path.suffix.lower() in {".fitproj", ".fitmodel"} else EXIT_DATA
         if isinstance(payload, dict) and payload.get("success") is False:
@@ -377,7 +386,13 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
                     "fitted; use --peaks to fit more.")
             components = [component_from_suggestion(suggestion, args.function)
                           for suggestion in suggestions[:args.peaks]]
-            components += [Component.create(args.function) for _ in range(args.peaks - len(components))]
+            if not components:
+                components = [component_from_suggestion(_fallback_peak(curve), args.function)]
+                warnings.append(f"{curve.name}: no clear peak was found; one peak was started from the "
+                                "highest point. Check the result or give --center and --width.")
+            elif len(components) < args.peaks:
+                warnings.append(f"{curve.name}: only {len(components)} of the {args.peaks} requested peaks "
+                                "were found and fitted.")
             first = components[0]
             if args.center is not None:
                 first.parameters["center"].value = args.center
@@ -389,6 +404,7 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
                 model.add(component)
             if args.background != "none":
                 background = Component.create(args.background)
+                background.is_background = True
                 if args.background == "constant":
                     background.parameters["offset"].value = float(curve.y[~curve.effective_mask].min())
                 model.add(background, 0)
@@ -413,6 +429,15 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
         "warnings": [*warnings, *result.warnings],
         "output": str(output) if output else None,
     }
+
+
+def _fallback_peak(curve: Curve) -> PeakSuggestion:
+    """Starting values within the data when no peak stands out from the noise."""
+    keep = ~curve.effective_mask
+    x, y = curve.x[keep], curve.y[keep]
+    highest = int(np.argmax(y))
+    height = float(y[highest] - np.median(y))
+    return PeakSuggestion(float(x[highest]), height, max(float(np.ptp(x)) / 10, np.finfo(float).tiny), height, 1)
 
 
 def _refuse_existing(outputs: Sequence[Path | None], force: bool) -> None:
@@ -534,7 +559,10 @@ def _print(payload: Any, json_output: bool) -> None:
         print(json.dumps(_json_safe(payload), indent=2, default=str, allow_nan=False))
     elif isinstance(payload, list):
         for item in payload:
-            print("\t".join(str(item.get(key, "")) for key in ("identifier", "name", "kind", "parameters")))
+            columns = (("key", "name", "category", "extensions") if "key" in item
+                       else ("identifier", "name", "kind", "parameters"))
+            print("\t".join(", ".join(value) if key == "extensions" else str(value)
+                            for key, value in ((key, item.get(key, "")) for key in columns)))
     elif isinstance(payload, dict):
         for key, value in payload.items():
             if key == "parameters" and isinstance(value, dict):
