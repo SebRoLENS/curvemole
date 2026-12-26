@@ -96,3 +96,17 @@ def test_worksheet_refresh_replaces_stale_arrays_after_data_transformation(works
     panel.set_curve(curve, maximum_rows=1)
     assert model.rowCount() == 1
     assert model.data(model.index(0, 1)) == "6.0"
+
+
+def test_worksheet_shows_x_uncertainties_and_a_clean_confidence_level(worksheet):
+    panel, model = worksheet
+    curve = Curve("X errors", [0., 1.], [4., 5.], sigma_x=[.01, .02], error_y_minus=[1., 2.],
+                  error_y_plus=[3., 4.], error_confidence_level=.683)
+    panel.set_curve(curve)
+    assert model.columnCount() == 8
+    assert model.headerData(2, Qt.Orientation.Horizontal) == "sigma_x"
+    assert [model.data(model.index(1, col)) for col in range(8)] == [
+        "1.0", "5.0", "0.02", "2.0", "4.0", "68.3", "", "False",
+    ]
+    panel.set_curve(Curve("Symmetric", [0., 1.], [4., 5.], sigma_x=[.01, .02], sigma_y=[1., 2.]))
+    assert [model.data(model.index(0, col)) for col in range(6)] == ["0.0", "4.0", "0.01", "1.0", "", "False"]

@@ -1655,7 +1655,9 @@ re-read from disk. The whole action is also integrated with application Undo.
 ### 7.8 Worksheet
 
 The Worksheet is a read-only inspection view. It shows up to 100,000 rows for the
-active curve with columns for x, y, `sigma_y`, weight, and mask state. It is not a
+active curve with columns for x, y, `sigma_x` (only for data with X uncertainties),
+`sigma_y`, weight, and mask state. Data imported with confidence-interval errors show
+the lower and upper error and their confidence level instead of `sigma_y`. It is not a
 spreadsheet editor and does not modify source arrays.
 
 ### 7.9 Editing individual data points
