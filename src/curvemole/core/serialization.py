@@ -44,6 +44,7 @@ from curvemole.core.errors import (
     ExpressionError,
     ProjectFormatError,
 )
+from curvemole.core.file_names import with_extension
 from curvemole.core.fitting import FitResult
 from curvemole.core.history import CompactHistory
 from curvemole.core.matrices import BlockDiagonalMatrix
@@ -344,6 +345,14 @@ def capture_project_snapshot(project: Project) -> ProjectSaveSnapshot:
     )
 
 
+def project_file_path(path: str | Path) -> Path:
+    """The file :func:`save_project` writes for ``path``: always a ``.fitproj``.
+
+    Callers that must not overwrite a project check this path, not the one typed.
+    """
+    return with_extension(path, ".fitproj")
+
+
 def save_project(
     project: Project | ProjectSaveSnapshot,
     path: str | Path,
@@ -361,9 +370,7 @@ def save_project(
     """
     if isinstance(project, ProjectSaveSnapshot) and update_project_path:
         raise ValueError(_("Saving a detached snapshot cannot mark the live project as saved."))
-    destination = Path(path)
-    if destination.suffix.lower() != ".fitproj":
-        destination = destination.with_suffix(".fitproj")
+    destination = project_file_path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     metadata = dict(project.to_metadata())
     mask_names = {
@@ -686,9 +693,7 @@ def save_fitmodel(
     *,
     custom_functions: list[dict[str, Any]] | None = None,
 ) -> Path:
-    destination = Path(path)
-    if destination.suffix.lower() != ".fitmodel":
-        destination = destination.with_suffix(".fitmodel")
+    destination = with_extension(path, ".fitmodel")
     payload = {
         "format": "CurveMole fit model",
         "schema_version": FITMODEL_SCHEMA_VERSION,

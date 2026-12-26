@@ -4780,6 +4780,9 @@ for confidential data.
 
 ### 13.5 Autosave recovery
 
+A missing `.fitproj` extension is appended to the name you type: `Cu 0.5` is saved as
+`Cu 0.5.fitproj`. If that file already exists, CurveMole asks before replacing it.
+
 Manual Save, Save As and portable-copy writing also run on a background worker.
 The status bar identifies the file being saved while the plot and controls remain
 available. Edits made during writing remain unsaved; a completed snapshot does
@@ -7283,7 +7286,7 @@ Import from `curvemole.core.serialization`:
 
 | Callable | Return/behavior |
 | --- | --- |
-| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and normalizes suffix |
+| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and appends a missing extension |
 | `load_project(path, *, partial_recovery=False, limits=None, cancellation=None)` | Restored `Project` |
 | `validate_project_archive(path, *, raise_on_error=True, limits=None)` | `list[str]` failures; raises by default when nonempty |
 | `capture_project_snapshot(project)` | Detached `ProjectSaveSnapshot` |
@@ -8645,7 +8648,7 @@ Rerunning YAML or fitting the current optimum is a new calculation.
 
 | Key in `export` | Default | Meaning |
 | --- | --- | --- |
-| `project` | Absent | Save the generated project; parent directories are created and suffix becomes `.fitproj` |
+| `project` | Absent | Save the generated project; parent directories are created and `.fitproj` is appended when missing (`Cu 0.5` becomes `Cu 0.5.fitproj`) |
 | `project_overwrite` | `true`; 1.2.0+ | Allow replacing `export.project`; false refuses an existing project |
 | `bundle` | Absent | Export the standard analysis bundle with its default selections |
 | `versioned` | `false` | Add UTC `export-YYYYMMDD-HHMMSS` subdirectory under the bundle directory |

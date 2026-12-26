@@ -1093,7 +1093,7 @@ Rerunning YAML or fitting the current optimum is a new calculation.
 
 | Key in `export` | Default | Meaning |
 | --- | --- | --- |
-| `project` | Absent | Save the generated project; parent directories are created and suffix becomes `.fitproj` |
+| `project` | Absent | Save the generated project; parent directories are created and `.fitproj` is appended when missing (`Cu 0.5` becomes `Cu 0.5.fitproj`) |
 | `project_overwrite` | `true`; 1.2.0+ | Allow replacing `export.project`; false refuses an existing project |
 | `bundle` | Absent | Export the standard analysis bundle with its default selections |
 | `versioned` | `false` | Add UTC `export-YYYYMMDD-HHMMSS` subdirectory under the bundle directory |

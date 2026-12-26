@@ -33,7 +33,7 @@ from curvemole.core.project_handoff import (
     request_control,
 )
 from curvemole.core.recovery import copy_key
-from curvemole.core.serialization import ProjectLock, load_project
+from curvemole.core.serialization import ProjectLock, load_project, project_file_path
 from curvemole.gui.dialogs import (
     BackgroundComponentsDialog,  # noqa: F401
     )
@@ -330,9 +330,7 @@ class ProjectSession(QObject):
     def _prepare_project_save_lock(self, path: Path):
         window = self.window
         """Acquire a destination lock before a worker writes, including Save As."""
-        path = Path(path)
-        if path.suffix.lower() != ".fitproj":
-            path = path.with_suffix(".fitproj")
+        path = project_file_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         existing = window._project_lock
         if existing is not None and existing.acquired and existing.project_path == path:

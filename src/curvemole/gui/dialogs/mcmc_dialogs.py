@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.fit_method_docs import UNCERTAINTY_DOCS
 from curvemole.core.mcmc import GaussianPrior
+from curvemole.gui.save_paths import chosen_save_path
 
 
 class GaussianPriorsDialog(QDialog):
@@ -136,8 +137,9 @@ class McmcPlotDialog(QDialog):
         path, _ = QFileDialog.getSaveFileName(self, self.tr("Save plot"), "", self.tr("PNG image (*.png)"))
         if not path:
             return
-        if not path.lower().endswith(".png"):
-            path += ".png"
+        path = chosen_save_path(self, path, ".png")
+        if path is None:
+            return
         try:
             with open(path, "wb") as stream:
                 stream.write(self._png)

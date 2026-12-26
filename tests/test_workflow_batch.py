@@ -97,7 +97,7 @@ def test_folder_recipe_orders_preprocesses_fits_and_saves(tmp_path):
         assert np.all(output.x > -2) and np.all(output.x <= 6)
     assert outcome.project.models[outcome.project.curves[1].id].name == "Second selected by stable identity"
     assert second.read_bytes() == unchanged_input
-    assert outcome.outputs == [tmp_path / "out/batch.fitproj"]
+    assert outcome.outputs == [tmp_path / "out/batch.report.fitproj"]
     restored = load_project(outcome.outputs[0])
     assert restored.results["last_fit"].success
     np.testing.assert_allclose(restored.curves[0].y, first.y)
@@ -241,7 +241,7 @@ def test_nested_spectrum_mappings_use_each_curves_own_uncertainties(tmp_path):
 
 def test_project_overwrite_guard_checks_normalized_destination_before_import(tmp_path):
     original = b"preserve existing result"
-    destination = tmp_path / "existing.fitproj"
+    destination = tmp_path / "existing.report.fitproj"
     destination.write_bytes(original)
     recipe = write_recipe(tmp_path, {
         "imports": [{"path": "does-not-exist.csv", **mapping()}],

@@ -44,6 +44,7 @@ from curvemole.core.model_comparison import (
 )
 from curvemole.core.transactions import ModelEdit
 from curvemole.gui import window_extensions
+from curvemole.gui.save_paths import chosen_save_path
 
 if TYPE_CHECKING:  # pragma: no cover
     from curvemole.gui.panels.model_comparison_panel import ModelComparisonPanel
@@ -400,10 +401,13 @@ class ModelComparisonController(QObject):
         if not curve_id or not self.candidates(curve_id):
             return None
         if path is None:
-            path, _ = QFileDialog.getSaveFileName(
+            path, chosen = QFileDialog.getSaveFileName(
                 window, window.tr("Export model comparison"), "model_comparison.csv",
                 window.tr("CSV (*.csv);;Tab-separated text (*.txt)"))
             if not path:
+                return None
+            path = chosen_save_path(window, path, ".txt" if "*.txt" in chosen else ".csv", (".csv", ".txt", ".tsv"))
+            if path is None:
                 return None
         series_ids = [curve.id for curve in self.project.dataset.series_for(curve_id).curves]
         table = project_comparison_table(self.project, [curve_id], akaike=self._akaike)

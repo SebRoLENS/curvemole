@@ -1068,7 +1068,7 @@ Import from `curvemole.core.serialization`:
 
 | Callable | Return/behavior |
 | --- | --- |
-| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and normalizes suffix |
+| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and appends a missing extension |
 | `load_project(path, *, partial_recovery=False, limits=None, cancellation=None)` | Restored `Project` |
 | `validate_project_archive(path, *, raise_on_error=True, limits=None)` | `list[str]` failures; raises by default when nonempty |
 | `capture_project_snapshot(project)` | Detached `ProjectSaveSnapshot` |

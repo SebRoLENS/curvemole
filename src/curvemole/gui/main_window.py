@@ -73,6 +73,7 @@ from curvemole.core.calculator import apply_calculator_request
 from curvemole.core.data import Curve, CurveState, Series
 from curvemole.core.errors import ConstraintError
 from curvemole.core.export import export_bundle, export_function_parameters
+from curvemole.core.file_names import safe_file_stem
 from curvemole.core.fitting import (
     FitPlan,
     FitResult,
@@ -127,6 +128,7 @@ from curvemole.gui.panels import (
 from curvemole.gui.plot import PlotWorkspace
 from curvemole.gui.plot_appearance import PlotAppearanceDialog, normalize_plot_appearance
 from curvemole.gui.row_drag import RowDragMixin, RowDrop, row_block_order
+from curvemole.gui.save_paths import chosen_save_path
 from curvemole.gui.updates import semantic_version as _semantic_version  # noqa: F401
 from curvemole.gui.updates import update_kind as _update_kind  # noqa: F401
 from curvemole.gui.windowing import transient_widget
@@ -1992,24 +1994,28 @@ class MainWindow(QMainWindow):
             selected, _ = QFileDialog.getSaveFileName(
                 self,
                 self.tr("Save CurveMole project"),
-                f"{self.project.name}.fitproj",
+                f"{safe_file_stem(self.project.name)}.fitproj",
                 self.tr("CurveMole projects (*.fitproj)"),
             )
             if not selected:
                 return False
-            path = Path(selected)
+            path = chosen_save_path(self, selected, ".fitproj")
+            if path is None:
+                return False
         return self._manual_save_controller.save(path, save_project)
 
     def save_portable_copy(self) -> None:
         selected, _ = QFileDialog.getSaveFileName(
             self,
             self.tr("Save portable copy"),
-            f"{self.project.name}-portable.fitproj",
+            f"{safe_file_stem(self.project.name)}-portable.fitproj",
             self.tr("CurveMole projects (*.fitproj)"),
         )
         if not selected:
             return
-        self._manual_save_controller.save(selected, save_project, portable=True)
+        path = chosen_save_path(self, selected, ".fitproj")
+        if path is not None:
+            self._manual_save_controller.save(path, save_project, portable=True)
 
     def open_notebook(self) -> None:
         if self.notebook_dock.isHidden():
@@ -2147,10 +2153,10 @@ class MainWindow(QMainWindow):
         )
         if not selected:
             return
-        destination = Path(selected)
-        if destination.suffix.lower() not in {".svg", ".pdf", ".png"}:
-            suffix = ".pdf" if "*.pdf" in selected_filter else (".png" if "*.png" in selected_filter else ".svg")
-            destination = destination.with_suffix(suffix)
+        suffix = ".pdf" if "*.pdf" in selected_filter else (".png" if "*.png" in selected_filter else ".svg")
+        destination = chosen_save_path(self, selected, suffix, (".svg", ".pdf", ".png"))
+        if destination is None:
+            return
         try:
             export_plot_snapshot(snapshot, destination)
             self._notify(self.tr("Current view exported: {path}").format(path=destination))
@@ -2161,7 +2167,7 @@ class MainWindow(QMainWindow):
         if not self.project.curves:
             self._notify(self.tr("There are no spectra to export."), warning=True)
             return
-        suggested = (self.project.path.parent if self.project.path else Path.cwd()) / f"{self.project.name}-functions-parameters.csv"
+        suggested = (self.project.path.parent if self.project.path else Path.cwd()) / f"{safe_file_stem(self.project.name)}-functions-parameters.csv"
         from PySide6.QtWidgets import QCheckBox, QGridLayout
 
         with transient_widget(QFileDialog(self, self.tr("Export function parameters"), str(suggested),
@@ -2180,11 +2186,14 @@ class MainWindow(QMainWindow):
             if dialog.exec() != dialog.DialogCode.Accepted:
                 return
             selected = dialog.selectedFiles()[0]
-            if "*.xlsx" in dialog.selectedNameFilter() and not selected.lower().endswith(".xlsx"):
-                selected = str(Path(selected).with_suffix(".xlsx"))
+            workbook = "*.xlsx" in dialog.selectedNameFilter()
+            typed = selected[:-4] if workbook and selected.lower().endswith(".csv") else selected
+            path = chosen_save_path(self, typed, ".xlsx" if workbook else ".csv", (".csv", ".xlsx", ".txt", ".tsv", ".dat"))
+            if path is None:
+                return
             try:
                 destination = export_function_parameters(
-                    self.project, selected, include_covariance=covariance.isChecked())
+                    self.project, path, include_covariance=covariance.isChecked())
                 self._notify(self.tr("Functions parameters exported: {path}").format(path=destination))
             except Exception as exc:
                 self._show_error(self.tr("Export function parameters"), exc)
