@@ -7,7 +7,7 @@ of the data it was fitted to. Candidates are stored per spectrum in
 
 Candidates can only be compared when they describe the *same* data with the
 *same* likelihood: same data values, uncertainties, mask and fit ranges (the
-fit-input hash), same "use data errors" choice, same least-squares loss and the
+fit-input hash), same X uncertainties and X-uncertainty treatment, same "use data errors" choice, same least-squares loss and the
 same treatment of the noise scale. Candidates that differ are flagged and kept
 out of the ranking instead of being silently compared.
 
@@ -17,6 +17,12 @@ fitter (``negative_twice_log_likelihood``, ``likelihood_parameters``):
 * AIC  = −2 ln L + 2 k
 * AICc = AIC + 2 k (k + 1) / (N − k − 1)
 * BIC  = −2 ln L + k ln N
+
+With X uncertainties the fit minimises chi-square with parameter-dependent
+effective variances and the likelihood is evaluated at that solution, so
+−2 ln L is slightly above its minimum (typically by less than 1, up to about 2
+when sigma_x is not small compared with the peaks): deltas of that size are not
+significant.
 
 where ``k`` counts every estimated parameter, including the common noise scale
 when it is estimated from the residuals (no absolute uncertainties). Akaike
@@ -86,9 +92,19 @@ class DataFingerprint:
     fit_ranges: list[tuple[float, float]] | None = None
     transformations: list[str] | None = None
     active_mask: str | None = None
+    # How the fit used sigma_x ("ignore" when it did not) and which sigma_x.
+    # None: unknown, saved before CurveMole 1.7.2.
+    x_uncertainty: str | None = None
+    x_error_hash: str | None = None
+
+    @property
+    def uses_x_errors(self) -> bool:
+        return self.x_uncertainty not in (None, "ignore")
 
     def comparison_key(self) -> tuple[Any, ...]:
-        return (self.data_hash, self.n_points, self.use_data_errors, self.loss,
+        return (self.x_uncertainty if self.uses_x_errors else None,
+                self.x_error_hash if self.uses_x_errors else None,
+                self.data_hash, self.n_points, self.use_data_errors, self.loss,
                 self.noise_scale_known, self.likelihood_supported,
                 float(self.spectrum_weight), self.equal_contribution)
 
@@ -115,6 +131,14 @@ class DataFingerprint:
                 reasons.append(_("different data (values, uncertainties, mask or fit ranges)"))
         if self.use_data_errors != other.use_data_errors:
             reasons.append(_("different use of data uncertainties"))
+        if self.uses_x_errors or other.uses_x_errors:
+            if self.x_uncertainty is None or other.x_uncertainty is None:
+                reasons.append(_("unknown treatment of X uncertainties in a candidate saved by an older version "
+                                 "(refit and save it again)"))
+            elif self.x_uncertainty != other.x_uncertainty:
+                reasons.append(_("different treatment of X uncertainties"))
+            elif self.x_error_hash != other.x_error_hash:
+                reasons.append(_("different X uncertainties"))
         if self.loss != other.loss:
             reasons.append(_("different loss ({loss} vs {other})").format(loss=self.loss, other=other.loss))
         if self.noise_scale_known != other.noise_scale_known:
@@ -150,6 +174,8 @@ class DataFingerprint:
             fit_ranges=None if ranges is None else [(float(a), float(b)) for a, b in ranges],
             transformations=None if transformations is None else [str(item) for item in transformations],
             active_mask=None if value.get("active_mask") is None else str(value["active_mask"]),
+            x_uncertainty=None if value.get("x_uncertainty") is None else str(value["x_uncertainty"]),
+            x_error_hash=None if value.get("x_error_hash") is None else str(value["x_error_hash"]),
         )
 
 
@@ -206,8 +232,7 @@ class ModelCandidate:
 
     def signature(self) -> Counter:
         """Multiset of enabled (function, operator) pairs, used to detect nesting."""
-        return Counter((str(item["function_id"]), str(item.get("operator", "add")))
-                       for item in self.model.get("components", []) if item.get("enabled", True))
+        return _function_signature(self.model)
 
     def model_object(self):
         from curvemole.core.models import Model
@@ -261,6 +286,11 @@ class ModelCandidate:
             note=str(value.get("note", "")),
             created_at=str(value.get("created_at", datetime.now(UTC).isoformat())),
         )
+
+
+def _function_signature(snapshot: Mapping[str, Any]) -> Counter:
+    return Counter((str(item["function_id"]), str(item.get("operator", "add")))
+                   for item in snapshot.get("components", []) if item.get("enabled", True))
 
 
 def _decode(value: Any) -> Any:
@@ -389,6 +419,13 @@ def candidate_from_fit(
     recorded_hash = ((getattr(result, "provenance", {}) or {}).get("input_hashes") or {}).get(curve.id)
     current_hash = curve.fit_input_hash()
     data_hash = recorded_hash or current_hash
+    x_uncertainty = str(output.statistics.get("x_uncertainty_method") or "ignore")
+    x_error_hash = None
+    if x_uncertainty != "ignore":
+        from curvemole.core.x_uncertainty import sigma_x_digest
+
+        recorded_x = (getattr(result, "provenance", {}) or {}).get("x_error_hashes") or {}
+        x_error_hash = recorded_x[curve.id] if curve.id in recorded_x else sigma_x_digest(curve)
     descriptors = _curve_descriptors(curve) if data_hash == current_hash else {}
     plan = (getattr(result, "provenance", {}) or {}).get("plan", {}) or {}
     weight = float((plan.get("spectrum_weights") or {}).get(curve.id, 1.0))
@@ -401,6 +438,8 @@ def candidate_from_fit(
         likelihood_supported=supported,
         spectrum_weight=weight,
         equal_contribution=bool(plan.get("equal_contribution", False)),
+        x_uncertainty=x_uncertainty,
+        x_error_hash=x_error_hash,
         **descriptors,
     )
     chi_square = stats.get("weighted_residual_sum_squares")
@@ -473,12 +512,15 @@ def fit_record_status(project, curve_id: str) -> FitRecordStatus:
     model = project.models.get(curve_id)
     structure_changed = False
     if initial is not None and model is not None:
-        def signature(snapshot):
-            return Counter((str(item["function_id"]), str(item.get("operator", "add")))
-                           for item in snapshot.get("components", []) if item.get("enabled", True))
-        structure_changed = signature(initial) != signature(model.to_dict())
+        structure_changed = _function_signature(initial) != _function_signature(model.to_dict())
     recorded = ((baseline.provenance or {}).get("input_hashes") or {}).get(curve_id)
     data_changed = recorded is not None and not curve.matches_fit_input_hash(recorded)
+    # sigma_x is outside the input hash and recorded only by fits that could use it.
+    x_hashes = (baseline.provenance or {}).get("x_error_hashes") or {}
+    if curve_id in x_hashes:
+        from curvemole.core.x_uncertainty import sigma_x_digest
+
+        data_changed = data_changed or sigma_x_digest(curve) != x_hashes[curve_id]
     saved = any(item.fit_timestamp == baseline.timestamp
                 for item in getattr(project, "model_candidates", {}).get(curve_id, []))
     return FitRecordStatus(baseline=baseline, structure_changed=structure_changed,
@@ -708,6 +750,11 @@ def _format_cell(value: Any) -> Any:
     return value
 
 
+#: Shown with comparisons of fits that used sigma_x.
+X_ERROR_NOTE = N_("With X uncertainties the likelihood is evaluated at the chi-square solution, slightly away from "
+                  "its maximum: differences of AIC or BIC below about 2 are not significant.")
+
+
 @dataclass(slots=True)
 class ComparisonResult:
     curve_id: str
@@ -716,6 +763,8 @@ class ComparisonResult:
     akaike_criterion: str
     reference_id: str | None
     curve_name: str = ""
+    #: Whether a compared candidate was fitted with X uncertainties (see X_ERROR_NOTE).
+    uses_x_errors: bool = False
 
     @property
     def compared(self) -> list[CandidateRow]:
@@ -762,6 +811,8 @@ class ComparisonResult:
                 if runner.delta_bic is not None:
                     text += f" and ΔBIC = {runner.delta_bic:.3g} ({runner.bic_evidence})"
                 parts.append(text + ".")
+        if self.uses_x_errors:
+            parts.append(X_ERROR_NOTE)
         excluded = [row for row in self.rows if not row.comparable]
         if excluded:
             parts.append(f"{len(excluded)} candidate(s) were not compared because they describe different data "
@@ -1052,7 +1103,8 @@ def compare_candidates(
     return ComparisonResult(curve_id=curve_id, rows=rows, nested_tests=tests,
                             akaike_criterion=criterion,
                             reference_id=reference.id if reference is not None else None,
-                            curve_name=curve_name)
+                            curve_name=curve_name,
+                            uses_x_errors=any(entry[0].fingerprint.uses_x_errors for entry in comparable))
 
 
 def _replace(row: CandidateRow, **changes) -> CandidateRow:

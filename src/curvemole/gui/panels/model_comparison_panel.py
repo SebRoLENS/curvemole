@@ -30,6 +30,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.model_comparison import (
     METHOD_DOCS,
+    X_ERROR_NOTE,
     ComparisonResult,
     ModelCandidate,
     SeriesSummary,
@@ -376,13 +377,15 @@ class ModelComparisonPanel(QWidget):
                     criterion=crit, akaike=best_a.name if best_a else "—", bic=best_b.name if best_b else "—")
             others = sorted((row for row in compared if not row.best_akaike),
                             key=lambda row: row.delta_akaike(crit) if row.delta_akaike(crit) is not None else math.inf)
-            if others and others[0].delta_akaike(crit) is not None:
+            if best_a is not None and others and others[0].delta_akaike(crit) is not None:
                 runner = others[0]
                 text += " " + self.tr("Next: “{name}” with Δ{criterion} = {delta} ({support}) and "
                                       "ΔBIC = {bic} ({evidence}).").format(
                     name=runner.name, criterion=crit, delta=_number(runner.delta_akaike(crit), 3),
                     support=_(runner.akaike_support), bic=_number(runner.delta_bic, 3),
                     evidence=_(runner.bic_evidence))
+            if result.uses_x_errors:
+                text += " " + _(X_ERROR_NOTE)
         if excluded:
             text += " " + self.tr("%n candidate(s) not compared: different data or likelihood (see the last column).",
                                   "", excluded)

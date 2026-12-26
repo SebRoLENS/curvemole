@@ -4282,7 +4282,7 @@ table lists, for every candidate:
 | Column | Meaning |
 | --- | --- |
 | k, N | Free fitted parameters and fitted (unmasked, in-range) points |
-| chi2, reduced chi2, R2 | Weighted residual sum of squares, chi2/(N-k), coefficient of determination |
+| chi2, reduced chi2, R2 | Weighted residual sum of squares, chi2/(N-k) when the noise level is known (blank otherwise, as in the fit statistics), coefficient of determination |
 | AIC, AICc, BIC | Information criteria (section 11.2); lower is better |
 | Delta AIC, Delta AICc, Delta BIC | Difference from the best comparable candidate |
 | Akaike/AICc weight, BIC weight | exp(-Delta/2) normalised over the compared candidates |
@@ -4307,11 +4307,17 @@ extra component.
 
 **Comparability.** Information criteria are only meaningful for models fitted to
 exactly the same data with the same likelihood. Candidates fitted after changing
-the mask, fit ranges, transformations, data errors, the "use data errors" choice,
+the mask, fit ranges, transformations, data errors, X uncertainties or their
+treatment (ignore, effective variance, ODR), the "use data errors" choice,
 the loss, the noise-scale treatment (absolute uncertainties versus estimated
 scale) or the spectrum weighting are flagged and not compared; the last column
 explains the difference. Robust losses and arbitrary point weights have no
-Gaussian likelihood, so their candidates show no AIC/BIC.
+Gaussian likelihood, so their candidates show no AIC/BIC and no F-test. Candidates
+saved before CurveMole 1.7.2 do not record how they treated X uncertainties: they
+are not compared with a fit that used them. With X uncertainties the likelihood is
+evaluated at the chi-square solution, not at its own maximum. In simulations -2 ln L
+was too high by 0.1 to 0.9 (at most 2), depending on the model, so do not
+interpret differences below about 2.
 
 **Nested F-test.** When one candidate contains every function of another plus at
 least one more, the view also reports the extra-sum-of-squares F-test,
