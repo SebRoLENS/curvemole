@@ -322,3 +322,52 @@ def test_text_cells_of_cary_and_labspec_exports_are_reported(tmp_path):
     np.testing.assert_array_equal(first.y, [1, 2, 4])  # The column without an X value is not shifted into 103.
     np.testing.assert_array_equal(second.y, [5, np.nan, 8])
     assert "bad" in non_numeric_summary([second])
+
+
+def _workbook(path, rows):
+    from openpyxl import Workbook
+
+    book = Workbook()
+    for row in rows:
+        book.active.append(row)
+    book.save(path)
+    return path
+
+
+def test_excel_size_guards_allow_real_sheets_and_stop_hostile_ones(tmp_path, monkeypatch):
+    import zipfile
+
+    from curvemole.core.formats import excel
+
+    wide = _workbook(tmp_path / "wide.xlsx", [["x", *(f"s{i}" for i in range(1200))],
+                                              *([i, *range(1200)] for i in range(5))])
+    assert import_file(wide, *default_mapping(wide))[0].y.tolist() == [0] * 5
+    # A few stray cells far to the right of a long table do not need a full rectangle.
+    stray = tmp_path / "stray.xlsx"
+    rows = [[i, 2 * i] for i in range(200)]
+    rows[50] = [50, 100, *[None] * 400, "note"]
+    _workbook(stray, rows)
+    np.testing.assert_array_equal(curves(stray)[0].y, 2 * np.arange(200))
+    monkeypatch.setattr(excel, "MAX_CELLS", 5000)
+    with pytest.raises(DataValidationError, match="import limit"):
+        curves(stray)  # 200 rows x 403 columns
+    monkeypatch.undo()
+    with zipfile.ZipFile(stray, "a") as archive:
+        archive.writestr("xl/sharedStrings2.xml", b"0" * 2000)
+    monkeypatch.setattr(excel, "MAX_ARCHIVE_MEMBER_BYTES", 1000)
+    with pytest.raises(DataValidationError, match="size limit"):
+        curves(stray)
+
+
+def test_excel_formulas_without_a_stored_result_are_reported(tmp_path):
+    path = _workbook(tmp_path / "f.xlsx", [["x", "y", "z"], *([i, f"=A{i + 1}*2", i] for i in range(1, 6))])
+    curve = curves(path)[0]
+    assert np.isnan(curve.y).all()
+    assert "5 formulas" in non_numeric_summary([curve])
+    assert non_numeric_summary(curves(_workbook(tmp_path / "p.xlsx", [["x", "y"], [1, 2], [2, 3]]))) is None
+
+
+def test_excel_layout_is_the_same_when_the_table_starts_late(tmp_path):
+    rows = [[f"note {i}"] for i in range(1500)] + [["x", "y"]] + [[i, i] for i in range(10)]
+    curve = curves(_workbook(tmp_path / "late.xlsx", rows))[0]
+    np.testing.assert_array_equal(curve.y, np.arange(10))
