@@ -1241,7 +1241,10 @@ invalid signal are rejected.
 
 All of them use every finite point, including masked ones, and propagate the Y
 uncertainties at first order (exactly for symmetric errors); the result has
-correlated errors. Min-max and SNV also subtract a data-dependent offset; the rows
+correlated errors. The area of an interval is the trapezoidal area between exactly the
+two limits, with Y interpolated linearly at both of them. Steps recorded by versions
+before 1.7.2 integrated from the first to the last point inside the interval; saved
+projects keep that result until you apply the operation again. Min-max and SNV also subtract a data-dependent offset; the rows
 that define the scale (minimum and maximum, or the reference point) get zero error.
 
 ##### Normalise to a value or peak at x
@@ -1337,6 +1340,10 @@ before smoothing or normalising. All are linear filters: Y uncertainties
 the results are marked as having **correlated** Y errors, because neighbouring
 points now share the same measurements. Fits of such data report point estimates,
 but covariance-based uncertainties and information criteria are not offered.
+A Savitzky-Golay window needs more distinct X values than the polynomial order; with
+too many repeated X values the operation is refused. A derivative has the unit of Y
+divided by the unit of X (squared for the second derivative), but the Y label and unit
+of the spectrum are not changed: edit them before exporting.
 
 > **Fit raw data.** Smoothing broadens peaks and biases fitted widths, areas and
 > chi-square. Use it mainly for display and peak finding; fit the original data.
@@ -1635,7 +1642,8 @@ is aligned to the target x grid by:
 - nearest-neighbor interpolation;
 - cubic spline interpolation.
 
-The operand uses its unmasked points with finite X and Y. A point whose Y error is
+The operand uses its unmasked points with finite X and Y, inside and outside its fit
+ranges. A point whose Y error is
 zero, negative or missing (or whose inverse-variance weight is zero) keeps its
 measured value; its propagated error becomes unknown (missing), so that row is not
 used by fits that rely on data errors. The same rule applies to Combine spectra
