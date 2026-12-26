@@ -41,13 +41,15 @@ class ViewState(QObject):
         super().__init__(workspace)
         self.workspace = workspace
 
-    def _active_display_offsets(self) -> tuple[float, float]:
+    def _active_display_offsets(self, curve_id: str | None = None) -> tuple[float, float]:
+        """Waterfall shift of the active spectrum, or of ``curve_id``."""
         workspace = self.workspace
+        wanted = curve_id or workspace._active_curve_id
         if workspace.display_mode.currentText() != workspace.tr("Waterfall") or workspace._project is None:
             return 0.0, 0.0
         curves = workspace.displayed_curves()
         index = next(
-            (position for position, curve in enumerate(curves) if curve.id == workspace._active_curve_id),
+            (position for position, curve in enumerate(curves) if curve.id == wanted),
             0,
         )
         return index * workspace.x_offset.value(), index * workspace.y_offset.value()

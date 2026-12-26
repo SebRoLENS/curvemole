@@ -62,6 +62,7 @@ from curvemole.core.tabulated_background import (
     install_component,
     is_automatic,
     make_component,
+    other_backgrounds,
     recompute_component,
 )
 from curvemole.core.transactions import ModelEdit, model_state
@@ -254,6 +255,8 @@ class AutomaticBackgroundDialog(QDialog):
 
         self.algorithms.currentRowChanged.connect(self._algorithm_changed)
         self.respect_masks.toggled.connect(self.schedule_preview)
+        self.replace.toggled.connect(lambda _checked: self._update_status())
+        self.scope_group.idToggled.connect(lambda _id, _checked: self._update_status())
         self.set_targets(curve_ids)
         self._restore_choice()
 
@@ -507,13 +510,8 @@ class AutomaticBackgroundDialog(QDialog):
 
     def _display_transform(self, curve) -> tuple[float, float, np.ndarray | None]:
         workspace = self.window.plot_workspace
-        x_shift = y_shift = 0.0
         try:
-            if workspace.display_mode.currentText() == workspace.tr("Waterfall"):
-                identities = [item.id for item in workspace.displayed_curves()]
-                index = identities.index(curve.id) if curve.id in identities else 0
-                x_shift = index * workspace.x_offset.value()
-                y_shift = index * workspace.y_offset.value()
+            x_shift, y_shift = workspace.view_state._active_display_offsets(curve.id)
             from curvemole.gui.background_display import background_removed
 
             removed = None
@@ -576,13 +574,34 @@ class AutomaticBackgroundDialog(QDialog):
                 messages.append(self.tr("‘{name}’ ({method}) has been subtracted; a new background will be "
                                         "added next to it.").format(name=component.name,
                                                                     method=describe(component)))
-            elif state == "stale":
+            elif state == "stale" and self.replace.isChecked():
                 messages.append(self.tr("‘{name}’ ({method}) was estimated on different data; adding "
                                         "replaces it.").format(name=component.name, method=describe(component)))
             else:
                 messages.append(self.tr("This spectrum already has ‘{name}’ ({method}).").format(
                     name=component.name, method=describe(component)))
+        messages.extend(self._double_background_warnings(curve))
         self.status.setText("\n".join(messages))
+
+    def _double_background_warnings(self, curve) -> list[str]:
+        """Say when the model would contain the baseline twice after adding."""
+        project, replace = self.window.project, self.replace.isChecked()
+
+        def others(curve_id: str) -> list[Any]:
+            model = project.models.get(curve_id)
+            return other_backgrounds(model, self._curve(curve_id), replace=replace) if model else []
+
+        warnings = []
+        names = [component.name for component in others(curve.id)]
+        if names:
+            warnings.append(self.tr(
+                "⚠ This spectrum already has the active background {names}. The estimate covers the whole "
+                "background, so together they count it twice: disable or delete the existing one."
+            ).format(names=", ".join(f"‘{name}’" for name in names)))
+        count = sum(bool(others(curve_id)) for curve_id in self.target_curve_ids() if curve_id != curve.id)
+        if count:
+            warnings.append(self.tr("⚠ Other chosen spectra with an active background: {count}.").format(count=count))
+        return warnings
 
     def _clear_preview_curve(self) -> None:
         if self._preview_item is not None:
@@ -721,6 +740,8 @@ class AutomaticBackgroundController(QObject):
         before: dict[str, dict[str, Any]] = {}
         after: dict[str, dict[str, Any]] = {}
         failures: list[str] = []
+        doubled: list[str] = []
+        disabled: list[str] = []
         for curve_id in curve_ids:
             try:
                 curve = project.dataset.curve(curve_id)
@@ -739,7 +760,10 @@ class AutomaticBackgroundController(QObject):
             if working is None:
                 working = project.model_for(curve_id).clone()
                 original = model_state(project.models[curve_id])
-            install_component(working, curve, component, replace=replace)
+            if other_backgrounds(working, curve, replace=replace):
+                doubled.append(curve.name)
+            if not install_component(working, curve, component, replace=replace).enabled:
+                disabled.append(curve.name)
             before[curve_id] = original
             after[curve_id] = model_state(working)
         if not after:
@@ -752,6 +776,17 @@ class AutomaticBackgroundController(QObject):
         if failures:
             window._notify(window.tr("Automatic background added to %n spectrum/spectra; some failed:\n{failures}",
                                      "", count).format(failures="\n".join(failures)), warning=True)
+        elif doubled or disabled:
+            messages = [window.tr("Automatic background added to %n spectrum/spectra.", "", count)]
+            if doubled:
+                messages.append(window.tr(
+                    "Another background is active in {spectra}: together they count it twice."
+                ).format(spectra=", ".join(doubled)))
+            if disabled:
+                messages.append(window.tr(
+                    "The replaced background was disabled in {spectra} and stays disabled."
+                ).format(spectra=", ".join(disabled)))
+            window._notify("\n".join(messages), warning=True)
         else:
             window._notify(window.tr("Automatic background added to %n spectrum/spectra.", "", count))
         return True

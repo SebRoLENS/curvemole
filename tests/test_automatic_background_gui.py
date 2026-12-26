@@ -270,3 +270,42 @@ def test_window_region_on_log_x_axis_with_a_zero_start(window):
     dialog._region.setRegion((np.log10(20.0), np.log10(80.0)))
     assert float(dialog._editors["start"].text()) == pytest.approx(20.0)
     assert float(dialog._editors["end"].text()) == pytest.approx(80.0)
+
+
+def test_an_existing_background_is_reported_before_and_after_adding(window):
+    from curvemole import Component
+
+    app, win = window
+    first, second, _third = win.project.curves
+    for curve in (first, second):
+        linear = Component.create("linear", name="My line")
+        linear.is_background = True
+        win.project.model_for(curve.id).add(linear)
+    win.show_automatic_background([first.id])
+    dialog = win.automatic_background.dialog
+    assert "My line" in dialog.status.text() and "twice" in dialog.status.text()
+    dialog.scope_series.setChecked(True)
+    assert "1" in dialog.status.text().splitlines()[-1]
+    dialog.scope_current.setChecked(True)
+    notices = []
+    win._notify = lambda message, **kwargs: notices.append((message, kwargs))
+    assert dialog.apply()
+    assert "scan 0" in notices[-1][0] and notices[-1][1] == {"warning": True}
+    win.project.model_for(first.id).components[0].enabled = False
+    dialog._update_status()
+    assert "twice" not in dialog.status.text()
+    dialog.replace.setChecked(False)
+    assert "SNIP background" in dialog.status.text() or "arPLS background" in dialog.status.text()
+    assert "twice" in dialog.status.text()
+
+
+def test_replacing_a_disabled_background_says_that_it_stays_disabled(window):
+    app, win = window
+    curve = win.project.curves[0]
+    win.automatic_background.add([curve.id], "arpls", {})
+    _automatic(win, curve.id)[0].enabled = False
+    notices = []
+    win._notify = lambda message, **kwargs: notices.append(message)
+    win.automatic_background.add([curve.id], "als", {})
+    assert not _automatic(win, curve.id)[0].enabled
+    assert "stays disabled" in notices[-1]

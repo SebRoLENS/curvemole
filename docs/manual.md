@@ -3267,10 +3267,15 @@ Options:
 - **Let fits adjust a scale factor** and **Let fits adjust an offset**. The background
   shape stays frozen; these make the `scale` and `offset` parameters free in fits.
 - **Replace the existing automatic background**. An automatic background that has not
-  been subtracted is updated in place (it keeps its name and enabled state) instead of
-  adding another one.
+  been subtracted is updated in place instead of adding another one. It keeps its
+  enabled state and, if you renamed it, its name. Its scale and offset restart from 1
+  and 0, so the model shows exactly the previewed curve; a later fit adjusts them again.
 - **Apply to** this spectrum, the selected spectra or the whole series. Each spectrum
   gets its own estimate with the same parameters, as one **Undo** step.
+
+The estimate always describes the whole background of the data. When the model already
+contains another active background, the dialog and the notification say so: disable or
+delete one of them, otherwise the baseline is counted twice.
 
 **Add background** adds a model function called *Automatic background* (for example
 "arPLS background") marked as background. It is non-destructive: the data are not
@@ -3286,7 +3291,9 @@ computed curve.
 If the spectrum's data change after the estimate (X calibration, scaling, edited
 points), the stored curve is interpolated onto the new X values and the dialog reports
 that it was estimated on different data. **Recompute automatic backgrounds** re-runs the
-stored algorithm on the current data of the selected spectra (one Undo step). A
+stored algorithm on the current data of the selected spectra (one Undo step). If the
+curve changes, a free scale and offset restart from 1 and 0; fixed or linked values are
+kept. A
 background that has already been subtracted is not recomputed: revert the subtraction
 first.
 

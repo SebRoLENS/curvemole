@@ -87,6 +87,36 @@ def test_changed_x_is_interpolated_and_reported_as_stale(project):
     assert component.metadata["x"][0] == pytest.approx(1.0)
 
 
+def test_replacing_starts_from_the_estimate_and_keeps_only_a_chosen_name(project):
+    curve = project.curves[0]
+    component = add_automatic_background(project, curve.id, "arpls", fit_scale=True, fit_offset=True)
+    for name, value in (("scale", 0.5), ("offset", 2.0)):
+        parameter = component.parameters[name]
+        parameter.value, parameter.standard_error = value, 0.01
+        parameter.ci_low, parameter.ci_high = value - 0.02, value + 0.02
+    add_automatic_background(project, curve.id, "snip", {"half_width": 10}, fit_scale=True)
+    assert component.name == "SNIP background"
+    assert [(p.value, p.standard_error, p.ci_low, p.fixed) for p in component.parameters.values()] \
+        == [(1.0, None, None, False), (0.0, None, None, True)]
+    np.testing.assert_allclose(project.model_for(curve.id).background(curve.x, curve_id=curve.id),
+                               estimate_background(curve.x, curve.y, "snip", half_width=10))
+    component.name = "My background"
+    add_automatic_background(project, curve.id, "als")
+    assert component.name == "My background"
+
+
+def test_recomputing_a_changed_curve_drops_the_fitted_scale_but_keeps_fixed_values(project):
+    curve = project.curves[0]
+    component = add_automatic_background(project, curve.id, "als", fit_scale=True)
+    scale, offset = component.parameters.values()
+    scale.value, scale.standard_error, offset.value = 0.5, 0.01, 3.0
+    recompute_component(curve, component)  # same data, same curve
+    assert (scale.value, scale.standard_error) == (0.5, 0.01)
+    curve.mask_interval(40.0, 60.0)
+    recompute_component(curve, component)
+    assert (scale.value, scale.standard_error, offset.value) == (1.0, None, 3.0)
+
+
 def test_masks_and_fit_ranges_do_not_drive_the_component(project):
     curve = project.curves[0]
     x = curve.x

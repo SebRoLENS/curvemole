@@ -179,13 +179,18 @@ def table_metadata(curve, baseline: np.ndarray, method: str, parameters: Mapping
     }
 
 
+_DEFAULT_NAMES = {
+    "als": "ALS background", "arpls": "arPLS background", "airpls": "airPLS background",
+    "snip": "SNIP background", "rolling_ball": "Rolling ball background",
+    "shirley": "Shirley background", "tougaard": "Tougaard background",
+}
+
+
 def default_name(method: str) -> str:
     from curvemole.core.background_estimation import algorithm
 
-    names = {"als": "ALS", "arpls": "arPLS", "airpls": "airPLS", "snip": "SNIP",
-             "rolling_ball": "Rolling ball", "shirley": "Shirley", "tougaard": "Tougaard"}
     selected = algorithm(method)
-    return f"{names.get(selected.identifier, selected.display_name)} background"
+    return _DEFAULT_NAMES.get(selected.identifier, f"{selected.display_name} background")
 
 
 def make_component(curve, method: str, parameters: Mapping[str, Any] | None = None, *,
@@ -237,8 +242,18 @@ def recompute_component(curve, component) -> None:
     respect_fit_ranges = bool(metadata.get("respect_fit_ranges", True))
     baseline = estimate_for_curve(curve, method, parameters, respect_masks=respect_masks,
                                   respect_fit_ranges=respect_fit_ranges)
+    previous = (metadata.get("x"), metadata.get("y"))
     metadata.update(table_metadata(curve, baseline, method, parameters, respect_masks=respect_masks,
                                    respect_fit_ranges=respect_fit_ranges))
+    if previous == (metadata["x"], metadata["y"]):
+        return
+    # A scale or offset fitted to the old table does not describe the new one.
+    # Values the user fixed or linked are choices, not fit results: keep them.
+    for name, start in (("scale", 1.0), ("offset", 0.0)):
+        parameter = component.parameters[name]
+        if not parameter.fixed and not (parameter.link and parameter.link_relation == "equal"):
+            parameter.value = min(max(start, parameter.minimum), parameter.maximum)
+        parameter.standard_error = parameter.ci_low = parameter.ci_high = None
 
 
 def add_automatic_background(project, curve_id: str, method: str, parameters: Mapping[str, Any] | None = None,
@@ -248,7 +263,8 @@ def add_automatic_background(project, curve_id: str, method: str, parameters: Ma
     """Add (or replace) the automatic background of one spectrum and return it.
 
     With ``replace`` an existing, not yet subtracted automatic background of the
-    spectrum is replaced in place: it keeps its identity, name and enabled state.
+    spectrum is replaced in place: it keeps its identity, enabled state and, if it was
+    renamed, its name. Its scale and offset start again from 1 and 0.
     """
     curve = project.dataset.curve(curve_id)
     model = project.model_for(curve_id)
@@ -266,17 +282,29 @@ def install_component(model, curve, component, *, replace: bool = True):
     if replace:
         for existing in model.components:
             if is_automatic(existing) and component_status(curve, existing) != "subtracted":
+                if existing.name in _DEFAULT_NAMES.values():  # not renamed by the user
+                    existing.name = component.name
                 existing.metadata.clear()
                 existing.metadata.update(component.metadata)
-                existing.name = component.name
                 existing.is_background = True
-                for name in ("scale", "offset"):
-                    existing.parameters[name].fixed = component.parameters[name].fixed
-                    if existing.parameters[name].fixed:
-                        existing.parameters[name].value = component.parameters[name].value
+                # Values and errors fitted to the previous table must not rescale the new one.
+                existing.parameters = component.parameters
                 return existing
     model.add(component)
     return component
+
+
+def other_backgrounds(model, curve, *, replace: bool = True) -> list[Any]:
+    """Enabled backgrounds that a new automatic background would be added on top of.
+
+    The estimate describes the whole background of the data, so together with these
+    the model counts the baseline twice. With ``replace``, the automatic background
+    that ``install_component`` would replace is left out.
+    """
+    replaced = next((component for component in model.components if replace and is_automatic(component)
+                     and component_status(curve, component) != "subtracted"), None)
+    return [component for component in model.components
+            if component.is_background and component.enabled and component is not replaced]
 
 
 def apply_background_step(project, curve_ids, spec: Mapping[str, Any], *, registry=None) -> None:

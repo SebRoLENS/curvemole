@@ -218,15 +218,10 @@ class CalculatorController(QObject):
         panel.set_preview_status(self.window.tr("Dashed: preview of %n result spectrum(s).", "", len(curves)))
 
     def _display_offsets(self, curve_id: str) -> tuple[float, float]:
-        workspace = self.window.plot_workspace
         try:
-            if workspace.display_mode.currentText() == workspace.tr("Waterfall"):
-                identities = [item.id for item in workspace.displayed_curves()]
-                index = identities.index(curve_id) if curve_id in identities else 0
-                return index * workspace.x_offset.value(), index * workspace.y_offset.value()
+            return self.window.plot_workspace.view_state._active_display_offsets(curve_id)
         except Exception:  # noqa: BLE001 - a preview never breaks the panel
-            pass
-        return 0.0, 0.0
+            return 0.0, 0.0
 
     def _draw(self, curves: list[Curve]) -> None:
         workspace = self.window.plot_workspace
