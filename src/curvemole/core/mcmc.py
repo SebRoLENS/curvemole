@@ -195,7 +195,7 @@ class _Posterior:
         return float(np.dot(residual, residual))
 
     def chi_square_and_x_normalisation(self, vector: np.ndarray) -> tuple[float, float]:
-        """chi2 as in ``problem.residual`` and ``-sum(log(sigma_eff / sigma_y))``.
+        """chi2 as in ``problem.residual`` and ``-sum(log(sigma_eff / sigma_y))`` (Berkson X errors).
 
         Mirrors :meth:`_Problem.residual`; the second term is the part of the
         log-normalisation that varies with the parameters (zero for points
@@ -208,6 +208,8 @@ class _Posterior:
         values = problem.values(np.asarray(vector, dtype=float))
         chi_square = 0.0
         normalisation = 0.0
+        from curvemole.core.x_uncertainty import effective_point_scale, model_slope
+
         for curve in problem.curves:
             _curve_x, observed, point_scale, indices = problem._data[curve.id]
             fitted = problem.models[curve.id].evaluate_for_curve(
@@ -217,9 +219,17 @@ class _Posterior:
                     name=curve.name))
             point_scale = problem._point_scale(curve, fitted, indices, point_scale)
             if curve.id in problem._sigma_x:
-                effective = problem._effective_point_scale(curve, indices, values, point_scale)
-                normalisation += float(np.sum(np.log(effective / point_scale)))
-                point_scale = effective
+                slope = model_slope(problem.models[curve.id], curve, indices, values, problem.registry)
+                sigma_x = problem._sigma_x[curve.id]
+                if curve.current_error_y_minus is None:
+                    sides = (1 / point_scale,)
+                else:
+                    sides = tuple(np.asarray(side)[indices] for side in curve.y_error_scales())
+                # A two-piece Gaussian is normalised by the sum of its two
+                # widths, whichever side the residual is on.
+                effective = sum(np.hypot(side, slope * sigma_x) for side in sides)
+                normalisation -= float(np.sum(np.log(effective / sum(sides))))
+                point_scale = effective_point_scale(point_scale, slope, sigma_x)
             residual = weighted_residual(fitted - observed, point_scale, problem.objective_weight(curve))
             chi_square += float(np.dot(residual, residual))
         return chi_square, normalisation
@@ -521,6 +531,9 @@ def run_mcmc(
         warnings.append(_("Berkson X errors were chosen: the posterior includes the normalisation "
                           "-sum(log sigma_eff), which the fit omits. If the recorded X values are "
                           "measurements, use classical X errors; otherwise slopes are underestimated."))
+    if any(cid in problem._sigma_x and curves[cid].current_error_y_minus is not None for cid in plan.curve_ids):
+        warnings.append(_("Asymmetric Y errors are combined with the X uncertainties side by side in quadrature. "
+                          "This is an approximation that can bias the posterior when the two sides differ strongly."))
     flat = sampler.get_chain(discard=burn_in, thin=thin, flat=True)
     if not len(flat):
         raise FitError(_("No posterior samples remained after burn-in and thinning."))
