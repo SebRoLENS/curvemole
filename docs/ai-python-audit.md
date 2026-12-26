@@ -263,6 +263,9 @@ properties are read-only views: do not assign to `curve.x` or `curve.y`.
 `Mask(name, excluded, ranges=[], id=generated)` stores Boolean exclusions.
 `active_mask` selects the target for edits; it does not deactivate other masks.
 `curve.fit_ranges=[(lo,hi), ...]` defines a union of fitting intervals.
+The intervals are in the current X coordinate: a later X transformation does not
+move them, unless you call `curvemole.core.calculator.follow_x_change(before, after)`
+with a copy of the curve made before the change.
 `row_indices` retains original identities after point deletion.
 
 `Transformation(operation, parameters={}, description="", created_at=generated,

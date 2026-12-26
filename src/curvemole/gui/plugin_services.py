@@ -449,15 +449,19 @@ class PluginServices:
         ``metadata_key`` on each curve. ``formula`` and ``metadata`` may be callables
         taking the curve id, for values that differ per spectrum (a formula returning
         None leaves that spectrum unchanged). Fits of the changed spectra become stale.
+        Fit and mask ranges follow the new X, so they keep selecting the same points;
+        models do not, and the user is told.
         """
         window = self._window()
         if window_busy(window) or window.project.read_only:
             raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
         if metadata is not None and not metadata_key:
             raise ValueError("A metadata key is required when metadata is supplied.")
-        from curvemole.core.calculator import apply_custom_formula
+        from curvemole.core.calculator import apply_custom_formula, follow_x_change
+        from curvemole.gui.x_change import range_state, report_x_change, restore_ranges, x_changed
 
-        formulas, metas = {}, {}
+        formulas, metas, ranges = {}, {}, {}
+        moved, unconverted = [], []
         for identity in dict.fromkeys(curve_ids):
             curve = window.project.dataset.curve(identity)
             text = self._plugin_call(formula, identity) if callable(formula) else formula
@@ -465,7 +469,13 @@ class PluginServices:
                 continue
             value = copy.deepcopy(self._plugin_call(metadata, identity) if callable(metadata) else metadata)
             json.dumps(value, allow_nan=False)
-            apply_custom_formula(copy.deepcopy(curve), "x", text)  # validate on a copy first
+            trial = copy.deepcopy(curve)
+            apply_custom_formula(trial, "x", text)  # validate on a copy first
+            if x_changed(curve, trial):
+                moved.append(identity)
+                if not follow_x_change(curve, trial):
+                    unconverted.append(identity)
+            ranges[identity] = range_state(curve), range_state(trial)
             formulas[identity], metas[identity] = str(text), value
         if not formulas:
             raise ValueError(tr("Choose at least one spectrum."))
@@ -491,6 +501,7 @@ class PluginServices:
                     current.redo_transformation()
                 elif not any(mine(t, identity) for t in current.transformations):
                     applied[identity] = apply_custom_formula(current, "x", formulas[identity])
+                restore_ranges(current, ranges[identity][1])
                 if x_label is not None:
                     current.x_label = str(x_label)
                 if x_unit is not None:
@@ -503,6 +514,7 @@ class PluginServices:
                 current = window.project.dataset.curve(identity)
                 if current.transformations and mine(current.transformations[-1], identity):
                     current.undo_transformation()
+                restore_ranges(current, ranges[identity][0])
                 label, unit, old = previous[identity]
                 current.x_label, current.x_unit = label, unit
                 if metadata_key:
@@ -512,3 +524,4 @@ class PluginServices:
                         current.metadata[metadata_key] = copy.deepcopy(old)
 
         window._push_change(str(description), redo, undo, modified_curve_ids=set(ids))
+        report_x_change(window, moved, unconverted)

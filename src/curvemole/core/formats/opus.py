@@ -3,8 +3,9 @@
 Layout (as described by independent open-source readers and verified on
 synthetic files): a 24-byte header with magic ``0A 0A FE FE`` and the offset
 of a block directory of 12-byte entries ``(data type, channel type, text
-type, unused, length in 32-bit words, offset)``. Spectra are float32 blocks;
-each has a "data status" parameter block (NPT, FXV, LXV, CSF, DXU, DAT, TIM).
+type, unused, length in 32-bit words, offset)``. Spectra are float32 or int32
+blocks; each has a "data status" parameter block (DPF, NPT, FXV, LXV, CSF, DXU,
+DAT, TIM).
 Parameter blocks hold ``NAME\\0, int16 type, int16 size-in-words, value``
 entries terminated by ``END``.
 """
@@ -42,6 +43,9 @@ _PARAMETER_BLOCKS = {32: "instrument", 40: "instrument_reference", 48: "acquisit
 _X_UNITS = {"WN": ("Wavenumber", "cm⁻¹"), "MI": ("Wavelength", "µm"), "LGW": ("log(Wavenumber)", ""),
             "MIN": ("Time", "min"), "PNT": ("Point", ""), "NM": ("Wavelength", "nm"),
             "SEC": ("Time", "s"), "HZ": ("Frequency", "Hz")}
+#: "Data point format" (DPF) of a block, as decoded by brukeropus 1.4
+#: (``brukeropus/file/parse.py``, https://github.com/joshduran/brukeropus).
+_POINT_FORMATS = {1: "<f4", 2: "<i4"}
 _ALIASES = {
     "date": ("DAT",), "time": ("TIM",), "sample": ("SNM",), "instrument": ("INS",),
     "serial_number": ("SRN",), "detector": ("DTC",), "source": ("SRC",), "beamsplitter": ("BMS",),
@@ -114,6 +118,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
         elif dtype == 0 and text_type and length:
             metadata.setdefault("text", []).append(decode_text(data[offset:offset + 4 * length]))
     spectra: list[Spectrum] = []
+    data_warnings: list[str] = []
     for dtype, channel, _unused, length, offset in entries:
         if dtype not in _DATA_TYPES:
             continue
@@ -124,7 +129,12 @@ def read(path: Path, config: Any = None) -> FormatResult:
         check_size(count)
         if count < 2 or 4 * count > 4 * length:
             raise FormatError(_("OPUS block declares {count} points but holds only {length}.").format(count=count, length=length))
-        y = np.frombuffer(data, dtype="<f4", count=count, offset=offset).astype(float)
+        point_format = info.get("DPF", 1)
+        if point_format not in _POINT_FORMATS:
+            data_warnings.append(_("{name}: unknown OPUS data point format (DPF = {code}); the values were read as "
+                                   "32-bit floating point numbers. Check them.").format(
+                name=_name(dtype, channel), code=point_format))
+        y = np.frombuffer(data, dtype=_POINT_FORMATS.get(point_format, "<f4"), count=count, offset=offset).astype(float)
         y = y * float(info.get("CSF", 1.0) or 1.0)
         first, last = info.get("FXV"), info.get("LXV")
         if first is None or last is None:
@@ -141,7 +151,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
     spectra.sort(key=lambda item: (0 if item.name.endswith("(AB)") else 2 if "interferogram" in item.name else 1))
     flat = {key: value for block in metadata.values() if isinstance(block, dict) for key, value in block.items()}
     common = standard_metadata({**flat, **spectra[0].metadata.get("data_status", {})}, _ALIASES)
-    return FormatResult(spectra, metadata={**common, "opus": metadata})
+    return FormatResult(spectra, metadata={**common, "opus": metadata}, data_warnings=data_warnings)
 
 
 READER = register(FormatReader(

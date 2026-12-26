@@ -286,7 +286,7 @@ def run_workflow(
         curve_aliases.pop(alias, None)
     curve_aliases.update(identities)
 
-    apply_preprocessing(project, workflow.get("preprocess", []), curve_aliases)
+    apply_preprocessing(project, workflow.get("preprocess", []), curve_aliases, warnings=warnings)
     # Functions added so far (automatic backgrounds) belong to every candidate model too.
     prepared = {curve_id: copy.deepcopy([component for component in model.components if component.enabled])
                 for curve_id, model in project.models.items()}

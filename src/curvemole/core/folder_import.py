@@ -118,6 +118,8 @@ class FolderScan:
         self.observed = {}
         self.consumed = {}
         self.failed = {}
+        #: False while the folder cannot be read (unplugged drive, network share).
+        self.available = True
         if not include_existing:
             self.consumed = dict(self.files())
 
@@ -148,7 +150,13 @@ class FolderScan:
     def ready(self, now=None):
         now = time.monotonic() if now is None else now
         ready = []
-        for path, signature in self.files(skip=() if self.modified else self.consumed):
+        try:
+            found = list(self.files(skip=() if self.modified else self.consumed))
+        except OSError:
+            self.available = False
+            return ready
+        self.available = True
+        for path, signature in found:
             if signature[0] == 0 or self.failed.get(path) == signature:
                 continue
             if path in self.consumed and (not self.modified or self.consumed[path] == signature):

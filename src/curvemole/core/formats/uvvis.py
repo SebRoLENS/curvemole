@@ -23,6 +23,7 @@ from curvemole.core.formats.base import (
     Spectrum,
     check_size,
     head_text,
+    natural_order,
     read_archive_member,
     read_text,
     safe_xml,
@@ -30,7 +31,13 @@ from curvemole.core.formats.base import (
     zip_names,
 )
 from curvemole.core.formats.registry import register
-from curvemole.core.formats.textual import key_values, number, numeric_table
+from curvemole.core.formats.textual import (
+    is_missing,
+    key_values,
+    missing_cells_warning,
+    number,
+    numeric_table,
+)
 from curvemole.i18n import N_, _
 
 # ---------------------------------------------------------------------------
@@ -115,7 +122,7 @@ def _child_text(root: ET.Element, name: str) -> str | None:
 
 def read_procspec(path: Path, config: Any = None) -> FormatResult:
     with zipfile.ZipFile(path) as archive:
-        names = sorted(name for name in archive.namelist() if re.fullmatch(r"ps_\d+\.xml", name))
+        names = sorted((name for name in archive.namelist() if re.fullmatch(r"ps_\d+\.xml", name)), key=natural_order)
         if not names:
             raise FormatError(_("The .ProcSpec archive contains no ps_N.xml spectrum."))
         documents = []
@@ -188,10 +195,13 @@ def read_cary(path: Path, config: Any = None) -> FormatResult:
     pairs = len(labels) // 2
     width = 2 * pairs
     values = np.full((len(data_rows), width), np.nan)
+    text_cells: list[str] = []
     for row_index, row in enumerate(data_rows):
         for column in range(min(width, len(row))):
             parsed = number(row[column])
             values[row_index, column] = np.nan if parsed is None else parsed
+            if parsed is None and not is_missing(row[column]):
+                text_cells.append(row[column])
     check_size(values.size)
     spectra = []
     for pair in range(pairs):
@@ -213,7 +223,8 @@ def read_cary(path: Path, config: Any = None) -> FormatResult:
         "slit": ("SBW (nm)",), "averaging_time_s": ("Ave. Time (sec)",),
     })
     metadata["cary_trailer"] = "\n".join(trailer)[:4000]
-    return FormatResult(spectra, metadata=metadata)
+    return FormatResult(spectra, metadata=metadata,
+                        data_warnings=[missing_cells_warning(text_cells)] if text_cells else [])
 
 
 # ---------------------------------------------------------------------------
@@ -240,14 +251,18 @@ def read_fls(path: Path, config: Any = None) -> FormatResult:
         cells = [cell.strip() for cell in line.split(delimiter)]
         if not any(cells):
             continue
-        if number(cells[0]) is not None and data_lines is not None and len(cells) > 1 and number(cells[1]) is not None:
+        # Any spectrum may have no value in a row: their ranges can differ.
+        if number(cells[0]) is not None and any(number(cell) is not None for cell in cells[1:]):
             data_lines.append(line)
         elif not data_lines:
             header[cells[0]] = cells[1:]
     if not data_lines:
         raise FormatError(_("The FLS export contains no data rows."))
     data_warnings: list[str] = []
-    table = numeric_table(data_lines, delimiter=delimiter, decimal_comma=False, warnings=data_warnings)
+    columns = max(max(index for index, cell in enumerate(line.split(delimiter)) if cell.strip()) + 1
+                  for line in data_lines)
+    table = numeric_table(data_lines, delimiter=delimiter, decimal_comma=False, warnings=data_warnings,
+                          columns=columns)
     labels = header.get("Labels", [])
     x_axis = (header.get("XAxis") or ["Wavelength"])[0] or "Wavelength"
     y_axis = (header.get("YAxis") or ["Counts"])[0] or "Counts"

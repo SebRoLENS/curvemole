@@ -841,8 +841,13 @@ only a thousands comma. Thousands groups (`1,234.5`, `1.234,5`, `1 234,5`), Unic
 signs and Fortran `D` exponents are read. When nothing in the table settles the question,
 for example when every value looks like `1,000`, CurveMole uses the proposed separator and
 **warns you** with both readings (1 or 1000): if the choice is wrong, change **Decimal**
-in the import window. Cells that contradict the rest of the column are treated as missing
-and reported, never guessed.
+in the import window. The same warning appears when a single value such as `1,5` makes the
+whole column decimal although all the others look like thousands (`1,000`, `2,000`). Cells
+that contradict the rest of the column are treated as missing and reported, never guessed.
+
+In a table separated by blanks, a row with fewer values than the other rows does not show
+which value is missing. Only its first value is imported; the others become missing points
+and a warning lists the rows. Export with tabs, commas or semicolons to keep them.
 
 #### Instrument and data-container formats
 
@@ -872,10 +877,18 @@ What happens after detection:
   `axes` and `AXISNAME_indices` attributes (2-D signals become one spectrum per
   row, `*_errors` datasets become `sigma_y`). For generic HDF5 files every numeric
   2-D dataset, and every group of equally long 1-D datasets, is a table whose
-  columns you map like a text file. Excel sheets use exactly the same header and
+  columns you map like a text file. Such a group does not say which dataset is X:
+  when the first one is neither in order nor named like an axis (HDF5 lists
+  `counts` before `wavelength`), CurveMole proposes an increasing or decreasing one
+  and warns; the same holds for NumPy, MATLAB and NetCDF arrays. Excel sheets use exactly the same header and
   ignored-rows controls as text files. HDF5 values kept in other files (virtual
   datasets, external raw storage, external links) are read only when those files
   are in the folder of the opened file or below it; others are refused.
+  Packed values are converted: the NetCDF attributes `scale_factor` and
+  `add_offset` (`stored × scale + offset`, NetCDF-3 and NetCDF-4/HDF5 alike), the
+  NeXus fields `<signal>_scaling_factor` and `<signal>_offset`
+  (`(stored + offset) × factor`), and `_FillValue`/`missing_value`, which become
+  missing points. The import details list the attributes applied.
 - **Text-based instrument exports** (JCAMP-DX, LabSpec, WITec, Ocean Optics, Cary,
   FLS, RAS, GSAS, XYE, CHI, VAMAS) can still be parsed as an ordinary table with
   **Read as plain text table**. Their readers keep rows with empty or `--` cells as
@@ -928,8 +941,8 @@ from the instrument software and please report it with a sample file.
 | Bruker BRML | XRD | `.brml` | DIFFRAC.SUITE .brml (zip + RawData XML) | wavelengths, start time, time per step | reverse-engineered |
 | Bruker RAW | XRD | `.raw` | v1 (RAW ), v2 (RAW2), v3 (RAW1.01); v4 (RAW4.00) recognised but not supported | date, time, user, site, sample, comment, anode, wavelengths, time per step | reverse-engineered |
 | Fit2D CHI | XRD | `.chi` | Fit2D/pyFAI .chi (4 header lines) | title, axis labels | documented |
-| GSAS powder data | XRD | `.gsa`, `.gss`, `.fxye`, `.gsas` | BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees) | title, bank, style; uncertainties (ESD, or √counts for STD) | documented |
-| PANalytical XRDML | XRD | `.xrdml` | XRDML 1.0-2.x (start/end and listed positions; several scans) | wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time | documented |
+| GSAS powder data | XRD | `.gsa`, `.gss`, `.fxye`, `.gsas` | BANK CONS/CONST STD, ESD and FXYE (constant-wavelength, centidegrees) | title, bank, style; uncertainties (ESD, or √(counts/counters) for STD) | documented |
+| PANalytical XRDML | XRD | `.xrdml` | XRDML 1.0-2.x (start/end and listed positions; several scans); raw `counts` × attenuation factors | wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author, counting time, start time | documented |
 | Rigaku RAS | XRD | `.ras` | RAS text (several scans); intensity × attenuation factor | sample, comment, operator, start time, target, wavelengths, goniometer, scan axis/speed | reverse-engineered |
 | Rigaku RASX | XRD | `.rasx` | SmartLab Studio II .rasx (zip with Profile text + XML) | sample, start time, target, wavelength, operator | reverse-engineered |
 | XYE powder data | XRD | `.xye` | three columns: 2θ, intensity, standard uncertainty | uncertainties (third column) | documented |
@@ -947,7 +960,8 @@ UV-Vis-NIR, so check the X unit after import.
 
 Blank lines are ignored. Lines whose first non-space character is `#`, `;`, `%`, or
 `!` are treated as comments by the default importer. UTF-8 with an optional byte
-order mark is the default encoding.
+order mark is the default encoding; a file that is not valid UTF-8 is read as Western
+Windows text (cp1252), so that names such as `Länge (µm)` stay readable.
 
 CurveMole also detects leading instrument metadata or preamble lines before the
 rectangular table. **Ignore first rows** shows the proposed number of physical lines
@@ -1101,7 +1115,8 @@ at the same path is not imported twice within a session. Each successful acquisi
 is one Undo operation. Failed files appear in the log; correct them or the settings
 and choose **Retry failed files**. Imports wait while fitting, a desktop automation
 or a modal dialog is active. Closing the monitor panel leaves it running; choose
-**Stop** or **File > Stop automatic import** to stop. Changing projects ends the
+**Stop** or **File > Stop automatic import** to stop. If the folder disappears (unplugged
+drive, network share), the log says so and the import resumes when it is back. Changing projects ends the
 session, and reopening CurveMole does not start monitoring automatically.
 
 ### 6.5 Invalid numeric cells
@@ -1267,6 +1282,12 @@ reports point estimates from its residual objective, while covariance, Gaussian
 information criteria and uncertainty analyses requiring the data noise model are
 unavailable on the normalized data. Dividing by zero and normalizing a zero or
 invalid signal are rejected.
+
+When an operation changes X (shift, scale or formula), the fit ranges and mask ranges
+follow it, so they keep selecting the same points; Undo restores them. If that is not
+possible, for example because the formula folds the axis, the ranges are kept and a warning
+asks you to set them again. Model parameters are not converted: if the spectrum has a
+model, a warning reminds you to check positions, widths and limits before fitting.
 
 #### More normalisations
 
@@ -6573,6 +6594,9 @@ properties are read-only views: do not assign to `curve.x` or `curve.y`.
 `Mask(name, excluded, ranges=[], id=generated)` stores Boolean exclusions.
 `active_mask` selects the target for edits; it does not deactivate other masks.
 `curve.fit_ranges=[(lo,hi), ...]` defines a union of fitting intervals.
+The intervals are in the current X coordinate: a later X transformation does not
+move them, unless you call `curvemole.core.calculator.follow_x_change(before, after)`
+with a copy of the curve made before the change.
 `row_indices` retains original identities after point deletion.
 
 `Transformation(operation, parameters={}, description="", created_at=generated,
@@ -8398,7 +8422,7 @@ estimate.
 | `clear_masks` | Boolean; true clears existing named masks on selected curves |
 | `mask_intervals` | List of finite `[lower, upper]` pairs; inclusive masks |
 | `unmask_intervals` | List of finite pairs; clear matching active-mask exclusions |
-| `fit_ranges` | List of finite pairs; replaces the fitting-interval union |
+| `fit_ranges` | List of finite pairs in the X coordinate of this step; replaces the fitting-interval union. A later step that changes X keeps the values and gives a warning |
 | `background` | Mapping with `method` and algorithm parameters; adds an automatic background function |
 | `average` | Mapping; adds one new spectrum combining the selected curves |
 | `resample` | Mapping; adds new series with the selected curves on a common grid |

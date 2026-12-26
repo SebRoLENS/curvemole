@@ -295,6 +295,9 @@ class SeparatorEvidence:
     #: not looked for when other cells of the column settle its meaning.
     comma_unclear: str = ""
     point_unclear: str = ""
+    #: The decimal commas are more than one odd cell (``1,5``) in a column that
+    #: otherwise looks like thousands (``1,000``, ``2,000``).
+    comma_certain: bool = False
 
     def __or__(self, other: SeparatorEvidence) -> SeparatorEvidence:
         return SeparatorEvidence(*(getattr(self, name) or getattr(other, name) for name in self.__slots__))
@@ -327,10 +330,14 @@ def column_evidence(cells: Iterable[str]) -> SeparatorEvidence:
     comma_groups = comma and bool(_MAYBE_COMMA_GROUPS.search(joined)) and bool(_COMMA_GROUPS.search(joined))
     point_groups = (point and bool(_MAYBE_POINT_GROUPS.search(joined))
                     and len(list(islice(_POINT_GROUPS.finditer(joined), 2))) == 2)
+    lone = (comma_decimal and len(list(islice(_COMMA_DECIMAL.finditer(joined), 2))) == 1
+            and not re.search(r",[0-9]{3}$", _COMMA_DECIMAL.search(joined).group())
+            and len(list(islice(_COMMA_UNCLEAR.finditer(joined), 2))) == 2)
     return SeparatorEvidence(
         comma_decimal, point_decimal, comma_groups, point_groups,
-        comma_unclear=first(_COMMA_UNCLEAR) if comma and (comma_groups or not comma_decimal) else "",
+        comma_unclear=first(_COMMA_UNCLEAR) if comma and (comma_groups or lone or not comma_decimal) else "",
         point_unclear=first(_POINT_UNCLEAR) if point and not point_decimal else "",
+        comma_certain=comma_decimal and not lone,
     )
 
 
@@ -433,8 +440,8 @@ def _convention(column: SeparatorEvidence, table: SeparatorEvidence, configured:
         unclear = ""
         if column.comma_unclear and not comma and table.decimal != ",":
             unclear = column.comma_unclear
-        elif column.comma_unclear and column.comma_groups:
-            unclear = column.comma_unclear  # Contradictory cells.
+        elif column.comma_unclear and (column.comma_groups or not (table.comma_certain or column.point_groups)):
+            unclear = column.comma_unclear  # Contradictory cells, or one odd cell against all the others.
         elif column.point_unclear and not group and not column.point_decimal:
             unclear = column.point_unclear
         return ",", unclear, group

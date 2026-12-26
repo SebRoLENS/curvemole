@@ -92,6 +92,10 @@ def read(path: Path, config: Any = None) -> FormatResult:
     history = [decode_text(data[offset:offset + size]) for key, offset, size in entries if key == 27]
     if not headers or not blocks:
         raise FormatError(_("The OMNIC file has no spectral header or intensity block."))
+    data_warnings = []
+    if len(headers) != len(blocks):
+        data_warnings.append(_("The OMNIC file has {count} spectra but {headers} headers: the first header was used for "
+                               "all of them. Check the X axis.").format(count=len(blocks), headers=len(headers)))
     spectra = []
     for index, (offset, size) in enumerate(blocks):
         header = headers[index] if len(headers) == len(blocks) else headers[0]
@@ -110,7 +114,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
                       "x_unit_code": header["x_code"], "y_unit_code": header["y_code"]}))
     metadata = {"title": title, "date": date, "history": "\n".join(history)[:4000],
                 "accumulations": headers[0]["scans"]}
-    return FormatResult(spectra, metadata=metadata)
+    return FormatResult(spectra, metadata=metadata, data_warnings=data_warnings)
 
 
 READER = register(FormatReader(

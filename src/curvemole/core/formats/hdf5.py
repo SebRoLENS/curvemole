@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextvars
 import os
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +26,13 @@ from curvemole.core.formats.base import (
     check_size,
     check_spectra,
 )
-from curvemole.core.formats.containers import MAX_COLUMNS
+from curvemole.core.formats.containers import (
+    MAX_COLUMNS,
+    complex_message,
+    proposed_axes,
+    unpacked,
+    unpacked_message,
+)
 from curvemole.core.formats.registry import register
 from curvemole.i18n import N_, _
 
@@ -70,6 +77,8 @@ def _strings(value: Any) -> list[str]:
     if isinstance(value, np.ndarray):
         return [text(item) for item in value.reshape(-1)]
     raw = text(value)
+    if raw.startswith("[") and raw.endswith("]"):
+        raw = raw[1:-1]  # Older NeXus files write axes="[x,y]".
     for separator in (":", ","):
         if separator in raw:
             return [item.strip() for item in raw.split(separator)]
@@ -188,6 +197,60 @@ def _values(dataset: Any) -> np.ndarray:
     if getattr(dataset, "external", None):
         return _read_external(dataset, _dataset_file(dataset), root)
     return dataset[()]
+
+
+@dataclass(slots=True)
+class _Notes:
+    """What was done to the stored values: for the import details, and for the user's attention."""
+
+    info: list[str] = field(default_factory=list)
+    data: list[str] = field(default_factory=list)
+
+
+def _physical(dataset: Any, notes: _Notes) -> np.ndarray:
+    """A dataset's values with the NetCDF-4 packing attributes applied."""
+    values, applied = unpacked(_values(dataset), {
+        name: dataset.attrs.get(name) for name in ("_FillValue", "missing_value", "scale_factor", "add_offset")
+        if name in dataset.attrs})
+    name = str(dataset.name).rsplit("/", 1)[-1]
+    if applied:
+        notes.info.append(unpacked_message(name, applied))
+    if values.dtype.kind == "c":
+        notes.data.append(complex_message(name))
+        values = values.real
+    return values
+
+
+def _nexus_scaled(group: Any, name: str, values: np.ndarray, notes: _Notes, *,
+                  fields: set[str], signal: bool = False) -> tuple[np.ndarray, bool]:
+    """Apply the scaling fields of an NXdata group; tell whether a scale was applied.
+
+    NeXus NXdata definition: ``corrected values = (FIELDNAME + offset) *
+    scaling_factor`` with the fields ``FIELDNAME_offset`` and
+    ``FIELDNAME_scaling_factor``; the deprecated ``offset`` and
+    ``scaling_factor`` have "similar semantics" for the signal.
+    ``fields`` are the names used as signal or axes, which scale nothing.
+    """
+    found: dict[str, tuple[str, float]] = {}
+    for kind in ("offset", "scaling_factor"):
+        for candidate in (f"{name}_{kind}", kind) if signal else (f"{name}_{kind}",):
+            item = group.get(candidate)
+            if candidate in fields or not hasattr(item, "shape") or int(np.prod(item.shape)) != 1:
+                continue
+            number = _scalar(item)
+            if isinstance(number, (int, float)) and np.isfinite(number):
+                found[kind] = candidate, float(number)
+                break
+    offset, factor = found.get("offset", ("", 0.0)), found.get("scaling_factor", ("", 1.0))
+    if offset[1] == 0 and factor[1] == 1:
+        return values, False
+    notes.info.append(unpacked_message(name, [item[0] for item in (offset, factor) if item[0]]))
+    if offset[0] == "offset" and offset[1] and factor[1] != 1:
+        # Older versions of the definition did not state the order.
+        notes.data.append(_("'{name}' was converted as (value + {offset:g}) × {factor:g}, the current NeXus rule for its "
+                            "fields 'offset' and 'scaling_factor'. Check the values.").format(
+            name=name, offset=offset[1], factor=factor[1]))
+    return (values + offset[1]) * factor[1], factor[1] != 1
 
 
 def _scalar(dataset: Any) -> Any:
@@ -321,7 +384,7 @@ def _entry_metadata(handle: Any, group_path: str) -> dict[str, Any]:
     return metadata
 
 
-def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
+def _nxdata_spectra(handle: Any, group_path: str, notes: _Notes) -> list[Spectrum]:
     group = handle[group_path]
     signal_name = text(group.attrs.get("signal", ""))
     if not signal_name:
@@ -336,7 +399,7 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     if len(shape) not in (1, 2):
         raise FormatError(_("NeXus signal {group_path}/{signal_name} is {count}-D; only 1-D and 2-D are supported.").format(group_path=group_path, signal_name=signal_name, count=len(shape)))
     check_size(int(np.prod(shape)))
-    data = np.asarray(_values(signal), dtype=float)
+    data = np.asarray(_physical(signal, notes), dtype=float)
     axes = _strings(group.attrs.get("axes")) or _strings(signal.attrs.get("axes"))
     rank = len(shape)
     axis_for: dict[int, str] = {}
@@ -349,11 +412,22 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
             dims = np.atleast_1d(np.asarray(indices)).astype(int)
             if len(dims) == 1:
                 axis_for.setdefault(int(dims[0]) % rank, name)
+    used = {signal_name, *axis_for.values()}
+    data, scaled = _nexus_scaled(group, signal_name, data, notes, fields=used, signal=True)
+
+    def axis_values(name: str) -> np.ndarray:
+        values = np.asarray(_physical(group[name], notes), dtype=float).reshape(-1)
+        return _nexus_scaled(group, name, values, notes, fields=used)[0]
+
     last = rank - 1
     points = shape[last]
+    declared = next((name for name in axes[last:last + 1] if name and name != "."), None)
+    if declared is not None and last not in axis_for:
+        notes.data.append(_("The NeXus axis '{axis}' declared for '{signal}' was not found: the point index is used "
+                            "as X.").format(axis=declared, signal=signal_name))
     if last in axis_for:
         axis_data = group[axis_for[last]]
-        x = np.asarray(_values(axis_data), dtype=float).reshape(-1)
+        x = axis_values(axis_for[last])
         if len(x) == points + 1:  # histogram bin edges
             x = (x[:-1] + x[1:]) / 2
         x_label, x_unit = _long_name(axis_for[last], axis_data), _units(axis_data)
@@ -362,9 +436,16 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     if len(x) != points:
         raise FormatError(_("NeXus axis '{axis}' does not match the signal length.").format(axis=axis_for.get(last)))
     errors = None
-    for name in (f"{signal_name}_errors", "errors"):
-        if name in group and tuple(group[name].shape) == shape:
-            errors = np.asarray(_values(group[name]), dtype=float)
+    # "uncertainties" is the attribute used before the _errors suffix (NIAC2014-2018).
+    for name in (f"{signal_name}_errors", "errors", text(signal.attrs.get("uncertainties", ""))):
+        if name and name in group and hasattr(group[name], "shape") and tuple(group[name].shape) == shape:
+            errors = np.asarray(_physical(group[name], notes), dtype=float)
+            errors, own_scale = _nexus_scaled(group, name, errors, notes, fields=used)
+            if scaled and not own_scale:
+                # "When omitted, the scaling factor is assumed to be 1."
+                notes.data.append(_("The scaling fields of '{signal}' were applied to its values; the uncertainties "
+                                    "'{errors}' have none of their own and were used as stored. Check them.").format(
+                    signal=signal_name, errors=name))
             break
     y_label, y_unit = _long_name(signal_name, signal), _units(signal)
     if rank == 1:
@@ -374,7 +455,7 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     outer = None
     if 0 in axis_for:
         outer_data = group[axis_for[0]]
-        outer = np.asarray(_values(outer_data), dtype=float).reshape(-1)
+        outer = axis_values(axis_for[0])
         outer_label = _long_name(axis_for[0], outer_data)
         outer_unit = _units(outer_data)
     spectra = []
@@ -389,14 +470,12 @@ def _nxdata_spectra(handle: Any, group_path: str) -> list[Spectrum]:
     return spectra
 
 
-def _generic_frame(handle: Any, kind: str, names: list[str]):
+def _generic_frame(handle: Any, kind: str, names: list[str], notes: _Notes):
     import pandas as pd
 
     columns: dict[str, np.ndarray] = {}
     if kind == "2d":
-        values = np.squeeze(np.asarray(_values(handle[names[0]])))
-        if values.dtype.kind == "c":
-            values = values.real
+        values = np.squeeze(np.asarray(_physical(handle[names[0]], notes)))
         if values.ndim == 1:
             values = values[:, None]
         if values.shape[0] < values.shape[1]:
@@ -407,9 +486,7 @@ def _generic_frame(handle: Any, kind: str, names: list[str]):
             columns[f"{base}[{index}]"] = values[:, index].astype(float)
     else:
         for name in names:
-            values = np.asarray(_values(handle[name])).reshape(-1)
-            if values.dtype.kind == "c":
-                values = values.real
+            values = np.asarray(_physical(handle[name], notes)).reshape(-1)
             columns[name.rsplit("/", 1)[-1] if len(names) > 1 else name] = values.astype(float)
         check_size(sum(len(values) for values in columns.values()))
     if len(columns) == 1:
@@ -427,6 +504,7 @@ def read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> Form
 
 
 def _read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> FormatResult:
+    notes = _Notes()
     names, generic, groups = _list(handle)
     if not names:
         raise FormatError(_("The file contains no NeXus NXdata group and no numeric datasets."))
@@ -439,12 +517,17 @@ def _read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> For
         group = table[len("NXdata "):]
         metadata = _entry_metadata(handle, group)
         metadata["nxdata"] = group
-        return FormatResult(_nxdata_spectra(handle, group), metadata=metadata, tables=names, table=table)
+        spectra = _nxdata_spectra(handle, group, notes)
+        return FormatResult(spectra, metadata=metadata, tables=names, table=table,
+                            warnings=notes.info, data_warnings=notes.data)
     kind, datasets = generic[table]
     metadata = {key: text(handle.attrs[key]) for key in list(handle.attrs)[:50]
                 if not matlab and np.asarray(handle.attrs[key]).size <= 16}
     metadata["dataset"] = table
-    return FormatResult(frame=_generic_frame(handle, kind, datasets), metadata=metadata, tables=names, table=table)
+    frame = _generic_frame(handle, kind, datasets, notes)
+    axes = proposed_axes({str(name): frame[name].to_numpy() for name in frame}) if kind == "vectors" else None
+    return FormatResult(frame=frame, metadata=metadata, tables=names, table=table, proposed_axes=axes,
+                        warnings=notes.info, data_warnings=notes.data)
 
 
 def read(path: Path, config: Any = None) -> FormatResult:

@@ -7,6 +7,8 @@ from collections.abc import Mapping
 from numbers import Real
 from typing import Any
 
+import numpy as np
+
 from curvemole.core.calculator import (
     apply_column_formula,
     apply_custom_formula,
@@ -210,6 +212,7 @@ def validate_preprocessing(steps: Any) -> list[str]:
 
 def apply_preprocessing(
     project: Project, steps: list[Mapping[str, Any]], aliases: Mapping[str, str],
+    *, warnings: list[str] | None = None,
 ) -> None:
     """Apply steps before model construction and fitting, preserving originals.
 
@@ -238,6 +241,7 @@ def apply_preprocessing(
     for step, identities in planned:
         for identity in identities:
             curve = project.dataset.curve(identity)
+            previous_x = curve.x
             for transformation in step.get("transformations", []):
                 operation = transformation["operation"]
                 if operation == "custom_formula":
@@ -256,6 +260,10 @@ def apply_preprocessing(
             if "normalize" in step:
                 options = dict(step["normalize"])
                 apply_filter_operation(curve, NORMALIZATION_METHODS[options.pop("method")], options)
+            if (warnings is not None and curve.fit_ranges and "fit_ranges" not in step
+                    and not np.array_equal(previous_x, curve.x, equal_nan=True)):
+                warnings.append(_("{name}: X was changed after the fit ranges were set. The ranges keep their "
+                                  "values and now refer to the new X.").format(name=curve.name))
             if step.get("clear_masks", False):
                 for name in tuple(curve.masks):
                     curve.clear_mask(name)

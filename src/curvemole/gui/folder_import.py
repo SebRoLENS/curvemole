@@ -594,7 +594,13 @@ class FolderImportController:
             session = self.sessions.get(key)
             if session is None:
                 continue
-            if session.next_file() is None:
+            available = session.scan.available
+            following = session.next_file()
+            if session.scan.available != available:
+                self.log((window.tr("The folder is available again: {folder}") if session.scan.available else window.tr(
+                    "The folder is not available: {folder}. The import resumes when it is back.")).format(
+                    folder=session.scan.folder))
+            if following is None:
                 continue
             entry = extensions.entries.get(session.processor_id) if session.processor_id else None
             if session.processor_id and (

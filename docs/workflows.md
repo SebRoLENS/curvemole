@@ -648,7 +648,7 @@ estimate.
 | `clear_masks` | Boolean; true clears existing named masks on selected curves |
 | `mask_intervals` | List of finite `[lower, upper]` pairs; inclusive masks |
 | `unmask_intervals` | List of finite pairs; clear matching active-mask exclusions |
-| `fit_ranges` | List of finite pairs; replaces the fitting-interval union |
+| `fit_ranges` | List of finite pairs in the X coordinate of this step; replaces the fitting-interval union. A later step that changes X keeps the values and gives a warning |
 | `background` | Mapping with `method` and algorithm parameters; adds an automatic background function |
 | `average` | Mapping; adds one new spectrum combining the selected curves |
 | `resample` | Mapping; adds new series with the selected curves on a common grid |

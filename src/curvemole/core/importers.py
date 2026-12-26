@@ -8,6 +8,7 @@ the same column-mapping machinery.
 
 from __future__ import annotations
 
+import codecs
 import csv
 import re
 from collections import Counter
@@ -164,6 +165,9 @@ def repeated_spectrum_mappings(
     return spectra
 
 
+_SPE_FORMAT = {"key": "spe", "label": "Princeton Instruments SPE"}
+
+
 @dataclass(slots=True)
 class FileInspection:
     path: Path
@@ -178,6 +182,9 @@ class FileInspection:
     metadata: dict = field(default_factory=dict)
     #: Mapping suggested by the format (its spectra and uncertainties), if any.
     default_mapping: ColumnMapping | None = None
+    #: X and Y proposed for a table of arrays that does not declare its axes, when
+    #: its first column cannot be the X axis.
+    proposed_mapping: ColumnMapping | None = None
 
 
 def inspect_file(
@@ -192,8 +199,9 @@ def inspect_file(
     selected = config or detect_config(source)
     frame, warnings = _read_frame(source, selected, nrows=rows)
     info = frame.attrs.get("format") or {}
-    if frame.attrs.get("sample_grid") == "spe_detector" and not info:
-        info = {"key": "spe", "label": "Princeton Instruments SPE"}
+    if frame.attrs.get("file_format") == "spe":
+        info = dict(_SPE_FORMAT)
+    proposed = info.get("proposed_axes")
     return FileInspection(
         source,
         selected,
@@ -205,6 +213,7 @@ def inspect_file(
         tables=list(info.get("tables", [])),
         metadata=dict(info.get("metadata", {})),
         default_mapping=format_default_mapping(frame),
+        proposed_mapping=ColumnMapping(x=proposed[0], y=[proposed[1]]) if proposed else None,
     )
 
 
@@ -232,6 +241,8 @@ def default_mapping(path: str | Path, config: ImportConfig | None = None) -> tup
         return inspection.default_mapping, inspection.config
     if inspection.format_key == "spe":
         return ColumnMapping(x=0, y=list(range(1, len(inspection.columns)))), inspection.config
+    if inspection.proposed_mapping is not None:
+        return inspection.proposed_mapping, inspection.config
     # Skip a leading column left empty (";1.5;2.0" rows): use the first two with
     # numbers. Only when the column has no name either and stays empty over a
     # longer preview, so a column with a few missing values keeps its place.
@@ -270,6 +281,18 @@ def detect_config(path: str | Path, *, table: str | None = None, format: str | N
     return config
 
 
+def _valid_utf8(source: Path) -> bool:
+    with source.open("rb") as stream:
+        sample = stream.read(1 << 20)
+        complete = not stream.read(1)
+    try:
+        # A character cut by the end of the sample is not an error.
+        codecs.getincrementaldecoder("utf-8")().decode(sample, final=complete)
+    except UnicodeDecodeError:
+        return False
+    return True
+
+
 def _detect_text_config(source: Path) -> ImportConfig:
     from curvemole.core.formats.base import utf16_encoding
 
@@ -284,6 +307,8 @@ def _detect_text_config(source: Path) -> ImportConfig:
                 _("'{name}' is a binary file in an unrecognised or incomplete format. "
                 "See the supported formats in the manual (Importing data), or export X/Y text.").format(name=source.name))
         encoding = codec
+    elif not _valid_utf8(source):
+        encoding = "cp1252"  # Like the format readers: Western Windows software.
     indexed_lines = []
     comments: dict[int, str] = {}
     numeric_count = 0
@@ -455,7 +480,8 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
     numeric_values = ImmutableColumns({f"c{i}": parsed_columns[name].values
                                        for i, name in enumerate(frame.columns, 1)})
     rejected: dict[str, np.ndarray] = {}
-    format_info = frame.attrs.get("format") or {}
+    format_info = frame.attrs.get("format") or (
+        _SPE_FORMAT if frame.attrs.get("file_format") == "spe" else {})
     format_spectra = {item["y"]: item for item in format_info.get("spectra", [])}
     padded = bool(frame.attrs.get("padded"))
     labels = {f"c{i}": str(name) for i, name in enumerate(frame.columns, 1)}
@@ -541,6 +567,12 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             instrument = {**format_info.get("metadata", {}), **spectrum_info.get("metadata", {})}
         elif format_info:
             instrument = dict(format_info.get("metadata", {}))
+        data_warnings = [*format_info.get("data_warnings", []), *frame.attrs.get("data_warnings", [])]
+        if format_info.get("proposed_axes") == (x_name, y_name):
+            message = _("The file does not say which array is X: '{x}' was used, because '{first}' is not "
+                        "in increasing or decreasing order. Check the axes.").format(x=x_name, first=frame.columns[0])
+            data_warnings.append(message)
+            curve_warnings.append(message)
         curve = Curve(
             name=(str(y_name) if selected.header else f"Y — column {frame.columns.get_loc(y_name) + 1}")
             if mapping.as_separated_files or mapping.spectra else source.stem,
@@ -583,12 +615,12 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
                     "error_confidence_level": spectrum.error_confidence_level,
                     "as_separated_files": mapping.as_separated_files or bool(mapping.spectra),
                     "warnings": curve_warnings,
-                    **({"data_warnings": list(format_info["data_warnings"])}
-                       if format_info.get("data_warnings") else {}),
+                    **({"data_warnings": data_warnings} if data_warnings else {}),
                     **({"non_numeric_values": non_numeric} if non_numeric else {}),
                     **({"ambiguous_numbers": ambiguous} if ambiguous else {}),
                     **({"format": format_info.get("label"), "format_key": format_info.get("key"),
-                        "format_provenance": format_info.get("provenance")} if format_info else {}),
+                        **({"format_provenance": format_info["provenance"]} if "provenance" in format_info else {})}
+                       if format_info else {}),
                     **({"table": format_info["table"]} if format_info.get("table") is not None else {}),
                 },
                 **({"instrument": instrument} if instrument else {}),
@@ -709,7 +741,10 @@ def _read_frame(
                     (_split(line, None) if separator == r"\s+" else re.split(separator, line.strip())
                      for line in filtered))
             expected = len(next(rows))
+            short: list[int] = []
             for number, fields in enumerate(rows, 2):
+                if len(fields) < expected:
+                    short.append(number - 1 - int(bool(config.header)))
                 if len(fields) > expected:
                     raise DataValidationError(
                         _("Table row {number} has more fields ({fields}) than declared columns ({expected}).").format(
@@ -744,6 +779,19 @@ def _read_frame(
     )
 
     warnings: list[str] = []
+    if separator == r"\s+" and frame.shape[1] > 2 and 0 < len(short) < len(frame) - int(not config.header):
+        # Blanks cannot show which cell is empty: "3    0.3" would shift sigma into Y.
+        # When every row is short the header has extra words, and nothing is missing.
+        frame.iloc[short, 1:] = ""
+        shown = ", ".join(str(row + 1) for row in short[:5]) + (", …" if len(short) > 5 else "")
+        message = ngettext(
+            "{count} row has fewer values than the table has columns, and blanks do not show which one is "
+            "missing: only its first value was imported (data row {rows}).",
+            "{count} rows have fewer values than the table has columns, and blanks do not show which ones are "
+            "missing: only their first value was imported (data rows {rows}).", len(short)).format(
+                count=len(short), rows=shown)
+        frame.attrs["data_warnings"] = [message]
+        warnings.append(message)
     if config.skip_rows:
         warnings.append(ngettext("Ignored {count} leading row(s).", "Ignored {count} leading row(s).",
                                  config.skip_rows).format(count=config.skip_rows))

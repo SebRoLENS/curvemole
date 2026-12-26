@@ -91,6 +91,8 @@ class FormatResult:
     warnings: list[str] = field(default_factory=list)
     #: Rows or values the reader skipped or imported as missing; shown to the user.
     data_warnings: list[str] = field(default_factory=list)
+    #: (X, Y) columns to propose for ``frame`` when its first column cannot be X.
+    proposed_axes: tuple[str, str] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -276,6 +278,11 @@ def zip_names(path: Path) -> list[str]:
             return archive.namelist()
     except (zipfile.BadZipFile, OSError):
         return []
+
+
+def natural_order(name: str) -> tuple[list[tuple[int, str]], str]:
+    """Sort key that puts ``Data2`` before ``Data10``."""
+    return [(int(part), "") if part.isdecimal() else (-1, part) for part in re.split(r"(\d+)", name)], name
 
 
 #: Decompressed bytes one archive member, and one whole archive, may expand to.

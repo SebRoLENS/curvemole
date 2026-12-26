@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -23,6 +24,57 @@ def numeric(array: Any) -> np.ndarray | None:
     if values.dtype.kind not in "biuf" or values.size < 2:
         return None
     return values
+
+
+def complex_message(name: str) -> str:
+    return _("'{name}' holds complex numbers: only the real part was imported.").format(name=name)
+
+
+def _numeric_attribute(value: Any) -> np.ndarray | None:
+    values = np.asarray(value).reshape(-1)
+    return values if values.size and values.dtype.kind in "biuf" else None
+
+
+def unpacked(data: Any, attributes: Mapping[str, Any]) -> tuple[np.ndarray, list[str]]:
+    """Numbers stored with the NetCDF packing attributes, and the attributes applied.
+
+    CF conventions (chapters 2.5.1 and 8.1): ``_FillValue`` and
+    ``missing_value`` are compared with the stored values, which are then
+    multiplied by ``scale_factor`` and increased by ``add_offset``. Attributes
+    that are not single numbers are ignored.
+    """
+    stored = np.asarray(data)
+    if stored.dtype.kind not in "biuf":
+        return stored, []
+    values, applied = stored.astype(float), []
+    for name in ("_FillValue", "missing_value"):
+        markers = _numeric_attribute(attributes.get(name))
+        if markers is None:
+            continue
+        if stored.dtype.kind == "f":
+            markers = markers.astype(stored.dtype)  # "1e20" may be stored with another precision.
+        missing = np.isin(stored, markers[np.isfinite(markers)])
+        if missing.any():
+            values[missing] = np.nan
+            applied.append(name)
+    for name in ("scale_factor", "add_offset"):
+        number = _numeric_attribute(attributes.get(name))
+        if number is None or number.size != 1 or not np.isfinite(number[0]):
+            continue
+        neutral = 1.0 if name == "scale_factor" else 0.0
+        if float(number[0]) == neutral:
+            continue
+        values = values * float(number[0]) if name == "scale_factor" else values + float(number[0])
+        applied.append(name)
+    return values, applied
+
+
+def unpacked_message(name: str, applied: list[str]) -> str:
+    return _("'{name}' was converted with its attributes {attributes}.").format(
+        name=name, attributes=", ".join(applied))
+
+
+_VECTORS = "1-D arrays with "
 
 
 def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
@@ -48,7 +100,7 @@ def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
             (name, values), = group.items()
             tables[name] = {"Index": np.arange(length, dtype=float), name: values}
         else:
-            tables[f"1-D arrays with {length} points"] = dict(list(group.items())[:MAX_COLUMNS])
+            tables[f"{_VECTORS}{length} points"] = dict(list(group.items())[:MAX_COLUMNS])
     for table, columns in tables.items():
         if len(columns) == 1:
             (name, values), = columns.items()
@@ -56,9 +108,43 @@ def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
     return tables
 
 
+#: Array names that mean an X axis (compared without case, blanks and punctuation).
+_AXIS_NAME = re.compile(r"(?:photon|binding|kinetic)?energy.*|wavelength.*|wavenumber.*|freq.*|ramanshift.*|"
+                        r"(?:two|2)theta.*|tth|theta|angle.*|time.*|lambda|x|q|xaxis|xdata")
+_ERROR_NAME = re.compile(r"(?:^|[^a-z])(?:d?err(?:ors?)?|sigma|std|stdev|unc|uncertaint(?:y|ies))(?:$|[^a-z])")
+
+
+def _is_axis_name(name: str) -> bool:
+    return _AXIS_NAME.fullmatch(re.sub(r"[^a-z0-9]", "", name.lower())) is not None
+
+
+def proposed_axes(columns: Mapping[str, np.ndarray]) -> tuple[str, str] | None:
+    """(X, Y) for vectors in file order, or None to keep the first two columns.
+
+    HDF5 lists its datasets alphabetically, so ``counts`` precedes ``wavelength``.
+    Another column is proposed only when the first one is neither ordered nor
+    named like an axis.
+    """
+    def ordered(values: np.ndarray) -> bool:
+        steps = np.diff(values)
+        return bool(np.all(steps > 0) or np.all(steps < 0))
+
+    names = list(columns)
+    if len(names) < 2 or _is_axis_name(names[0]) or ordered(columns[names[0]]):
+        return None
+    candidates = [name for name in names[1:] if ordered(columns[name])]
+    if not candidates:
+        return None
+    x = next((name for name in candidates if _is_axis_name(name)), candidates[0])
+    others = [name for name in names if name != x]
+    return x, next((name for name in others if not _ERROR_NAME.search(name.lower())), others[0])
+
+
 def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str | None, *,
                  metadata: dict[str, Any] | None = None, default: str | None = None,
-                 kind: str = "dataset") -> FormatResult:
+                 kind: str = "dataset", warnings: Sequence[str] = (),
+                 arrays: Mapping[str, Any] | None = None) -> FormatResult:
+    """One table as a result; ``arrays`` are the source arrays, to report what a column lost."""
     import pandas as pd
 
     if not tables:
@@ -70,4 +156,9 @@ def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str 
     columns = tables[name]
     check_size(sum(len(values) for values in columns.values()))
     frame = pd.DataFrame({key: np.asarray(values, dtype=float) for key, values in columns.items()})
-    return FormatResult(frame=frame, tables=names, table=name, metadata={**(metadata or {}), kind: name})
+    return FormatResult(frame=frame, tables=names, table=name, metadata={**(metadata or {}), kind: name},
+                        warnings=list(warnings),
+                        proposed_axes=proposed_axes(columns) if name.startswith(_VECTORS) else None,
+                        data_warnings=[complex_message(source) for source, values in (arrays or {}).items()
+                                       if np.iscomplexobj(values)
+                                       and any(key == source or key.startswith(source + "[") for key in columns)])

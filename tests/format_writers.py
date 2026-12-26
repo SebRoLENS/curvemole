@@ -100,11 +100,11 @@ def _opus_parameters(entries: dict) -> bytes:
 
 
 def write_opus(path: Path, x: np.ndarray, y: np.ndarray, *, reference: np.ndarray | None = None,
-               truncate: int = 0) -> Path:
+               truncate: int = 0, data_format: int = 1, scale: float = 1.0) -> Path:
     blocks = []  # (dtype, channel, text, payload)
-    status = {"DPF": 1, "NPT": len(y), "FXV": float(x[0]), "LXV": float(x[-1]), "CSF": 1.0,
+    status = {"DPF": data_format, "NPT": len(y), "FXV": float(x[0]), "LXV": float(x[-1]), "CSF": scale,
               "MXY": float(np.max(y)), "MNY": float(np.min(y)), "DXU": "WN", "DAT": "28/11/2026", "TIM": "10:20:30"}
-    blocks.append((15, 16, 0, np.asarray(y, "<f4").tobytes()))
+    blocks.append((15, 16, 0, np.asarray(y, "<i4" if data_format == 2 else "<f4").tobytes()))
     blocks.append((31, 16, 0, _opus_parameters(status)))
     if reference is not None:
         blocks.append((11, 4, 0, np.asarray(reference, "<f4").tobytes()))
@@ -225,13 +225,18 @@ def write_perkinelmer(path: Path, x, y) -> Path:
     def member(code, payload):
         return struct.pack("<hi", code, len(payload)) + payload
 
-    members = (member(-29835, struct.pack("<h2d", 0, float(x[0]), float(x[-1])))
-               + member(-29833, struct.pack("<hd", 0, float(x[1] - x[0])))
-               + member(-29832, struct.pack("<hi", 0, len(y)))
-               + member(-29830, struct.pack("<hh", 0, 4) + b"cm-1")
-               + member(-29829, struct.pack("<hh", 0, 2) + b"%T")
-               + member(-29820, struct.pack("<hh", 0, 6) + b"Sample")
-               + member(-29825, struct.pack("<hi", 0, 8 * len(y)) + np.asarray(y, "<f8").tobytes()))
+    def text(value):  # Type code, length, characters.
+        return struct.pack("<Hh", 0x7523, len(value)) + value
+
+    # Codes and type tags of the spectra.sp file shipped with specio.
+    members = (member(-29838, struct.pack("<H2d", 0x751D, float(x[0]), float(x[-1])))
+               + member(-29837, struct.pack("<H2d", 0x751D, float(np.min(y)), float(np.max(y))))
+               + member(-29836, struct.pack("<Hd", 0x751B, float(x[1] - x[0])))
+               + member(-29835, struct.pack("<Hi", 0x752B, len(y)))
+               + member(-29833, text(b"cm-1"))
+               + member(-29832, text(b"%T"))
+               + member(-29823, text(b"Sample"))
+               + member(-29828, struct.pack("<Hi", 0x7516, 8 * len(y)) + np.asarray(y, "<f8").tobytes()))
     data = b"PEPE" + b"Spectrum IR test file".ljust(40, b" ") + struct.pack("<hi", 120, len(members)) + members
     path.write_bytes(data)
     return path

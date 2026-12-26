@@ -106,8 +106,12 @@ def _tokens(line: str) -> list[tuple[str, float]]:
     return tokens
 
 
-def decode_xydata(lines: list[str]) -> tuple[np.ndarray, list[float]]:
-    """Decode (X++(Y..Y)) lines; returns ordinates and each line's abscissa."""
+def decode_xydata(lines: list[str], positions: list[tuple[int, bool]] | None = None) -> tuple[np.ndarray, list[float]]:
+    """Decode (X++(Y..Y)) lines; returns ordinates and each line's abscissa.
+
+    ``positions`` receives, for each abscissa, the index of its ordinate and
+    whether that ordinate repeats the previous one (DIF checkpoint).
+    """
     values: list[float] = []
     abscissae: list[float] = []
     previous_dif = False
@@ -144,7 +148,10 @@ def decode_xydata(lines: list[str]) -> tuple[np.ndarray, list[float]]:
                 check_size(len(values) + len(line_values) + int(number) - 1)
                 for _unused in range(int(number) - 1):
                     line_values.append(last_number if last_kind == "abs" else line_values[-1] + last_number)
-        if previous_dif and line_values and values:
+        checkpoint = bool(previous_dif and line_values and values)
+        if positions is not None:
+            positions.append((len(values) - checkpoint, checkpoint))
+        if checkpoint:
             # DIF form: the first ordinate repeats the last one (Y-value check).
             if np.isfinite(values[-1]) and abs(line_values[0] - values[-1]) > 1e-6 * max(1.0, abs(values[-1])):
                 raise FormatError(_("JCAMP-DX DIF Y-value check failed: the data are corrupted."))
@@ -222,7 +229,30 @@ def _number(block: dict[str, Any], label: str, default: float | None = None) -> 
     return default if number is None else number
 
 
-def _spectrum(block: dict[str, Any], index: int) -> Spectrum | None:
+def _axis_warning(x: np.ndarray, positions: list[tuple[int, bool]], abscissae: list[float], factor: float) -> str | None:
+    """A message when the X written at the start of the lines contradicts FIRSTX and LASTX.
+
+    One step plus one unit of the last digit is accepted (two steps after a DIF
+    checkpoint, where some writers give the X of the next point): correct files
+    round or truncate their abscissae. The axis itself is not changed.
+    """
+    if len(x) < 2:
+        return None
+    step = abs(x[1] - x[0])
+    for (position, checkpoint), value in zip(positions, abscissae, strict=True):
+        if position >= len(x):
+            continue
+        mantissa, _separator, exponent = repr(abs(value)).partition("e")
+        decimals = len(mantissa.partition(".")[2].rstrip("0"))
+        unit = 10.0 ** (int(exponent or 0) - decimals)
+        if abs(value * factor - x[position]) > (2.01 if checkpoint else 1.01) * step + 1.01 * abs(factor) * unit:
+            return _("the data line starting at X = {found:g} should start at {expected:g} according to FIRSTX and "
+                     "LASTX. Lines may be missing or the axis may be reversed: check the X axis.").format(
+                found=value * factor, expected=x[position])
+    return None
+
+
+def _spectrum(block: dict[str, Any], index: int, data_warnings: list[str]) -> Spectrum | None:
     data = block["_data"]
     if "NTUPLES" in data:
         raise FormatError(_("JCAMP-DX NTUPLES (NMR or MS) blocks are not supported; export XYDATA instead."))
@@ -234,7 +264,7 @@ def _spectrum(block: dict[str, Any], index: int) -> Spectrum | None:
         form = re.sub(r"\s", "", block.get("XYDATA", "")).upper()
         if "++" not in form:
             raise FormatError(_("Unsupported JCAMP-DX XYDATA form '{form}'.").format(form=block.get('XYDATA')))
-        y, abscissae = decode_xydata(data["XYDATA"])
+        y, abscissae = decode_xydata(data["XYDATA"], positions := [])
         y = y * y_factor
         count = int(_number(block, "NPOINTS", len(y)) or len(y))
         first = _number(block, "FIRSTX")
@@ -248,6 +278,8 @@ def _spectrum(block: dict[str, Any], index: int) -> Spectrum | None:
             delta = _number(block, "DELTAX")
             last = first + delta * (count - 1) if delta is not None else abscissae[-1] * x_factor
         x = np.linspace(first, last, count) if count > 1 else np.array([first])
+        if (problem := _axis_warning(x, positions, abscissae, x_factor)) is not None:
+            data_warnings.append(f"{block.get('TITLE', '').strip() or f'Block {index}'}: {problem}")
     elif "XYPOINTS" in data or "PEAKTABLE" in data:
         label = "XYPOINTS" if "XYPOINTS" in data else "PEAKTABLE"
         form = re.sub(r"\s", "", block.get(label, "")).upper()
@@ -273,8 +305,9 @@ def read(path: Path, config: Any = None) -> FormatResult:
     blocks = _blocks(text)
     if not blocks:
         raise FormatError(_("No ##TITLE block was found."))
+    data_warnings: list[str] = []
     spectra = [spectrum for index, block in enumerate(blocks, 1)
-               if (spectrum := _spectrum(block, index)) is not None]
+               if (spectrum := _spectrum(block, index, data_warnings)) is not None]
     if not spectra:
         raise FormatError(_("The file has no XYDATA, XYPOINTS or PEAK TABLE data."))
     names = [spectrum.name for spectrum in spectra]
@@ -282,7 +315,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
         if names.count(spectrum.name) > 1:
             spectrum.name = f"{spectrum.name} ({index})"
     root = {key: value for key, value in blocks[0].items() if not key.startswith("_")}
-    return FormatResult(spectra, metadata=standard_metadata(root, _ALIASES))
+    return FormatResult(spectra, metadata=standard_metadata(root, _ALIASES), data_warnings=data_warnings)
 
 
 READER = register(FormatReader(

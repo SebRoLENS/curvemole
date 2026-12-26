@@ -21,7 +21,7 @@ from curvemole.core.formats.base import (
     suffix_matches,
     zip_names,
 )
-from curvemole.core.formats.containers import array_tables, table_result
+from curvemole.core.formats.containers import array_tables, table_result, unpacked, unpacked_message
 from curvemole.core.formats.hdf5 import has_signature
 from curvemole.core.formats.registry import register
 from curvemole.i18n import N_, _
@@ -134,7 +134,7 @@ def read_mat(path: Path, config: Any = None) -> FormatResult:
         if not name.startswith("__"):
             _flatten(name, value, arrays)
     metadata = {"matlab_header": decode_text(header) if isinstance(header, bytes) else str(header)}
-    return table_result(array_tables(arrays), table, metadata=metadata, kind="variable")
+    return table_result(array_tables(arrays), table, metadata=metadata, kind="variable", arrays=arrays)
 
 
 def list_mat(path: Path) -> list[str]:
@@ -211,7 +211,7 @@ def read_npy(path: Path, config: Any = None) -> FormatResult:
         if "pickle" in str(exc).casefold():
             raise FormatError(_("NumPy files containing Python objects (pickles) are refused for safety.")) from exc
         raise
-    return table_result(array_tables(arrays), getattr(config, "table", None), kind="array")
+    return table_result(array_tables(arrays), getattr(config, "table", None), kind="array", arrays=arrays)
 
 
 def list_npy(path: Path) -> list[str]:
@@ -238,15 +238,12 @@ def _attribute(value: Any) -> Any:
     return value
 
 
-def _variable_value(variable: Any) -> np.ndarray:
-    data = np.array(variable[:], copy=True)
-    scale = getattr(variable, "scale_factor", None)
-    offset = getattr(variable, "add_offset", None)
-    data = data.astype(float) if data.dtype.kind in "biuf" else data
-    if scale is not None:
-        data = data * float(np.asarray(scale).reshape(-1)[0])
-    if offset is not None:
-        data = data + float(np.asarray(offset).reshape(-1)[0])
+def _variable_value(variable: Any, name: str = "", notes: list[str] | None = None) -> np.ndarray:
+    """The physical values of a variable; ``notes`` receives what was applied to the stored ones."""
+    data, applied = unpacked(np.array(variable[:], copy=True), {
+        key: getattr(variable, key, None) for key in ("_FillValue", "missing_value", "scale_factor", "add_offset")})
+    if applied and notes is not None:
+        notes.append(unpacked_message(name, applied))
     return data
 
 
@@ -261,6 +258,7 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
         attributes = {key: _attribute(value) for key, value in handle._attributes.items()}
         variables = handle.variables
         special: dict[str, list[Spectrum]] = {}
+        andi_warnings: list[str] = []
         metadata = clean_metadata(attributes)
         common = {
             "date": attributes.get("experiment_date_time_stamp") or attributes.get("injection_date_time_stamp"),
@@ -278,6 +276,9 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
                 if "actual_delay_time" in variables else 0.0
             x = delay + interval * np.arange(len(y))
             unit = str(attributes.get("retention_unit", "") or "s")
+            if "actual_sampling_interval" not in variables:
+                andi_warnings.append(_("The chromatogram declares no sampling interval: X was computed with an "
+                                       "interval of 1 {unit}.").format(unit=unit))
             special[ANDI_CHROMATOGRAM] = [Spectrum(
                 x, y, name=str(common["sample"] or path.stem), x_label="Retention time", x_unit=unit,
                 y_label="Detector signal", y_unit=str(attributes.get("detector_unit", "") or ""))]
@@ -287,19 +288,21 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
             special[ANDI_TIC] = [Spectrum(x, y, name="Total ion current", x_label="Retention time",
                                           x_unit="s", y_label="Total ion current")]
         arrays = {}
+        notes: list[str] = []
         for name, variable in variables.items():
             if variable.data.dtype.kind in "biuf" and variable.data.size >= 2:
-                arrays[name] = _variable_value(variable)
+                arrays[name] = _variable_value(variable, name, notes)
         generic = array_tables(arrays)
     names = list(special) + [name for name in generic if name not in special]
     if not names:
         raise FormatError(_("The NetCDF file has no numeric variables."))
     selected = table if table is not None else names[0]
     if selected in special:
-        return FormatResult(special[selected], metadata=metadata, tables=names, table=selected)
+        return FormatResult(special[selected], metadata=metadata, tables=names, table=selected, warnings=notes,
+                            data_warnings=andi_warnings if selected == ANDI_CHROMATOGRAM else [])
     if selected not in generic:
         raise TableNotFoundError(_("The NetCDF file has no variable table '{selected}'.").format(selected=selected))
-    result = table_result(generic, selected, metadata=metadata, kind="variable")
+    result = table_result(generic, selected, metadata=metadata, kind="variable", warnings=notes)
     result.tables = names
     return result
 

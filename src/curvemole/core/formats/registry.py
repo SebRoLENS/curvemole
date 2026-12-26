@@ -152,6 +152,7 @@ def result_frame(result: FormatResult, reader: FormatReader, source: Path) -> pd
             "metadata": file_metadata, "spectra": [], "tables": list(result.tables),
             "table": result.table, "warnings": list(result.warnings),
             "data_warnings": list(result.data_warnings),
+            **({"proposed_axes": result.proposed_axes} if result.proposed_axes else {}),
         }
         return frame
     spectra = result.spectra
