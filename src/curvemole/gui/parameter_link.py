@@ -487,7 +487,7 @@ class ParameterLinkDialog(QDialog):
             if not link:
                 QMessageBox.warning(self, self.windowTitle(), self.tr("Choose a source parameter, write an expression, or use Remove link / constraint."))
                 return
-            SafeExpression.compile(link)
+            SafeExpression.compile(link).check_argument_counts()
         except Exception as exc:
             QMessageBox.warning(self, self.windowTitle(), str(exc))
             return

@@ -422,12 +422,15 @@ def formula_definition(
     """A user formula function.
 
     ``strict`` (for new definitions; saved ones still load) rejects a function
-    name used as a parameter name, and derived formulas that use symbols other
+    name used as a parameter name, calls with too many or too few arguments,
+    and derived formulas that use symbols other
     than the parameters (otherwise they give no value).
     """
     expression = SafeExpression.compile(formula)
     if strict:
         import ast
+
+        expression.check_argument_counts()
 
         from curvemole.core.expressions import _FUNCTIONS
 
@@ -456,6 +459,8 @@ def formula_definition(
     derived: dict[str, DerivedEvaluator] = {}
     for quantity, derived_source in (derived_formulas or {}).items():
         compiled = SafeExpression.compile(derived_source)
+        if strict:
+            compiled.check_argument_counts()
         unknown = sorted(set(compiled.variables) - set(parameter_names)) + list(compiled.references)
         if strict and unknown:
             raise ExpressionError(_("Derived formula '{quantity}' uses unknown symbol(s): {symbols}. "

@@ -55,6 +55,7 @@ def apply_custom_formula(curve: Curve, axis: str, formula: str) -> Transformatio
         raise DataValidationError(_("Custom formula target must be x or y."))
     source = formula_source(formula, target)
     expression = SafeExpression.compile(source)
+    expression.check_argument_counts()
     unknown = set(expression.variables) - {target}
     if unknown:
         names = ", ".join(sorted(unknown))
@@ -173,6 +174,9 @@ def _description(operation: str, value: float | None) -> str:
 
 
 def apply_column_formula(curve: Curve, target: str, formula: str) -> Transformation:
+    from curvemole.core.columns import compile_column_formula
+
+    compile_column_formula(formula, target).check_argument_counts()
     transformation = Transformation("column_formula", {"target": target, "formula": formula},
                                     description=f"Custom formula {target} = {formula}")
     curve.apply_transformation(transformation)
