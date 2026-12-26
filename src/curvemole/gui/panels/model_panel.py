@@ -41,6 +41,7 @@ from curvemole.gui.model_selection import (
     _current_ref,
     _item_ref,
     _selected_refs,
+    resolved_values,
 )
 from curvemole.gui.parameter_limits import POSITIVE_BOUND_ROLE, positive_width_bound
 from curvemole.gui.row_drag import RowDragMixin, RowDrop
@@ -651,9 +652,13 @@ class ModelPanel(QWidget):
         else:
             text = self.tr("%n functions selected", "", count)
         self.function_selection_summary.setText(text)
-        states = ([self.project.model_for(curve_id).component(component_id).is_background
-                   for curve_id, component_id in refs] if self.project is not None else [])
-        self._sync_background_role(states)
+        self._sync_background_role(self._background_states(refs))
+
+    def _background_states(self, refs: list[tuple[str, str]]) -> list[bool]:
+        if self.project is None:
+            return []
+        return [self.project.model_for(curve_id).component(component_id).is_background
+                for curve_id, component_id in refs]
 
     def _multi_selection_changed(self) -> None:
         if self._updating:
@@ -703,13 +708,7 @@ class ModelPanel(QWidget):
                     len(refs),
                 )
             )
-            states = []
-            if self.project is not None:
-                for curve_id, component_id in refs:
-                    states.append(
-                        self.project.model_for(curve_id).component(component_id).is_background
-                    )
-            self._sync_background_role(states)
+            self._sync_background_role(self._background_states(refs))
         finally:
             self._updating = False
 
@@ -946,11 +945,12 @@ class ModelPanel(QWidget):
             if confidence is not None:
                 provenance = self.tr("{method} ({confidence} confidence)").format(
                     method=provenance, confidence=f"{confidence:.1%}")
+            values = resolved_values(self.project, self.curve_id, component)
             for row, (name, parameter) in enumerate(component.parameters.items()):
                 name_item = QTableWidgetItem(("🔗 " if parameter.link else "") + name)
                 name_item.setFlags(name_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.parameters.setItem(row, 0, name_item)
-                value = QTableWidgetItem(f"{parameter.value:.12g}")
+                value = QTableWidgetItem(f"{values[name]:.12g}")
                 value.setData(Qt.ItemDataRole.UserRole, (component.id, name, "value"))
                 self.parameters.setItem(row, 1, value)
                 error = QTableWidgetItem(
@@ -1049,7 +1049,6 @@ class ModelPanel(QWidget):
                 self.derived.setText(self.tr("Function unavailable — enable its plugin in File → Plugin Manager."))
                 return
             definition = self.registry.get(component.function_id)
-            values = {name: parameter.value for name, parameter in component.parameters.items()}
             derived = definition.derived_values(values, component.metadata)
             undefined = self.tr("undefined")
             parts = [
@@ -1074,7 +1073,11 @@ class ModelPanel(QWidget):
             toggle.setCheckState(Qt.CheckState.PartiallyChecked if mixed else
                                  Qt.CheckState.Checked if states and all(states) else
                                  Qt.CheckState.Unchecked)
-            toggle.setEnabled(bool(count) and self.project is not None and not self.project.read_only)
+            allowed = self.project is not None and any(
+                component.is_background or component.operator in {"add", "subtract"}
+                for component in (self.project.model_for(curve_id).component(component_id)
+                                  for curve_id, component_id in self.selected_component_refs()))
+            toggle.setEnabled(bool(count) and allowed and not self.project.read_only)
         finally:
             toggle.blockSignals(was_blocked)
         help_text = self.tr(
@@ -1086,6 +1089,8 @@ class ModelPanel(QWidget):
                 "click again to remove the mark from all of them.")
         elif not count:
             help_text = self.tr("Select one or more functions to change their background role.")
+        elif not allowed:
+            help_text = self.tr("Background components support Add or Subtract only.")
         toggle.setToolTip(help_text)
         toggle.setAccessibleDescription(help_text)
         toggle.update()

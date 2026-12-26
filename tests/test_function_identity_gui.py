@@ -214,12 +214,17 @@ def test_spectrum_and_model_names_are_plain_text_in_the_model_panel(copied):
 
 def test_refresh_with_a_large_selection_updates_the_copy_button_once(copied, monkeypatch):
     panel = copied.model_panel
-    panel.select_all_functions_button.click()
     texts = []
     monkeypatch.setattr(panel, "selected_component_refs", lambda original=panel.selected_component_refs: (
         texts.append(1), original())[1])
-    panel.refresh()
-    assert len(texts) <= 6  # independent of the number of selected functions
+    counts = []
+    for rows in (2, 6):
+        panel.select_component_refs([_item_ref(panel.components.item(_row(copied, index % 3, index // 3)))
+                                     for index in range(rows)])
+        texts.clear()
+        panel.refresh()
+        counts.append(len(texts))
+    assert counts[0] == counts[1]  # independent of the number of selected functions
 
 
 def test_refused_checkbox_change_is_not_left_on_screen(copied, monkeypatch):

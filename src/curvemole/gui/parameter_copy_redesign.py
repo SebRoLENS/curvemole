@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from curvemole.gui import parameter_copy as _legacy
+from curvemole.gui.model_selection import resolved_values
 
 if TYPE_CHECKING:
     from curvemole.gui.main_window import MainWindow
@@ -189,19 +190,16 @@ class CopyParameterDialog(QDialog):
                         len(component.parameters)).format(function=component.name)
             )
             return
-        parameter = component.parameters[name]
+        values = resolved_values(self.window.project, curve_id, component)
         self.source_summary.setText(
             self.tr("Parameter '{parameter}' of function '{function}' ({value}) can be copied to:").format(
-                parameter=name, function=component.name, value=f"{parameter.value:.12g}"
+                parameter=name, function=component.name, value=f"{values[name]:.12g}"
             )
         )
 
     def _refresh_targets(self, *, preserve: bool) -> None:
         selected = set(self.target_refs()) if preserve else set()
         names = self.parameter_names()
-        source_curve_id, source_component_id = self._source_ref
-        source = self.window.project.model_for(source_curve_id).component(source_component_id)
-
         self.targets.blockSignals(True)
         try:
             self.targets.clear()
@@ -211,7 +209,6 @@ class CopyParameterDialog(QDialog):
                 curve_id, component_id = ref
                 component = self.window.project.model_for(curve_id).component(component_id)
                 missing = [name for name in names if name not in component.parameters]
-                pairs = [(source.parameters[name], component.parameters[name]) for name in names if name not in missing]
                 label = _legacy._component_label(self.window, ref)
                 available = bool(names) and not missing
                 if missing or not names:
@@ -222,19 +219,18 @@ class CopyParameterDialog(QDialog):
                         if missing
                         else self.tr("{function}  — parameters unavailable").format(function=label)
                     )
-                elif (
-                    self.copy_value.isChecked()
-                    and not self.copy_bounds.isChecked()
-                    and any(not target.minimum <= source_parameter.value <= target.maximum for source_parameter, target in pairs)
-                ):
-                    available = False
-                    label = self.tr("{function}  — value outside current bounds").format(function=label)
-                elif (
-                    self.copy_bounds.isChecked() and not self.copy_value.isChecked()
-                    and any(not source_parameter.minimum <= target.value <= source_parameter.maximum for source_parameter, target in pairs)
-                ):
-                    available = False
-                    label = self.tr("{function}  — current value outside copied bounds").format(function=label)
+                else:
+                    obstacle = _legacy.copy_obstacle(
+                        self.window, self._source_ref, ref, names,
+                        copy_value=self.copy_value.isChecked(), copy_bounds=self.copy_bounds.isChecked())
+                    available = obstacle is None
+                    if obstacle == "value":
+                        label = self.tr("{function}  — value outside current bounds").format(function=label)
+                    elif obstacle == "bounds":
+                        label = self.tr("{function}  — current value outside copied bounds").format(function=label)
+                    elif obstacle == "domain":
+                        label = self.tr("{function}  — outside the values this function allows").format(
+                            function=label)
 
                 item = QListWidgetItem(label)
                 item.setData(Qt.ItemDataRole.UserRole, ref)

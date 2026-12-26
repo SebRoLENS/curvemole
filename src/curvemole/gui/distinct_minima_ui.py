@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from curvemole.core.data import CurveState
+from curvemole.core.errors import CurveMoleError
 from curvemole.core.results_store import ResultKey
 from curvemole.gui import window_extensions
 from curvemole.i18n import _
@@ -78,6 +80,10 @@ class DistinctMinimaDialog(QDialog):
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         layout.addWidget(self.table)
+        self.outdated = QLabel(self.tr(
+            "⚠ The data or the model have changed since this fit: these minima may no longer apply."))
+        self.outdated.setWordWrap(True)
+        layout.addWidget(self.outdated)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self.apply_button = QPushButton(self.tr("Apply selected minimum"))
         self.apply_button.setEnabled(not project.read_only)
@@ -114,6 +120,9 @@ class DistinctMinimaDialog(QDialog):
                     item.setBackground(QColor("#fff2cf"))
                 self.table.setItem(row, column, item)
         self.table.selectRow(0)
+        states = {curve.id: curve.state for curve in self.project.curves}
+        self.outdated.setVisible(any(states.get(curve_id) != CurveState.FITTED for curve_id in
+                                     self.entries[max(0, self.scope.currentIndex())][0]))
 
     def selected_minimum(self) -> dict[str, Any] | None:
         rows = self.table.selectionModel().selectedRows()
@@ -133,6 +142,8 @@ def apply_minimum(window: Any, curve_ids: list[str], values: dict[str, float]) -
     """Set the free-parameter values of a minimum as one undoable model edit."""
     from curvemole.core.transactions import ModelEdit, model_state
 
+    if not window._ensure_editable():
+        return False
     before, after = {}, {}
     for curve_id in curve_ids:
         model = window.project.models.get(curve_id)
@@ -153,10 +164,21 @@ def apply_minimum(window: Any, curve_ids: list[str], values: dict[str, float]) -
                 parameter.standard_error = parameter.ci_low = parameter.ci_high = None
                 parameter.validate()
         after[curve_id] = model_state(trial)
+    if after:
+        # Links added after the fit can exclude the minimum: check the edited project.
+        edit = ModelEdit(before, after)
+        try:
+            edit.apply(window.project)
+            window._validate_all_links()
+        except CurveMoleError as exc:
+            window._show_error(window.tr("Apply alternative minimum"), exc)
+            return False
+        finally:
+            edit.revert(window.project)
     if not after:
         window._notify(window.tr("The spectra of this minimum are no longer in the project."), warning=True)
         return False
-    return window.undo_service.push_model_edit(ModelEdit(before, after), window.tr("Apply alternative minimum"))
+    return window.undo_service.push_model_edit(edit, window.tr("Apply alternative minimum"))
 
 
 def show_distinct_minima(window: Any) -> None:

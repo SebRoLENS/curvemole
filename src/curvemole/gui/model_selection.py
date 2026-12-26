@@ -90,6 +90,27 @@ def _find_component_curve(window: Any, component_id: str) -> str | None:
     return candidates[0] if len(candidates) == 1 else None
 
 
+def resolved_values(project: Any, curve_id: str, component: Any) -> dict[str, float]:
+    """Parameter values the model uses: an equality link follows its source.
+
+    The stored value of a linked parameter is only updated by a fit. Links that
+    cannot be resolved (reported elsewhere) leave the stored values.
+    """
+    from curvemole.core.errors import CurveMoleError
+    from curvemole.core.parameters import resolve_parameter_values
+
+    values = {name: parameter.value for name, parameter in component.parameters.items()}
+    linked = {f"{curve_id}.{component.id}.{name}": name for name, parameter in component.parameters.items()
+              if parameter.link and parameter.link_relation == "equal"}
+    if linked:
+        try:
+            resolved = resolve_parameter_values(project.parameter_map(), paths=list(linked))
+        except (CurveMoleError, KeyError, ValueError):
+            return values
+        values.update({name: resolved[path] for path, name in linked.items()})
+    return values
+
+
 def _restore_models(window: Any, states: dict[str, dict[str, Any]]) -> None:
     """Restore whole model snapshots (curve id -> Model.to_dict()) into the project."""
     from curvemole.core.transactions import restore_model_state

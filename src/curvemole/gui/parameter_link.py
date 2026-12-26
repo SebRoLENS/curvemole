@@ -132,6 +132,11 @@ class ParameterLinkDialog(QDialog):
         self.copy_help.setTextFormat(Qt.TextFormat.PlainText)
         self.copy_help.setWordWrap(True)
         form.addRow("", self.copy_help)
+        self.missing_source = QLabel()
+        self.missing_source.setTextFormat(Qt.TextFormat.PlainText)
+        self.missing_source.setWordWrap(True)
+        self.missing_source.hide()
+        form.addRow("", self.missing_source)
         self.advanced = ExpressionEdit()
         self.advanced.setMaximumHeight(105)
         self.advanced.setPlaceholderText(self.tr("For example: (Gaussian2.center + Gaussian3.center) / 2"))
@@ -292,10 +297,15 @@ class ParameterLinkDialog(QDialog):
         except Exception:
             references = ()
         scopes = scopes or [self._current_scope] * len(references)
-        if references:
-            self._select_source_path(references[0], scopes[0])
+        missing = bool(references) and not self._select_source_path(references[0], scopes[0])
+        if missing:
+            # The selectors now show another parameter: never present it as the source.
+            self.missing_source.setText(self.tr(
+                "⚠ The source of this link no longer exists ({path}). Choose a new source or remove the link."
+            ).format(path=references[0]))
+            self.missing_source.show()
         exact = len(references) == 1 and link.strip() == f"${{{references[0]}}}"
-        mode = relation if relation != "equal" else ("equal" if exact else "advanced")
+        mode = relation if relation != "equal" else ("equal" if exact and not missing else "advanced")
         self.mode.setCurrentIndex(max(0, self.mode.findData(mode)))
         if mode == "advanced":
             self._advanced_text = self._display_expression(link, scopes)

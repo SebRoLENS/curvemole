@@ -261,11 +261,19 @@ class ModelEditController(QObject):
             return
         refs = _refs_for_request(window, component_id)
         changes = []
+        refused: list[str] = []
         for curve_id, selected_id in refs:
             component = window.project.model_for(curve_id).component(selected_id)
-            if component.is_background != bool(marked):
+            if marked and component.operator not in {"add", "subtract"}:
+                refused.append(component.name)
+            elif component.is_background != bool(marked):
                 changes.append((curve_id, selected_id, component.is_background, bool(marked)))
+        if refused:
+            window._notify(window.tr(
+                "Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}."
+            ).format(functions=", ".join(dict.fromkeys(refused))), warning=True)
         if not changes:
+            window.model_panel.refresh_parameters()  # the switch shows a refused change
             return
 
         def restore(use_new: bool) -> None:

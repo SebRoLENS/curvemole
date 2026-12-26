@@ -311,7 +311,10 @@ def test_all_parameters_copy_selected_fields_as_one_undoable_edit():
         for name, parameter in source.parameters.items():
             assert copied.parameters[name].value == parameter.value
             assert copied.parameters[name].fixed
-            assert copied.parameters[name].minimum == -10.
+            # A width stays strictly positive: the function does not allow wider limits.
+            lowest = next(spec.minimum for spec in window.registry.get(copied.function_id).specs(copied.metadata)
+                          if spec.name == name)
+            assert copied.parameters[name].minimum == max(-10., lowest)
             assert copied.parameters[name].maximum == 10.
             assert copied.parameters[name].standard_error is None
             assert copied.parameters[name].ci_low is None
