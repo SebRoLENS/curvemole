@@ -43,7 +43,9 @@ candidate each criterion prefers, the reason any candidate was not compared, and
 nested-model F-tests. `--curve NAME_OR_ID` (repeatable) limits the spectra,
 `--akaike auto|AIC|AICc` chooses the Akaike criterion used for deltas and weights
 (`auto` uses AICc when N/k < 40), and `--json` returns the full tables.
-A `.csv` output is comma-separated; any other suffix is tab-separated text.
+A `.csv` output is comma-separated; any other suffix is tab-separated text. Existing
+tables are replaced only with `--force` (exit code 2 otherwise). When several spectra
+share a name, `--curve` needs the ID: the error message lists them.
 
 Other commands are `gui`, `export`, `inspect`, and `validate`. Run
 `curvemole <command> --help` for every option.

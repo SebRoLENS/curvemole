@@ -5300,7 +5300,9 @@ each spectrum it prints k, N, AIC, AICc, BIC, the deltas, the preferred candidat
 the reason any candidate was not compared and the nested-model F-tests.
 `--curve NAME_OR_ID` (repeatable) limits the spectra, `--akaike auto|AIC|AICc`
 chooses the Akaike criterion, and `--json` returns the full tables. A `.csv`
-output is comma-separated; any other suffix is tab-separated text.
+output is comma-separated; any other suffix is tab-separated text. Existing tables
+are replaced only with `--force`. If several spectra share a name, `--curve` needs
+the ID; the error message lists them.
 
 ## 16. Reproducible YAML workflows
 

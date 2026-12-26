@@ -109,6 +109,8 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("--output", type=Path,
                          help="write the comparison table (.csv comma-separated, otherwise tab-separated)")
     compare.add_argument("--summary-output", type=Path, help="write the series summary table")
+    compare.add_argument("--force", action="store_true",
+                         help="replace existing --output and --summary-output files")
     compare.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
 
     functions = subparsers.add_parser("functions", help="Inspect the function registry")
@@ -473,14 +475,23 @@ def _compare_models(args: argparse.Namespace) -> dict[str, Any]:
         series_summary,
     )
 
+    _refuse_existing([args.output, args.summary_output], args.force)
+    if args.output and args.summary_output and args.output.resolve() == args.summary_output.resolve():
+        raise UsageError("--output and --summary-output must be different files")
     project = load_project(args.project)
     if args.curve:
-        by_name = {curve.name: curve.id for curve in project.curves}
         ids = {curve.id for curve in project.curves}
+        by_name: dict[str, list[str]] = {}
+        for curve in project.curves:
+            by_name.setdefault(curve.name, []).append(curve.id)
         unknown = [value for value in args.curve if value not in ids and value not in by_name]
         if unknown:
             raise DataValidationError("Unknown spectrum: " + ", ".join(unknown))
-        selected = [value if value in ids else by_name[value] for value in args.curve]
+        for value in args.curve:
+            if value not in ids and len(by_name[value]) > 1:
+                raise DataValidationError(
+                    f"Several spectra are named '{value}'; use one of their IDs: " + ", ".join(by_name[value]))
+        selected = list(dict.fromkeys(value if value in ids else by_name[value][0] for value in args.curve))
     else:
         selected = [curve.id for curve in project.curves if project.model_candidates.get(curve.id)]
     if not selected:

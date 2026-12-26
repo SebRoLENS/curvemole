@@ -97,3 +97,53 @@ def test_existing_output_is_refused_before_reading_the_data(tmp_path):
     existing.write_text("keep")
     assert cli.main(["fit", str(tmp_path / "missing.csv"), "--x", "0", "--y", "1",
                      "--output", str(existing)]) == cli.EXIT_USAGE
+
+
+def _project_with_candidates(tmp_path, names=("first", "second")):
+    from curvemole import Curve
+    from curvemole.core.fitting import FitMode, FitPlan, Fitter
+    from curvemole.core.model_comparison import candidate_from_fit, store_candidates
+    from curvemole.core.models import Component, Model
+    from curvemole.core.project import Project
+    from curvemole.core.serialization import save_project
+
+    project = Project("p")
+    x = np.linspace(0, 1, 20)
+    for name in names:
+        curve = Curve(name, x, 1 + 2 * x + 0.01 * np.sin(40 * x))
+        project.add_curve(curve)
+        candidates = []
+        for function in ("constant", "linear"):
+            model = Model(components=[Component.create(function)])
+            result = Fitter().fit(FitPlan([curve.id], FitMode.INDEPENDENT), [curve], {curve.id: model})
+            candidates.append(candidate_from_fit(result, curve, function))
+        store_candidates(project, {curve.id: candidates})
+    return project, save_project(project, tmp_path / "models.fitproj")
+
+
+@pytest.mark.parametrize("option", ["--output", "--summary-output"])
+def test_compare_models_replaces_a_table_only_with_force(tmp_path, capsys, option):
+    _project, path = _project_with_candidates(tmp_path)
+    table = tmp_path / "out.csv"
+    table.write_text("keep")
+    assert cli.main(["compare-models", str(path), option, str(table)]) == cli.EXIT_USAGE
+    assert table.read_text() == "keep"
+    assert "--force" in capsys.readouterr().err
+    assert cli.main(["compare-models", str(path), option, str(table), "--force"]) == 0
+    assert table.read_text() != "keep"
+
+
+def test_compare_models_does_not_choose_between_spectra_with_the_same_name(tmp_path, capsys):
+    project, path = _project_with_candidates(tmp_path, ("same", "same"))
+    assert cli.main(["compare-models", str(path), "--curve", "same"]) == cli.EXIT_DATA
+    message = capsys.readouterr().err
+    assert all(curve.id in message for curve in project.curves)
+    wanted = project.curves[0].id
+    assert cli.main(["compare-models", str(path), "--curve", wanted, "--json"]) == 0
+    assert [item["curve_id"] for item in json.loads(capsys.readouterr().out)["spectra"]] == [wanted]
+
+
+def test_compare_models_refuses_one_file_for_two_tables(tmp_path):
+    _project, path = _project_with_candidates(tmp_path)
+    table = str(tmp_path / "new.csv")
+    assert cli.main(["compare-models", str(path), "--output", table, "--summary-output", table]) == cli.EXIT_USAGE
