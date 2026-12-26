@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import inspect
 from pathlib import Path
 
 import numpy as np
@@ -280,7 +281,7 @@ def detect_single(x, y, threshold=10.0, window=11, max_width=5, grow=1):
 
     window = max(3, int(window) | 1)
     noise = _local_noise(y)
-    residual_z = _signal_z(y - median_filter(y, size=window, mode="mirror"), noise)
+    residual_z = _signal_z(y - median_filter(y, size=window, mode="nearest"), noise)
     derivative_z = np.abs(robust_z(np.diff(y)))
     edges = np.zeros(len(y), dtype=bool)
     hit = derivative_z >= threshold * 0.65
@@ -473,6 +474,7 @@ def cosmic_ray_panel(context):
     from PySide6.QtGui import QColor
     from PySide6.QtWidgets import (
         QAbstractItemView,
+        QCheckBox,
         QComboBox,
         QDoubleSpinBox,
         QFormLayout,
@@ -505,6 +507,7 @@ def cosmic_ray_panel(context):
             self.curve_hash = None
             self.base_x = self.base_y = None
             self.candidates = []
+            self.detection = None
             self._updating = False
             self._plot_session = None
             layout = QVBoxLayout(self)
@@ -619,6 +622,22 @@ def cosmic_ray_panel(context):
             row.addWidget(none_button)
             row.addWidget(remove)
             layout.addLayout(row)
+            self.mask_repaired = QCheckBox(_("Mask repaired points"))
+            self.mask_repaired.setObjectName("mask_repaired")
+            self.mask_repaired.setEnabled(self.can_mask())
+            self.mask_repaired.setToolTip(
+                _("Exclude the repaired points from fits through the active mask. They stay visible, "
+                  "and the same Undo step restores them.")
+                if self.can_mask() else
+                _("Requires CurveMole 1.7.2 or later. Mask the repaired intervals yourself before fitting.")
+            )
+            layout.addWidget(self.mask_repaired)
+            repaired_note = QLabel(
+                _("Repaired points are interpolated, not measured, and keep the uncertainty of the "
+                  "spike. Unless they are masked, a fit counts them as independent data.")
+            )
+            repaired_note.setWordWrap(True)
+            layout.addWidget(repaired_note)
             self.accept = QPushButton(_("Accept modifications"))
             self.accept.setObjectName("accept_modifications")
             self.accept.setToolTip(
@@ -634,6 +653,14 @@ def cosmic_ray_panel(context):
             self.timer.timeout.connect(self.refresh_visible)
             self.timer.start()
             self.refresh()
+
+        @staticmethod
+        def can_mask():
+            """Whether this CurveMole can mask the repaired points in the same Undo step."""
+            try:
+                return "mask_rows" in inspect.signature(services.apply_y_replacement).parameters
+            except (AttributeError, TypeError, ValueError):
+                return False
 
         def guard(self, callback):
             try:
@@ -780,6 +807,8 @@ def cosmic_ray_panel(context):
             curve = self.current(snapshot)
             if curve is None:
                 raise ValueError(_("Select a spectrum first."))
+            if curve.id != self.curve_id or curve.content_hash != self.curve_hash:
+                self.candidates = []  # marked on other data
             self.base_x, self.base_y, self.curve_id = curve.x.copy(), curve.y.copy(), curve.id
             self.curve_hash = curve.content_hash
             args = (
@@ -788,6 +817,16 @@ def cosmic_ray_panel(context):
                 self.max_width.value(),
                 self.grow.value(),
             )
+            # A new detection must not discard what the user marked by hand.
+            manual = [c for c in self.candidates if c.source == SOURCE_MANUAL]
+            # Record what was used here: the controls may change before Accept.
+            detection = {
+                "method": DETECTION_METHODS[self.method.currentIndex()],
+                "threshold": args[0],
+                "median_window": args[1],
+                "max_width": args[2],
+                "grow": args[3],
+            }
             if self.method.currentIndex() == 0:
                 self.candidates = detect_single(curve.x, curve.y, *args)
             else:
@@ -795,6 +834,14 @@ def cosmic_ray_panel(context):
                 if curve.id not in {c.id for c in chosen}:
                     chosen.append(curve)
                 self.candidates = detect_ensemble(curve, chosen, *args)
+                detection["references"] = [
+                    {"id": c.id, "name": c.name} for c in chosen if c.id != curve.id
+                ]
+            self.detection = detection
+            self.candidates = sorted(manual + [
+                c for c in self.candidates
+                if not any(m.start <= c.start and c.end <= m.end for m in manual)
+            ], key=lambda c: c.start)
             self.update_table()
             self.update_plot()
             self.status.setText(self.candidate_summary())
@@ -942,10 +989,14 @@ def cosmic_ray_panel(context):
             result = cleaned_values(self.base_y, chosen)
             metadata = copy.deepcopy(curve.metadata.get(METADATA_KEY, {}))
             history = list(metadata.get("history", []))
+            automatic = any(c.source != SOURCE_MANUAL for c in chosen)
+            mask_rows = None
+            if self.mask_repaired.isChecked() and self.can_mask():
+                mask_rows = sorted({row for c in chosen for row in range(c.start, c.end + 1)})
             history.append(
                 {
-                    "method": DETECTION_METHODS[self.method.currentIndex()],
-                    "threshold": self.threshold.value(),
+                    **(self.detection if automatic else {"method": SOURCE_MANUAL}),
+                    "masked": mask_rows is not None,
                     "intervals": [
                         {
                             "x_min": float(min(curve.x[c.start], curve.x[c.end])),
@@ -969,6 +1020,7 @@ def cosmic_ray_panel(context):
                 description=_("Accept cosmic-ray corrections"),
                 metadata_key=METADATA_KEY,
                 metadata=metadata,
+                **({} if mask_rows is None else {"mask_rows": mask_rows}),
             )
             self.candidates = []
             self.base_y = result
@@ -981,7 +1033,10 @@ def cosmic_ray_panel(context):
                 "Accepted {count} correction. Use Undo to restore the original spectrum.",
                 "Accepted {count} corrections. Use Undo to restore the original spectrum.",
                 len(chosen),
-            ).format(count=len(chosen)))
+            ).format(count=len(chosen)) + " " + (
+                _("The repaired points are masked.") if mask_rows is not None else
+                _("The repaired points are not masked: mask them before fitting if they matter.")
+            ))
 
     return CosmicRayPanel()
 

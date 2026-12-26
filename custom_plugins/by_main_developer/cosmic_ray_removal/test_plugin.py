@@ -632,3 +632,97 @@ def test_large_project_panel_polls_without_copying_unrelated_spectra(monkeypatch
         panel.close()
         panel.deleteLater()
         app.processEvents()
+
+
+@pytest.fixture
+def real_panel(tmp_path, monkeypatch):
+    """The panel connected to a real main window holding two spikes."""
+    from PySide6.QtCore import QSettings
+    from PySide6.QtWidgets import QApplication
+
+    from curvemole.core.extensions import Contribution
+    from curvemole.gui.app import CurveMoleMainWindow
+    from curvemole.gui.plugin_services import PluginServices
+
+    app = QApplication.instance() or QApplication([])
+    settings = QSettings(str(tmp_path / "settings.ini"), QSettings.Format.IniFormat)
+    monkeypatch.setattr("curvemole.gui.main_window.QSettings", lambda *args: settings)
+    monkeypatch.setenv("CURVEMOLE_DISABLE_PLUGINS", "1")
+    x, y = smooth_spectrum()
+    y[300] += 800
+    y[1000] += 700
+    project = Project("Repairs")
+    curve = Curve("Measured", x, y, sigma_y=np.sqrt(y))
+    project.add_curve(curve)
+    main = CurveMoleMainWindow(project)
+    main.show()
+    app.processEvents()
+    monkeypatch.setattr(extensions, "entries", {
+        cosmic.OWNER: Contribution(cosmic.OWNER, cosmic.OWNER, "Cosmic", "panels", lambda ctx: None)
+    })
+    services = PluginServices(main.plugin_host, cosmic.OWNER)
+    panel = cosmic.cosmic_ray_panel(services.spectrum_snapshot())
+    panel.timer.stop()
+    yield main, panel, curve
+    panel.close()
+    panel.deleteLater()
+    main.project.dirty = False
+    main.close()
+    main.deleteLater()
+    app.processEvents()
+
+
+def test_repaired_points_can_be_masked_in_the_same_undo_step(real_panel):
+    """1.7.2 audit PLG-MISC-12: interpolated points otherwise count as measurements."""
+    main, panel, curve = real_panel
+    if not panel.can_mask():
+        pytest.skip("this CurveMole cannot mask repaired points")
+    curve.mask_interval(100, 110)
+    panel.refresh()
+    before, ranges = curve.effective_mask.copy(), list(curve.masks[curve.active_mask].ranges)
+    panel.detect()
+    assert not panel.mask_repaired.isChecked()  # the default behaviour is unchanged
+    panel.mask_repaired.setChecked(True)
+    panel.apply()
+    rows = [299, 300, 301, 999, 1000, 1001]
+    assert set(np.flatnonzero(curve.effective_mask & ~before)) == set(rows)
+    assert curve.metadata[cosmic.METADATA_KEY]["history"][-1]["masked"] is True
+    main.undo_stack.undo()
+    np.testing.assert_array_equal(curve.effective_mask, before)
+    assert curve.masks[curve.active_mask].ranges == ranges
+    main.undo_stack.redo()
+    assert curve.effective_mask[rows].all()
+
+
+def test_accept_warns_when_repaired_points_stay_in_the_fit(real_panel):
+    _main, panel, curve = real_panel
+    panel.detect()
+    panel.apply()
+    assert not curve.effective_mask.any()
+    assert "not masked" in panel.status.text()
+
+
+def test_provenance_records_the_settings_used_for_detection(real_panel):
+    """1.7.2 audit PLG-MISC-14."""
+    _main, panel, curve = real_panel
+    panel.detect()
+    panel.method.setCurrentIndex(1)
+    panel.threshold.setValue(25)
+    panel.window.setValue(21)
+    panel.apply()
+    record = curve.metadata[cosmic.METADATA_KEY]["history"][-1]
+    assert record["method"] == cosmic.DETECTION_METHODS[0]
+    assert (record["threshold"], record["median_window"], record["max_width"], record["grow"]) == (10, 11, 5, 1)
+
+
+def test_new_detection_keeps_manual_candidates(real_panel):
+    """1.7.2 audit PLG-MISC-22."""
+    _main, panel, _curve = real_panel
+    panel.detect()
+    panel.manual.blockSignals(True)
+    panel.manual.setChecked(True)
+    panel.sample_clicked(600)
+    panel.detect()
+    assert [c.source for c in panel.candidates] == [
+        cosmic.SOURCE_MODIFIED_Z, cosmic.SOURCE_MANUAL, cosmic.SOURCE_MODIFIED_Z]
+    panel.manual.setChecked(False)

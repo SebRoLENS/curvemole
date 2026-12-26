@@ -167,8 +167,13 @@ class PluginServices:
         description="Replace spectrum values",
         metadata_key=None,
         metadata=None,
+        mask_rows=None,
     ):
-        """Apply an undoable full-length Y replacement to one spectrum."""
+        """Apply an undoable full-length Y replacement to one spectrum.
+
+        ``mask_rows`` (row indices, since CurveMole 1.7.2) also excludes those
+        rows through the active mask, in the same Undo step.
+        """
         window = self._window()
         if window_busy(window) or window.project.read_only:
             raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
@@ -180,6 +185,11 @@ class PluginServices:
             raise ValueError("A metadata key is required when metadata is supplied.")
         metadata = copy.deepcopy(metadata)
         json.dumps(metadata, allow_nan=False)
+        rows = None if mask_rows is None else np.unique(np.asarray(list(mask_rows), dtype=int))
+        if rows is not None and rows.size and (rows[0] < 0 or rows[-1] >= len(curve.y)):
+            raise ValueError("Rows to mask must be inside the spectrum.")
+        mask_name = curve.active_mask
+        previous_mask = (curve.masks[mask_name].excluded.copy(), list(curve.masks[mask_name].ranges))
         from curvemole.core.data import Transformation
 
         transformation = Transformation(
@@ -208,6 +218,10 @@ class PluginServices:
                 current.redo_transformation()
             elif not any(is_replacement(item) for item in current.transformations):
                 current.apply_transformation(copy.deepcopy(transformation))
+            if rows is not None and rows.size:
+                mask = current.masks[mask_name]
+                mask.excluded[rows] = True
+                mask.ranges = mask.current_ranges(current.x)
             if metadata_key:
                 current.metadata[metadata_key] = copy.deepcopy(metadata)
 
@@ -215,6 +229,9 @@ class PluginServices:
             current = window.project.dataset.curve(curve_id)
             if current.transformations and is_replacement(current.transformations[-1]):
                 current.undo_transformation()
+            if rows is not None and rows.size and mask_name in current.masks:
+                current.masks[mask_name].excluded[:] = previous_mask[0]
+                current.masks[mask_name].ranges = list(previous_mask[1])
             if metadata_key:
                 if previous_metadata is missing:
                     current.metadata.pop(metadata_key, None)

@@ -688,7 +688,9 @@ formula to X of several spectra as one undoable step (for example a unit switch)
 `apply_y_replacement(curve_id, values, description=..., metadata_key=...,
 metadata=...)` validates and commits one finite, full-length Y array as an
 ordinary undoable transformation; it preserves the x grid and invalidates stale
-fit results. Use it only after an explicit user confirmation in a panel.
+fit results. From CurveMole 1.7.2, `mask_rows` (row indices) also excludes
+those rows through the active mask in the same Undo step; check
+`inspect.signature` before passing it. Use it only after an explicit user confirmation in a panel.
 `edit_data_points(curve_id, axes="xy")` opens the native point editor for the
 currently active, visible spectrum; `axes` may be `"x"`, `"y"` or `"xy"`.
 Opening the editor does not alter data. Subsequent drags and deletions use the

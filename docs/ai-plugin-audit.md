@@ -656,7 +656,7 @@ older hosts.
 | `spectrum_snapshot(*, include_selected=False, include_models=False, include_settings=False)` | Lightweight context with the active (and optionally selected) spectra; models (all, so links resolve) and this plugin's settings on request; no fit results/history. |
 | `active_model_snapshot()` | `spectrum_snapshot(include_models=True, include_settings=True)`. |
 | `save_settings(data, *, metadata_key=None, curve_metadata=None)` | Undoable write of this plugin's settings and, optionally, `curve.metadata[metadata_key]` for `{curve_id: value}`; JSON-only; does not invalidate fits. |
-| `apply_y_replacement(curve_id, values, *, description=..., metadata_key=None, metadata=None)` | Undoable full-length finite Y replacement as a `replace_y` transformation; keeps x grid; invalidates stale fits. Use after explicit user confirmation. |
+| `apply_y_replacement(curve_id, values, *, description=..., metadata_key=None, metadata=None, mask_rows=None)` | Undoable full-length finite Y replacement as a `replace_y` transformation; keeps x grid; invalidates stale fits. `mask_rows` (row indices, CurveMole 1.7.2 or later: feature-detect it) excludes those rows through the active mask in the same Undo step. Use after explicit user confirmation. |
 | `edit_data_points(curve_id, *, axes="xy")` | Opens the native point editor (`"x"`, `"y"`, `"xy"`) for the active, visible spectrum. Gestures are undoable native edits. |
 | `plot_session(curve_id)` | Owner-scoped preview/picking session on the main graph (Section 9). |
 | `select_masks({curve_id: mask_name})` | Selects existing masks and activates the masking tool (undoable, no data change). |
