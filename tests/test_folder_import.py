@@ -401,3 +401,39 @@ def test_completed_job_is_discarded_after_stop(tmp_path):
     assert not window.project.curves and controller.future is None
     window.close()
     app.processEvents()
+
+
+def test_waiting_files_are_imported_without_a_pause_between_them(tmp_path):
+    app = QApplication.instance() or QApplication([])
+    window = CurveMoleMainWindow(Project())
+    for index in range(12):
+        (tmp_path / f"scan_{index:02}.txt").write_text(f"0 {index}\n1 2\n2 3\n")
+    started = time.monotonic()
+    window.folder_import.start(tmp_path, include_existing=True, settle=0.5)
+    wait_until(app, lambda: len(window.project.curves) == 12, timeout=20)
+    # One scan to see the files, one to find them settled; it took about 1 s per file.
+    assert time.monotonic() - started < 5
+    assert [curve.y[0] for curve in window.project.curves] == list(range(12))
+    window.folder_import.stop()
+    window.project.dirty = False
+    window.close()
+
+
+def test_queued_file_written_again_must_settle_again(tmp_path):
+    from curvemole.gui.folder_import import _Session
+
+    path = tmp_path / "scan.txt"
+    path.write_text("0 1\n1 2\n")
+    scan = FolderScan(tmp_path, include_existing=True, settle=0.1)
+    session = _Session(None, scan, None, 0, 1, True, 1, "project")
+    assert session.next_file() is None
+    session.scanned_at = None
+    time.sleep(0.12)
+    assert session.next_file()[0] == path
+    path.write_text("0 1\n1 2\n2 3\n")
+    assert session.next_file() is None and not session.queue
+    session.scanned_at = None
+    assert session.next_file() is None  # seen for the first time in its new state
+    session.scanned_at = None
+    time.sleep(0.12)
+    assert session.next_file()[0] == path

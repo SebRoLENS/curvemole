@@ -5,6 +5,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import time
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
@@ -269,6 +271,9 @@ class FolderImportDialog(QDialog):
 
 
 _ALL = object()
+SCAN_INTERVAL_MS = 500
+#: How often a running import job is checked; the next file starts right after it.
+JOB_INTERVAL_MS = 25
 
 
 class _Session:
@@ -284,7 +289,27 @@ class _Session:
         self.generation = generation
         self.project_id = project_id
         self.digests = {}
+        #: Files found complete by the last scan, still to be imported.
+        self.queue = deque()
+        self.scanned_at = None
         self.token = CancellationToken()
+
+
+    def next_file(self):
+        """The next complete file, scanning the folder at most once per interval."""
+        while self.queue:
+            path, signature = self.queue[0]
+            # Written again since the scan: it must settle again before it is read.
+            if (self.scan.signature(path) == signature and self.scan.failed.get(path) != signature
+                    and self.scan.consumed.get(path) != signature):
+                return path, signature
+            self.queue.popleft()
+        now = time.monotonic()
+        if self.scanned_at is not None and now - self.scanned_at < SCAN_INTERVAL_MS / 1000 * 0.9:
+            return None
+        self.scanned_at = now
+        self.queue.extend(self.scan.ready(now))
+        return self.queue[0] if self.queue else None
 
 
 class FolderImportController:
@@ -310,7 +335,7 @@ class FolderImportController:
         self.pending_key = None
         self.executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="curvemole-import")
         self.timer = QTimer(window)
-        self.timer.setInterval(500)
+        self.timer.setInterval(SCAN_INTERVAL_MS)
         self.timer.timeout.connect(self.tick)
         self.generation = 0
         self.action = QAction(window.tr("Automatic folder import…"), window)
@@ -485,6 +510,9 @@ class FolderImportController:
         except Exception as exc:
             self.log(self.window.tr("Automatic import stopped: {error}").format(error=exc))
             self.stop()
+        interval = SCAN_INTERVAL_MS if self.future is None else JOB_INTERVAL_MS
+        if self.timer.interval() != interval:
+            self.timer.setInterval(interval)
 
     def ask_duplicates(self, path, session):
         """Return True when the user accepts importing the same file twice."""
@@ -543,7 +571,6 @@ class FolderImportController:
                 session.scan.failed[path] = signature
                 self.log(window.tr("{file}: {error} — retry after correcting the file/settings.").format(
                     file=path.name, error=exc))
-            return
         if not self.sessions or self.busy():
             return
         keys = list(self.sessions)
@@ -552,8 +579,7 @@ class FolderImportController:
             session = self.sessions.get(key)
             if session is None:
                 continue
-            ready = session.scan.ready()
-            if not ready:
+            if session.next_file() is None:
                 continue
             entry = extensions.entries.get(session.processor_id) if session.processor_id else None
             if session.processor_id and (
@@ -562,15 +588,16 @@ class FolderImportController:
                 self.stop(key)
                 self.log(window.tr("Selected workflow is unavailable."))
                 return
-            path, signature = ready[0]
+            path, signature = session.queue[0]
             if not self.duplicates_allowed and self._conflicts(session, path, signature):
                 if self.ask_duplicates(path, session):
                     self.duplicates_allowed = True
                 else:
-                    for other, other_signature in ready:
+                    for other, other_signature in session.queue:
                         if self._conflicts(session, other, other_signature):
                             session.scan.consumed[other] = other_signature
                     return
+            session.queue.popleft()
             data = (
                 window.project.ui_state.get("plugin_data", {}).get(entry.owner, {})
                 if entry
