@@ -327,7 +327,7 @@ def test_sitemap_lists_the_public_pages_and_robots_advertises_it(website, tmp_pa
         # Assembly also generates the localized core pages before the deploy
         # snapshot tests run; emulate that snapshot here.
         for locale in ('es', 'fr', 'it', 'zh_Hans'):
-            (dist / locale).mkdir()
+            (dist / locale).mkdir(exist_ok=True)
             for name in (
                 'index.html',
                 'download.html',
