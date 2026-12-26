@@ -846,3 +846,142 @@ def test_reviewing_an_old_spectrum_keeps_the_acquisition_defaults(tmp_path, monk
         assert defaults()["full_pressure_uncertainty"] and defaults()["pressure_scale"] == "mao_1986"
     finally:
         _close_panel(window, panel, identifier)
+
+
+# Pressures calculated by plugin version 1.3.0: upgrading must not move them.
+PRESSURES_1_3_0 = [
+    ("mao_1986", "ragan", 15.0, 693.9, 1.5728175248188474),
+    ("mao_1986", "ragan", 15.0, 700.0, 18.89389605382558),
+    ("mao_1986", "ragan", 120.0, 693.9, 1.378835829375976),
+    ("mao_1986", "ragan", 120.0, 700.0, 18.688277587990182),
+    ("mao_1986", "ragan", 296.0, 693.9, -1.0429476506985595),
+    ("mao_1986", "ragan", 296.0, 700.0, 16.121111639024395),
+    ("mao_1986", "ragan", 450.0, 693.9, -4.212253792199674),
+    ("mao_1986", "ragan", 450.0, 700.0, 12.761260327834872),
+    ("mao_1986", "datchi", 15.0, 693.9, 1.3910320936158636),
+    ("mao_1986", "datchi", 15.0, 700.0, 18.70120552967121),
+    ("mao_1986", "datchi", 120.0, 693.9, 1.2401001268648637),
+    ("mao_1986", "datchi", 120.0, 700.0, 18.54121852649535),
+    ("mao_1986", "datchi", 296.0, 693.9, -1.0429476506985595),
+    ("mao_1986", "datchi", 296.0, 700.0, 16.121111639024395),
+    ("mao_1986", "datchi", 450.0, 693.9, -4.081516120165069),
+    ("mao_1986", "datchi", 450.0, 700.0, 12.899864728277889),
+    ("mao_1986", "datchi_hot", 296.0, 693.9, -1.0429476506985595),
+    ("mao_1986", "datchi_hot", 296.0, 700.0, 16.121111639024395),
+    ("mao_1986", "datchi_hot", 450.0, 693.9, -4.058291245654465),
+    ("mao_1986", "datchi_hot", 450.0, 700.0, 12.924487027709356),
+    ("ruby2020", "ragan", 15.0, 693.9, 1.6320057321547965),
+    ("ruby2020", "ragan", 15.0, 700.0, 19.03615319470371),
+    ("ruby2020", "ragan", 120.0, 693.9, 1.440712896476749),
+    ("ruby2020", "ragan", 120.0, 700.0, 18.826107384643205),
+    ("ruby2020", "ragan", 296.0, 693.9, -0.9400681642210529),
+    ("ruby2020", "ragan", 296.0, 700.0, 16.2101306853494),
+    ("ruby2020", "ragan", 450.0, 693.9, -4.034318662786504),
+    ("ruby2020", "ragan", 450.0, 700.0, 12.805044133303317),
+    ("ruby2020", "datchi", 15.0, 693.9, 1.4527375330098855),
+    ("ruby2020", "datchi", 15.0, 700.0, 18.83931145507597),
+    ("ruby2020", "datchi", 120.0, 693.9, 1.303953819405977),
+    ("ruby2020", "datchi", 120.0, 700.0, 18.675928411987083),
+    ("ruby2020", "datchi", 296.0, 693.9, -0.9400681642210529),
+    ("ruby2020", "datchi", 296.0, 700.0, 16.2101306853494),
+    ("ruby2020", "datchi", 450.0, 693.9, -3.9071699024457294),
+    ("ruby2020", "datchi", 450.0, 700.0, 12.945084430718234),
+    ("ruby2020", "datchi_hot", 296.0, 693.9, -0.9400681642210529),
+    ("ruby2020", "datchi_hot", 296.0, 700.0, 16.2101306853494),
+    ("ruby2020", "datchi_hot", 450.0, 693.9, -3.884578077694397),
+    ("ruby2020", "datchi_hot", 450.0, 700.0, 12.969965743211981),
+]
+
+
+@pytest.mark.parametrize("scale, thermal, temperature, center, expected", PRESSURES_1_3_0)
+def test_default_pressures_are_those_of_version_1_3_0(scale, thermal, temperature, center, expected):
+    s = ruby.settings({"pressure_scale": scale, "thermal_model": thermal, "temperature_K": temperature})
+    assert ruby.pressure(center, s)[0] == pytest.approx(expected, rel=1e-12)
+
+
+def _analysed(curve=None, **options):
+    project = Project()
+    project.add_curve(curve or synthetic_curve())
+    curve = project.curves[0]
+    context = PluginContext(project, curve.id, (), ruby.OWNER)
+    context.data.update(ruby.settings(options))
+    log = ruby.process(context)
+    return context, curve, log
+
+
+def test_solver_diagnostics_reach_the_saved_result_and_the_log(monkeypatch):
+    from curvemole.core.data import CurveState
+    from curvemole.core.fitting import Fitter
+
+    fit = Fitter.fit_single
+
+    def diagnosed(self, *args, **kwargs):
+        result = fit(self, *args, **kwargs)
+        result.warnings = [*result.warnings, "SOLVER-DIAG"]
+        return result
+
+    monkeypatch.setattr(Fitter, "fit_single", diagnosed)
+    context, curve, log = _analysed()
+    assert "SOLVER-DIAG" in ruby.current_result(context, curve)["warnings"]
+    assert log.count("SOLVER-DIAG") == 1
+    assert "SOLVER-DIAG" in ruby.recalculate_curve(context, curve)["warnings"]
+    # A model edited after the fit is no longer described by that fit's diagnostics.
+    curve.state = CurveState.MODIFIED
+    assert "SOLVER-DIAG" not in ruby.recalculate_curve(context, curve)["warnings"]
+
+
+def test_slightly_negative_pressure_keeps_its_uncertainty():
+    s = ruby.settings()
+    assert not ruby.pressure_warnings(-0.006, s, {"pressure_std_GPa": 0.001})
+    assert not ruby.pressure_warnings(-0.1, s, {"pressure_std_GPa": 0.001, "pressure_combined_std_GPa": 0.06})
+    assert "Negative pressure" in ruby.pressure_warnings(-0.1, s, {"pressure_std_GPa": 0.001})[0]
+    assert ruby.pressure_scale_metadata(-0.1, s)["scale_uncertainty_GPa"] == pytest.approx(0.005)
+    assert ruby.pressure_scale_metadata(-1.0, s)["scale_uncertainty_GPa"] is None
+    x = np.linspace(689.0, 701.0, 1801)
+    y = 100.0 + 0 * x
+    for center, area in ((692.88, 600.0), (694.279, 1100.0)):
+        y += _pseudo_voigt(x, {"area": area, "center": center, "fwhm": 0.6, "eta": 0.5}, {})
+    context, curve, _log = _analysed(Curve("ruby ambient", x, y), full_pressure_uncertainty=True,
+                                     uncertainty={"replicates": 12})
+    output = ruby.current_result(context, curve)
+    assert -0.02 < output["pressure_GPa"] < 0
+    assert output["pressure_combined_std_GPa"] > 0
+    assert not any("Negative" in warning for warning in output["warnings"])
+
+
+def test_low_temperature_models_state_their_discontinuities():
+    # The warnings quote these two numbers: check them against the coefficients.
+    s = ruby.settings()
+    minimum = min(ruby.thermal_position(T, s) for T in np.arange(15.0, 100.0, 0.1))
+    assert ruby.thermal_position(15.0, s) - minimum == pytest.approx(0.025, abs=5e-4)
+    datchi = ruby.settings({"thermal_model": "datchi"})
+    step = ruby.thermal_position(50.0, datchi) - ruby.thermal_position(49.999, datchi)
+    assert step == pytest.approx(0.0095, abs=1e-4)
+    for model, word in (("ragan", "Ragan"), ("datchi", "Datchi")):
+        cold = ruby.settings({"thermal_model": model, "temperature_K": 20.0})
+        assert word in ruby.pressure_warnings(5.0, cold)[0]
+        assert not ruby.pressure_warnings(5.0, {**cold, "temperature_K": 77.0})
+
+
+@pytest.mark.parametrize("unit, accepted", [("", True), ("nm", True), ("cm-1", False), ("cm⁻¹", False),
+                                            ("eV", False), ("µm", False), ("Å", False)])
+def test_known_units_other_than_nm_are_refused(unit, accepted):
+    curve = synthetic_curve()
+    curve.x_unit = unit
+    context, curve, log = _analysed(curve)
+    result = ruby.current_result(context, curve)
+    assert (result["pressure_GPa"] is not None) is accepted
+    if not accepted:
+        assert "wavelength in nm" in result["error"] and unit in log
+
+
+def test_stored_messages_are_english_and_translated_when_shown(monkeypatch):
+    monkeypatch.setattr(ruby, "_", lambda text: "IT:" + text)
+    meta = {}
+    stored = ruby.pressure_warnings(151.0, ruby.settings(), meta)
+    assert stored[0] == "Above 80 GPa: extrapolating the Mao–Xu–Bell 1986 pressure scale."
+    assert ruby.show(meta, stored[0]) == "IT:" + stored[0]
+    error = ruby.RubyError("Background bootstrap unavailable. {reason}", reason="x")
+    assert ruby.stored_error(meta, error) == "Background bootstrap unavailable. x"
+    assert ruby.show(meta, "Background bootstrap unavailable. x") == "IT:Background bootstrap unavailable. IT:x"
+    assert ruby.show({}, "Text of an earlier version") == "IT:Text of an earlier version"
