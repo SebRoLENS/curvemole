@@ -130,10 +130,22 @@ DEFAULTS = {
     "datchi_hot_coefficients_nm": [0.0, 0.00746, -3.01e-6, 8.76e-9],
     "shared_reference": False,
     "x_axis_medium": "as_reference",
+    "temperature_std_K": 0.0,
+    "reference_temperature_std_K": 0.0,
+    "reference_std_nm": 0.0,
+    "calibration_std_nm": 0.0,
+    "reference_same_instrument": False,
+}
+# Standard uncertainties (1σ) the user can enter; 0 means unknown and not included.
+ENTERED_UNCERTAINTIES = {
+    "temperature_std_K": ("pressure_temperature_std_GPa", N_("sample temperature")),
+    "reference_temperature_std_K": ("pressure_reference_temperature_std_GPa", N_("reference temperature")),
+    "reference_std_nm": ("pressure_reference_std_GPa", N_("reference wavelength λ₀")),
+    "calibration_std_nm": ("pressure_calibration_std_GPa", N_("wavelength calibration")),
 }
 # Options added after version 1.3.0. At their default they change nothing, and they are
 # left out of the calculation fingerprint so that saved results stay current.
-LATER_OPTIONS = ("shared_reference", "x_axis_medium")
+LATER_OPTIONS = ("shared_reference", "x_axis_medium", *ENTERED_UNCERTAINTIES, "reference_same_instrument")
 # Provenance of the wavelength constants (checked in 2026 on public sources):
 # - 694.281 nm at 296 K, the 0.00746 nm/K leading term (296–900 K) and the 0.00726 nm/K
 #   line (296–600 K) of Datchi et al. (2007) are quoted by arXiv:2303.01204, suppl. II.
@@ -252,6 +264,10 @@ def validate(s):
         raise RubyError(N_("Unknown temperature correction."))
     if s["pressure_scale"] not in PRESSURE_SCALES:
         raise RubyError(N_("Unknown pressure scale."))
+    if any(s[key] < 0 for key in ENTERED_UNCERTAINTIES):
+        raise RubyError(N_("Standard uncertainties cannot be negative."))
+    if not isinstance(s["reference_same_instrument"], bool):
+        raise RubyError(N_("The same-instrument option must be on or off."))
     if s["x_axis_medium"] not in X_AXIS_MEDIA:
         raise RubyError(N_("Unknown wavelength medium of the X axis."))
     if not isinstance(s["shared_reference"], bool):
@@ -379,6 +395,45 @@ def pressure_slope(ratio, s):
     if s["pressure_scale"] == "ruby2020":
         return s["ruby2020_A_GPa"] * (1.0 + 2.0 * s["ruby2020_B"] * (ratio - 1.0))
     return s["A_GPa"] * ratio ** (s["B"] - 1)
+
+
+def thermal_slope(T, s):
+    """Derivative of ``thermal_position`` in nm/K (0 on Datchi's plateau)."""
+    derivative = np.polynomial.polynomial.polyder
+    evaluate = np.polynomial.polynomial.polyval
+    name = s["thermal_model"]
+    if name == "ragan":
+        coefficients = s["ragan_coefficients_cm1"]
+        return float(-1e7 * evaluate(T, derivative(coefficients)) / evaluate(T, coefficients) ** 2)
+    if name == "datchi_hot":
+        return float(evaluate(T - 296.0, derivative(s["datchi_hot_coefficients_nm"])))
+    if T < 50:
+        return 0.0
+    if T <= 296:
+        return float(evaluate(T - 296.0, derivative(s["datchi_cold_coefficients_nm"])))
+    return float(s["datchi_hot_slope_nm_K"])
+
+
+def entered_pressure_uncertainties(center_nm, s):
+    """First-order 1σ pressure contributions of the uncertainties entered by the user.
+
+    With r = (λ − shift)/λ₀ and P = f(r): ∂P/∂λ = f′/λ₀, ∂P/∂λ₀ = −f′·r/λ₀ and
+    ∂P/∂T = ∓f′/λ₀ · dλ/dT. A calibration error common to R1 and to a λ₀ measured with
+    the same instrument moves both, so only f′·(1 − r)/λ₀ of it remains.
+    """
+    _value, shift = pressure(center_nm, s)
+    index = air_refractive_index(center_nm) if s["x_axis_medium"] == "vacuum" else 1.0
+    reference = reference_wavelength(s)
+    ratio = (center_nm / index - shift) / reference
+    slope = pressure_slope(ratio, s) / reference
+    sensitivities = {
+        "temperature_std_K": slope * thermal_slope(s["temperature_K"], s),
+        "reference_temperature_std_K": slope * thermal_slope(s["reference_temperature_K"], s),
+        "reference_std_nm": slope * ratio,
+        "calibration_std_nm": slope * (1.0 - ratio) if s["reference_same_instrument"] else slope / index,
+    }
+    return {ENTERED_UNCERTAINTIES[key][0]: float(abs(value) * s[key])
+            for key, value in sensitivities.items() if s[key] > 0}
 
 
 def pressure_uncertainty(center_nm, parameter, s):
@@ -650,10 +705,24 @@ def complete_pressure_uncertainty(context, curve, model, r1, meta, s, cancellati
         return
     parts = [meta.get(key) for key in ("pressure_std_GPa", "pressure_background_std_GPa", "pressure_scale_std_GPa")]
     if all(part is not None and np.isfinite(part) for part in parts):
-        meta["pressure_combined_std_GPa"] = float(np.hypot.reduce(parts))
-        meta["full_uncertainty_note"] = N_("Fit, background and pressure-scale standard uncertainties combined in "
-                                           "quadrature assuming independent contributions. Temperature and reference "
-                                           "wavelength uncertainties are excluded.")
+        entered = entered_pressure_uncertainties(meta["R1_nm"], s)
+        meta.update(entered)
+        meta["pressure_combined_std_GPa"] = float(np.hypot.reduce([*parts, *entered.values()]))
+        missing = [label for key, (_name, label) in ENTERED_UNCERTAINTIES.items() if not s[key]]
+        if not entered:
+            meta["full_uncertainty_note"] = N_("Fit, background and pressure-scale standard uncertainties combined in "
+                                               "quadrature assuming independent contributions. Temperature and reference "
+                                               "wavelength uncertainties are excluded.")
+        elif missing:
+            meta["full_uncertainty_note"] = english(
+                meta, N_("Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming "
+                         "independent contributions. Not entered and not included: {missing}."), missing=missing)
+        else:
+            meta["full_uncertainty_note"] = N_("Fit, background, pressure-scale and entered uncertainties combined in "
+                                               "quadrature assuming independent contributions.")
+        if s["calibration_std_nm"]:
+            meta["instrument_calibration_note"] = N_(
+                "Pressure uncertainty includes the wavelength calibration uncertainty entered in the settings.")
     else:
         meta["full_uncertainty_note"] = N_("Combined uncertainty unavailable because a pressure-scale contribution is missing.")
 
@@ -953,11 +1022,20 @@ def configure_dialog(context):
         "separation_max_nm": (_("Maximum R1−R2 separation [nm]"), 0.002, 30.0, 3),
         "background_exclusion_widths": (_("Background exclusion: ± N × FWHM"), 0.1, 20.0, 2),
         "region_margin_nm": (_("Outer doublet margin [nm]"), 0.1, 30.0, 2),
+        "temperature_std_K": (_("1σ of the sample temperature [K]"), 0.0, 100.0, 3),
+        "reference_temperature_std_K": (_("1σ of the reference temperature [K]"), 0.0, 100.0, 3),
+        "reference_std_nm": (_("1σ of the reference wavelength λ₀ [nm]"), 0.0, 10.0, 5),
+        "calibration_std_nm": (_("1σ of the wavelength calibration [nm]"), 0.0, 10.0, 5),
     }
     for key, (label, low, high, decimals) in labels.items():
         box = QDoubleSpinBox()
         box.setRange(low, high)
         box.setDecimals(decimals)
+        box.setObjectName(key)
+        if key in ENTERED_UNCERTAINTIES:
+            box.setSpecialValueText(_("unknown — not included"))
+            box.setToolTip(_("Used by “Calculate full pressure uncertainty”. Leave it at 0 if unknown: the result then "
+                             "states that this contribution is not included."))
         box.setValue(s[key])
         fields[key] = box
         form.addRow(label, box)
@@ -981,10 +1059,14 @@ def configure_dialog(context):
     fixed = QCheckBox(_("Fix the background after its initial fit (otherwise refine with the peaks)"))
     fixed.setChecked(s["background_fixed"])
     form.addRow(fixed)
+    same_instrument = QCheckBox(_("λ₀ was measured with the same instrument (its calibration error mostly cancels)"))
+    same_instrument.setObjectName("reference_same_instrument")
+    same_instrument.setChecked(s["reference_same_instrument"])
+    form.addRow(same_instrument)
     full = QCheckBox(_("Calculate full pressure uncertainty"))
     full.setChecked(s["full_pressure_uncertainty"])
-    full.setToolTip(_("Combine fit, background and pressure-scale uncertainties. {note}").format(
-        note=_(INSTRUMENT_CALIBRATION_NOTE)))
+    full.setToolTip(_("Combine fit, background and pressure-scale uncertainties with those entered above. "
+                      "Quantities left at 0 are not included."))
     form.addRow(full)
     info = QLabel(
         _("η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
@@ -1011,6 +1093,7 @@ def configure_dialog(context):
             pressure_scale=pressure_scale.currentData(),
             shared_reference=shared.isChecked(),
             x_axis_medium=medium.currentData(),
+            reference_same_instrument=same_instrument.isChecked(),
             background_fixed=fixed.isChecked(),
             full_pressure_uncertainty=full.isChecked(),
         )
@@ -1030,6 +1113,7 @@ def configure_dialog(context):
                 combos.setCurrentIndex(combos.findData(current["thermal_model"]))
                 pressure_scale.setCurrentIndex(pressure_scale.findData(current["pressure_scale"]))
                 shared.setChecked(current["shared_reference"])
+                same_instrument.setChecked(current["reference_same_instrument"])
                 medium.setCurrentIndex(medium.findData(current["x_axis_medium"]))
                 fixed.setChecked(current["background_fixed"])
                 full.setChecked(current["full_pressure_uncertainty"])
@@ -1120,6 +1204,8 @@ def calculate_result(context, curve, cancellation=None, *, defer_uncertainty=Fal
     if curve.state == CurveState.RUNNING:
         meta["pressure_error"] = N_("Wait for the fit to finish.")
         return meta
+    for output, _label in ENTERED_UNCERTAINTIES.values():
+        meta.pop(output, None)
     model = context.project.models.get(curve.id)
     peaks = [c for c in model.components if c.enabled and c.function_id == "pseudo_voigt"] if model else []
     if len(peaks) != 2:
@@ -1236,8 +1322,9 @@ def uncertainty_dialog(parent, configuration):
         controls[key] = control
         form.addRow(label, control)
     note = QLabel(_("Block length is capped within each uninterrupted background region. "
-                    "The combined 1σ uses the fit, background and published pressure-scale uncertainties. "
-                    "{note}").format(note=_(INSTRUMENT_CALIBRATION_NOTE)))
+                    "The combined 1σ uses the fit, background and published pressure-scale uncertainties, plus the "
+                    "temperature, λ₀ and wavelength-calibration uncertainties entered in “Calibration and fit "
+                    "settings…”. Those left at 0 are not included."))
     note.setWordWrap(True)
     form.addRow(note)
     buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
@@ -1308,8 +1395,8 @@ def monitor_panel(context):
             layout.addLayout(form)
             self.full_uncertainty = QCheckBox(_("Calculate full pressure uncertainty"))
             self.full_uncertainty.setObjectName("full_pressure_uncertainty")
-            self.full_uncertainty.setToolTip(_("Apply to the selected ruby and to new acquisitions. {note}").format(
-                note=_(INSTRUMENT_CALIBRATION_NOTE)))
+            self.full_uncertainty.setToolTip(_("Apply to the selected ruby and to new acquisitions. Temperature, λ₀ and "
+                                              "wavelength-calibration uncertainties count only if entered in the settings."))
             self.full_uncertainty.toggled.connect(lambda checked: self.guard(lambda: self.toggle_uncertainty(checked)))
             uncertainty_row = QHBoxLayout()
             uncertainty_row.addWidget(self.full_uncertainty)
@@ -1364,8 +1451,7 @@ def monitor_panel(context):
             row.addWidget(self.start)
             row.addWidget(self.stop)
             layout.addLayout(row)
-            help_text = QLabel(_("Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues. "
-                                 "{note}").format(note=_(INSTRUMENT_CALIBRATION_NOTE)))
+            help_text = QLabel(_("Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues."))
             help_text.setWordWrap(True)
             layout.addWidget(help_text)
             self.temperature.valueChanged.connect(lambda *_args: self.guard(self.save))
@@ -1677,6 +1763,10 @@ def monitor_panel(context):
                         if meta.get("pressure_scale_std_GPa") is not None:
                             notes.append(_("Pressure scale 1σ = {uncertainty} GPa").format(
                                 uncertainty=f"{meta['pressure_scale_std_GPa']:.3g}"))
+                        for output, label in ENTERED_UNCERTAINTIES.values():
+                            if meta.get(output) is not None:
+                                notes.append(_("{quantity}: 1σ = {uncertainty} GPa").format(
+                                    quantity=_(label), uncertainty=f"{meta[output]:.3g}"))
                         for key in ("background_bootstrap_note", "pressure_scale_component_note", "full_uncertainty_note"):
                             if meta.get(key):
                                 notes.append(show(meta, meta[key]))

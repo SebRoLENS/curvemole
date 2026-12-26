@@ -1050,3 +1050,67 @@ def test_settings_dialog_states_the_reference_and_keeps_exact_values():
     assert "0.086 GPa" in seen[0] and "⚠" in seen[0] and "⚠" not in seen[1]
     assert context.data["shared_reference"] is True
     assert context.data["reference_nm"] == 694.28123456789
+
+
+ENTERED = {"temperature_std_K": 2.0, "reference_temperature_std_K": 1.0, "reference_std_nm": 0.02,
+           "calibration_std_nm": 0.03}
+
+
+@pytest.mark.parametrize("same_instrument", [False, True])
+@pytest.mark.parametrize("scale, thermal, temperature, center", [
+    ("mao_1986", "ragan", 296.0, 694.5), ("mao_1986", "datchi", 200.0, 700.0),
+    ("ruby2020", "ragan", 450.0, 720.0), ("ruby2020", "datchi_hot", 450.0, 697.0)])
+def test_entered_uncertainties_match_monte_carlo(scale, thermal, temperature, center, same_instrument):
+    s = ruby.settings({"pressure_scale": scale, "thermal_model": thermal, "temperature_K": temperature,
+                       "reference_temperature_K": 310.0, "reference_same_instrument": same_instrument, **ENTERED})
+    reference = ruby.PRESSURE_SCALES[scale].wavelength_key
+    rng = np.random.default_rng(20)
+
+    def simulate(quantities, count=4000):
+        draws = {key: rng.normal(0, ENTERED[key], count) if key in quantities else np.zeros(count) for key in ENTERED}
+        values = []
+        for dT, dT0, dL0, dC in zip(*draws.values(), strict=True):
+            trial = {**s, "temperature_K": temperature + dT, "reference_temperature_K": 310.0 + dT0,
+                     # One calibration error, shared by R1 and by a λ₀ measured with the same instrument.
+                     reference: s[reference] + dL0 + (dC if same_instrument else 0.0)}
+            values.append(ruby.pressure(center + dC, trial)[0])
+        return np.std(values, ddof=1)
+
+    parts = ruby.entered_pressure_uncertainties(center, s)
+    assert set(parts) == {name for name, _label in ruby.ENTERED_UNCERTAINTIES.values()}
+    for key, (name, _label) in ruby.ENTERED_UNCERTAINTIES.items():
+        assert parts[name] == pytest.approx(simulate({key}), rel=0.05)
+    assert np.linalg.norm(list(parts.values())) == pytest.approx(simulate(set(ENTERED)), rel=0.05)
+
+
+def test_shared_calibration_error_cancels_at_ambient_pressure():
+    s = ruby.settings({"calibration_std_nm": 0.05})
+    name = "pressure_calibration_std_GPa"
+    alone = ruby.entered_pressure_uncertainties(694.281, s)[name]
+    shared = ruby.entered_pressure_uncertainties(694.281, {**s, "reference_same_instrument": True})[name]
+    assert alone == pytest.approx(0.137, abs=0.001) and shared == pytest.approx(0, abs=1e-12)
+
+
+def test_entered_uncertainties_enter_the_combined_result_and_missing_ones_are_named():
+    options = {"full_pressure_uncertainty": True, "background_fixed": False}
+    context, curve, _log = _analysed(**options)
+    plain = ruby.current_result(context, curve)
+    assert "uncertainties are excluded" in plain["full_uncertainty_note"]
+    assert "excludes" in plain["instrument_calibration_note"]
+    context, curve, _log = _analysed(**options, temperature_std_K=2.0)
+    output = ruby.current_result(context, curve)
+    assert output["pressure_GPa"] == plain["pressure_GPa"]
+    assert output["pressure_temperature_std_GPa"] == pytest.approx(0.038, abs=0.002)
+    assert output["pressure_combined_std_GPa"] == pytest.approx(
+        np.hypot(plain["pressure_combined_std_GPa"], output["pressure_temperature_std_GPa"]))
+    note = output["full_uncertainty_note"]
+    assert "Not entered and not included: reference temperature, reference wavelength λ₀" in note
+    curve.metadata["ruby_monitor"]["settings"].update(ENTERED)
+    output = ruby.recalculate_curve(context, curve)
+    assert "Not entered" not in output["full_uncertainty_note"]
+    assert "includes the wavelength calibration" in output["instrument_calibration_note"]
+    # Removing an entry removes its contribution.
+    curve.metadata["ruby_monitor"]["settings"]["temperature_std_K"] = 0.0
+    assert ruby.recalculate_curve(context, curve).get("pressure_temperature_std_GPa") is None
+    with pytest.raises(ValueError, match="negative"):
+        ruby.validate(ruby.settings({"temperature_std_K": -1.0}))
