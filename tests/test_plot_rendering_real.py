@@ -180,3 +180,105 @@ def test_log_scale_changed_while_editing_points_does_not_restore_the_old_range(s
     _process()
     low, high = workspace.view_box.viewRange()[0]
     assert -0.5 < low <= 0 and 3 <= high < 3.5
+
+
+def _pixel_envelope(x, y, left, right, columns):
+    """Lowest and highest sample of every pixel column (reference, sample by sample)."""
+    column = np.floor((x - left) / (right - left) * columns)
+    return {c: (y[column == c].min(), y[column == c].max()) for c in np.unique(column)}
+
+
+def _spacing(kind, count):
+    if kind == "uniform":
+        return np.linspace(1, 1e4, count)
+    if kind == "descending":
+        return np.linspace(1e4, 1, count)
+    if kind == "mixed":  # sparse survey followed by a fine region
+        return np.concatenate((np.linspace(1, 5000, count // 50), np.linspace(5001, 5100, count - count // 50)))
+    return np.linspace(-5000, 1e4, count)  # zeros and negative values
+
+
+@pytest.mark.parametrize("style", ["lines", "points", "lines_points"])
+@pytest.mark.parametrize("log_x", [False, True])
+@pytest.mark.parametrize("kind", ["uniform", "descending", "mixed", "signed"])
+@pytest.mark.parametrize("count", [100, 5000, 200_000])
+def test_drawn_samples_keep_every_pixel_columns_extremes(shown, count, kind, log_x, style):
+    x = _spacing(kind, count)
+    rng = np.random.default_rng(3)
+    y = np.sin(np.arange(count) / 3) + rng.normal(0, 0.05, count)
+    y[count // 3], y[count // 2] = 30.0, -20.0  # isolated samples
+    curve = Curve("d", x, y)
+    window, workspace = shown(curve)
+    workspace.set_plot_appearance({**workspace.plot_appearance(), "data_style": style})
+    workspace.set_log_x(log_x)
+    workspace.auto_range()
+    _process()
+    order = np.argsort(x)
+    source_x, source_y = x[order], y[order]
+    if log_x:
+        source_y = source_y[source_x > 0]
+        source_x = np.log10(source_x[source_x > 0])
+    items = [item for item in workspace.plot.listDataItems()
+             if item is workspace._data_items[curve.id] or item.opts["symbol"] is not None]
+    assert items
+    width = workspace.view_box.width()
+    for zoom in (None, 0.1):
+        if zoom is not None:
+            low, high = workspace.view_box.viewRange()[0]
+            centre = source_x[len(source_x) // 2]
+            half = (high - low) * zoom / 2
+            workspace.view_box.setRange(xRange=(centre - half, centre + half), padding=0)
+            _process()
+        left, right = workspace.view_box.viewRange()[0]
+        seen = (source_x >= left) & (source_x <= right)
+        for item in items:
+            drawn_x, drawn_y = item.getData()
+            assert len(drawn_x) <= max(8 * width + 10, 100)
+            # Real samples, in place (log10 may differ by one rounding step).
+            position = np.clip(np.searchsorted(source_x, drawn_x), 1, len(source_x) - 1)
+            position -= np.abs(source_x[position - 1] - drawn_x) < np.abs(source_x[position] - drawn_x)
+            np.testing.assert_allclose(source_x[position], drawn_x, rtol=1e-12, atol=1e-12)
+            np.testing.assert_array_equal(source_y[position], drawn_y)
+            inside = (drawn_x >= left) & (drawn_x <= right)
+            columns = int(width) if item.opts["pen"] is not None else int(width) // 2
+            drawn = _pixel_envelope(drawn_x[inside], drawn_y[inside], left, right, columns)
+            for column, (lowest, highest) in _pixel_envelope(
+                    source_x[seen], source_y[seen], left, right, columns).items():
+                # A sample on a column edge may be counted on either side of it.
+                near = [drawn[c] for c in (column - 1, column, column + 1) if c in drawn]
+                assert min(low for low, _ in near) <= lowest and max(high for _, high in near) >= highest
+
+
+def test_a_wider_window_draws_more_detail(shown):
+    x = np.linspace(0, 100, 200_000)
+    curve = Curve("d", x, np.random.default_rng(1).normal(size=len(x)))
+    window, workspace = shown(curve)
+    window.resize(700, 700)
+    _process()
+    workspace._resize_timer.timeout.emit()
+    narrow, before = workspace.view_box.width(), len(workspace._data_items[curve.id].getData()[0])
+    window.resize(1700, 700)
+    _process()
+    workspace._resize_timer.timeout.emit()
+    wide, after = workspace.view_box.width(), len(workspace._data_items[curve.id].getData()[0])
+    if wide > narrow * 1.2:  # a small screen may refuse the larger window
+        assert after > before * 1.1
+
+
+def test_missing_values_still_interrupt_a_dense_line(shown):
+    from curvemole.gui.rendering import visible_samples
+
+    x = np.linspace(0, 100, 50_000)
+    y = np.sin(x)
+    y[20_000:20_010] = np.nan
+    kept = visible_samples(x, y, 0, 100, 800)
+    assert len(kept) < 3300
+    assert np.isnan(y[kept]).any()
+    # Interrupted connections stay interrupted between the kept samples.
+    from curvemole.gui.rendering import _reduced_connections
+    connect = np.ones(len(x), dtype=bool)
+    connect[30_000] = False
+    kept = visible_samples(x, np.sin(x), 0, 100, 800, connect)
+    flags = _reduced_connections(connect, kept)
+    broken = np.flatnonzero(~flags[:-1])
+    assert [(kept[i], kept[i + 1]) for i in broken] == [(30_000, 30_001)]

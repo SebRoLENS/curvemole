@@ -579,9 +579,14 @@ numeric coordinates. Current-view figure exports preserve the selected display
 positions, including waterfall offsets.
 
 The compact coordinate readout displays the pointer position on one line. Hover
-over it to see the full values and the nearest finite point from the active curve. Overlay and Waterfall views use adaptive peak-preserving
-downsampling and clip drawing to the visible range for dense spectra. Single view
-keeps the full display resolution. Descending x arrays may be reversed only in the
+over it to see the full values and the nearest finite point from the active curve.
+
+In every display mode, a spectrum with many more samples than the plot has pixels
+is drawn from a selection of its samples. Each pixel column of the plot, as
+displayed (also on logarithmic axes and with a variable step), keeps its first,
+lowest, highest and last sample, so peaks, isolated outliers and sparse regions
+are always visible in the Lines and Points styles; nothing is averaged or moved.
+Zoom in to see every sample. Descending x arrays may be reversed only in the
 temporary display copy so that fast clipping remains available. Fitting, project
 storage, and numeric export use full-resolution data, rather than that display
 copy. Fits use current transformed observations with the selected masks and fit
@@ -1015,9 +1020,9 @@ The import preview shows the supplied errors at their original confidence.
 
 The spectrum preview below the numeric table updates as you change X/Y columns,
 uncertainty mappings, delimiter, decimal separator, header or skipped rows. It plots
-the complete file, reusing the main graph's peak-preserving downsampling and clipping
+the complete file, reusing the main graph's extreme-preserving reduction and clipping
 rules. Parsed data are cached while changing columns. Descending X is reversed for
-display; nonmonotonic X is not clipped/downsampled. The view bounds always come from
+display; nonmonotonic X is not clipped or reduced. The view bounds always come from
 full-resolution finite X/Y pairs. With no selected Y or an invalid mapping, the
 preview clears and explains the problem. For batch import, it previews the file
 named in the mapping dialog.

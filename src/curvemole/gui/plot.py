@@ -484,6 +484,13 @@ class PlotWorkspace(QWidget):
         self.view_box.splinePointRemoveRequested.connect(self._remove_spline_point)
         self.view_box.placementFinishRequested.connect(self.finish_placement)
         self.view_box.sigRangeChanged.connect(self._layout_component_labels)
+        # Dense data are thinned to the pixel columns of the plot, so a resized
+        # plot needs them again (once, after the resize has settled).
+        self._resize_timer = QTimer(self)
+        self._resize_timer.setSingleShot(True)
+        self._resize_timer.setInterval(60)
+        self._resize_timer.timeout.connect(self._redraw_for_new_width)
+        self.view_box.sigResized.connect(lambda *_: self._resize_timer.start())
         self.residual_toggle.toggled.connect(self.residual_plot.setVisible)
         self._mouse_proxy = pg.SignalProxy(
             self.graphics.scene().sigMouseMoved,
@@ -670,6 +677,12 @@ class PlotWorkspace(QWidget):
             from curvemole.gui.render_controller import RenderController
             self.render_controller = RenderController(self)
         self.render_controller.refresh(*args)
+
+    def _redraw_for_new_width(self) -> None:
+        for plot in (self.plot, self.residual_plot):
+            for item in plot.listDataItems():
+                if item.opts["clipToView"] or hasattr(item, "_rebuild"):
+                    item.viewRangeChanged()
 
     def _refresh_scene(self, *_: Any) -> None:
         return self.scene._refresh_scene(*_)
