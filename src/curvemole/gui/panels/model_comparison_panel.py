@@ -366,6 +366,10 @@ class ModelComparisonPanel(QWidget):
                                "(weight {bic}).").format(
                     name=best_a.name, criterion=crit, akaike=_number(best_a.akaike_weight(crit), 3),
                     bic=_number(best_b.bic_weight, 3))
+            elif best_a is None and best_b is not None:
+                text = self.tr("“{name}” is preferred by BIC (weight {bic}); {criterion} is defined for fewer "
+                               "than two candidates and ranks none of them.").format(
+                    name=best_b.name, criterion=crit, bic=_number(best_b.bic_weight, 3))
             else:
                 text = self.tr("{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours "
                                "predictive accuracy, BIC parsimony.").format(

@@ -748,10 +748,13 @@ class ComparisonResult:
                 parts.append(f"{crit} prefers '{best_a.name}' (weight {best_a.akaike_weight(crit):.3g}).")
             if best_b is not None:
                 parts.append(f"BIC prefers '{best_b.name}' (weight {best_b.bic_weight:.3g}).")
-            parts.append("The criteria disagree: AIC favours predictive accuracy, BIC parsimony.")
+            if best_a is not None and best_b is not None:
+                parts.append("The criteria disagree: AIC favours predictive accuracy, BIC parsimony.")
+            elif best_a is None:
+                parts.append(f"{crit} is defined for fewer than two candidates and ranks none of them.")
         others = sorted((row for row in compared if not row.best_akaike),
                         key=lambda row: row.delta_akaike(crit) if row.delta_akaike(crit) is not None else math.inf)
-        if others:
+        if others and best_a is not None:
             runner = others[0]
             delta = runner.delta_akaike(crit)
             if delta is not None:
@@ -1004,6 +1007,9 @@ def compare_candidates(
         return {entry[0].id: (None if value is None or best is None else value - best, weight)
                 for entry, value, weight in zip(comparable, values, weights, strict=True)}
 
+    def ranked(key: str) -> bool:
+        return sum(entry[2][key] is not None for entry in comparable) > 1
+
     d_aic, d_aicc, d_bic = deltas("AIC"), deltas("AICc"), deltas("BIC")
     rows = []
     for item, reasons, criteria, reduced in raw:
@@ -1026,8 +1032,8 @@ def compare_candidates(
             comparable=ok, excluded_reason="; ".join(reasons),
             akaike_support=support,
             bic_evidence=bic_evidence(b[0]) if ok else "",
-            best_akaike=ok and primary[0] == 0.0 and len(comparable) > 1,
-            best_bic=ok and b[0] == 0.0 and len(comparable) > 1,
+            best_akaike=ok and primary[0] == 0.0 and ranked(criterion),
+            best_bic=ok and b[0] == 0.0 and ranked("BIC"),
         ))
     # Keep only the first best on exact ties.
     for flag in ("best_akaike", "best_bic"):
