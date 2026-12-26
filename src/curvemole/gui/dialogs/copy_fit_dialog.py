@@ -23,7 +23,6 @@ from curvemole.gui.dialogs._shared import (
     _name_accept,
     _set_list_checked,
 )
-from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
 class CopyFitDialog(QDialog):
@@ -122,6 +121,7 @@ class CopyFitDialog(QDialog):
         self.buttons.rejected.connect(self.reject)
         layout.addWidget(self.buttons)
         self.functions.itemChanged.connect(self._update_function_selection)
+        self.targets.itemChanged.connect(self._update_function_selection)
         for widget in (self.structure, self.background, self.masks, self.ranges):
             widget.toggled.connect(self._update_function_selection)
         self._update_function_selection()
@@ -137,7 +137,8 @@ class CopyFitDialog(QDialog):
             "With structure off, only corresponding target functions are updated; other target functions stay unchanged.")
         self.function_summary.setText(text)
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(
-            count > 0 or self.masks.isChecked() or self.ranges.isChecked())
+            bool(self._selected_targets())
+            and (count > 0 or self.masks.isChecked() or self.ranges.isChecked()))
 
     def _selected_functions(self):
         return [self.functions.item(row).data(Qt.ItemDataRole.UserRole) for row in range(self.functions.count())
@@ -147,15 +148,19 @@ class CopyFitDialog(QDialog):
     def _filter_series(self):
         for row, series_id in self._target_series.items():
             self.targets.item(row).setHidden(not self.all_series.isChecked() and series_id != self.scope_series_id)
+        if hasattr(self, "buttons"):
+            self._update_function_selection()
 
-    def choices(self) -> tuple[list[str], dict[str, Any]]:
-        targets = [
+    def _selected_targets(self) -> list[str]:
+        return [
             str(self.targets.item(index).data(Qt.ItemDataRole.UserRole))
             for index in range(self.targets.count())
             if not self.targets.item(index).isHidden() and self.targets.item(index).data(Qt.ItemDataRole.UserRole)
             and self.targets.item(index).checkState() == Qt.CheckState.Checked
         ]
-        return targets, {
+
+    def choices(self) -> tuple[list[str], dict[str, Any]]:
+        return self._selected_targets(), {
             "structure": self.structure.isChecked(),
             "values": self.values.isChecked(),
             "bounds_and_fixed": self.bounds.isChecked(),

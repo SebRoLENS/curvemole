@@ -195,12 +195,31 @@ class InitialParametersTable(QTableWidget):
         self.setMinimumHeight(190)
         self.setToolTip(self.tr("Use -inf and inf for unbounded limits. Bounds also apply during fitting."))
         self._function_id = None
+        self._nodes = None
+
+    def _values_at_nodes(self, nodes):
+        """The shown spline read at other nodes: ``y1`` belongs to a node, not to an index."""
+        try:
+            values = {self.item(row, 0).text(): parse_number(self.item(row, 1).text())
+                      for row in range(self.rowCount())}
+            shown = [values[f"y{index}"] for index in range(len(self._nodes))]
+        except (KeyError, ValueError):
+            return {}
+        return {f"y{index}": float(np.interp(node, self._nodes, shown)) for index, node in enumerate(nodes)}
 
     def populate(self, component, preserve=True):
+        nodes = [float(node) for node in component.metadata.get("x_nodes") or ()]
+        moved = {}
+        if preserve and self._function_id == component.function_id and nodes and self._nodes and nodes != self._nodes:
+            moved = self._values_at_nodes(nodes)
         previous = {}
         if preserve and self._function_id == component.function_id:
             for row in range(self.rowCount()):
                 previous[self.item(row, 0).text()] = [self.item(row, col).text() for col in (1, 2, 3)] + [self.item(row, 4).checkState()]
+        if moved:  # limits and locks stay with their X
+            kept = {f"y{index}": previous.get(f"y{self._nodes.index(node)}")
+                    for index, node in enumerate(nodes) if node in self._nodes}
+            previous = {name: kept[name] for name in kept if kept[name]}
         self.blockSignals(True)
         self.setRowCount(len(component.parameters))
         for row, parameter in enumerate(component.parameters.values()):
@@ -208,7 +227,8 @@ class InitialParametersTable(QTableWidget):
             name.setFlags(name.flags() & ~Qt.ItemFlag.ItemIsEditable)
             self.setItem(row, 0, name)
             old = previous.get(parameter.name)
-            for col, value in enumerate((parameter.value, parameter.minimum, parameter.maximum), 1):
+            for col, value in enumerate((moved.get(parameter.name, parameter.value),
+                                         parameter.minimum, parameter.maximum), 1):
                 item = QTableWidgetItem(old[col-1] if old else _bound_text(value, lower=col == 2))
                 if col == 2 and value in _NUMERICAL_FLOORS:
                     item.setToolTip(self.tr(
@@ -219,6 +239,7 @@ class InitialParametersTable(QTableWidget):
             fixed.setCheckState(old[3] if old else Qt.CheckState.Checked if parameter.fixed else Qt.CheckState.Unchecked)
             self.setItem(row, 4, fixed)
         self._function_id = component.function_id
+        self._nodes = nodes
         self.blockSignals(False)
 
     def apply(self, component, definition):

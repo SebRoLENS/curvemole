@@ -10,7 +10,6 @@ writes exports.
 from __future__ import annotations
 
 import math
-from datetime import datetime
 from typing import Any
 
 from PySide6.QtCore import (
@@ -36,6 +35,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from curvemole.gui.time_format import local_time
+
 #: Displayed columns (core column names), in order; ``curve_id`` is hidden.
 DISPLAY_COLUMNS: tuple[str, ...] = (
     "series", "spectrum", "scope", "state", "fit_current", "fit_mode", "fit_timestamp", "converged",
@@ -58,19 +59,6 @@ def _compact(value: float) -> str:
     if not math.isfinite(value):
         return "inf" if value > 0 else ("-inf" if value < 0 else "nan")
     return f"{value:.6g}"
-
-
-def local_time(timestamp: str | None) -> str:
-    """An ISO timestamp as readable local time (``YYYY-MM-DD HH:MM:SS``)."""
-    if not timestamp:
-        return ""
-    try:
-        moment = datetime.fromisoformat(str(timestamp))
-    except ValueError:
-        return str(timestamp)
-    if moment.tzinfo is not None:
-        moment = moment.astimezone()
-    return moment.strftime("%Y-%m-%d %H:%M:%S")
 
 
 class FitStatisticsModel(QAbstractTableModel):
@@ -102,12 +90,15 @@ class FitStatisticsModel(QAbstractTableModel):
             "evaluations": self.tr("Number of model evaluations used by the optimizer."),
             "N": self.tr("N: number of fitted data points."),
             "k": self.tr("k: number of free parameters. For a global fit it is shown only on the global-fit "
-                         "row, because parameters are shared between spectra."),
+                         "row, because parameters are shared between spectra. AIC, AICc and BIC use k + 1 when "
+                         "the noise scale is estimated from the residuals."),
             "degrees_of_freedom": self.tr("Degrees of freedom: N − k. For a global fit it is shown only on the "
                                           "global-fit row."),
             "RSS": self.tr("RSS: residual sum of squares."),
             "RMSE": self.tr("RMSE: root-mean-square residual."),
-            "chi_square": self.tr("χ²: sum of squared residuals weighted by the data uncertainties."),
+            "chi_square": self.tr("χ²: sum of squared residuals weighted by the data uncertainties. Without "
+                                  "uncertainties it equals the RSS. After a fit with a robust loss it is still this "
+                                  "sum, not the quantity that was minimised."),
             "reduced_chi_square": self.tr(
                 "Reduced χ²: χ² divided by the degrees of freedom; about 1 when the model and the uncertainties "
                 "are adequate. For a global fit it is shown only on the global-fit row."),
@@ -266,7 +257,7 @@ class FitStatisticsProxy(QSortFilterProxyModel):
             return False
         if self.series_curve_ids is not None:
             if row.get("scope") == "global fit":
-                return row.get("series") in self.series_names
+                return not self.series_curve_ids.isdisjoint(row.get("_curve_ids") or ())
             return row.get("curve_id") in self.series_curve_ids
         return True
 

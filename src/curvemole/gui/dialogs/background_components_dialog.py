@@ -23,7 +23,6 @@ from curvemole.gui.dialogs._shared import (
     _name_accept,
     _set_list_checked,
 )
-from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
 class BackgroundComponentsDialog(QDialog):

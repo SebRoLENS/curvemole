@@ -11,7 +11,7 @@ import math
 from typing import Any
 
 import pyqtgraph as pg
-from PySide6.QtCore import QSignalBlocker, Qt, Signal
+from PySide6.QtCore import QItemSelectionModel, QSignalBlocker, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -35,6 +35,7 @@ from curvemole.core.model_comparison import (
     SeriesSummary,
 )
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.gui.time_format import local_time
 from curvemole.i18n import _
 
 CANDIDATE_ID_ROLE = Qt.ItemDataRole.UserRole + 41
@@ -301,7 +302,7 @@ class ModelComparisonPanel(QWidget):
                         candidate = self._candidates.get(row.candidate_id)
                         if candidate is not None:
                             item.setToolTip(self.tr("Functions: {functions}\nSaved: {created}").format(
-                                functions=row.functions or "—", created=candidate.created_at[:19]))
+                                functions=row.functions or "—", created=local_time(candidate.created_at)))
                     if not row.comparable:
                         item.setForeground(QBrush(QColor("#8a8a8a")))
                         item.setToolTip(row.excluded_reason)
@@ -315,7 +316,10 @@ class ModelComparisonPanel(QWidget):
             for row_index in range(self.table.rowCount()):
                 item = self.table.item(row_index, 0)
                 if item is not None and item.data(CANDIDATE_ID_ROLE) in previous:
-                    self.table.selectRow(row_index)
+                    # selectRow() would replace the rows selected before.
+                    self.table.selectionModel().select(
+                        self.table.model().index(row_index, 0),
+                        QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows)
         if not self.table.selectedIndexes() and self.table.rowCount():
             best = result.best_akaike if result is not None else None
             if best is not None:

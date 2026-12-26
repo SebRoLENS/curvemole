@@ -223,3 +223,37 @@ def test_restore_active_does_not_follow_unrelated_row_selection(calculator_windo
     np.testing.assert_array_equal(curves[0].y, curves[0].original_y)
     for curve in curves[1:]:
         np.testing.assert_array_equal(curve.y, curve.original_y * 3)
+
+
+def test_no_operand_is_chosen_for_the_user(main_window):
+    x = np.linspace(0, 5, 11)
+    project = Project("operand")
+    curves = [Curve(name, x, x + index) for index, name in enumerate(("a", "b", "c"))]
+    project.add_curves(curves)
+    window = main_window(project)
+    window._set_active_curve(curves[0].id)
+    panel = window.calculator
+    panel.scope.setCurrentIndex(panel.scope.findData(0))
+    panel.operation.setCurrentIndex(panel.operation.findData("curve_subtract"))
+    assert panel.operand.currentData() is None and not panel.apply_button.isEnabled()
+    panel.operand.setCurrentIndex(panel.operand.findData(curves[2].id))
+    assert panel.apply_button.isEnabled() and "⚠" not in panel.result_targets.text()
+    panel.operand.setCurrentIndex(panel.operand.findData(curves[0].id))
+    assert "⚠" in panel.result_targets.text()
+    panel.operand.setCurrentIndex(panel.operand.findData(curves[2].id))
+    project.remove_curves([curves[2].id])
+    window.refresh_all()
+    assert panel.operand.currentData() is None and not panel.apply_button.isEnabled()
+
+
+def test_an_even_smoothing_window_shows_the_odd_number_used(main_window):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    panel = main_window(Project("window")).calculator
+    panel.smooth_window.setValue(12)
+    assert panel.smooth_window.value() == 13
+    panel.smooth_window.selectAll()
+    QTest.keyClicks(panel.smooth_window, "20")
+    QTest.keyClick(panel.smooth_window, Qt.Key.Key_Return)
+    assert (panel.smooth_window.value(), panel.smooth_window.text()) == (21, "21")

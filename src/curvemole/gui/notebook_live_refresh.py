@@ -110,7 +110,11 @@ def _install() -> None:
                     window, "function", component_id, window.active_curve_id
                 )
 
-        window.model_panel.componentSelected.connect(focus_component)
+        window.model_panel.componentRefSelected.connect(
+            lambda curve_id, component_id: _window_focus_description(
+                window, "function", component_id, curve_id
+            )
+        )
         window.plot_workspace.componentSelected.connect(focus_component)
         window.plot_workspace.componentOnCurveSelected.connect(
             lambda curve_id, component_id: _window_focus_description(

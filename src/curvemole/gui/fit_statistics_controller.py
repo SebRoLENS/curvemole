@@ -114,10 +114,14 @@ class FitStatisticsController(QObject):
     def refresh_view(self) -> None:
         if self.panel is None:
             return
-        from curvemole.core.fit_statistics import fit_statistics_table
+        from curvemole.core.fit_statistics import fit_statistics_rows, rows_table
 
-        self.frame = fit_statistics_table(self.project)
-        self.panel.set_rows(_rows(self.frame))
+        rows = fit_statistics_rows(self.project)
+        self.frame = rows_table(rows)
+        shown = _rows(self.frame)
+        for row, source in zip(shown, rows, strict=True):
+            row["_curve_ids"] = source.get("curve_ids", ())
+        self.panel.set_rows(shown)
         self.apply_filters()
 
     def _queue_filter(self) -> None:

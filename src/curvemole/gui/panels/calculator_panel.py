@@ -145,6 +145,7 @@ class CalculatorPanel(QWidget):
         self.smooth_window = IntegerSpinBox()
         self.smooth_window.setRange(3, 100001)
         self.smooth_window.setSingleStep(2)
+        self.smooth_window.setParity(1)  # windows are odd
         self.smooth_window.setValue(11)
         self.polyorder = IntegerSpinBox()
         self.polyorder.setRange(0, 12)
@@ -229,6 +230,7 @@ class CalculatorPanel(QWidget):
         self.saved_formulas_body.hide()
         self.saved_formulas_toggle.toggled.connect(self._toggle_saved_formulas)
         self.operand = QComboBox()
+        self.operand.setPlaceholderText(self.tr("Choose a spectrum…"))
         self.interpolation = QComboBox()
         self.interpolation.addItems(["linear", "nearest", "cubic"])
         self.extrapolate = QCheckBox(self.tr("Allow extrapolation (advanced)"))
@@ -311,6 +313,7 @@ class CalculatorPanel(QWidget):
         self.column_target.currentIndexChanged.connect(self._update_formula_summary)
         self.value.valueChanged.connect(self._update_formula_summary)
         self.operand.currentIndexChanged.connect(self._update_formula_summary)
+        self.operand.currentIndexChanged.connect(self._update_scope_summary)
         self.scope.currentIndexChanged.connect(self._update_scope_summary)
         self.operation.currentIndexChanged.connect(self._update_enabled)
         self.saved_formula.currentIndexChanged.connect(self._load_saved_formula)
@@ -373,7 +376,9 @@ class CalculatorPanel(QWidget):
         self._active_name = active.name if active is not None else ""
         self._has_active = active is not None
         self._has_curves = bool(curves)
-        self._selected_count = sum(curve.id in selected_ids for curve in curves)
+        self._active_id = active.id if active is not None else None
+        self._selected_ids = {curve.id for curve in curves if curve.id in selected_ids}
+        self._selected_count = len(self._selected_ids)
         self.scope.setItemText(self.scope.findData("selected"),
                                self.tr("Selected spectra ({count})").format(count=self._selected_count))
         self._update_scope_summary()
@@ -429,6 +434,17 @@ class CalculatorPanel(QWidget):
             enabled = False
             self.result_targets.setText(self.tr("Choose at least two spectra to combine (selected spectra or "
                                                 "the separate selection window)."))
+        if str(self.operation.currentData()).startswith("curve_") and self.operand.count():
+            operand = self.operand.currentData()
+            targets = self._selected_ids if scope == "selected" else {self._active_id} if scope != 1 else set()
+            if operand is None:
+                enabled = False
+                self.result_targets.setText(self.tr("Choose the operand spectrum."))
+            elif operand in targets:
+                warning = self.tr(
+                    "⚠ The operand “{name}” is also a spectrum to change: it is combined with itself.").format(
+                        name=self.operand.currentText())
+                self.result_targets.setText(f"{result}\n{warning}")
         self.apply_button.setEnabled(enabled)
         self.restore_button.setEnabled(self._has_curves if count is None else count > 0)
         self.restore_button.setToolTip(self.tr("Restore original data for this scope. Undo remains available."))
@@ -519,7 +535,9 @@ class CalculatorPanel(QWidget):
             if project:
                 for curve in project.curves:
                     combo.addItem(curve.name, curve.id)
-            combo.setCurrentIndex(max(0, combo.findData(current)))
+            # An operand is never chosen for the user: not at first, nor after a deletion.
+            index = combo.findData(current)
+            combo.setCurrentIndex(index if combo is self.operand else max(0, index))
             combo.blockSignals(False)
         self.set_selection_context(project, active_id, selected_ids)
         self._update_formula_summary()
@@ -532,7 +550,7 @@ class CalculatorPanel(QWidget):
             text = (f"{destination} ← {formula}" if formula and destination
                     else self.tr("Enter a formula to see where its result will be written."))
         elif str(operation).startswith("curve_"):
-            text = self.operation.currentText() + " — " + self.operand.currentText()
+            text = self.operation.currentText() + " — " + (self.operand.currentText() or "?")
         elif operation in _SCALAR:
             axis = "X" if str(operation).startswith("x_") else "Y"
             symbol = {"y_add": "+", "y_subtract": "−", "y_multiply": "×", "y_divide": "÷",
@@ -623,7 +641,7 @@ class CalculatorPanel(QWidget):
     def operation_parameters(self) -> dict[str, Any]:
         """Parameters of the current operation in the core's spelling."""
         operation = self.operation.currentData()
-        window = self.smooth_window.value() | 1  # windows are odd
+        window = self.smooth_window.value()
         if operation == "normalize_peak":
             return {"x": self.norm_x.value(), "half_width": self.norm_half_width.value()}
         if operation in _INTERVAL:

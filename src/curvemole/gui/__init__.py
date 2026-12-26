@@ -35,10 +35,6 @@ from curvemole.gui import mask_display as _mask_display  # noqa: F401,E402
 # added or edited from the main data/model context menus.
 from curvemole.gui import notebook_live_refresh as _notebook_live_refresh  # noqa: F401,E402
 
-# Let Function Builder peak parameters carry explicit semantic roles (centre,
-# height/area, FWHM/sigma/HWHM) instead of relying on parameter-name guesses.
-from curvemole.gui import peak_parameter_roles as _peak_parameter_roles  # noqa: F401,E402
-
 # Keep the pyqtgraph wheel handler enabled while a peak/function is being placed;
 # placement itself still owns left-click and left-drag events.
 from curvemole.gui import peak_placement_zoom_fix as _peak_placement_zoom_fix  # noqa: F401,E402
@@ -47,8 +43,8 @@ from curvemole.gui import peak_placement_zoom_fix as _peak_placement_zoom_fix  #
 # residual visibility grouped with the display controls requested by the user.
 from curvemole.gui import plot_controls_fix as _plot_controls_fix  # noqa: F401,E402
 
-# Unify Quick Add, automatic peak detection, and Function Builder around the shared
-# function registry, with a persistent user-selected function-library directory.
+# Unify Quick Add and automatic peak detection around the shared function registry,
+# with a persistent user-selected function-library directory.
 from curvemole.gui import quick_function_library as _quick_function_library  # noqa: F401,E402
 
 # Add per-spectrum numeric export for data, fitted components, total fit, background,

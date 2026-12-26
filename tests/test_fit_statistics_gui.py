@@ -282,3 +282,39 @@ def test_selected_series_follows_the_active_spectrum(window):
     window._set_active_curve(window.project.curves[-1].id)
     QApplication.instance().processEvents()
     assert _shown(panel, "spectrum") == ["unfitted"]
+
+
+def test_a_global_row_is_outdated_with_any_of_its_spectra_and_follows_their_series(global_fit):
+    from curvemole.core.data import CurveState
+
+    project = load_project(global_fit)
+    second = project.curves[1]
+    series = Series("Other")
+    project.add_series(series)
+    project.dataset.series[0].curves.remove(second)
+    series.curves.append(second)
+    win = _window(project)
+    try:
+        panel = _open(win)
+        assert _shown(panel, "fit_current") == ["Yes"] * 3
+        for owner in project.dataset.series:
+            panel.set_series_filter({curve.id for curve in owner.curves}, {owner.name})
+            assert _shown(panel, "scope") == ["spectrum", "global fit"]
+        panel.set_series_filter(None, set())
+        second.state = CurveState.MODIFIED
+        win.fit_statistics.refresh_view()
+        assert _shown(panel, "fit_current") == ["Yes", "No", "No"]
+    finally:
+        _close(win)
+
+
+def test_diagnostics_are_readable_text():
+    from curvemole.gui.panels.diagnostics_panel import DiagnosticsPanel
+
+    QApplication.instance() or QApplication([])
+    panel = DiagnosticsPanel()
+    panel.set_residual(np.sin(np.linspace(0, 6, 200)))
+    lines = panel.summary.toPlainText().splitlines()
+    assert "durbin_watson" not in panel.summary.toPlainText() and "[" not in panel.summary.toPlainText()
+    assert any(line.startswith("Durbin–Watson statistic: 0.00") and len(line) < 40 for line in lines)
+    assert any(line.startswith("⚠ Residual autocorrelation") for line in lines)

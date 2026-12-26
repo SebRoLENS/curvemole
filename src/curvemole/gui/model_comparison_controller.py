@@ -414,12 +414,15 @@ class ModelComparisonController(QObject):
         try:
             written = table.write(path)
             result = compare_project_curve(self.project, curve_id, akaike=self._akaike)
-            if result.nested_tests:
-                nested = result.nested_table()
-                nested.write(written.with_name(written.stem + "_f_tests" + written.suffix))
-            if sum(1 for cid in series_ids if self.project.model_candidates.get(cid)) >= 2:
-                summary = series_summary(self.project, series_ids, akaike=self._akaike)
-                summary.table().write(written.with_name(written.stem + "_series" + written.suffix))
+            # A companion file of an earlier export with this name is rewritten too,
+            # even without rows: its old content would belong to another comparison.
+            f_tests = written.with_name(written.stem + "_f_tests" + written.suffix)
+            if result.nested_tests or f_tests.exists():
+                result.nested_table().write(f_tests)
+            by_series = written.with_name(written.stem + "_series" + written.suffix)
+            compared = sum(1 for cid in series_ids if self.project.model_candidates.get(cid))
+            if compared >= 2 or by_series.exists():
+                series_summary(self.project, series_ids, akaike=self._akaike).table().write(by_series)
         except OSError as exc:
             window._show_error(window.tr("Export model comparison"), exc)
             return None

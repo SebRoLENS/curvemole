@@ -57,8 +57,9 @@ methods kept at the historical names:
 | `plot_workspace.placement` / `.scene` / `.view_state` | `PlacementController` / `SceneRenderer` / `ViewState` | plot interaction, drawing and view ranges |
 
 `ModelPanel` is a view: function multi-selection (also across spectra) is native,
-and it reports edits through signals. A batch request uses the `_BATCH` marker from
-`gui.model_selection`. Menu, toolbar and signal additions from optional modules go
+and it reports edits through signals. Copied fits share function ids between spectra,
+so a request always names the function as a `(curve id, component id)` pair; a batch
+request uses the `_BATCH` marker from `gui.model_selection`. Menu, toolbar and signal additions from optional modules go
 through `gui.window_extensions` stages instead of wrapping `_build_*` methods.
 Controllers and other building blocks (`plot*`, `panels`, `dialogs`,
 `model_selection`, …) must not import `gui.main_window`.

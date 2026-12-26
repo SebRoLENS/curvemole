@@ -1666,7 +1666,8 @@ to recover additional columns.
 
 ### 7.6 Curve-to-curve calculations
 
-The calculator can add, subtract, multiply, or divide by another curve. The operand
+No operand is chosen in advance, and the panel warns when it is also a spectrum to
+change. The calculator can add, subtract, multiply, or divide by another curve. The operand
 is aligned to the target x grid by:
 
 - linear interpolation;
@@ -2982,7 +2983,7 @@ one in **Function details** open the same picker. Functions are grouped by categ
 kinetics, Backgrounds & baselines, Growth & other, Custom & plugins). Type to filter by
 name, alias, keyword or category, for example `xps`, `raman`, `asym` or `decay`;
 the arrow keys move through the matches. In the toolbar picker, a click selects
-the function and **Enter** or a double click selects it and adds it at once.
+the function and closes the picker; **Enter** selects it and adds it at once.
 
 Click the star beside a function to add it to **Favourites**, shown at the top
 together with the five **Recently used** functions. The side pane shows a small
@@ -3323,10 +3324,15 @@ Options:
 - **Let fits adjust a scale factor** and **Let fits adjust an offset**. The background
   shape stays frozen; these make the `scale` and `offset` parameters free in fits.
 - **Replace the existing automatic background**. An automatic background that has not
-  been subtracted is updated in place (it keeps its name and enabled state) instead of
-  adding another one.
+  been subtracted is updated in place instead of adding another one. It keeps its
+  enabled state and, if you renamed it, its name. Its scale and offset restart from 1
+  and 0, so the model shows exactly the previewed curve; a later fit adjusts them again.
 - **Apply to** this spectrum, the selected spectra or the whole series. Each spectrum
   gets its own estimate with the same parameters, as one **Undo** step.
+
+The estimate always describes the whole background of the data. When the model already
+contains another active background, the dialog and the notification say so: disable or
+delete one of them, otherwise the baseline is counted twice.
 
 An estimate that needs checking is reported in the dialog and in the message after
 adding it, and in the output of a workflow: arPLS that ignored a large part or one end
@@ -3350,7 +3356,9 @@ computed curve.
 If the spectrum's data change after the estimate (X calibration, scaling, edited
 points), the stored curve is interpolated onto the new X values and the dialog reports
 that it was estimated on different data. **Recompute automatic backgrounds** re-runs the
-stored algorithm on the current data of the selected spectra (one Undo step). A
+stored algorithm on the current data of the selected spectra (one Undo step). If the
+curve changes, a free scale and offset restart from 1 and 0; fixed or linked values are
+kept. A
 background that has already been subtracted is not recomputed: revert the subtraction
 first.
 
@@ -3897,8 +3905,11 @@ spectrum in the global fit.
 
 The Fit dialog uses the same **Active series / All series** scope for independent,
 sequential and global fits, with colored series headings. Hidden spectra are excluded
-from the plan; the sequential source chooser follows the same scope. Weights and
-checkbox choices are retained while switching scope. Function selection and
+from the plan; the sequential source chooser follows the same scope. The dialog opens
+with **All series** when the selected spectra belong to several series, and tells when
+ticked spectra are hidden. Weights and checkbox choices are retained while switching
+scope. After a fit of the same spectra the dialog reopens with its mode, weights and
+balancing. Function selection and
 enabled/background checkboxes are described in Section 5.4.
 
 The Fit dialog accepts a positive numeric spectrum weight for every selected curve.
@@ -4290,7 +4301,8 @@ tools (Section 5.6) and updates as the project changes.
   Double-click a row to select that spectrum in the Spectra list and the plot.
 - Rows of an outdated fit, whose data, model or parameter values changed after
   fitting, are greyed: they still show the statistics of the fit as it was
-  recorded. Refit to update them.
+  recorded. Refit to update them. A global-fit row is outdated when any of its spectra
+  is, and is shown with the series of each of them.
 - **Show** limits the table to the selected series, and **Hide spectra without a
   fit** removes empty rows.
 - **Copy** (or Ctrl+C) copies the selected rows, or all shown rows, as
@@ -4720,7 +4732,8 @@ F reference that is exact for an unconstrained linear model. Bounds and nonlinea
 models can change coverage. A refit that materially improves the baseline invalidates
 the profile and prompts the user to refit. At an active parameter bound the scan
 shows exploratory regions and leaves calibrated confidence limits unavailable. The grid
-size, confidence level and lower/upper scan limits can be changed in the panel;
+size, confidence level and lower/upper scan limits can be changed in the panel
+(the limits must contain the fitted value and are cleared when the parameter changes);
 blank limits select the automatic range, and explicit limits must respect parameter
 bounds. Failed grid points are counted. The desktop profile currently requires a
 single-spectrum baseline; it does not profile a global multi-spectrum fit.
@@ -4775,7 +4788,9 @@ free-parameter vector, so links and constraints are respected.
 - **Priors**: uniform within the parameter bounds (flat and improper where a bound
   is infinite; set bounds for poorly constrained parameters). **Gaussian priors…**
   adds an optional normal prior per parameter, for example `center = 520.5 ± 0.3`
-  from a calibration. Priors are saved with the project and recorded in each result.
+  from a calibration. Take it from an independent source: the value and error of a fit
+  of the same data would count the data twice. Priors are saved with the project; each
+  analysis uses, and records, those of its own free parameters.
 - **Convergence**: every few hundred steps the integrated autocorrelation time `tau`
   is estimated. With **Stop when the chain has converged** the run ends once the
   chain is longer than 50 `tau` and the estimate changed by less than 1 %; burn-in
@@ -5709,6 +5724,14 @@ startup. Reusable functions therefore appear in the normal Add dialog, the Funct
 selector, and automatic peak-shape selector without requiring a particular project to
 be open. Copy the folder between computers to move a personal function library; open
 that folder when CurveMole asks for the library location.
+
+Adding a function with an identifier that already exists replaces its definition. If
+the spectra of the project use that function, CurveMole names them and asks first:
+the change marks their fits as outdated, and Undo restores the previous formula in
+the project (the reusable library keeps the new one). A formula with different
+parameters, or one used by saved model candidates, needs another identifier.
+Every library function used by a project is stored in the project, so choosing
+another library folder never changes the project's own formulas.
 
 Project-contained definitions remain portable. When a project reopens, CurveMole
 reconstructs and validates each restricted expression. A malformed user function or
@@ -7201,12 +7224,13 @@ chi-square and information criteria. Spectra of a global fit have empty `k`, `de
 `reduced_chi_square` and information criteria (parameters are shared); the
 global-fit row holds the joint values. `chi_square` falls back to the weighted
 residual sum when no likelihood is defined. `fit_current` is False when data,
-model or values changed after fitting; the recorded statistics are kept. A
+model or values changed after fitting (on a global-fit row, those of any of its
+spectra); the recorded statistics are kept. A
 spectrum without a fit keeps its row with missing values. Dtypes: `boolean` for
 `fit_current`/`converged`, `Int64` for `spectra`, `evaluations`, `N`, `k`,
 `degrees_of_freedom`, `Float64` for the other statistics; missing values are
 `pd.NA`. `fit_statistics_rows(project, result=None)` returns the same rows as
-dictionaries.
+dictionaries, with the `curve_ids` of a global fit on its row.
 
 `result.to_dict(arrays=False)` omits sampled curve/matrix arrays;
 `to_dict(arrays=True)` includes them. `FitResult.from_dict(mapping)` restores

@@ -238,6 +238,29 @@ def test_automatic_peak_search_uses_selected_peak_function(
     app.processEvents()
 
 
+def test_peak_search_tells_functions_with_the_same_name_apart(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = _app()
+    project, curve = _project("Peak search")
+    window = MainWindow(project)
+    window.registry.register(formula_definition(
+        "mygauss", window.registry.get("gaussian").display_name,
+        "amplitude * exp(-0.5*((x-center)/sigma)**2)",
+        kind="peak"))
+    monkeypatch.setattr(QInputDialog, "getItem", lambda *args, **kwargs: ("Positive (default)", True))
+
+    def choose_function(dialog):
+        dialog.setTextValue(next(text for text in dialog.comboBoxItems() if "mygauss" in text))
+        return 1
+
+    monkeypatch.setattr(QInputDialog, "exec", choose_function)
+    monkeypatch.setattr(QInputDialog, "getInt", lambda *args, **kwargs: (1, True))
+    window.find_peaks()
+    assert [item.function_id for item in project.model_for(curve.id).components] == ["mygauss"]
+    project.dirty = False
+    window.close()
+    app.processEvents()
+
+
 def test_reusable_function_library_is_loaded_from_configured_folder(tmp_path) -> None:
     app = _app()
     window = MainWindow()

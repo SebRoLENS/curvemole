@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -10,7 +11,7 @@ from PySide6.QtWidgets import (
 )
 
 from curvemole.core.errors import ConstraintError
-from curvemole.gui.model_selection import _restore_models
+from curvemole.gui.model_selection import _restore_models, resolved_values
 
 if TYPE_CHECKING:
     from curvemole.gui.main_window import MainWindow
@@ -28,6 +29,43 @@ def _component_label(window: MainWindow, ref: tuple[str, str]) -> str:
     curve = window.project.dataset.curve(curve_id)
     component = window.project.model_for(curve_id).component(component_id)
     return f"{curve.name}  ›  {component.name}"
+
+
+def _domains(window: MainWindow, component) -> dict[str, tuple[float, float]]:
+    """Limits that the function itself imposes on its parameters."""
+    if component.function_id not in window.registry.identifiers():
+        return {}
+    definition = window.registry.get(component.function_id)
+    if not definition.intrinsic_bounds:
+        return {}
+    return {spec.name: (spec.minimum, spec.maximum) for spec in definition.specs(component.metadata)}
+
+
+def copy_obstacle(
+    window: MainWindow,
+    source_ref: tuple[str, str],
+    target_ref: tuple[str, str],
+    names: list[str],
+    *,
+    copy_value: bool,
+    copy_bounds: bool,
+) -> str | None:
+    """Why values and bounds cannot be copied: "value", "bounds", "domain", or None."""
+    source_component = window.project.model_for(source_ref[0]).component(source_ref[1])
+    component = window.project.model_for(target_ref[0]).component(target_ref[1])
+    values = resolved_values(window.project, source_ref[0], source_component)
+    domains = _domains(window, component)
+    for name in names:
+        source, target = source_component.parameters[name], component.parameters[name]
+        if copy_value and not copy_bounds and not target.minimum <= values[name] <= target.maximum:
+            return "value"
+        if copy_bounds and not copy_value and not source.minimum <= target.value <= source.maximum:
+            return "bounds"
+        lowest, highest = domains.get(name, (-math.inf, math.inf))
+        if (copy_value and not lowest <= values[name] <= highest) or (
+                copy_bounds and max(source.minimum, lowest) > min(source.maximum, highest)):
+            return "domain"
+    return None
 
 
 def copy_parameter_to_refs(
@@ -70,12 +108,8 @@ def copy_parameter_to_refs(
         if any(name not in component.parameters for name in names):
             missing.append((curve_id, component_id))
             continue
-        pairs = [(source_component.parameters[name], component.parameters[name]) for name in names]
-        if any(
-            (copy_value and not copy_bounds and not target.minimum <= source.value <= target.maximum)
-            or (copy_bounds and not copy_value and not source.minimum <= target.value <= source.maximum)
-            for source, target in pairs
-        ):
+        if copy_obstacle(window, source_ref, (curve_id, component_id), names,
+                         copy_value=copy_value, copy_bounds=copy_bounds):
             incompatible_bounds.append((curve_id, component_id))
             continue
         if copy_fixed or copy_link:
@@ -94,6 +128,7 @@ def copy_parameter_to_refs(
     if not compatible:
         return ParameterCopyResult(0, missing, incompatible_bounds)
 
+    values = resolved_values(window.project, source_curve_id, source_component)
     curve_ids = list(dict.fromkeys(curve_id for curve_id, _ in compatible))
     before = {
         curve_id: window.project.model_for(curve_id).to_dict()
@@ -103,14 +138,17 @@ def copy_parameter_to_refs(
     try:
         for curve_id, component_id in compatible:
             target_component = window.project.model_for(curve_id).component(component_id)
+            domains = _domains(window, target_component)
             for name in names:
                 source = source_component.parameters[name]
                 target = target_component.parameters[name]
                 if copy_bounds:
-                    target.minimum = source.minimum
-                    target.maximum = source.maximum
+                    # Never wider than the target function itself allows.
+                    lowest, highest = domains.get(name, (-math.inf, math.inf))
+                    target.minimum = max(source.minimum, lowest)
+                    target.maximum = min(source.maximum, highest)
                 if copy_value:
-                    target.value = source.value
+                    target.value = values[name]
                 if copy_fixed:
                     target.fixed = source.fixed
                 if copy_link:

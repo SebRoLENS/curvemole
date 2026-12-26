@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -23,14 +24,11 @@ from curvemole.core.models import Component
 from curvemole.core.number_parsing import format_numbers, parse_numbers
 from curvemole.core.plugin_identity import function_tooltip
 from curvemole.core.registry import FunctionRegistry
-from curvemole.gui.dialogs._shared import (
-    _name_accept,
-    np_median,
-)
+from curvemole.gui.dialogs._shared import _name_accept
 from curvemole.gui.function_picker import FunctionComboBox
 from curvemole.gui.method_help import MethodHelpPane
 from curvemole.gui.number_input import numbers_accepted
-from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
+from curvemole.gui.point_initialisation import manual_points_default
 
 
 class AddComponentDialog(QDialog):
@@ -60,6 +58,10 @@ class AddComponentDialog(QDialog):
         self.operator.addItems(["add", "subtract", "multiply", "divide", "convolve"])
         self.add_as_background = QCheckBox(self.tr("Mark as background"))
         self.add_as_background.setToolTip(self.tr("Mark this function as part of the spectrum background."))
+        self.manual_points = QCheckBox(self.tr("Initialize from manually selected points on the graph"))
+        self.manual_points.setToolTip(self.tr(
+            "When enabled, click explicit graph points to initialize the function. "
+            "Parameters created from those points are locked by default."))
         self.spline_nodes = QLineEdit()
         self.spline_nodes_label = QLabel(self.tr("Spline x nodes"))
         self.spline_nodes.setPlaceholderText("0; 2.5; 10")
@@ -67,20 +69,21 @@ class AddComponentDialog(QDialog):
             "Separate the nodes with semicolons, for example 0; 2.5; 10. "
             "A comma inside a number is a decimal comma."))
         self.spline_help = QLabel(
-            self.tr("For manual initialization, select nodes on the graph after pressing OK. Otherwise edit the node values below.")
+            self.tr("For manual initialization, select nodes on the graph after pressing Add. Otherwise edit the node values below.")
         )
         self.spline_help.setWordWrap(True)
         if curve is not None:
             finite_x = curve.x[~curve.invalid]
             if len(finite_x):
-                nodes = [np for np in (float(min(finite_x)), float(np_median(finite_x)), float(max(finite_x)))]
-                self.spline_nodes.setText(format_numbers(nodes))
+                self.spline_nodes.setText(format_numbers(
+                    [float(np.min(finite_x)), float(np.median(finite_x)), float(np.max(finite_x))]))
         self.description = QLabel()
         self.description.setWordWrap(True)
         form.addRow(self.tr("Function"), self.function)
         form.addRow(self.tr("Component name"), self.name)
         form.addRow(self.tr("Composition"), self.operator)
         form.addRow("", self.add_as_background)
+        form.addRow("", self.manual_points)
         form.addRow(self.spline_nodes_label, self.spline_nodes)
         form.addRow("", self.spline_help)
         layout.addLayout(form)
@@ -115,6 +118,23 @@ class AddComponentDialog(QDialog):
         self.function.currentIndexChanged.connect(self._update)
         self._update()
         self.spline_nodes.textChanged.connect(lambda *_: self._rebuild_parameters())
+        self.function.currentIndexChanged.connect(self._sync_manual_points)
+        self.manual_points.toggled.connect(self._set_point_mode)
+        self._sync_manual_points()
+
+    def _sync_manual_points(self, *_args: object) -> None:
+        """Each function has its own default; its new options widget needs the mode too."""
+        self.manual_points.setChecked(manual_points_default(self.registry.get(self.function.currentData())))
+        self._set_point_mode(self.manual_points.isChecked())
+
+    def _set_point_mode(self, checked: bool) -> None:
+        self.parameter_table.setEnabled(not checked)
+        self.estimate_parameters.setEnabled(not checked and self.curve is not None)
+        self.reset_parameters.setEnabled(not checked)
+        self.options_widget.set_point_mode(checked)
+
+    def use_manual_points(self) -> bool:
+        return self.manual_points.isChecked()
 
     def _base_component(self) -> Component:
         identifier = self.function.currentData()
@@ -171,7 +191,7 @@ class AddComponentDialog(QDialog):
 
     def component(self) -> Component:
         component = self._base_component()
-        if not getattr(self, "manual_points", None) or not self.manual_points.isChecked():
+        if not self.manual_points.isChecked():
             self.parameter_table.apply(component, self.registry.get(component.function_id))
         return component
 

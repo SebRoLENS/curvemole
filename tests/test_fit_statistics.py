@@ -109,7 +109,7 @@ def test_global_fit_reports_joint_statistics_on_its_own_row(global_fit):
     assert joint["scope"] == "global fit" and joint["curve_id"] == ""
     assert joint["spectrum"] == "Global fit (2 spectra)"
     assert joint["spectra"] == 2 and spectra["spectra"].tolist() == [1, 1]
-    assert joint["fit_mode"] == "global" and pd.isna(joint["fit_current"])
+    assert joint["fit_mode"] == "global" and joint["fit_current"]
     for column in ("N", "k", "degrees_of_freedom", "RSS", "chi_square", "reduced_chi_square", "R_squared",
                    "AIC", "AICc", "BIC"):
         assert joint[column] == pytest.approx(fit.statistics[column]), column
@@ -170,7 +170,7 @@ def test_bundle_writes_the_wide_table_with_csv_conventions(bundle, global_fit):
     assert lines[0].split(";") == list(COLUMNS)
     table = pd.read_csv(path, sep=";", dtype=str, keep_default_na=False)
     assert len(table) == 3
-    assert table["fit_current"].tolist() == ["true", "true", ""]
+    assert table["fit_current"].tolist() == ["true", "true", "true"]
     assert table["converged"].tolist() == ["true"] * 3
     assert table.loc[0, "AIC"] == "" and table.loc[2, "AIC"] != ""
     expected = fit_statistics_table(load_project(global_fit))
@@ -214,7 +214,7 @@ def test_bundle_workbook_and_hdf5_contain_the_table(bundle):
         assert group["N"].shape == (3,)
         assert list(group["spectra"][()]) == [1, 1, 2]
         assert np.isnan(group["AIC"][0]) and np.isfinite(group["AIC"][2])
-        assert list(group["fit_current_known"][()]) == [True, True, False]
+        assert list(group["fit_current"][()]) == [True, True, True] and "fit_current_known" not in group
 
 
 def test_selection_off_removes_the_table(global_fit, tmp_path):

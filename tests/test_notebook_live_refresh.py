@@ -190,7 +190,7 @@ def test_clicking_described_objects_navigates_open_notebook() -> None:
     assert panel.current_key == description_key("spectrum", curve.id)
     assert panel.description.toPlainText() == "Data details"
 
-    window.model_panel.componentSelected.emit(component.id)
+    window.model_panel.componentRefSelected.emit(curve.id, component.id)
     app.processEvents()
     assert panel.current_key == description_key("function", component.id, curve.id)
     assert panel.description.toPlainText() == "Function details"

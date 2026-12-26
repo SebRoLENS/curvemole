@@ -33,7 +33,7 @@ import math
 import multiprocessing
 import os
 import time
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -70,6 +70,25 @@ class GaussianPrior:
         if not (math.isfinite(self.mean) and math.isfinite(self.sigma) and self.sigma > 0):
             raise FitError(_("The Gaussian prior on {path} needs a finite mean and a positive width.").format(
                 path=path))
+
+
+def prior_state(project: Any, path: str) -> str:
+    """``active``, ``inactive`` (fixed or disabled) or ``missing`` for a prior's parameter."""
+    curve_id, _separator, rest = path.partition(".")
+    component_id, _separator, name = rest.partition(".")
+    model = project.models.get(curve_id)
+    component = next((item for item in model.components if item.id == component_id), None) if model else None
+    if component is None or name not in component.parameters:
+        return "missing"
+    return "active" if component.enabled and not component.parameters[name].fixed else "inactive"
+
+
+def priors_for_curves(project: Any, priors: Mapping[str, GaussianPrior],
+                      curve_ids: Iterable[str]) -> dict[str, GaussianPrior]:
+    """The priors on free parameters of these spectra: an analysis accepts no others."""
+    ids = set(curve_ids)
+    return {path: prior for path, prior in priors.items()
+            if path.partition(".")[0] in ids and prior_state(project, path) == "active"}
 
 
 @dataclass(slots=True)

@@ -334,7 +334,6 @@ def _install_live_manual_points() -> None:
 
     original_render = PlotWorkspace._render_placement_preview
     original_add_handles = PlotWorkspace._add_component_handles
-    original_finished = MainWindow._graphical_spline_placed
 
     def render(workspace: PlotWorkspace) -> None:
         if getattr(workspace, "_manual_points_active", False):
@@ -405,15 +404,6 @@ def _install_live_manual_points() -> None:
                 )
             workspace._handles.append(target)
 
-    def finished(window: MainWindow, points: object) -> None:
-        if bool(getattr(window, "_pending_manual_points", False)):
-            component = getattr(window, "_pending_component", None)
-            if component is not None:
-                _set_stored_points(component, _normalise_points(points))
-        original_finished(window, points)
-
     PlotWorkspace._render_placement_preview = render
     PlotWorkspace._add_component_handles = add_handles
     PlotWorkspace._curvemole_live_manual_points = True
-    MainWindow._graphical_spline_placed = finished
-    MainWindow._curvemole_live_manual_points = True

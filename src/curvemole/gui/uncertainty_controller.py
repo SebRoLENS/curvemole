@@ -10,6 +10,7 @@ tool. MainWindow keeps delegating methods with the historical names.
 from __future__ import annotations
 
 import copy
+import dataclasses
 from collections.abc import Callable
 from typing import Any
 
@@ -32,6 +33,7 @@ from curvemole.core.fitting import (
     FitResult,
     Fitter,
 )
+from curvemole.core.mcmc import McmcSettings, prior_state, priors_for_curves
 from curvemole.core.number_parsing import parse_number
 from curvemole.core.results_store import ResultKey
 from curvemole.core.uncertainty import (
@@ -40,6 +42,7 @@ from curvemole.core.uncertainty import (
     covariance_at_confidence_level,
 )
 from curvemole.core.uncertainty_status import uncertainty_warning
+from curvemole.core.uncertainty_summary import parameter_label
 from curvemole.gui.windowing import transient_widget
 
 
@@ -229,6 +232,9 @@ class UncertaintyController(QObject):
                 window._notify(f"{message} {exc}", warning=True)
                 return
             profile_lower = profile_upper = None
+        if method == "profile_likelihood" and not self._profile_contains_fit(
+                jobs[0][1], option, profile_lower, profile_upper):
+            return
         # The worker gets its own registry snapshot: disabling a plugin on the
         # GUI thread during a running task must not change the functions it uses.
         fitter = Fitter(window.registry.copy(), extensions=window.plugin_manager.extensions)
@@ -251,6 +257,7 @@ class UncertaintyController(QObject):
                 grouped[key] = []
             grouped[key].append(curve_id)
 
+        priors_by_job = self._priors_by_job(option, unique_jobs) if method == "mcmc" else []
         window._uncertainty_task = {
             "method": "parametric_monte_carlo" if method == "monte_carlo" else method,
             "curve_ids": {cid for cid, _, _ in jobs},
@@ -312,7 +319,8 @@ class UncertaintyController(QObject):
                     result = baseline
                 elif method == "mcmc":
                     result = analyzer.mcmc(
-                        baseline, plan, curves, analysis_models, settings=option,
+                        baseline, plan, curves, analysis_models,
+                        settings=dataclasses.replace(option, priors=priors_by_job[index]),
                         workers=workers, cancellation=cancellation, progress=step)
                 elif method == "profile_likelihood":
                     if not option:
@@ -350,6 +358,33 @@ class UncertaintyController(QObject):
         else:
             window._run_background(operation, window._uncertainty_finished,
                                  window.tr("Uncertainty analysis…"))
+
+    def _profile_contains_fit(self, baseline: FitResult | None, path: Any,
+                              lower: float | None, upper: float | None) -> bool:
+        """Refuse a scan interval typed for another value: it cannot give the parameter's interval."""
+        estimate = baseline.parameters.get(str(path)) if baseline is not None else None
+        if estimate is None or not ((lower is not None and lower > estimate.value)
+                                    or (upper is not None and upper < estimate.value)):
+            return True
+        window = self.window
+        window._notify(window.tr(
+            "The profile limits do not contain the fitted value {value} of {parameter}. Change or clear them.").format(
+                value=f"{estimate.value:.8g}", parameter=window.uncertainty_panel.parameter.currentText()),
+            warning=True)
+        return False
+
+    def _priors_by_job(self, settings: McmcSettings, jobs: list[Any]) -> list[dict[str, Any]]:
+        """Each analysis gets the priors of its own free parameters; tell which others are not used."""
+        window = self.window
+        ids = {cid for _curve_id, _baseline, plan, _key in jobs for cid in plan.curve_ids}
+        unused = [" · ".join(parameter_label(window.project, path)) for path in settings.priors
+                  if path.partition(".")[0] in ids and prior_state(window.project, path) != "active"]
+        if unused:
+            window._notify(window.tr(
+                "Gaussian priors not used, because their parameter is fixed, disabled or deleted: {parameters}.").format(
+                    parameters=", ".join(unused)), warning=True)
+        return [priors_for_curves(window.project, settings.priors, plan.curve_ids)
+                for _curve_id, _baseline, plan, _key in jobs]
 
     def _partial_uncertainty_result(self, completed: list[tuple[str, FitResult, Any]]) -> None:
         window = self.window

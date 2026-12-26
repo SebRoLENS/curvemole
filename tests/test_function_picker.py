@@ -259,3 +259,16 @@ def test_function_details_shows_doc_and_formula(window):
     assert "2.69269" in function_formula(definition)
     html = function_info_html(definition)
     assert "When to use" in html and "Technique-specific peaks" in html
+
+
+def test_a_search_does_not_forget_the_closed_categories(app, settings):
+    picker = _picker(settings)
+    group = picker.tree.topLevelItem(0)
+    group.setExpanded(False)
+    title = group.text(0)
+    picker.search.setText("gauss")
+    assert picker.tree.topLevelItem(0).isExpanded()
+    picker.search.clear()
+    group = next(picker.tree.topLevelItem(row) for row in range(picker.tree.topLevelItemCount())
+                 if picker.tree.topLevelItem(row).text(0) == title)
+    assert not group.isExpanded()

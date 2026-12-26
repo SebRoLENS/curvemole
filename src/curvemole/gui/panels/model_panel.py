@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import math
 from typing import Any
 
@@ -40,6 +41,7 @@ from curvemole.gui.model_selection import (
     _current_ref,
     _item_ref,
     _selected_refs,
+    resolved_values,
 )
 from curvemole.gui.parameter_limits import POSITIVE_BOUND_ROLE, positive_width_bound
 from curvemole.gui.row_drag import RowDragMixin, RowDrop
@@ -85,17 +87,21 @@ class ModelPanel(QWidget):
     uncertaintyRequested = Signal()
     noteRequested = Signal(object)
     componentSelected = Signal(str)
+    # Spectrum and function: the same function id can exist in several spectra.
+    componentRefSelected = Signal(str, str)
     addRequested = Signal()
-    duplicateRequested = Signal(str)
-    deleteRequested = Signal(str)
-    moveRequested = Signal(str, int)
-    enabledRequested = Signal(str, bool)
-    backgroundRequested = Signal(str, bool)
+    # The first argument of the edit requests is a (curve id, component id) pair, or
+    # the batch marker for the current multi-selection.
+    duplicateRequested = Signal(object)
+    deleteRequested = Signal(object)
+    moveRequested = Signal(object, int)
+    enabledRequested = Signal(object, bool)
+    backgroundRequested = Signal(object, bool)
     compositionRequested = Signal(str, str, str)
     compositionOrderRequested = Signal(str)
-    parameterChangeRequested = Signal(str, str, str, object)
-    parameterLinkRequested = Signal(str, str)
-    bulkFixedRequested = Signal(str, bool)
+    parameterChangeRequested = Signal(object, str, str, object)
+    parameterLinkRequested = Signal(object, str)
+    bulkFixedRequested = Signal(object, bool)
     copyFitRequested = Signal()
     copyFitNextRequested = Signal()
     descriptionRequested = Signal(str, str)
@@ -114,6 +120,7 @@ class ModelPanel(QWidget):
         self.project: Project | None = None
         self.curve_id: str | None = None
         self._updating = False
+        self._announced_ref: tuple[str, str] | None = None
         layout = QVBoxLayout(self)
         self.stack = QStackedWidget()
         single = QWidget()
@@ -428,6 +435,8 @@ class ModelPanel(QWidget):
     def refresh(self, selected_component_id: str | None = None) -> None:
         self.display_method.set_context(self.project, self.curve_id)
         previous = set(self.selected_component_refs())
+        listed = {_item_ref(self.components.item(row)) for row in range(self.components.count())}
+        requested: tuple[str, str] | None = None
         self._updating = True
         try:
             self.components.clear()
@@ -453,11 +462,23 @@ class ModelPanel(QWidget):
                 curve = project.dataset.curve(self.curve_id)
                 model = project.model_for(self.curve_id)
                 entries = [(curve, component) for component in model.display_components]
-                self.title.setText(f"<b>{curve.name}</b><br>{model.name}")
+                self.title.setText(f"<b>{html.escape(curve.name)}</b><br>{html.escape(model.name)}")
             else:
                 self.title.setText(self.tr("No active curve"))
                 self._update_function_selection_summary()
                 return
+
+            if selected_component_id is not None:
+                # Copied fits share ids: the active spectrum's function comes first,
+                # then a function that was not in the list before.
+                matches = [(str(curve.id), str(component.id)) for curve, component in entries
+                           if component.id == selected_component_id]
+                requested = next(
+                    (ref for ref in matches if ref[0] == self.curve_id),
+                    next((ref for ref in matches if ref not in listed), matches[0] if matches else None))
+            if requested is not None and requested not in listed:
+                # Just added or duplicated: show it instead of the previous selection.
+                previous = set()
 
             preferred_row: int | None = None
             first_preserved_row: int | None = None
@@ -559,7 +580,7 @@ class ModelPanel(QWidget):
                     item.setSelected(True)
                     if first_preserved_row is None:
                         first_preserved_row = row_index
-                if component.id == selected_component_id:
+                if ref == requested:
                     preferred_row = row_index
 
             if first_preserved_row is not None:
@@ -573,6 +594,8 @@ class ModelPanel(QWidget):
                 self.components.setCurrentRow(first_function_row)
         finally:
             self._updating = False
+            self._announced_ref = _current_ref(self)
+            self._update_copy_parameter_button()
 
         self._update_function_selection_summary()
         self.refresh_parameters()
@@ -586,9 +609,27 @@ class ModelPanel(QWidget):
             if _item_ref(self.components.item(row)) == (curve_id, component_id):
                 with QSignalBlocker(self.components):
                     self.components.setCurrentRow(row, QItemSelectionModel.SelectionFlag.ClearAndSelect)
+                self._announced_ref = (curve_id, component_id)
                 self._update_function_selection_summary()
+                self._update_copy_parameter_button()
                 return True
         return False
+
+    def select_component_refs(self, refs: list[tuple[str, str]]) -> None:
+        """Select several listed functions; the last one becomes the current row."""
+        with QSignalBlocker(self.components):
+            self.components.clearSelection()
+            for row in range(self.components.count()):
+                if _item_ref(self.components.item(row)) in refs:
+                    self.components.setCurrentRow(row, QItemSelectionModel.SelectionFlag.Select)
+        self._announced_ref = _current_ref(self)
+        self._update_function_selection_summary()
+        self._update_copy_parameter_button()
+        self.refresh_parameters()
+
+    def selected_component_ref(self) -> tuple[str, str] | None:
+        """The highlighted function that single-function commands act on."""
+        return _current_ref(self)
 
     def selected_component_ids(self) -> list[str]:
         return [component_id for _, component_id in self.selected_component_refs()]
@@ -611,15 +652,29 @@ class ModelPanel(QWidget):
         else:
             text = self.tr("%n functions selected", "", count)
         self.function_selection_summary.setText(text)
-        states = ([self.project.model_for(curve_id).component(component_id).is_background
-                   for curve_id, component_id in refs] if self.project is not None else [])
-        self._sync_background_role(states)
+        self._sync_background_role(self._background_states(refs))
+
+    def _background_states(self, refs: list[tuple[str, str]]) -> list[bool]:
+        if self.project is None:
+            return []
+        return [self.project.model_for(curve_id).component(component_id).is_background
+                for curve_id, component_id in refs]
 
     def _multi_selection_changed(self) -> None:
         if self._updating:
             return
         self._update_function_selection_summary()
         self.refresh_parameters()
+        self._announce_selection()
+
+    def _announce_selection(self) -> None:
+        """Tell the window which function is highlighted, once per change."""
+        ref = _current_ref(self)
+        if ref is None or ref == self._announced_ref:
+            return
+        self._announced_ref = ref
+        self.componentSelected.emit(ref[1])
+        self.componentRefSelected.emit(*ref)
 
     def refresh_parameters(self) -> None:
         from curvemole.gui.component_composition import update_composition_summary
@@ -653,13 +708,7 @@ class ModelPanel(QWidget):
                     len(refs),
                 )
             )
-            states = []
-            if self.project is not None:
-                for curve_id, component_id in refs:
-                    states.append(
-                        self.project.model_for(curve_id).component(component_id).is_background
-                    )
-            self._sync_background_role(states)
+            self._sync_background_role(self._background_states(refs))
         finally:
             self._updating = False
 
@@ -672,9 +721,7 @@ class ModelPanel(QWidget):
             return
         self._update_function_selection_summary()
         self.refresh_parameters()
-        ref = _item_ref(current)
-        if ref is not None:
-            self.componentSelected.emit(ref[1])
+        self._announce_selection()
 
     def _component_enabled(self, item: QListWidgetItem) -> None:
         if self._updating:
@@ -685,7 +732,7 @@ class ModelPanel(QWidget):
         if ref is not None and len(refs) > 1 and ref in refs:
             self.enabledRequested.emit(_BATCH, enabled)
         elif ref is not None:
-            self.enabledRequested.emit(ref[1], enabled)
+            self.enabledRequested.emit(ref, enabled)
 
     def _background_toggled(self, marked: bool) -> None:
         if self._updating:
@@ -694,35 +741,35 @@ class ModelPanel(QWidget):
         if len(refs) > 1:
             self.backgroundRequested.emit(_BATCH, marked)
         elif refs:
-            self.backgroundRequested.emit(refs[0][1], marked)
+            self.backgroundRequested.emit(refs[0], marked)
 
     def _bulk_fixed(self, fixed: bool) -> None:
         refs = self.selected_component_refs()
         if len(refs) > 1:
             self.bulkFixedRequested.emit(_BATCH, fixed)
         elif refs:
-            self.bulkFixedRequested.emit(refs[0][1], fixed)
+            self.bulkFixedRequested.emit(refs[0], fixed)
 
     def _duplicate(self) -> None:
         refs = self.selected_component_refs()
         if len(refs) > 1:
             self.duplicateRequested.emit(_BATCH)
         elif refs:
-            self.duplicateRequested.emit(refs[0][1])
+            self.duplicateRequested.emit(refs[0])
 
     def _delete(self) -> None:
         refs = self.selected_component_refs()
         if len(refs) > 1:
             self.deleteRequested.emit(_BATCH)
         elif refs:
-            self.deleteRequested.emit(refs[0][1])
+            self.deleteRequested.emit(refs[0])
 
     def _move(self, delta: int) -> None:
         refs = self.selected_component_refs()
         if len(refs) > 1:
             self.moveRequested.emit(_BATCH, delta)
         elif refs:
-            self.moveRequested.emit(refs[0][1], delta)
+            self.moveRequested.emit(refs[0], delta)
 
     def _build_parameter_copy_controls(self) -> None:
         """Copy-parameter button; the dialog and the edit belong to the window."""
@@ -776,7 +823,7 @@ class ModelPanel(QWidget):
 
     def _update_copy_parameter_button(self) -> None:
         button = getattr(self, "copy_parameter_button", None)
-        if button is None:
+        if button is None or self._updating:  # refresh() updates it once at the end
             return
         refs = self.selected_component_refs()
         if not refs:
@@ -856,6 +903,7 @@ class ModelPanel(QWidget):
             if self.edit_points_action is not None:
                 self.edit_points_action.setEnabled(editable)
             self._sync_background_role([component.is_background])
+            ref = self._parameters_ref = (self.curve_id, component.id)
             self.parameters.setRowCount(len(component.parameters))
             from curvemole.core.analysis_errors import (
                 DISPLAY_METHODS,
@@ -897,11 +945,12 @@ class ModelPanel(QWidget):
             if confidence is not None:
                 provenance = self.tr("{method} ({confidence} confidence)").format(
                     method=provenance, confidence=f"{confidence:.1%}")
+            values = resolved_values(self.project, self.curve_id, component)
             for row, (name, parameter) in enumerate(component.parameters.items()):
                 name_item = QTableWidgetItem(("🔗 " if parameter.link else "") + name)
                 name_item.setFlags(name_item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 self.parameters.setItem(row, 0, name_item)
-                value = QTableWidgetItem(f"{parameter.value:.12g}")
+                value = QTableWidgetItem(f"{values[name]:.12g}")
                 value.setData(Qt.ItemDataRole.UserRole, (component.id, name, "value"))
                 self.parameters.setItem(row, 1, value)
                 error = QTableWidgetItem(
@@ -990,8 +1039,8 @@ class ModelPanel(QWidget):
                     parameter.link_tolerance, parameter.link_tolerance_mode))
                 link_button.setToolTip(self._link_tooltip(parameter))
                 link_button.clicked.connect(
-                    lambda checked=False, component_id=component.id, parameter_name=name: (
-                        self.parameterLinkRequested.emit(component_id, parameter_name)
+                    lambda checked=False, ref=ref, parameter_name=name: (
+                        self.parameterLinkRequested.emit(ref, parameter_name)
                     )
                 )
                 self.parameters.setCellWidget(row, 7, link_button)
@@ -1000,7 +1049,6 @@ class ModelPanel(QWidget):
                 self.derived.setText(self.tr("Function unavailable — enable its plugin in File → Plugin Manager."))
                 return
             definition = self.registry.get(component.function_id)
-            values = {name: parameter.value for name, parameter in component.parameters.items()}
             derived = definition.derived_values(values, component.metadata)
             undefined = self.tr("undefined")
             parts = [
@@ -1025,7 +1073,11 @@ class ModelPanel(QWidget):
             toggle.setCheckState(Qt.CheckState.PartiallyChecked if mixed else
                                  Qt.CheckState.Checked if states and all(states) else
                                  Qt.CheckState.Unchecked)
-            toggle.setEnabled(bool(count) and self.project is not None and not self.project.read_only)
+            allowed = self.project is not None and any(
+                component.is_background or component.operator in {"add", "subtract"}
+                for component in (self.project.model_for(curve_id).component(component_id)
+                                  for curve_id, component_id in self.selected_component_refs()))
+            toggle.setEnabled(bool(count) and allowed and not self.project.read_only)
         finally:
             toggle.blockSignals(was_blocked)
         help_text = self.tr(
@@ -1037,6 +1089,8 @@ class ModelPanel(QWidget):
                 "click again to remove the mark from all of them.")
         elif not count:
             help_text = self.tr("Select one or more functions to change their background role.")
+        elif not allowed:
+            help_text = self.tr("Background components support Add or Subtract only.")
         toggle.setToolTip(help_text)
         toggle.setAccessibleDescription(help_text)
         toggle.update()
@@ -1093,7 +1147,7 @@ class ModelPanel(QWidget):
         metadata = item.data(Qt.ItemDataRole.UserRole)
         if not metadata:
             return
-        component_id, name, field = metadata
+        _component_id, name, field = metadata
         try:
             if field == "fixed":
                 value: Any = item.checkState() == Qt.CheckState.Checked
@@ -1118,5 +1172,5 @@ class ModelPanel(QWidget):
             QMessageBox.warning(self, self.tr("Parameter"), f"{message}\n{exc}")
             self.refresh_parameters()
             return
-        self.parameterChangeRequested.emit(component_id, name, field, value)
+        self.parameterChangeRequested.emit(self._parameters_ref, name, field, value)
 

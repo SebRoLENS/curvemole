@@ -4,8 +4,8 @@ Duplicating, deleting, reordering, enabling, marking as background, locking
 and editing the links of model functions used to be installed on MainWindow at
 import time by model_multiselect. They now live here: MainWindow owns one
 ModelEditController (window.model_edit) and its historical methods
-delegate to it. Every command accepts either one function id or the batch
-marker _BATCH for the current multi-selection, possibly across spectra,
+delegate to it. Every command accepts a (curve id, component id) pair, a bare
+function id from older callers, or the batch marker _BATCH for the current multi-selection, possibly across spectra,
 and records a single undo step.
 
 This module must not import curvemole.gui.main_window.
@@ -13,24 +13,26 @@ This module must not import curvemole.gui.main_window.
 
 from __future__ import annotations
 
+import html
 from collections import defaultdict
 from typing import Any
 
 from PySide6.QtCore import QObject
+from PySide6.QtGui import Qt  # Qt.mightBeRichText lives in QtGui
 from PySide6.QtWidgets import QMessageBox
 
 from curvemole.core.errors import ConstraintError
 from curvemole.core.expressions import SafeExpression
 from curvemole.gui.dialogs import ParameterLinkDialog
-from curvemole.gui.model_selection import _BATCH, _find_component_curve, _restore_models
+from curvemole.gui.model_selection import _BATCH, _resolve_ref, _restore_models
 from curvemole.gui.windowing import transient_widget
 
 
-def _refs_for_request(window: Any, component_id: str) -> list[tuple[str, str]]:
-    if component_id == _BATCH:
+def _refs_for_request(window: Any, target: str | tuple[str, str]) -> list[tuple[str, str]]:
+    if target == _BATCH:
         return list(window.model_panel.selected_component_refs())
-    curve_id = _find_component_curve(window, component_id)
-    return [(curve_id, component_id)] if curve_id else []
+    ref = _resolve_ref(window, target)
+    return [ref] if ref else []
 
 
 def _push_multi_model_change(
@@ -74,14 +76,15 @@ class ModelEditController(QObject):
         super().__init__(window)
         self.window = window
 
-    def set_component(self, component_id: str) -> None:
+    def set_component(self, component_id: str | tuple[str, str]) -> None:
         window = self.window
+        ref = _resolve_ref(window, component_id)
+        curve_id, component_id = ref if ref else (None, component_id)
         editor = getattr(window, "_function_point_editor", None)
-        if editor is not None and editor.active and component_id != editor.draft.id:
+        if editor is not None and editor.active and ref != (editor.curve_id, editor.draft.id):
             window.plot_workspace.cancel_placement()
         window.selected_component_id = component_id
         window.model_panel.refresh_parameters()
-        curve_id = _find_component_curve(window, component_id)
         plot_component_id = component_id if curve_id == window.active_curve_id else None
         window.plot_workspace.set_context(
             window.project,
@@ -90,7 +93,7 @@ class ModelEditController(QObject):
             plot_component_id,
         )
 
-    def duplicate_component(self, component_id: str) -> None:
+    def duplicate_component(self, component_id: str | tuple[str, str]) -> None:
         window = self.window
         if not window._ensure_editable():
             return
@@ -98,7 +101,7 @@ class ModelEditController(QObject):
         if not refs:
             return
 
-        created: list[str] = []
+        created: list[tuple[str, str]] = []
 
         def operation() -> None:
             for curve_id, selected_id in refs:
@@ -111,7 +114,7 @@ class ModelEditController(QObject):
                     model,
                     exclude_component_id=duplicate.id,
                 )
-                created.append(duplicate.id)
+                created.append((curve_id, duplicate.id))
 
         text = (
             window.tr("Duplicate components")
@@ -120,9 +123,10 @@ class ModelEditController(QObject):
         )
         changed = _push_multi_model_change(window, text, refs, operation)
         if changed and created:
-            window.selected_component_id = created[-1]
+            window.selected_component_id = created[-1][1]
+            window.model_panel.select_component_refs(created)
 
-    def delete_component(self, component_id: str) -> None:
+    def delete_component(self, component_id: str | tuple[str, str]) -> None:
         window = self.window
         if not window._ensure_editable():
             return
@@ -130,11 +134,19 @@ class ModelEditController(QObject):
         if not refs:
             return
         count = len(refs)
-        question = (
-            window.tr("Delete the selected component? This action can be undone.")
-            if count == 1
-            else window.tr("Delete the selected components? This action can be undone.")
-        )
+        names = [(window.project.dataset.curve(curve_id).name,
+                  window.project.model_for(curve_id).component(selected_id).name)
+                 for curve_id, selected_id in refs]
+        if count == 1:
+            question = window.tr(
+                "Delete {function} from {spectrum}? This action can be undone."
+            ).format(function=names[0][1], spectrum=names[0][0])
+        else:
+            question = "\n".join([
+                window.tr("Delete the selected components? This action can be undone."), "",
+                *(f"{spectrum} / {function}" for spectrum, function in names[:12]), *["…"] * (count > 12)])
+        if Qt.mightBeRichText(question):  # names are plain text
+            question = html.escape(question).replace("\n", "<br>")
         grouped: dict[str, set[str]] = defaultdict(set)
         for curve_id, selected_id in refs:
             grouped[curve_id].add(selected_id)
@@ -177,7 +189,7 @@ class ModelEditController(QObject):
         if changed:
             window.selected_component_id = None
 
-    def move_component(self, component_id: str, delta: int) -> None:
+    def move_component(self, component_id: str | tuple[str, str], delta: int) -> None:
         window = self.window
         if not window._ensure_editable() or delta not in {-1, 1}:
             return
@@ -216,9 +228,10 @@ class ModelEditController(QObject):
 
         _push_multi_model_change(window, window.tr("Reorder components"), refs, operation)
 
-    def enable_component(self, component_id: str, enabled: bool) -> None:
+    def enable_component(self, component_id: str | tuple[str, str], enabled: bool) -> None:
         window = self.window
         if not window._ensure_editable():
+            window.model_panel.refresh()  # the clicked checkbox shows a refused change
             return
         refs = _refs_for_request(window, component_id)
         changes = []
@@ -243,17 +256,25 @@ class ModelEditController(QObject):
             modified_curve_ids={curve_id for curve_id, *_ in changes},
         )
 
-    def set_component_background(self, component_id: str, marked: bool) -> None:
+    def set_component_background(self, component_id: str | tuple[str, str], marked: bool) -> None:
         window = self.window
         if not window._ensure_editable():
             return
         refs = _refs_for_request(window, component_id)
         changes = []
+        refused: list[str] = []
         for curve_id, selected_id in refs:
             component = window.project.model_for(curve_id).component(selected_id)
-            if component.is_background != bool(marked):
+            if marked and component.operator not in {"add", "subtract"}:
+                refused.append(component.name)
+            elif component.is_background != bool(marked):
                 changes.append((curve_id, selected_id, component.is_background, bool(marked)))
+        if refused:
+            window._notify(window.tr(
+                "Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}."
+            ).format(functions=", ".join(dict.fromkeys(refused))), warning=True)
         if not changes:
+            window.model_panel.refresh_parameters()  # the switch shows a refused change
             return
 
         def restore(use_new: bool) -> None:
@@ -273,7 +294,7 @@ class ModelEditController(QObject):
         window._push_change(text, lambda: restore(True), lambda: restore(False),
                             modified_curve_ids={curve_id for curve_id, *_ in changes})
 
-    def set_component_fixed(self, component_id: str, fixed: bool) -> None:
+    def set_component_fixed(self, component_id: str | tuple[str, str], fixed: bool) -> None:
         window = self.window
         if not window._ensure_editable():
             return
@@ -312,18 +333,20 @@ class ModelEditController(QObject):
         window._push_change(text, lambda: restore(1), lambda: restore(0),
                             modified_curve_ids={curve_id for curve_id, *_ in changes})
 
-    def change_parameter(self, component_id: str, name: str, field: str, value: Any) -> None:
+    def change_parameter(self, component_id: str | tuple[str, str], name: str, field: str, value: Any) -> None:
         window = self.window
-        curve_id = _find_component_curve(window, component_id)
-        if curve_id is None:
+        ref = _resolve_ref(window, component_id)
+        if ref is None:
             return
+        curve_id, component_id = ref
         window._change_parameter_for_curve(curve_id, component_id, name, field, value)
 
-    def edit_parameter_link(self, component_id: str, name: str) -> None:
+    def edit_parameter_link(self, component_id: str | tuple[str, str], name: str) -> None:
         window = self.window
-        curve_id = _find_component_curve(window, component_id)
-        if curve_id is None:
+        ref = _resolve_ref(window, component_id)
+        if ref is None:
             return
+        curve_id, component_id = ref
         parameter = window.project.model_for(curve_id).component(component_id).parameters[name]
         with transient_widget(ParameterLinkDialog(
             window.project,

@@ -54,7 +54,7 @@ def test_runtime_class_patching_does_not_grow():
                   if callable(value) and not isinstance(value, Signal)
                   and getattr(value, "__module__", MainWindow.__module__) != MainWindow.__module__))
     """)
-    assert int(output) <= 10
+    assert int(output) <= 7
 
 
 def test_building_blocks_do_not_import_the_window_or_its_extensions():
@@ -147,3 +147,19 @@ def test_fit_flow_is_native_and_the_fit_dialog_is_not_patched():
         print(sorted(modules))
     """)
     assert output.strip() == "['curvemole.gui.dialogs', 'curvemole.gui.main_window']"
+
+
+def test_adding_functions_has_one_native_implementation():
+    output = _run("""
+        from PySide6.QtCore import Signal
+        import curvemole.gui  # noqa: F401
+        from curvemole.gui.dialogs import AddComponentDialog
+        from curvemole.gui.main_window import MainWindow
+        from curvemole.gui.panels import FunctionBuilderPanel
+        print([name for owner in (FunctionBuilderPanel, AddComponentDialog) for name, value in vars(owner).items()
+               if callable(value) and not isinstance(value, Signal)
+               and getattr(value, "__module__", owner.__module__) != owner.__module__])
+        print(sorted({getattr(MainWindow, name).__module__ for name in
+                      ("add_component", "_graphical_spline_placed", "_commit_component")}))
+    """)
+    assert output.split("\n")[:2] == ["[]", "['curvemole.gui.main_window']"]

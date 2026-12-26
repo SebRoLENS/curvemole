@@ -140,10 +140,11 @@ class FunctionPointEditor(QObject):
         workspace.cancel_placement()
         # No fit is running: a retained worker preview must not override edits.
         workspace._live_parameter_values = None
-        from curvemole.gui.model_selection import _find_component_curve
-        curve_id = _find_component_curve(window, component_id)
-        if curve_id is None:
+        from curvemole.gui.model_selection import _resolve_ref
+        ref = _resolve_ref(window, component_id)
+        if ref is None:
             return
+        curve_id, component_id = ref
         if curve_id != window.active_curve_id:
             window._set_active_curve(curve_id)
         project = window.project
@@ -153,7 +154,7 @@ class FunctionPointEditor(QObject):
         points = editable_points(component, window.registry,
                                  values=project.resolved_parameter_values(), curve_id=curve_id)
         window.model_panel.select_component_ref(curve_id, component.id)
-        window._set_component(component.id)
+        window._set_component((curve_id, component.id))
         self.project, self.curve_id = project, curve_id
         controller = window.view_options_controller
         self.view_options = dict(controller.options)
