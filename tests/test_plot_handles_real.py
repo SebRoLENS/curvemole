@@ -323,3 +323,62 @@ def test_right_click_removes_the_nearest_point_on_the_screen(shown):
     _place(window, "linear", [(10, 2), (1000, 2)])
     workspace._remove_spline_point(math.log10(200), 2)
     assert [round(x) for x, _ in workspace._spline_points] == [10]
+
+
+def _subtracted(window, curve, component, values):
+    from curvemole.core.calculator import apply_background_subtraction
+
+    apply_background_subtraction(curve, values, method="model_components", description="background",
+                                 parameters={"component_ids": [component.id]})
+    component.enabled = False
+    window.refresh_all()
+    _select(window, component)
+
+
+def test_dragging_a_node_of_a_subtracted_background_updates_the_data(shown):
+    spline = Component.create("cubic_spline", metadata={"x_nodes": [0.0, 50.0, 100.0]},
+                              initial={"y0": 100.0, "y1": 100.0, "y2": 100.0})
+    spline.is_background = True
+    window, workspace, curve = shown(X, 100 + 2 * G, spline)
+    _subtracted(window, curve, spline, np.full(len(X), 100.0))
+    assert curve.y[100] == pytest.approx(20)
+    node = next(h for h in workspace._handles if h.pos().x() == pytest.approx(50))
+    _drop(workspace, 50, 115, node)
+    spline = window.project.model_for(curve.id).component(spline.id)
+    assert spline.parameters["y1"].value == pytest.approx(115)
+    assert curve.y[100] == pytest.approx(5)
+    assert curve.transformations[-1].operand[100] == pytest.approx(115)
+    window.undo_action.trigger()
+    spline = window.project.model_for(curve.id).component(spline.id)
+    assert spline.parameters["y1"].value == pytest.approx(100)
+    assert curve.y[100] == pytest.approx(20)
+    window.redo_action.trigger()
+    assert curve.y[100] == pytest.approx(5)
+
+
+def test_dragging_a_subtracted_background_peak_updates_the_data(shown):
+    peak = _peak(20, 50, 5)
+    peak.is_background = True
+    window, workspace, curve = shown(X, 2 * G + 1, peak)
+    _subtracted(window, curve, peak, 2 * G)
+    assert curve.y[100] == pytest.approx(1)
+    _drop(workspace, 50, 15)
+    assert curve.y[100] == pytest.approx(6)
+    window.undo_action.trigger()
+    assert curve.y[100] == pytest.approx(1)
+    assert window.project.model_for(curve.id).component(peak.id).parameters["area"].value == pytest.approx(
+        20 * 5 * AREA)
+
+
+def test_drag_is_refused_when_the_subtraction_cannot_be_recalculated(shown, monkeypatch):
+    peak = _peak(20, 50, 5)
+    peak.is_background = True
+    window, workspace, curve = shown(X, 2 * G + 1, peak)
+    _subtracted(window, curve, peak, 2 * G)
+    before = curve.y.copy()
+    monkeypatch.setattr("curvemole.gui.edit_function_points.updated_background_history",
+                        lambda *args, **kwargs: (_ for _ in ()).throw(ValueError("X changed")))
+    _drop(workspace, 50, 15)
+    np.testing.assert_array_equal(curve.y, before)
+    assert peak.parameters["area"].value == pytest.approx(20 * 5 * AREA)
+    assert _target(workspace).pos().y() == pytest.approx(20)

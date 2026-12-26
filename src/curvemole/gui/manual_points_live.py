@@ -298,6 +298,16 @@ def _apply_manual_point_drag(
         window.refresh_all()
         return
 
+    from curvemole.gui.edit_function_points import update_subtracted_background
+    try:
+        if update_subtracted_background(
+                window, curve_id, fitted, window.tr("Drag manual control point and update background")):
+            return
+    except Exception as exc:
+        window._show_error(window.tr("Manual control point"), exc)
+        window.refresh_all()
+        return
+
     def restore(state: dict[str, Any]) -> None:
         restored = Component.from_dict(copy.deepcopy(state))
         current = window.project.model_for(curve_id).component(component_id)

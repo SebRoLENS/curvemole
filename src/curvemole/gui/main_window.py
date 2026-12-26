@@ -3023,7 +3023,18 @@ class MainWindow(QMainWindow):
             self._show_error(self.tr("Parameter constraint"), exc)
             self.refresh_all()
             return
+        curve_id, component_id = edits[0][0][:2]
+        candidate = Component.from_dict(copy.deepcopy(
+            self.project.model_for(curve_id).component(component_id).to_dict()))
         assign(0)
+        from curvemole.gui.edit_function_points import update_subtracted_background
+        try:
+            if update_subtracted_background(self, curve_id, candidate, text):
+                return
+        except Exception as exc:
+            self._show_error(text, exc)
+            self.refresh_all()
+            return
         self._push_change(text, lambda: assign(1), lambda: assign(0),
                           modified_curve_ids={key[0] for key, *_ in edits})
 

@@ -3145,7 +3145,10 @@ position and keeps nodes sorted. For other functions, at least one parameter mus
 be free; CurveMole refines those free values against the moved control points while
 retaining fixed and linked values. Handles are drawn on the curve they edit, on top
 of the background when it is shown, and follow linked parameters; a drag that a fixed
-or linked parameter does not allow puts the handle back. Each completed drag is undoable. Exact numeric
+or linked parameter does not allow puts the handle back. Dragging a handle of a
+background that was already subtracted recalculates that subtraction with the new
+function, like **Edit function points**: the data and the function change together and
+one **Undo** restores both. Each completed drag is undoable. Exact numeric
 parameter edits are available in the table.
 
 For normal peak centre/width handles, fixed values cannot normally be changed by
