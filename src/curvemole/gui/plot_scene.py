@@ -454,12 +454,11 @@ class SceneRenderer(QObject):
         if height is None:
             return
         centre = component.parameters["center"].value
-        placed = component_baseline(workspace, component, centre)
-        if placed is None:
-            return
-        height = float(placed[0][0] + placed[1] * height)
+        baseline, sign = component_baseline(workspace, component, centre)
+        height = float(baseline[0] + sign * height)
         handle_x = workspace._view_x(centre + x_offset)
         handle_y = workspace._view_y(height + y_offset)
+        # (an unavailable background leaves the height undefined: no handles)
         if not (math.isfinite(handle_x) and math.isfinite(handle_y)):
             return
         target = pg.TargetItem(

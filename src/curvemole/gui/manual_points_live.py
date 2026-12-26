@@ -62,7 +62,7 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
 
     markers = workspace.plot.plot(
         node_x + x_offset,
-        node_y + y_offset,
+        np.asarray([y for _, y in workspace.placement.shown_points(selected)]) + y_offset,
         pen=None,
         symbol="o",
         symbolSize=9,
@@ -117,6 +117,8 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
             )
         except Exception:
             return
+    shown = workspace.placement.shown_points(zip(preview_x, preview_y, strict=True))
+    preview_y = np.asarray([y for _, y in shown], dtype=float)
     finite = np.isfinite(preview_x) & np.isfinite(preview_y)
     if not np.any(finite):
         return
@@ -321,13 +323,14 @@ def _finish_control_point_drag(
     if not isinstance(owner, MainWindow):
         return
     position: QPointF = item.pos()
-    _apply_manual_point_drag(
-        owner,
-        component_id,
-        point_index,
-        workspace._data_x(float(position.x())) - x_offset,
-        workspace._data_y(float(position.y())) - y_offset,
-    )
+    x = workspace._data_x(float(position.x())) - x_offset
+    y = workspace._data_y(float(position.y())) - y_offset
+    component = workspace._project.model_for(workspace._active_curve_id).component(component_id)
+    y = workspace.placement.function_value(x, y, component)
+    if not (math.isfinite(x) and math.isfinite(y)):
+        workspace.refresh()
+        return
+    _apply_manual_point_drag(owner, component_id, point_index, x, y)
 
 
 def _install_live_manual_points() -> None:
@@ -371,7 +374,7 @@ def _install_live_manual_points() -> None:
             original_add_handles(workspace, curve, model, x_offset, y_offset)
             return
 
-        for index, (x_value, y_value) in enumerate(points):
+        for index, (x_value, y_value) in enumerate(workspace.placement.shown_points(points, component)):
             movable = _point_is_movable(component, index)
             view_x = workspace._view_x(x_value + x_offset)
             view_y = workspace._view_y(y_value + y_offset)

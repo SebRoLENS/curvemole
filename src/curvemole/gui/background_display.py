@@ -253,14 +253,17 @@ def resolved_component(workspace: PlotWorkspace, curve_id: str, component: Compo
 
 
 def component_baseline(
-    workspace: PlotWorkspace, component: Component, x: Any,
-) -> tuple[np.ndarray, float] | None:
+    workspace: PlotWorkspace, component: Component, x: Any, *, points: bool = False,
+) -> tuple[np.ndarray, float]:
     """How the active spectrum's plot draws a component: ``baseline(x) + sign * f(x)``.
 
     Additive functions stand on the background and subtracted ones hang from
     it, unless the background is removed from the view. Every other function
-    is drawn at its own values. Returns None when the background cannot be
-    evaluated at ``x``: treating it as zero would silently shift the values.
+    is drawn at its own values. The baseline is NaN where the background cannot
+    be evaluated: treating it as zero would silently shift the values.
+
+    With ``points``, control points of a subtracted function keep the function's
+    own values while the model has no background to hang from.
     """
     x = np.atleast_1d(np.asarray(x, dtype=float))
     plain = np.zeros(len(x)), 1.0
@@ -271,25 +274,33 @@ def component_baseline(
     sign = 1.0 if component.operator == "add" else -1.0
     model = project.models.get(curve_id)
     if model is None or not any(item.enabled and item.is_background for item in model.components):
-        return plain[0], sign
+        return plain if points else (plain[0], sign)
+    whole_axis = any(item.operator not in {"add", "subtract"} for item in model.components if item.enabled)
+
+    def evaluate(positions):
+        return np.asarray(model.background(
+            positions, curve_id=curve_id, values=project.resolved_parameter_values(),
+            registry=workspace.registry), dtype=float)
+
     try:
-        values = project.resolved_parameter_values()
-        if all(item.operator in {"add", "subtract"} for item in model.components if item.enabled):
-            baseline = model.background(x, curve_id=curve_id, values=values, registry=workspace.registry)
-        else:
+        if whole_axis:
             # Convolution and products need the whole axis, not single positions.
-            curve = project.dataset.curve(curve_id)
-            whole = np.asarray(model.background(
-                curve.x, curve_id=curve_id, values=values, registry=workspace.registry), dtype=float)
-            order = np.argsort(curve.x, kind="stable")
-            order = order[np.isfinite(curve.x[order]) & np.isfinite(whole[order])]
-            baseline = np.interp(x, curve.x[order], whole[order])
-        baseline = np.asarray(baseline, dtype=float)
+            axis = np.asarray(project.dataset.curve(curve_id).x, dtype=float)
+            whole = evaluate(axis)
+            order = np.argsort(axis, kind="stable")
+            order = order[np.isfinite(axis[order]) & np.isfinite(whole[order])]
+            baseline = np.interp(x, axis[order], whole[order])
+        else:
+            baseline = evaluate(x)
+        if baseline.shape != x.shape:
+            raise DataValidationError("The background has an unexpected shape.")
     except Exception:
-        return None
-    if baseline.shape != x.shape or not np.all(np.isfinite(baseline)):
-        return None
-    return baseline, sign
+        if whole_axis or not 1 < len(x) <= 100:
+            return np.full(len(x), np.nan), sign
+        # One position outside the background's range must not hide the others.
+        baseline = np.concatenate([
+            component_baseline(workspace, component, value, points=points)[0] for value in x])
+    return np.where(np.isfinite(baseline), baseline, np.nan), sign
 
 
 def _apply_background_aware_display(

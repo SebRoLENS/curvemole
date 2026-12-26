@@ -207,3 +207,119 @@ def test_linked_spline_node_handle_is_on_the_curve(shown):
     _select(window, spline)
     heights = {round(item.pos().x()): item.pos().y() for item in workspace._handles}
     assert heights[50] == pytest.approx(3) == pytest.approx(_drawn(workspace, curve, spline, 50))
+
+
+G = 10 * np.exp(-0.5 * ((X - 50) / 5) ** 2)
+
+
+def _place(window, function, points, *, background=False, operator="add"):
+    """Click points on the real plot, as Add component with manual points does."""
+    workspace = window.plot_workspace
+    component = Component.create(function, registry=window.registry, operator=operator)
+    component.is_background = background
+    window._pending_component = component
+    window._pending_component_curve_id = window.active_curve_id
+    window._pending_manual_points = True
+    workspace.begin_manual_point_placement(function, function, 2)
+    for x, y in points:
+        workspace._add_spline_point(float(workspace._view_x(x)), float(workspace._view_y(y)))
+    return component
+
+
+def _markers(workspace):
+    return [tuple(point) for point in np.column_stack(workspace._placement_items[0].getOriginalDataset()).tolist()]
+
+
+@pytest.mark.parametrize("log_y", [False, True])
+@pytest.mark.parametrize("removed", [False, True])
+def test_manual_points_clicked_on_the_data_give_the_function_drawn_there(shown, removed, log_y):
+    window, workspace, curve = shown(X, 100 + 0.1 * X + G + 1, _background("linear", slope=0.1, intercept=101.0))
+    window.background_subtracted_view_action.setChecked(removed)
+    workspace.set_log_y(log_y)
+    at = [40, 45, 50, 55, 60]
+    level = (lambda x: 0.0) if removed else (lambda x: 101 + 0.1 * x)
+    clicks = [(x, level(x) + float(np.interp(x, X, G))) for x in at]
+    component = _place(window, "gaussian", clicks)
+    np.testing.assert_allclose(_markers(workspace), clicks, rtol=1e-9)
+    x, y = workspace._placement_items[1].getOriginalDataset()
+    assert float(np.interp(50, x, y)) == pytest.approx(level(50) + 10, rel=1e-3)
+    workspace.finish_placement()
+    peak = window.project.model_for(curve.id).component(component.id)
+    assert peak.parameters["sigma"].value == pytest.approx(5, rel=1e-3)
+    assert _sum_at(workspace, curve, 50) == pytest.approx(level(50) + 10, rel=1e-4)
+    # Reopened, the points are on the drawn curve and an unchanged edit does nothing.
+    before = peak.to_dict()
+    window.edit_component_points(peak.id)
+    np.testing.assert_allclose(_markers(workspace), clicks, rtol=1e-9)
+    workspace.finish_placement()
+    assert window.project.model_for(curve.id).component(component.id).to_dict() == before
+    window.undo_action.trigger()
+    assert component.id not in [item.id for item in window.project.model_for(curve.id).components]
+
+
+def test_line_over_a_background_passes_through_its_points(shown):
+    window, workspace, curve = shown(X, 100 + G, _background(offset=100.0))
+    line = _place(window, "linear", [(20, 103), (80, 106)])
+    workspace.finish_placement()
+    QApplication.instance().processEvents()
+    line = window.project.model_for(curve.id).component(line.id)
+    assert _drawn(workspace, curve, line, 20) == pytest.approx(103)
+    assert sorted((h.pos().x(), h.pos().y()) for h in workspace._handles) == [
+        pytest.approx((20, 103)), pytest.approx((80, 106))]
+    for parameter in line.parameters.values():
+        parameter.fixed = False
+    workspace.refresh()
+    handle = max(workspace._handles, key=lambda item: item.pos().x())
+    _drop(workspace, 80, 109, handle)
+    assert _drawn(workspace, curve, line, 80) == pytest.approx(109)
+    window.undo_action.trigger()
+    assert _drawn(workspace, curve, line, 80) == pytest.approx(106)
+
+
+@pytest.mark.parametrize("options", [{"background": True}, {"operator": "multiply"}, {"operator": "divide"}])
+def test_backgrounds_and_factors_keep_absolute_points(shown, options):
+    window, workspace, curve = shown(X, 100 + G, _background(offset=100.0))
+    line = _place(window, "linear", [(20, 3), (80, 6)], **options)
+    assert workspace._spline_points == [(20, 3), (80, 6)]
+    workspace.finish_placement()
+    line = window.project.model_for(curve.id).component(line.id)
+    assert line.parameters["slope"].value == pytest.approx(0.05)
+
+
+def test_subtracted_function_points_hang_from_the_background(shown):
+    window, workspace, curve = shown(X, 100 - 2 * G, _background(offset=100.0))
+    dip = _place(window, "gaussian", [(x, 100 - 2 * float(np.interp(x, X, G))) for x in (40, 45, 50, 55, 60)],
+                 operator="subtract")
+    workspace.finish_placement()
+    assert _sum_at(workspace, curve, 50) == pytest.approx(80, rel=1e-3)
+    assert _drawn(workspace, curve, dip, 50) == pytest.approx(80, rel=1e-3)
+
+
+def test_changing_the_role_while_placing_keeps_points_on_the_screen(shown):
+    window, workspace, curve = shown(X, 100 + G, _background(offset=100.0))
+    clicks = [(20, 103), (80, 106)]
+    component = _place(window, "linear", clicks)
+    workspace.placement.change_role(lambda: setattr(component, "is_background", True))
+    assert workspace._spline_points == pytest.approx(clicks)
+    np.testing.assert_allclose(_markers(workspace), clicks)
+    workspace.placement.change_role(lambda: setattr(component, "is_background", False))
+    np.testing.assert_allclose(_markers(workspace), clicks)
+    np.testing.assert_allclose(workspace._spline_points, [(20, 3), (80, 6)])
+
+
+def test_saved_control_points_keep_their_meaning(shown):
+    """Points stored by 1.7.1 are in the function's own values; the model must not change."""
+    line = Component.create("linear", initial={"slope": 0.05, "intercept": 2.0})
+    line.metadata["_manual_points"] = [[20.0, 3.0], [80.0, 6.0]]
+    window, workspace, curve = shown(X, 100 + G, _background(offset=100.0), line)
+    _select(window, line)
+    assert sorted(h.pos().y() for h in workspace._handles) == pytest.approx([103, 106])
+    assert line.metadata["_manual_points"] == [[20.0, 3.0], [80.0, 6.0]]
+
+
+def test_right_click_removes_the_nearest_point_on_the_screen(shown):
+    window, workspace, curve = shown(np.linspace(1, 1000, 500), np.linspace(1, 5, 500))
+    workspace.set_log_x(True)
+    _place(window, "linear", [(10, 2), (1000, 2)])
+    workspace._remove_spline_point(math.log10(200), 2)
+    assert [round(x) for x, _ in workspace._spline_points] == [10]

@@ -718,15 +718,15 @@ class PlotWorkspace(QWidget):
             self._project.model_for(self._active_curve_id).component(component_id))
         centre = component.parameters["center"]
         # A locked centre stays where it is, and so does the background below it.
-        placed = component_baseline(self, component, centre.value if centre.fixed and not modifiers else x)
-        if placed is None or not math.isfinite(x) or not math.isfinite(y):
+        baseline, sign = component_baseline(self, component, centre.value if centre.fixed and not modifiers else x)
+        if not all(map(math.isfinite, (baseline[0], x, y))):
             window = self.window()
             if hasattr(window, "_notify"):
                 window._notify(self.tr(
                     "The peak was not moved: the background cannot be evaluated at this position."), warning=True)
             self.refresh()
             return
-        self.peakDragged.emit(component_id, x, float(placed[1] * (y - placed[0][0])), modifiers)
+        self.peakDragged.emit(component_id, x, float(sign * (y - baseline[0])), modifiers)
 
     def _emit_width(self, component_id: str, width: float) -> None:
         modifiers = bool(Qt.KeyboardModifier.ControlModifier & QApplication.keyboardModifiers())

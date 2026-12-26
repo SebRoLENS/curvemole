@@ -3056,6 +3056,18 @@ points as parameters. Point-derived configurations can declare their own minimum
 Polynomial starts with two distinct x positions and adapts its degree as points are
 added or removed. Cubic spline requires at least two distinct x positions.
 
+Points are read where you see them. When the model has a background and it is shown
+in the plot, a function that is added to the model is drawn on top of it: clicking
+points on the data therefore gives the function that, together with the background,
+passes through them. A subtracted function hangs from the background in the same way.
+With the background removed from the view, and for functions marked **Background** or
+used as a factor or convolution kernel, points are the function's own values. The
+saved points are always the function's own values, so projects from earlier versions
+are unchanged; only where the points are drawn differs. (Up to 1.7.1 the background
+was not taken into account, and points clicked on the data gave a function that was
+too high by the background.) If the background cannot be evaluated at the position
+you click, the point is refused with a message.
+
 The placement bar offers **Add points**, **Delete points** and **Move points**.
 Delete points removes the point you click; clicking empty space does nothing.
 Move points lets you click and drag a point to a new x/y position, with a live
@@ -3131,7 +3143,9 @@ control points. Unlock the relevant parameters before dragging a point in x and 
 For a spline, unlock that node's y parameter: dragging also updates its stored x
 position and keeps nodes sorted. For other functions, at least one parameter must
 be free; CurveMole refines those free values against the moved control points while
-retaining fixed and linked values. Each completed drag is undoable. Exact numeric
+retaining fixed and linked values. Handles are drawn on the curve they edit, on top
+of the background when it is shown, and follow linked parameters; a drag that a fixed
+or linked parameter does not allow puts the handle back. Each completed drag is undoable. Exact numeric
 parameter edits are available in the table.
 
 For normal peak centre/width handles, fixed values cannot normally be changed by
