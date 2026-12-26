@@ -248,6 +248,22 @@ def test_restore_returns_the_original_ranges_even_beyond_the_data(tmp_path):
     assert restored.masks["Default"].ranges == c.masks["Default"].ranges
 
 
+def test_open_and_coinciding_limits_survive_calibration_and_restore(tmp_path):
+    c = Curve("c", np.arange(50.), np.ones(50))
+    c.fit_ranges = [(-np.inf, 10.), (40., 100.), (40., 200.), (45., np.inf), (-np.inf, 300.)]
+    c.masks["Default"].ranges = [(48., np.inf)]
+    project = Project()
+    project.add_curve(plugin.calibrated_curve(c, plugin.make_profile("n", [0, 49], [500, 549])))
+    save_project(project, tmp_path / "open.fitproj")
+    once = load_project(tmp_path / "open.fitproj").curves[0]
+    np.testing.assert_allclose(once.fit_ranges, [
+        (-np.inf, 510), (540, 549), (540, 549), (545, np.inf), (-np.inf, 549)])
+    np.testing.assert_array_equal(once.effective_mask, c.effective_mask)
+    restored = plugin.calibrated_curve(once, None)
+    assert restored.fit_ranges == c.fit_ranges
+    assert restored.masks["Default"].ranges == c.masks["Default"].ranges
+
+
 def test_calibration_uncertainty_allows_for_fitted_coefficients():
     """1.7.2 audit PLG-MISC-17: the RMS was half the true error for four references and a quadratic."""
     rng = np.random.default_rng(0)
