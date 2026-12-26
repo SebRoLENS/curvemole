@@ -93,6 +93,25 @@ class PluginContext:
         return project.field("id") if isinstance(project, ProjectSnapshot) else project.id
 
     @property
+    def expanded(self) -> bool:
+        """Whether the callback asked for its copy of the whole project."""
+        return not isinstance(object.__getattribute__(self, "project"), ProjectSnapshot)
+
+    @property
+    def unused(self) -> bool:
+        """The callback read neither ``project`` nor ``data``."""
+        return not self.expanded and self._settings is None
+
+    def unchanged(self, snapshot: ProjectSnapshot, store: ProjectSnapshotStore) -> bool:
+        """Whether the detached copy still equals the snapshot it was made from."""
+        if self.unused:
+            return True
+        if not self.expanded:
+            stored = snapshot.field("ui_state").get("plugin_data", {}).get(self.owner, {})
+            return self._settings == stored
+        return store.capture(self.project).equals(store.capture(snapshot.restore()), owner=self.owner)
+
+    @property
     def data(self) -> dict:
         project = object.__getattribute__(self, "project")
         if isinstance(project, ProjectSnapshot):
@@ -247,12 +266,39 @@ class PluginHost:
             if not path:
                 return
         context = self.context(entry.owner, path, with_services=entry.kind in {"panels", "actions"})
+        snapshot = object.__getattribute__(context, "project")
+        live, revision = window.project, window.project.revision
         try:
             # A restricted exporter may write the file the user just chose (importers only read).
-            with granted_paths(path if entry.kind == "exporters" else None):
-                result = entry.callback(context)
+            try:
+                with granted_paths(path if entry.kind == "exporters" else None):
+                    result = entry.callback(context)
+            except DataValidationError as exc:
+                # The plugin cannot use this input; it did not fail (PluginManager.invoke_command).
+                if entry.owner in window.plugin_manager.errors:
+                    raise
+                window._log(f"{entry.label}: {exc}")
+                QMessageBox.warning(window, entry.label, str(exc))
+                return
+            concurrent = window.project is not live or window.project.revision != revision
             if mutating and context.settings_only:
                 context.services.save_settings(context.data)
+            elif mutating and (concurrent or context.unused) and context.unchanged(snapshot, self._snapshots):
+                pass  # Nothing to record: services, if any, already recorded their own changes.
+            elif mutating and concurrent:
+                # Services (or edits made while a plugin dialog was open) changed the live project
+                # after the snapshot was taken: committing the snapshot would discard them.
+                if not context.expanded:
+                    from curvemole.gui.plugin_services import PluginServices
+
+                    PluginServices(self, entry.owner).save_settings(context.data)
+                else:
+                    message = tr("The project changed while {action} was running. The changes made to the "
+                                 "plugin's own copy of the project were not applied; run the action again.")
+                    message = message.format(action=entry.label)
+                    window._log(message)
+                    QMessageBox.warning(window, entry.label, message)
+                    return
             elif mutating:
                 # Fail before changing the live project if persisted plugin state is not JSON.
                 json.dumps(context.project.ui_state.get("plugin_data", {}), allow_nan=False)

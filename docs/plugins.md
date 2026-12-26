@@ -260,6 +260,12 @@ restarts, and identifies it in the error. Failed registration rolls back everyth
 registered by that plugin. `SystemExit` is also contained at these boundaries.
 Fit cancellation is not treated as a broken plugin.
 
+To report input your command cannot use (a wrong file, no suitable spectrum), raise
+`curvemole.core.errors.DataValidationError` with a clear message. Since CurveMole
+1.7.2 the host shows the message, changes nothing and leaves the plugin enabled;
+earlier versions disable the plugin. This does not apply to model functions and
+fit solvers.
+
 A session marker remains after a crash or forced termination. On the next launch,
 CurveMole disables all persisted plugins before importing their code, displays a
 recovery explanation and lets you review them in **File > Plugin Manager**. Re-enable
@@ -731,6 +737,16 @@ and recreate it when appropriate. A session expires on data, project, active
 spectrum, visibility or plugin-availability changes, emits `invalidated()`, and
 sets `closed=True`. Subsequent preview/picking requests on it are rejected.
 Feature-detect `plot_session` to show a clear upgrade message on older hosts.
+
+Call services on the GUI thread only: from a worker thread they raise
+`RuntimeError` (since 1.7.2; the call could crash CurveMole before). Send worker
+results to a slot of a `QObject` of the GUI thread and call the service there.
+
+An action may change its snapshot (`context.project`) or call services, not both.
+A service changes the live project immediately, after the snapshot was taken. If
+the snapshot was changed too, CurveMole keeps the service's change, does not apply
+the snapshot and tells the user. An action that changes neither the snapshot nor
+`context.data` adds no Undo step.
 
 Services reject disabled plugins; settings writes reject read-only projects and
 running fits. A settings-only action sets `context.settings_only = True` so the

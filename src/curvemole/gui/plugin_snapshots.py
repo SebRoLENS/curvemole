@@ -129,6 +129,17 @@ class ProjectSnapshot:
         """Restore one isolated field; the stored state always stays immutable."""
         return self._fields[name].restore()
 
+    def equals(self, other: ProjectSnapshot, *, owner: str) -> bool:
+        """Same contents; an empty settings entry of ``owner`` counts as none."""
+        def ui_state(snapshot: ProjectSnapshot) -> dict:
+            state = snapshot.field("ui_state")
+            plugins = {key: value for key, value in (state.pop("plugin_data", None) or {}).items()
+                       if key != owner or value}
+            return {**state, "plugin_data": plugins}
+
+        return all(value is other._fields[name] or (name == "ui_state" and ui_state(self) == ui_state(other))
+                   for name, value in self._fields.items())
+
     def restore(self) -> Project:
         # Restoring slots directly preserves derived Curve arrays and avoids
         # re-running constructors, exactly as deepcopy/pickle of Project does.
