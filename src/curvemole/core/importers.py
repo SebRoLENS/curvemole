@@ -512,7 +512,7 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             if column_numbers.readings is not None:
                 value, other = column_numbers.readings
                 ambiguous[name] = {"text": column_numbers.ambiguous, "value": value, "other": other}
-                curve_warnings.append(_("Column '{name}': ").format(name=name) + ambiguous_reading(column_numbers.ambiguous, value, other))
+                curve_warnings.append(f"{name}: {ambiguous_reading(column_numbers.ambiguous, value, other)}")
             elif column_numbers.decimal != selected.decimal:
                 curve_warnings.append(_(
                     "Column '{name}' was read with '{used}' as the decimal separator, as its values show, "
@@ -606,7 +606,8 @@ def ambiguous_numbers_summary(curves: Iterable[Curve]) -> str | None:
         return None
     names = list(dict.fromkeys(name for name, _item in found))
     listed = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
-    return _("Unclear decimal separator in {curves}: ").format(curves=listed) + ambiguous_reading(**found[0][1])
+    return _("Unclear decimal separator in {curves}: {details}").format(
+        curves=listed, details=ambiguous_reading(**found[0][1]))
 
 
 def non_numeric_summary(curves: Iterable[Curve]) -> str | None:

@@ -90,8 +90,8 @@ class AlgorithmParameter:
         try:
             number = parse_number(value, allow_infinite=True) if isinstance(value, str) else float(value)
         except (TypeError, ValueError) as exc:
-            detail = f" {exc}" if isinstance(exc, NumberFormatError) else ""
-            raise DataValidationError(_("{label} must be a number.").format(label=_(self.label)) + detail) from exc
+            message = _("{label} must be a number.").format(label=_(self.label))
+            raise DataValidationError(f"{message} {exc}" if isinstance(exc, NumberFormatError) else message) from exc
         if not math.isfinite(number):
             raise DataValidationError(_("{label} must be finite.").format(label=_(self.label)))
         if self.kind == "int":

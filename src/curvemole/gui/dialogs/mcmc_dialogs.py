@@ -91,9 +91,9 @@ class GaussianPriorsDialog(QDialog):
                                       parse_number(self.table.item(row, 3).text()))
                 prior.validate(path)
             except Exception as exc:
-                raise ValueError(self.tr("Enter a finite mean and a positive standard deviation for {parameter}.")
-                                 .format(parameter=label)
-                                 + (f"\n{exc}" if isinstance(exc, NumberFormatError) else "")) from exc
+                message = self.tr("Enter a finite mean and a positive standard deviation for {parameter}.").format(
+                    parameter=label)
+                raise ValueError(f"{message}\n{exc}" if isinstance(exc, NumberFormatError) else message) from exc
             priors[path] = prior
         return priors
 

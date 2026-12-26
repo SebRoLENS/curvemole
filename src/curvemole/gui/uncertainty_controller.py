@@ -225,8 +225,8 @@ class UncertaintyController(QObject):
                 for edit in (window.uncertainty_panel.profile_lower, window.uncertainty_panel.profile_upper))
         except ValueError as exc:
             if method == "profile_likelihood":
-                window._notify(window.tr("Profile limits must be numeric, or blank for automatic.") + f" {exc}",
-                               warning=True)
+                message = window.tr("Profile limits must be numeric, or blank for automatic.")
+                window._notify(f"{message} {exc}", warning=True)
                 return
             profile_lower = profile_upper = None
         # The worker gets its own registry snapshot: disabling a plugin on the

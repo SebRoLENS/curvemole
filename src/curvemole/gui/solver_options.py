@@ -120,6 +120,6 @@ class SolverOptions(QWidget):
                     else:
                         value = parse_integer(text) if name in INT_FIELDS else parse_number(text, allow_infinite=True)
             except (ValueError, TypeError) as exc:
-                detail = f" {exc}" if isinstance(exc, NumberFormatError) else ""
-                raise ValueError(self.tr("Invalid value for {label}.").format(label=self.tr(label)) + detail) from exc
+                message = self.tr("Invalid value for {label}.").format(label=self.tr(label))
+                raise ValueError(f"{message} {exc}" if isinstance(exc, NumberFormatError) else message) from exc
             setattr(settings, name, value)

@@ -247,8 +247,9 @@ def numbers_accepted(*containers: QWidget) -> bool:
     for container in containers:
         boxes = [container] if isinstance(container, _TypedNumber) else [
             box for box in container.findChildren(QAbstractSpinBox) if isinstance(box, _TypedNumber)]
+        window = QWidget.window(container)  # Some dialogs have an attribute of this name.
         for box in boxes:
-            if not box.isVisibleTo(container.window()) or not box.isEnabled():
+            if not box.isVisibleTo(window) or not box.isEnabled():
                 continue
             message = box.refused_text()
             if not message:

@@ -1114,7 +1114,8 @@ class ModelPanel(QWidget):
             else:
                 value = parse_number(item.text())
         except ValueError as exc:
-            QMessageBox.warning(self, self.tr("Parameter"), self.tr("Enter a valid number.") + f"\n{exc}")
+            message = self.tr("Enter a valid number.")
+            QMessageBox.warning(self, self.tr("Parameter"), f"{message}\n{exc}")
             self.refresh_parameters()
             return
         self.parameterChangeRequested.emit(component_id, name, field, value)
