@@ -200,14 +200,21 @@ def calibrated_curve(curve, profile):
     # Fit intervals and mask annotations stay attached to the same data points.
     # Their positions before calibration are kept, so that restoring X also
     # restores limits that lay beyond the data.
+    def move(pair, source, target):
+        # An infinite limit stays open: calibrations are increasing.
+        return [value if np.isinf(value) else float(np.interp(value, source[order], target[order]))
+                for value in pair]
+
     def uncalibrated_ranges(ranges, saved):
-        result = []
+        # Limits beyond the data can coincide once calibrated: use each saved one once.
+        result, saved = [], [[[float(value) for value in pair] for pair in item] for item in saved]
         for pair in ranges:
             pair = [float(value) for value in pair]
-            source = next((before for before, after in saved if list(after) == pair), None)
-            if source is None:
-                source = pair if not prior else np.interp(pair, old_x[order], base_x[order])
-            result.append([float(value) for value in source])
+            index = next((i for i, (_before, after) in enumerate(saved) if after == pair), None)
+            if index is not None:
+                result.append(saved.pop(index)[0])
+            else:
+                result.append(move(pair, old_x, base_x) if prior else pair)
         return result
 
     base_ranges = {"fit": uncalibrated_ranges(curve.fit_ranges, known.get("fit", [])),
@@ -238,16 +245,16 @@ def calibrated_curve(curve, profile):
     def calibrated_ranges(ranges):
         if profile is None:
             return [tuple(pair) for pair in ranges]
-        return [tuple(float(value) for value in np.interp(pair, base_x[order], new_x[order]))
-                for pair in ranges]
+        return [tuple(move(pair, base_x, new_x)) for pair in ranges]
 
     candidate.fit_ranges = calibrated_ranges(base_ranges["fit"])
     for name, mask in candidate.masks.items():
         mask.ranges = calibrated_ranges(base_ranges["masks"][name])
     if profile is not None:
         def pairs(before, after):
-            return [[pair, list(mapped)] for pair, mapped in zip(before, after, strict=True)
-                    if np.all(np.isfinite(pair))]
+            # Strict JSON has no infinity: float() reads it back from its name.
+            return [[[value if np.isfinite(value) else str(value) for value in item] for item in pair]
+                    for pair in zip(before, after, strict=True)]
 
         candidate.metadata[TAG]["ranges"] = {
             "fit": pairs(base_ranges["fit"], candidate.fit_ranges),
