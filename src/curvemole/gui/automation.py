@@ -130,8 +130,19 @@ class AutomationRunner:
             text = tr("Processed spectra: {count}").format(count=result["spectra"]) + "\n"
             if result.get("fit_success") is False:
                 text += tr("The fit did not converge. Review its results.") + "\n"
+            if result.get("comparison"):
+                text += result["comparison"] + "\n"
             text += "\n" + ("\n".join(paths) if paths else tr("No output files configured in this automation."))
-            QMessageBox.information(self.window, tr("Automation completed"), text)
+            warnings = result.get("warnings", [])
+            if warnings:
+                shown = "\n".join(f"• {warning}" for warning in warnings[:10])
+                text += "\n\n" + tr("Warnings: {count}").format(count=len(warnings)) + "\n" + shown
+                if len(warnings) > 10:
+                    text += "\n…"
+                for warning in warnings:  # The complete list stays in the log panel.
+                    self.window._log(self.window.tr("WARNING: {message}").format(message=warning))
+            (QMessageBox.warning if warnings else QMessageBox.information)(
+                self.window, tr("Automation completed"), text)
         except Exception as exc:
             QMessageBox.critical(self.window, self.window.tr("Automation failed"), str(exc))
         finally:

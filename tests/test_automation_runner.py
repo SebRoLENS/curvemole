@@ -151,3 +151,54 @@ def test_worker_runs_only_the_approved_plugin_source(workflow, tmp_path, monkeyp
     assert calls == [{"pinned_job": manager.installed["pinned_job"]["fingerprint"]}]
     assert "source changed" in json.loads(request.with_suffix(".result.json").read_text())["error"]
     assert "curvemole_plugin_pinned_job" not in sys.modules
+
+
+def _finish(runner, app, seconds=30):
+    deadline = time.monotonic() + seconds
+    while runner.process is not None and time.monotonic() < deadline:
+        app.processEvents()
+        time.sleep(0.01)
+    assert runner.process is None
+
+
+def test_warnings_and_model_comparison_reach_the_user(workflow, tmp_path, monkeypatch):
+    import yaml
+
+    content = yaml.safe_load(workflow.read_text())
+    content["schema_version"] = 3
+    content["imports"].append({"glob": "nothing_*.csv", "allow_empty": True,
+                               "columns": content["imports"][0]["columns"]})
+    components = content["models"][0]["components"]
+    content["compare_models"] = {"candidates": [
+        {"name": "one", "components": components},
+        {"name": "two", "components": [*components, {"function": "constant"}]}]}
+    workflow.write_text(yaml.safe_dump(content))
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    window.settings = QSettings(str(tmp_path / "warnings.ini"), QSettings.Format.IniFormat)
+    window.settings.setValue("automation/file", str(workflow))
+    messages = []
+    for name in ("information", "warning", "critical"):
+        monkeypatch.setattr(QMessageBox, name, lambda *args, name=name: messages.append((name, args[2])))
+    window.automation_runner.run()
+    _finish(window.automation_runner, app)
+    (kind, text), = messages
+    assert kind == "warning" and "imports[1] matched no files" in text and "is preferred by" in text, messages
+    assert "imports[1] matched no files" in window.log.toPlainText()
+    window.close()
+
+
+def test_the_checked_content_is_what_runs(workflow, tmp_path, monkeypatch):
+    from curvemole.core import automation_job
+
+    request = tmp_path / "job.json"
+    request.write_text(json.dumps(prepare_job(workflow, PluginManager())))
+    original = automation_job.prepare_job
+
+    def edited_after_the_check(path, manager, **options):
+        result = original(path, manager, **options)
+        workflow.write_text(workflow.read_text().replace("name:", "name: edited #", 1) + "\nunknown_key: 1\n")
+        return result
+
+    monkeypatch.setattr(automation_job, "prepare_job", edited_after_the_check)
+    assert run_job(request) == 0, request.with_suffix(".result.json").read_text()

@@ -5350,7 +5350,8 @@ if the remembered file is missing, Run asks for another file.
 
 The workflow executes in a separate process and uses its own imported spectra,
 models and output settings. It does not operate on the currently open GUI project.
-Completion reports the processed spectra, fit convergence and output paths.
+Completion reports the processed spectra, fit convergence, warnings, the preferred
+model of `compare_models` and output paths; all warnings are also in the log panel.
 Relative paths resolve against the workflow's folder. To keep results, specify
 `export` in the workflow. Reruns respect its overwrite/versioning settings.
 Stopping or failing does not roll back files already written. Wait for completion

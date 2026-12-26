@@ -48,11 +48,12 @@ class WorkflowOutcome:
     failed_candidates: list[dict[str, str]] = field(default_factory=list)
 
 
-def load_workflow(path: str | Path) -> dict[str, Any]:
+def load_workflow(path: str | Path, *, content: bytes | None = None) -> dict[str, Any]:
+    """Read a workflow file, or its *content* when the caller already read it."""
     source = Path(path)
     try:
-        value = yaml.safe_load(source.read_text(encoding="utf-8"))
-    except (OSError, yaml.YAMLError) as exc:
+        value = yaml.safe_load((source.read_bytes() if content is None else content).decode("utf-8"))
+    except (OSError, UnicodeDecodeError, yaml.YAMLError) as exc:
         raise DataValidationError(_("Cannot read workflow '{source}': {exc}").format(source=source, exc=exc)) from exc
     if not isinstance(value, dict):
         raise DataValidationError(_("Workflow root must be a mapping."))
@@ -177,8 +178,12 @@ def run_workflow(
     *,
     trust_plugins: Collection[str] | Mapping[str, str | None] | None = None,
     registry: FunctionRegistry | None = None,
+    content: bytes | None = None,
 ) -> WorkflowOutcome:
     """Run a workflow file.
+
+    *content* is the file's content when the caller already read (and checked) it;
+    *path* then still gives the folder of the relative paths.
 
     *trust_plugins* names the plugins whose code may run. A mapping pins each
     identifier to its reviewed source fingerprint (``None``: any source); a plugin
@@ -186,7 +191,7 @@ def run_workflow(
     that runs, even if the files change while the workflow starts.
     """
     source = Path(path).resolve()
-    workflow = load_workflow(source)
+    workflow = load_workflow(source, content=content)
     errors = validate_workflow(workflow, registry=registry)
     if errors:
         raise DataValidationError(_("Invalid workflow: {errors}").format(errors="; ".join(errors)))
