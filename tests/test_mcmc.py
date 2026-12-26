@@ -348,3 +348,80 @@ def test_likelihood_without_x_uncertainty_has_no_normalisation_term():
                       settings=McmcSettings(max_steps=100, check_interval=50, seed=1))
     assert result.configuration["x_uncertainty_likelihood"] is None
     assert not any("sigma_eff" in warning for warning in result.configuration["warnings"])
+
+
+def test_relational_bounds_keep_the_prior_uniform_in_physical_parameters():
+    """A flat likelihood over 0 <= A <= B <= 1 has E[A] = 1/3 and E[B] = 2/3."""
+    curve = Curve("flat", np.arange(10.0), np.full(10, 0.5), sigma_y=np.full(10, 100.0))
+    low = Component.create("constant", initial={"offset": 0.3})
+    high = Component.create("gaussian", initial={"area": 0.7, "center": 5.0})
+    model = Model(components=[low, high])
+    for name, parameter in high.parameters.items():
+        parameter.fixed = name != "area"
+    source, target = low.parameters["offset"], high.parameters["area"]
+    source.minimum = target.minimum = 0.0
+    source.maximum = target.maximum = 1.0
+    target.link = "${%s.%s.offset}" % (curve.id, low.id)
+    target.link_relation = "lower"
+    fit = Fitter().fit_single(curve, model)
+    result = run_mcmc(fit, FitPlan([curve.id], settings=FitSettings()), [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=4000, seed=1))
+    assert result.samples.mean(axis=0) == pytest.approx([1 / 3, 2 / 3], abs=0.03)
+    assert result.configuration["uniform_prior_coordinates"] == "physical"
+
+
+def test_berkson_normalisation_is_continuous_for_asymmetric_errors():
+    from curvemole.core.fitting import CancellationToken, _Problem
+
+    n = 5
+    curve = Curve("two-piece", np.arange(5.0), 2 * np.arange(5.0), sigma_x=np.ones(n),
+                  error_y_minus=np.ones(n), error_y_plus=np.full(n, 3.0))
+    model = Model(components=[Component.create("linear", initial={"intercept": 0.0, "slope": 2.0})])
+    problem = _Problem([curve], {curve.id: model}, FitPlan([curve.id], settings=FitSettings()),
+                       Fitter().registry, CancellationToken(), None)
+    posterior = mcmc_module._Posterior(problem, {}, False, "berkson")
+    below, above = (posterior(np.array([shift, 2.0])) for shift in (-1e-9, 1e-9))
+    assert above == pytest.approx(below, abs=1e-6)
+
+
+def test_asymmetric_errors_with_x_errors_warn():
+    rng = np.random.default_rng(1)
+    x = np.linspace(0, 5, 30)
+    curve = Curve("two-piece", x, 1 + 2 * x + rng.normal(0, 0.2, 30), sigma_x=np.full(30, 0.1),
+                  error_y_minus=np.full(30, 0.15), error_y_plus=np.full(30, 0.3))
+    model = Model(components=[Component.create("linear")])
+    fit = Fitter().fit_single(curve, model)
+    result = run_mcmc(fit, FitPlan([curve.id], settings=FitSettings()), [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=100, check_interval=50, seed=1))
+    assert any("Asymmetric Y errors" in text for text in result.configuration["warnings"])
+
+
+def test_independent_spectra_with_unknown_noise_need_separate_runs():
+    from curvemole.core.fit_records import baseline_for_curve
+
+    curves, models = [], {}
+    for seed, noise in ((1, 0.05), (2, 2.0)):
+        x = np.linspace(0, 10, 12)
+        curve = Curve(f"s{seed}", x, 1 + 2 * x + np.random.default_rng(seed).normal(0, noise, 12))
+        curves.append(curve)
+        models[curve.id] = Model(components=[Component.create("linear")])
+    plan = FitPlan([curve.id for curve in curves], settings=FitSettings())
+    fit = Fitter().fit(plan, curves, models)
+    settings = McmcSettings(max_steps=1500, seed=1)
+    with pytest.raises(FitError, match="own noise scale"):
+        run_mcmc(fit, plan, curves, models, settings=settings)
+    first = curves[0]
+    result = run_mcmc(baseline_for_curve(fit, first.id), FitPlan([first.id], settings=FitSettings()),
+                      [first], models, settings=settings)
+    path = result.parameter_paths[1]
+    assert result.samples[:, 1].std() == pytest.approx(fit.parameters[path].standard_error, rel=0.4)
+
+
+def test_a_burn_in_chosen_by_the_user_is_kept():
+    curve, model, fit, plan = _line()
+    result = run_mcmc(fit, plan, [curve], {curve.id: model},
+                      settings=McmcSettings(max_steps=8000, burn_in=4000, seed=1))
+    configuration = result.configuration
+    assert configuration["burn_in"] == 4000
+    assert configuration["steps"] > 4000 + 50 * configuration["max_autocorrelation_time"]
+    assert not any("burn-in" in text for text in configuration["warnings"])

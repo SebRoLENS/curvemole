@@ -308,6 +308,32 @@ def _parametric_noise(rng, minus, plus, *, weighted):
     return noise
 
 
+def check_analysis_settings(baseline: FitResult, plan: FitPlan, curves: Mapping[str, Curve]) -> None:
+    """Refuse a plan whose statistical settings differ from those of the baseline fit.
+
+    Only differences that change the objective or the noise model matter: the
+    solver, the seed or the confidence level may differ, and so may the X
+    treatment of data that have no usable ``sigma_x``.
+    """
+    from curvemole.core.x_uncertainty import IGNORE, fit_sigma_x
+
+    old, new = baseline.settings, plan.settings
+    if new.use_data_errors != old.use_data_errors or new.loss != old.loss:
+        raise FitError(_("Resampling must use the baseline's data weighting and loss."))
+    if new.loss != "linear" and new.f_scale != old.f_scale:
+        raise FitError(_("Resampling must use the baseline's robust loss scale."))
+
+    def x_method(settings, curve):
+        indices = baseline.curve_outputs[curve.id].indices
+        return settings.x_uncertainty if fit_sigma_x(curve, indices, settings) is not None else IGNORE
+
+    selected = [curves[cid] for cid in plan.curve_ids]
+    if any(x_method(old, curve) != x_method(new, curve) for curve in selected):
+        raise FitError(_("The analysis must treat X uncertainties as the baseline fit did."))
+    if any(absolute_noise_scale(old, [curve]) != absolute_noise_scale(new, [curve]) for curve in selected):
+        raise FitError(_("The analysis must treat the noise scale (absolute or estimated) as the baseline fit did."))
+
+
 def residual_inflation(baseline: FitResult, curve_ids: Sequence[str]) -> dict[str, float]:
     """Degrees-of-freedom correction for resampled least-squares residuals.
 
@@ -1068,10 +1094,7 @@ class UncertaintyAnalyzer:
             raise FitError(_("The resampling plan must include exactly the baseline spectra."))
         if (plan.mode == FitMode.GLOBAL) != (baseline.mode == FitMode.GLOBAL):
             raise FitError(_("The resampling plan must preserve the baseline's global coupling."))
-        if plan.settings.use_data_errors != baseline.settings.use_data_errors or plan.settings.loss != baseline.settings.loss:
-            raise FitError(_("Resampling must use the baseline's data weighting and loss."))
-        if plan.settings.loss != "linear" and plan.settings.f_scale != baseline.settings.f_scale:
-            raise FitError(_("Resampling must use the baseline's robust loss scale."))
+        check_analysis_settings(baseline, plan, curves)
         saved = baseline.provenance.get("plan")
         if saved and (plan.equal_contribution != saved["equal_contribution"] or any(
                 plan.spectrum_weights.get(cid, 1.0) != saved["spectrum_weights"].get(cid, 1.0)

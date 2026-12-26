@@ -244,7 +244,7 @@ class _Posterior:
                 chi_square, log_prior = self.chi_square_and_x_normalisation(vector)
             else:
                 chi_square, log_prior = self.chi_square(vector), 0.0
-            if self.priors:
+            if self.priors or self.problem.coordinates is not None:
                 values = self.problem.values(vector)
                 if self.problem.coordinates is not None:
                     # Uniform in the physical parameters, not in the solver coordinates.
@@ -299,12 +299,15 @@ class _ProcessMap:
 def _validate_inputs(baseline, plan, curves) -> None:
     if set(plan.curve_ids) != set(baseline.curve_outputs):
         raise FitError(_("The MCMC plan must include exactly the baseline spectra."))
+    from curvemole.core.uncertainty import check_analysis_settings
+
     if plan.settings.loss != "linear":
         raise FitError(_("Bayesian MCMC uses a Gaussian likelihood and does not support robust loss. "
                        "Refit with linear loss or use bootstrap."))
     if plan.equal_contribution or any(plan.spectrum_weights.get(cid, 1.0) != 1.0 for cid in plan.curve_ids):
         raise FitError(_("Bayesian MCMC requires a likelihood without arbitrary spectrum weights or "
                        "equal-contribution scaling."))
+    check_analysis_settings(baseline, plan, curves)
     for cid in plan.curve_ids:
         curve = curves[cid]
         if curve.has_correlated_y_errors:
