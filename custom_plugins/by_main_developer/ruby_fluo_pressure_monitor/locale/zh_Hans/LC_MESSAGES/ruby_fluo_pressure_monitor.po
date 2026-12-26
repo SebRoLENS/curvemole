@@ -16,31 +16,31 @@ msgid "Pressure uncertainty excludes the instrument's wavelength calibration unc
 msgstr "压力不确定度不包括仪器的波长校准不确定度。"
 
 msgid "Same as λ₀ — no conversion"
-msgstr ""
+msgstr "与 λ₀ 相同 — 不转换"
 
 msgid "Vacuum, with λ₀ in air — convert R1 to air"
-msgstr ""
+msgstr "真空，λ₀ 为空气中的值 — 将 R1 转换为空气波长"
 
 msgid "1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
 msgstr "仅包含 1σ 拟合不确定度；不包括温度、波长校准和压力标尺不确定度。固定本底被视为精确值。"
 
 msgid "sample temperature"
-msgstr ""
+msgstr "样品温度"
 
 msgid "reference temperature"
-msgstr ""
+msgstr "参考温度"
 
 msgid "reference wavelength λ₀"
-msgstr ""
+msgstr "参考波长 λ₀"
 
 msgid "wavelength calibration"
-msgstr ""
+msgstr "波长校准"
 
 msgid "Mao–Xu–Bell (1986) — up to 80 GPa"
 msgstr "Mao–Xu–Bell (1986) — 最高 80 GPa"
 
 msgid "The Mao–Xu–Bell scale is assessed as accurate within ±5% (Hemley et al., 2005); this is not a 1σ fit uncertainty."
-msgstr ""
+msgstr "Mao–Xu–Bell 标尺的准确度评估为 ±5% 以内（Hemley 等，2005）；这不是 1σ 拟合不确定度。"
 
 msgid "IPPS Ruby2020 — room temperature, up to 150 GPa"
 msgstr "IPPS Ruby2020 — 室温，最高 150 GPa"
@@ -59,7 +59,7 @@ msgstr "Datchi 等人 (2007) — 高温三次式，296–600 K"
 
 #, python-brace-format
 msgid "Reference: λ₀ = {reference} nm at {temperature} K. X axis: {medium}."
-msgstr ""
+msgstr "参考：λ₀ = {reference} nm（{temperature} K 时）。X 轴：{medium}。"
 
 msgid "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
 msgstr "拟合不确定度不可用（R1 已固定或协方差不可用）。仅包含 1σ 拟合不确定度；不包括温度、波长校准和压力标尺不确定度。固定本底被视为精确值。"
@@ -95,34 +95,34 @@ msgid "Pressure scale"
 msgstr "压力标尺"
 
 msgid "Use the Mao–Xu–Bell λ₀ below for both scales"
-msgstr ""
+msgstr "两种标尺都使用下方的 Mao–Xu–Bell λ₀"
 
 msgid "The X axis and λ₀ must be wavelengths in the same medium. The default λ₀ values agree with wavelengths in air. An axis in vacuum, used without conversion, adds about 0.5 GPa."
-msgstr ""
+msgstr "X 轴和 λ₀ 必须是同一介质中的波长。默认的 λ₀ 值与空气中的波长一致。真空波长轴若不转换，会使压力增加约 0.5 GPa。"
 
 msgid "X axis wavelengths"
-msgstr ""
+msgstr "X 轴波长"
 
 msgid "Fix the background after its initial fit (otherwise refine with the peaks)"
 msgstr "初始拟合后固定本底（否则与峰一起精修）"
 
 msgid "A separately fitted line can be pulled by the peak tails or by a curved background. The result reports when refining it with the peaks would change the pressure."
-msgstr ""
+msgstr "单独拟合的直线可能受峰尾或弯曲本底影响。如果与峰一起精修会改变压力，结果中会给出提示。"
 
 msgid "Correct the fit uncertainty for correlated noise"
-msgstr ""
+msgstr "针对相关噪声修正拟合不确定度"
 
 msgid "Widens the 1σ fit uncertainty when neighbouring background points are correlated, for example by smoothing or by the detector's resolution. The pressure does not change."
-msgstr ""
+msgstr "当相邻本底点相关时（例如由于平滑或探测器分辨率），增大 1σ 拟合不确定度。压力不变。"
 
 msgid "λ₀ was measured with the same instrument (its calibration error mostly cancels)"
-msgstr ""
+msgstr "λ₀ 用同一仪器测量（其校准误差大部分抵消）"
 
 msgid "Calculate full pressure uncertainty"
 msgstr "计算完整的压力不确定度"
 
 msgid "Combine fit, background and pressure-scale uncertainties with those entered above. Quantities left at 0 are not included."
-msgstr ""
+msgstr "将拟合、本底和压力标尺不确定度与上方输入的不确定度合并。保留为 0 的量不包括在内。"
 
 msgid ""
 "η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
@@ -132,6 +132,12 @@ msgid ""
 "is the Datchi (2007) reference; it is not derived from any imported spectrum.\n"
 "Shen et al. (2020) give the Ruby2020 λ₀ only as near 694.25 nm at ambient conditions, without a temperature."
 msgstr ""
+"η = 0：高斯型；η = 1：洛伦兹型。默认值为 0.5，拟合期间固定。\n"
+"Ragan：15–600 K。分段 Datchi：15–50 K 平台区，50–296 K 三次式，296–600 K 线性。\n"
+"高温 Datchi 三次式：296–600 K（来源延伸至 900 K）。不进行热外推。\n"
+"两个温度都必须在所选模型范围内。λ₀ = 694.281 nm（296 K 时）\n"
+"是 Datchi (2007) 的参考值；它并非源自任何导入的光谱。\n"
+"Shen 等（2020）仅说明 Ruby2020 的 λ₀ 在环境条件下约为 694.25 nm，未给出温度。"
 
 msgid "All coefficients (JSON)"
 msgstr "全部系数 (JSON)"
@@ -146,7 +152,7 @@ msgid "Ruby pressure uncertainty"
 msgstr "红宝石压力不确定度"
 
 msgid "Block length is capped within each uninterrupted background region. The combined 1σ uses the fit, background and published pressure-scale uncertainties, plus the temperature, λ₀ and wavelength-calibration uncertainties entered in “Calibration and fit settings…”. Those left at 0 are not included."
-msgstr ""
+msgstr "块长度在每个不间断的本底区域内受限。合并后的 1σ 使用拟合、本底和已发表的压力标尺不确定度，以及在“校准与拟合设置…”中输入的温度、λ₀ 和波长校准不确定度。保留为 0 的不包括在内。"
 
 msgid "No ruby analysis is available."
 msgstr "没有可用的红宝石分析。"
@@ -182,19 +188,19 @@ msgid "Unknown pressure scale."
 msgstr "未知的压力标尺。"
 
 msgid "Standard uncertainties cannot be negative."
-msgstr ""
+msgstr "标准不确定度不能为负。"
 
 msgid "The correlated-noise correction must be on or off."
-msgstr ""
+msgstr "相关噪声修正必须为开或关。"
 
 msgid "The same-instrument option must be on or off."
-msgstr ""
+msgstr "“同一仪器”选项必须为开或关。"
 
 msgid "Unknown wavelength medium of the X axis."
-msgstr ""
+msgstr "X 轴波长的介质未知。"
 
 msgid "The shared reference must be on or off."
-msgstr ""
+msgstr "共用参考必须为开或关。"
 
 msgid "Full pressure uncertainty must be on or off."
 msgstr "完整压力不确定度必须开启或关闭。"
@@ -259,7 +265,7 @@ msgstr "该直线与峰一起拟合，因此其不确定度已包含在拟合协
 
 #, python-brace-format
 msgid "Background bootstrap fits: {completed} of {requested} succeeded ({required} required)."
-msgstr ""
+msgstr "本底自助法拟合：{requested} 次中成功 {completed} 次（需要 {required} 次）。"
 
 #, python-brace-format
 msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to estimate a standard uncertainty."
@@ -269,11 +275,11 @@ msgid "Fit, background and pressure-scale standard uncertainties combined in qua
 msgstr "在假设各贡献相互独立的情况下，拟合、本底和压力标尺的标准不确定度按平方和开方合并。不包括温度和参考波长不确定度。"
 
 msgid "Pressure uncertainty includes the wavelength calibration uncertainty entered in the settings."
-msgstr ""
+msgstr "压力不确定度包括在设置中输入的波长校准不确定度。"
 
 #, python-brace-format
 msgid "The X axis is in {unit}: convert it to wavelength in nm first."
-msgstr ""
+msgstr "X 轴的单位为 {unit}：请先转换为以 nm 表示的波长。"
 
 msgid "The wavelength axis must be increasing and expressed in nm."
 msgstr "波长轴必须递增，并以 nm 表示。"
@@ -346,16 +352,16 @@ msgid "Outer doublet margin [nm]"
 msgstr "双峰外侧边距 [nm]"
 
 msgid "1σ of the sample temperature [K]"
-msgstr ""
+msgstr "样品温度的 1σ [K]"
 
 msgid "1σ of the reference temperature [K]"
-msgstr ""
+msgstr "参考温度的 1σ [K]"
 
 msgid "1σ of the reference wavelength λ₀ [nm]"
-msgstr ""
+msgstr "参考波长 λ₀ 的 1σ [nm]"
 
 msgid "1σ of the wavelength calibration [nm]"
-msgstr ""
+msgstr "波长校准的 1σ [nm]"
 
 msgid "Bootstrap replicas"
 msgstr "自助法重复样本数"
@@ -399,36 +405,36 @@ msgid "Above {limit} GPa: extrapolating the {scale} pressure scale."
 msgstr "高于 {limit} GPa：正在外推 {scale} 压力标尺。"
 
 msgid "Below 50 K the Ragan cubic turns back (up to 0.025 nm, about 0.07 GPa)."
-msgstr ""
+msgstr "低于 50 K 时，Ragan 三次式的走向反转（最多 0.025 nm，约 0.07 GPa）。"
 
 msgid "The Datchi correction jumps by 0.0095 nm (about 0.03 GPa) at 50 K."
-msgstr ""
+msgstr "Datchi 修正在 50 K 处有 0.0095 nm 的跳变（约 0.03 GPa）。"
 
 #, python-brace-format
 msgid "Background bootstrap unavailable. {reason}"
 msgstr "本底自助法不可用。{reason}"
 
 msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions."
-msgstr ""
+msgstr "在假设各贡献相互独立的情况下，拟合、本底、压力标尺和输入的不确定度按平方和开方合并。"
 
 msgid "Background fit did not converge."
 msgstr "本底拟合未收敛。"
 
 msgid "unknown — not included"
-msgstr ""
+msgstr "未知 — 不包括"
 
 msgid "Used by “Calculate full pressure uncertainty”. Leave it at 0 if unknown: the result then states that this contribution is not included."
-msgstr ""
+msgstr "用于“计算完整的压力不确定度”。如果未知请保留 0：结果会说明不包括该贡献。"
 
 #, python-brace-format
 msgid "λ₀ in use: {reference} nm at {temperature} K."
-msgstr ""
+msgstr "当前使用的 λ₀：{reference} nm（{temperature} K 时）。"
 
 msgid "Sample temperature"
 msgstr "样品温度"
 
 msgid "Apply to the selected ruby and to new acquisitions. Temperature, λ₀ and wavelength-calibration uncertainties count only if entered in the settings."
-msgstr ""
+msgstr "应用于所选红宝石和新的采集。温度、λ₀ 和波长校准不确定度只有在设置中输入后才计入。"
 
 msgid "Configure uncertainty"
 msgstr "配置不确定度"
@@ -458,7 +464,7 @@ msgid "Stop"
 msgstr "停止"
 
 msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues."
-msgstr ""
+msgstr "编辑此光谱，如有需要运行拟合，然后重新计算。监测将继续。"
 
 #, python-brace-format
 msgid "Pressure: {value} ± ? GPa (calculating uncertainty…)"
@@ -470,11 +476,11 @@ msgstr "标尺：最大 ±{percent}"
 
 #, python-brace-format
 msgid "The separately fitted background may bias this result: with the line refined together with the peaks, P = {free} GPa instead of {current} GPa. Check the background, or turn off “Fix the background” in the settings."
-msgstr ""
+msgstr "单独拟合的本底可能使该结果产生偏差：若直线与峰一起精修，P = {free} GPa，而不是 {current} GPa。请检查本底，或在设置中关闭“固定本底”。"
 
 #, python-brace-format
 msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions. Not entered and not included: {missing}."
-msgstr ""
+msgstr "在假设各贡献相互独立的情况下，拟合、本底、压力标尺和输入的不确定度按平方和开方合并。未输入且不包括：{missing}。"
 
 msgid "Configuration"
 msgstr "配置"
@@ -504,11 +510,11 @@ msgstr "{peak}：{parameter} 已达到其界限；请检查拟合。"
 
 #, python-brace-format
 msgid "Neighbouring background residuals are correlated: the 1σ fit uncertainty was multiplied by {factor}."
-msgstr ""
+msgstr "相邻本底残差相关：1σ 拟合不确定度已乘以 {factor}。"
 
 #, python-brace-format
 msgid "Neighbouring background residuals are correlated (lag-1 r = {r}), by the noise itself or because the background is not straight: the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
-msgstr ""
+msgstr "相邻本底残差相关（滞后 1 的 r = {r}），原因是噪声本身或本底不是直线：假设噪声独立的 1σ 拟合不确定度可能偏小约 {factor} 倍。设置中提供修正选项。"
 
 #, python-brace-format
 msgid "File ignored: filename does not contain {text}. Set the same filename filter in the File menu."
@@ -554,11 +560,11 @@ msgstr "{spectrum}：分析失败 — {reason}"
 
 #, python-brace-format
 msgid "⚠ The two scales have different λ₀: this alone changes the pressure by about {effect} GPa when you switch scale. Best: measure λ₀ on a ruby at ambient pressure with the same instrument."
-msgstr ""
+msgstr "⚠ 两种标尺的 λ₀ 不同：仅此一项，切换标尺时压力就会改变约 {effect} GPa。最佳做法：用同一仪器测量常压下红宝石的 λ₀。"
 
 #, python-brace-format
 msgid "New acquisitions use: T = {temperature} K; {scale}."
-msgstr ""
+msgstr "新的采集使用：T = {temperature} K；{scale}。"
 
 msgid "Another automatic import is running"
 msgstr "另一个自动导入正在运行"
@@ -591,4 +597,4 @@ msgstr "压力标尺 1σ = {uncertainty} GPa"
 
 #, python-brace-format
 msgid "{quantity}: 1σ = {uncertainty} GPa"
-msgstr ""
+msgstr "{quantity}：1σ = {uncertainty} GPa"
