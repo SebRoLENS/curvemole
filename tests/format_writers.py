@@ -100,11 +100,11 @@ def _opus_parameters(entries: dict) -> bytes:
 
 
 def write_opus(path: Path, x: np.ndarray, y: np.ndarray, *, reference: np.ndarray | None = None,
-               truncate: int = 0) -> Path:
+               truncate: int = 0, data_format: int = 1, scale: float = 1.0) -> Path:
     blocks = []  # (dtype, channel, text, payload)
-    status = {"DPF": 1, "NPT": len(y), "FXV": float(x[0]), "LXV": float(x[-1]), "CSF": 1.0,
+    status = {"DPF": data_format, "NPT": len(y), "FXV": float(x[0]), "LXV": float(x[-1]), "CSF": scale,
               "MXY": float(np.max(y)), "MNY": float(np.min(y)), "DXU": "WN", "DAT": "28/11/2026", "TIM": "10:20:30"}
-    blocks.append((15, 16, 0, np.asarray(y, "<f4").tobytes()))
+    blocks.append((15, 16, 0, np.asarray(y, "<i4" if data_format == 2 else "<f4").tobytes()))
     blocks.append((31, 16, 0, _opus_parameters(status)))
     if reference is not None:
         blocks.append((11, 4, 0, np.asarray(reference, "<f4").tobytes()))
