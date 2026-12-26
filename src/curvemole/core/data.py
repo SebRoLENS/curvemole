@@ -16,6 +16,12 @@ import numpy as np
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.expressions import SafeExpression
+from curvemole.core.filters import (
+    AFFINE_NORMALIZATIONS,
+    COEFFICIENT_NORMALIZATIONS,
+    LINEAR_FILTER_OPERATIONS,
+    scale_interval,
+)
 from curvemole.i18n import _
 
 DEFAULT_CURVE_COLOUR = "#0072B2"
@@ -117,10 +123,11 @@ class Mask:
         return self.current_ranges(x)
 
 
-def _scale_interval(minus, plus, factor):
-    magnitude = np.abs(factor)
-    return (np.where(factor < 0, plus, minus) * magnitude,
-            np.where(factor < 0, minus, plus) * magnitude)
+def _weight_errors(weight_sigma, weights):
+    """Errors carried by inverse-variance weights; NaN where the weight is zero."""
+    error = np.full_like(weights, np.nan)
+    np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
+    return error
 
 
 def _normalization(x, y, operation, parameters=None):
@@ -151,8 +158,8 @@ def _normalized_errors(minus, plus, normalized, scale, coefficients):
     # J = I / scale - outer(normalized, coefficients) / scale.
     # Sum the off-diagonal contribution without subtracting nearly equal variances.
     diagonal = (1 - normalized * coefficients) / scale
-    own_minus, own_plus = _scale_interval(minus, plus, diagonal)
-    low, high = _scale_interval(minus, plus, coefficients)
+    own_minus, own_plus = scale_interval(minus, plus, diagonal)
+    low, high = scale_interval(minus, plus, coefficients)
     low[coefficients == 0] = high[coefficients == 0] = 0.
 
     def other_norm(values):
@@ -164,15 +171,9 @@ def _normalized_errors(minus, plus, normalized, scale, coefficients):
         suffix = np.hypot.accumulate(np.r_[0., values[::-1]])[:-1][::-1]
         return np.hypot(prefix, suffix)
 
-    other_minus, other_plus = _scale_interval(other_norm(low), other_norm(high), -normalized / scale)
+    other_minus, other_plus = scale_interval(other_norm(low), other_norm(high), -normalized / scale)
     return np.hypot(own_minus, other_minus), np.hypot(own_plus, other_plus)
 
-
-_COEFFICIENT_NORMALIZATIONS = frozenset({
-    "normalize_max", "normalize_area", "normalize_peak", "normalize_interval_area", "normalize_interval_mean",
-})
-_AFFINE_NORMALIZATIONS = frozenset({"normalize_minmax", "normalize_snv"})
-_LINEAR_FILTERS = frozenset({"smooth", "derivative"})
 
 
 def _formula_partials(transformation, target, x, y, columns, labels, axes, sigma_x, sigma_y):
@@ -288,16 +289,16 @@ class Transformation:
                 x_new = result
             else:
                 y_new = result
-        elif op in _COEFFICIENT_NORMALIZATIONS:
+        elif op in COEFFICIENT_NORMALIZATIONS:
             scale, coefficients = _normalization(x_new, y_new, op, p)
             y_new /= scale
             if sigma_new is not None:
                 sigma_new, _unused = _normalized_errors(sigma_new, sigma_new, y_new, scale, coefficients)
-        elif op in _AFFINE_NORMALIZATIONS:
+        elif op in AFFINE_NORMALIZATIONS:
             from curvemole.core.filters import affine_normalization
 
             y_new, sigma_new, _unused = affine_normalization(y_new, op, sigma_new)
-        elif op in _LINEAR_FILTERS:
+        elif op in LINEAR_FILTER_OPERATIONS:
             from curvemole.core.filters import apply_filter, filter_matrix, propagate_filter
 
             matrix = filter_matrix(x_new, y_new, op, p)
@@ -929,7 +930,7 @@ class Curve:
                         if sigma_x is not None:
                             xy_covariance = xy_covariance + dx * sigma_x**2
                         if minus is not None:
-                            minus, plus = _scale_interval(minus, plus, dy)
+                            minus, plus = scale_interval(minus, plus, dy)
                             if sigma_x is not None:
                                 x_contribution = z * dx * sigma_x
                                 minus, plus = np.hypot(minus, x_contribution), np.hypot(plus, x_contribution)
@@ -947,7 +948,7 @@ class Curve:
                                             self.column_labels, column_axes)
                 else:
                     x, y, _unused = transformation.apply(x, y, None)
-            elif op in _LINEAR_FILTERS:
+            elif op in LINEAR_FILTER_OPERATIONS:
                 from curvemole.core.filters import apply_filter, filter_matrix, propagate_filter
 
                 matrix = filter_matrix(x, y, op, p)
@@ -961,11 +962,10 @@ class Curve:
                 if sigma is not None:
                     sigma, _unused = propagate_filter(matrix, sigma)
                 if weight_sigma is not None:
-                    error = np.full_like(weights, np.nan)
-                    np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
+                    error = _weight_errors(weight_sigma, weights)
                     error, _unused = propagate_filter(matrix, error)
                     weight_sigma = error * np.sqrt(np.maximum(weights, 0))
-            elif op in _AFFINE_NORMALIZATIONS:
+            elif op in AFFINE_NORMALIZATIONS:
                 from curvemole.core.filters import affine_normalization
 
                 correlated = True
@@ -975,13 +975,12 @@ class Curve:
                 elif sigma is not None:
                     y, sigma, _unused = affine_normalization(y, op, sigma)
                 elif weight_sigma is not None:
-                    error = np.full_like(weights, np.nan)
-                    np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
+                    error = _weight_errors(weight_sigma, weights)
                     y, error, _unused = affine_normalization(y, op, error)
                     weight_sigma = error * np.sqrt(np.maximum(weights, 0))
                 else:
                     y, _unused, _unused = affine_normalization(y, op)
-            elif op in _COEFFICIENT_NORMALIZATIONS:
+            elif op in COEFFICIENT_NORMALIZATIONS:
                 scale, coefficients = _normalization(x, y, op, p)
                 y = y / scale
                 correlated = True
@@ -991,8 +990,7 @@ class Curve:
                 if sigma is not None:
                     sigma, _unused = _normalized_errors(sigma, sigma, y, scale, coefficients)
                 if weight_sigma is not None:
-                    error = np.full_like(weights, np.nan)
-                    np.divide(weight_sigma, np.sqrt(np.maximum(weights, 0)), out=error, where=weights > 0)
+                    error = _weight_errors(weight_sigma, weights)
                     error, _unused = _normalized_errors(error, error, y, scale, coefficients)
                     weight_sigma = error * np.sqrt(np.maximum(weights, 0))
             else:
@@ -1009,7 +1007,7 @@ class Curve:
                     if sigma is not None:
                         next_sigma = sigma * np.abs(factor)
                 if minus is not None:
-                    minus, plus = _scale_interval(minus, plus, factor)
+                    minus, plus = scale_interval(minus, plus, factor)
                 if weight_sigma is not None:
                     weight_sigma = weight_sigma * np.abs(factor)
                 if op == "x_multiply":
@@ -1033,7 +1031,7 @@ class Curve:
                     else:
                         with np.errstate(divide="ignore", invalid="ignore"):
                             operand_factor = -next_y / transformation.operand
-                    other_minus, other_plus = _scale_interval(*transformation.operand_errors, operand_factor)
+                    other_minus, other_plus = scale_interval(*transformation.operand_errors, operand_factor)
                     correlated |= p.get("correlated_operand", False)
                     if minus is not None or p.get("asymmetric_operand", False):
                         from scipy.special import ndtri
@@ -1292,8 +1290,8 @@ def align_operand_with_errors(
         fraction = (target_x - sx[left]) / (sx[right] - sx[left])
         values = (1 - fraction) * sy[left] + fraction * sy[right]
         if errors is not None:
-            left_errors = _scale_interval(*errors[:, left], 1 - fraction)
-            right_errors = _scale_interval(*errors[:, right], fraction)
+            left_errors = scale_interval(*errors[:, left], 1 - fraction)
+            right_errors = scale_interval(*errors[:, right], fraction)
             # A point with zero weight contributes nothing, even if its error is unknown.
             left_errors = np.where(1 - fraction == 0, 0., left_errors)
             right_errors = np.where(fraction == 0, 0., right_errors)
@@ -1346,7 +1344,7 @@ def align_operand_with_errors(
                 basis = np.zeros((window.stop - window.start, len(indices)))
                 basis[indices - window.start, np.arange(len(indices))] = 1
                 weights = CubicSpline(sx[window], basis, extrapolate=extrapolate)(target_x[targets])
-                contributions = _scale_interval(*known_errors[:, None, indices], weights)
+                contributions = scale_interval(*known_errors[:, None, indices], weights)
                 interpolated_errors[:, targets] = np.hypot(
                     interpolated_errors[:, targets], np.hypot.reduce(contributions, axis=-1))
                 magnitude = np.abs(weights)
