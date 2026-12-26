@@ -324,6 +324,23 @@ def test_sitemap_lists_the_public_pages_and_robots_advertises_it(website, tmp_pa
 
         dist = Path(shutil.copytree(dist, tmp_path / 'dist'))
         archive_url = 'https://sebrolens.github.io/curvemole/news-archive-beta-1-1.html'
+        # Assembly also generates the localized core pages before the deploy
+        # snapshot tests run; emulate that snapshot here.
+        for locale in ('es', 'fr', 'it', 'zh_Hans'):
+            (dist / locale).mkdir(exist_ok=True)
+            for name in (
+                'index.html',
+                'download.html',
+                'documentation.html',
+                'quick-start.html',
+                'contact.html',
+                'privacy.html',
+            ):
+                suffix = '' if name == 'index.html' else name
+                url = f'https://sebrolens.github.io/curvemole/{locale}/{suffix}'
+                (dist / locale / name).write_text(
+                    f'<link rel="canonical" href="{url}">', encoding='utf-8'
+                )
         (dist / 'news-archive-beta-1-1.html').write_text(
             f'<link rel="canonical" href="{archive_url}">', encoding='utf-8')
         website.write_sitemap(dist)
@@ -335,11 +352,29 @@ def test_sitemap_lists_the_public_pages_and_robots_advertises_it(website, tmp_pa
         'news-archive.html', 'contact.html', 'privacy.html',
     }
     expected.update(path.name for path in dist.glob('news-archive-*.html'))
+    # A clean checkout has no localized pages; an assembled snapshot has
+    # exactly the core pages for each generated locale.
+    for locale in ('es', 'fr', 'it', 'zh_Hans'):
+        if (dist / locale).is_dir():
+            expected.update(
+                f'{locale}/{name}'
+                for name in (
+                    '',
+                    'download.html',
+                    'documentation.html',
+                    'quick-start.html',
+                    'contact.html',
+                    'privacy.html',
+                )
+            )
     assert set(urls) == {base + name for name in expected}
     assert len(urls) == len(set(urls))
     assert f'Sitemap: {base}sitemap.xml' in (dist / 'robots.txt').read_text(encoding='utf-8')
     for url in urls:
-        page = dist / (url.removeprefix(base) or 'index.html')
+        path = url.removeprefix(base)
+        if not path or path.endswith('/'):
+            path += 'index.html'
+        page = dist / path
         assert f'href="{url}"' in page.read_text(encoding='utf-8')
 
 
