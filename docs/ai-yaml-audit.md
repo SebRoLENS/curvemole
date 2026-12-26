@@ -1228,7 +1228,9 @@ print(outcome.outputs)                      # list[pathlib.Path]
 
 Exact runner signature:
 `run_workflow(path, *, trust_plugins: Collection[str] | Mapping[str, str | None] | None = None,
-registry: FunctionRegistry | None = None) -> WorkflowOutcome`.
+registry: FunctionRegistry | None = None, content: bytes | None = None) -> WorkflowOutcome`.
+`content` (1.7.2+) is the file's content when the caller already read and checked it;
+`path` still gives the folder of the relative paths.
 A `trust_plugins` mapping pins each plugin identifier to its reviewed source
 fingerprint (`None` accepts any source). Passing a registry permits caller-provided functions; check such a recipe with
 `validate_workflow(value, registry=registry)`. `dump_workflow(project,
