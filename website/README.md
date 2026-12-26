@@ -71,9 +71,11 @@ CurveMole Python engine and updates the version displayed beside their figures.
 [samplot](https://github.com/borlongioffei/samplot) draws those figures: each fit
 is exported as a CurveMole analysis bundle, which samplot opens as it would any
 CurveMole project, then exports the SVG and its `.sam` project in samplot's own
-style, changing only what samplot's interface offers. The job always installs the latest samplot from its GitHub `main`
-branch (`SAMPLOT_SOURCE` in `website.yml`; the `samplot` on PyPI is a different
-program) and records its version and commit in `assets/showcase-manifest.json`.
+style, changing only what samplot's interface offers. The job installs a pinned commit
+of samplot's GitHub `main` branch (`SAMPLOT_SOURCE` in `website.yml`; the `samplot` on
+PyPI is a different program) and records its version and commit in
+`assets/showcase-manifest.json`. To use a newer samplot, review its changes and update
+that commit.
 The hero animation uses the computed fits as its data. The experimental workspace screenshot opens
 the saved project and preserves its recorded fits.
 
@@ -113,11 +115,12 @@ Every non-release push to main validates the development manual, so a later
 website-only commit cannot bypass an earlier manual failure.
 
 Successful CI and Automatic release runs request publication. DOI synchronisation
-explicitly dispatches publication in integrated mode after its metadata write job
-has succeeded (or was skipped because metadata was already complete). This also
-retries publication on hourly DOI runs without relying on a second workflow-run event.
+explicitly dispatches publication in integrated mode only when it has changed the stable
+citation or the DOI in the release notes. Runs that find nothing new, including the one
+scheduled every six hours, leave the published site alone.
 If the DOI is still pending, deployment is skipped and the previous site remains
-online; a workflow warning reports the skip and the hourly DOI synchronisation retries. Manual publication and the legacy
+online; a workflow warning reports the skip, and the DOI synchronisation requests
+publication when it finds the DOI. Manual publication and the legacy
 screenshot entry point use standalone mode: they do not wait for the full CI.
 They still check the published release, tag, packages/manual and DOI, and execute
 the website tests and render fresh screenshots. Automatic publication keeps the
@@ -236,7 +239,8 @@ processing: verify the report's status and discovered-page count separately.
 
 When a beta publishes, the reusable workflow refreshes the website from a
 fresh `origin/main` snapshot. An explicit `[skip release] [website only]` push
-uses a separate queue and runs the Linux website tests before publication. The
+does the same through a separate queue. The Linux website tests check the finished
+snapshot before every publication. The
 overlay contains the release news and the validated quick-start materials.
 The stable release must have complete published packages and manual and a
 matching DOI. The publishing job regenerates the showcase screenshots, synthetic

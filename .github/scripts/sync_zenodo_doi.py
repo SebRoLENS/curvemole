@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import re
 import sys
@@ -79,10 +80,14 @@ def zenodo_records(query: str, *, all_versions: bool = False) -> list[dict]:
         with urllib.request.urlopen(request, timeout=30) as response:
             payload = json.load(response)
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", "replace").strip()
+        try:
+            detail = exc.read().decode("utf-8", "replace").strip()
+        except (OSError, http.client.HTTPException):
+            detail = "unreadable response"
         raise RuntimeError(f"Zenodo API returned HTTP {exc.code}: {detail}") from exc
-    except urllib.error.URLError as exc:
-        raise RuntimeError(f"Zenodo API request failed: {exc}") from exc
+    except (OSError, http.client.HTTPException, ValueError) as exc:
+        # URLError, timeouts and resets are OSErrors; a truncated body is a ValueError.
+        raise RuntimeError(f"Zenodo API request failed: {type(exc).__name__}: {exc}") from exc
     return ((payload.get("hits") or {}).get("hits") or [])
 
 

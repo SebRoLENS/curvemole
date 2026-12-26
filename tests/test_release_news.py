@@ -159,6 +159,27 @@ def test_news_snapshot_rejects_new_sources_but_allows_generated_ledgers(scripts,
             publisher.check_current(metadata)
 
 
+@pytest.mark.parametrize('stable_advanced', [False, True])
+def test_deploy_guard_checks_a_stable_snapshot_without_a_news_source(
+        scripts, repository, monkeypatch, stable_advanced):
+    _, _, publisher = scripts
+    monkeypatch.setattr(publisher, 'ROOT', repository)
+    source = git(repository, 'rev-parse', 'HEAD')
+    git(repository, 'update-ref', 'refs/remotes/origin/testing', commit(repository, 'Newer testing work'))
+    git(repository, 'update-ref', 'refs/remotes/origin/main', 'HEAD' if stable_advanced else source)
+    monkeypatch.setattr(sys, 'argv', ['website_news.py', '--check-current', '--source-sha', source,
+                                      '--news-source-sha', ''])
+    if stable_advanced:
+        with pytest.raises(ValueError, match='Stable source advanced'):
+            publisher.main()
+    else:
+        publisher.main()
+    # An output that is unexpectedly empty must stop the deployment.
+    monkeypatch.setattr(sys, 'argv', ['website_news.py', '--check-current', '--source-sha', ''])
+    with pytest.raises(SystemExit):
+        publisher.main()
+
+
 def test_news_pipeline_requires_validation_and_keeps_stable_release_separate():
     def load(name):
         return yaml.load((ROOT / '.github/workflows' / name).read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
@@ -180,10 +201,11 @@ def test_news_pipeline_requires_validation_and_keeps_stable_release_separate():
     assert job['permissions']['contents'] == 'read'
     commands = '\n'.join(step.get('run', '') for step in job['steps'])
     assert 'website_news.py --output' in commands
-    assert 'website_news.py --check-current' in commands
-    assert 'pytest -q tests/test_website_publication.py' in commands
+    assert 'pytest -q' in commands
+    guard = '\n'.join(step.get('run', '') for step in website['jobs']['deploy']['steps'])
+    assert 'website_news.py --check-current' in guard
     assert 'promote_testing' not in commands and 'git push' not in commands
-    assert website['concurrency']['group'] == 'github-pages'
+    assert website['concurrency'] == {'group': 'github-pages', 'cancel-in-progress': 'false', 'queue': 'max'}
 
 
 def test_news_overlay_ships_every_local_asset_the_localizer_references(scripts, monkeypatch):
