@@ -47,7 +47,7 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
 
     markers = workspace.plot.plot(
         node_x + x_offset,
-        np.asarray([y for _, y in workspace.placement.shown_points(selected)]) + y_offset,
+        np.asarray([point[1] for point in workspace.placement.shown_points(selected)]) + y_offset,
         pen=None,
         symbol="o",
         symbolSize=9,
@@ -103,7 +103,7 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
         except Exception:
             return
     shown = workspace.placement.shown_points(zip(preview_x, preview_y, strict=True))
-    preview_y = np.asarray([y for _, y in shown], dtype=float)
+    preview_y = np.asarray([point[1] for point in shown], dtype=float)
     finite = np.isfinite(preview_x) & np.isfinite(preview_y)
     if not np.any(finite):
         return
