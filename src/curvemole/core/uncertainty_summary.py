@@ -11,6 +11,7 @@ from curvemole.core.background_uncertainty import (
     background_uncertainty_note,
     background_uncertainty_record,
 )
+from curvemole.core.data import CurveState
 from curvemole.core.mcmc import x_likelihood_convention
 from curvemole.i18n import N_, _
 
@@ -100,7 +101,9 @@ def summarize(project, baseline, analysis, method, *, translate=True):
             curve_id, component_id, parameter_name = path.split(".", 2)
             curve = project.dataset.curve(curve_id)
             project.models[curve_id].component(component_id).parameters[parameter_name]
-            if (not background_is_current if background_treatment else curve.state.value == "Modified/outdated"):
+            # Any state but Fitted (a failed refit, for example) leaves the
+            # recorded analysis describing an earlier model or data.
+            if (not background_is_current if background_treatment else curve.state != CurveState.FITTED):
                 flag(1, tr(N_("Recorded result: data/model have changed since this fit; refit and rerun analysis.")))
         except (KeyError, ValueError):
             flag(2, tr(N_("The original spectrum/function no longer exists.")))
