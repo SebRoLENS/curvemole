@@ -15,12 +15,11 @@ from pathlib import Path
 
 import numpy as np
 
-from curvemole.core.data import Curve, CurveState
+from curvemole.core.data import Curve
 from curvemole.core.fitting import FitResult
 from curvemole.core.models import Model
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry, default_registry
-from curvemole.core.results_store import ResultKey
 from curvemole.i18n import _
 from curvemole.identifiers import CONCEPT_DOI, RRID
 from curvemole.version import __version__
@@ -465,38 +464,6 @@ def export_figure(
     return export_plot_snapshot(snapshot, path, dpi=dpi, width=width, height=height, transparent=transparent)
 
 
-def _curve_fit_result(
-    project: Project, curve: Curve, result: FitResult | None, *,
-    registry: FunctionRegistry, parameter_values: Mapping[str, float],
-) -> FitResult | None:
-    if curve.state != CurveState.FITTED:
-        return None
-    by_curve = project.results.get(ResultKey.FIT_BY_CURVE, {}).get(curve.id, {})
-    candidates = [result, project.results.get("fit:" + curve.id)]
-    if isinstance(by_curve, Mapping):
-        candidates.append(by_curve.get("baseline"))
-        if by_curve.get("global_key"):
-            candidates.append(project.results.get(ResultKey.GLOBAL_FIT_BASELINES, {}).get(by_curve["global_key"]))
-    candidates.append(project.results.get(ResultKey.LAST_FIT))
-    for candidate in candidates:
-        if not isinstance(candidate, FitResult) or curve.id not in candidate.curve_outputs:
-            continue
-        output = candidate.curve_outputs[curve.id]
-        indices = np.asarray(output.indices)
-        if np.any(indices < 0) or np.any(indices >= len(curve)):
-            continue
-        if not np.array_equal(output.x, curve.x[indices]) or not np.array_equal(output.observed, curve.y[indices]):
-            continue
-        model = project.models.get(curve.id)
-        if model is None:
-            continue
-        current = model.evaluate(curve.x, curve_id=curve.id, values=parameter_values, registry=registry)
-        if not np.allclose(output.fitted, current[indices], rtol=1e-8, atol=1e-10):
-            continue
-        return candidate
-    return None
-
-
 def _statistics_caption(result: FitResult | None, curve: Curve) -> str:
     if result is None:
         return ""
@@ -518,12 +485,14 @@ def generate_pdf_report(
     from matplotlib.backends.backend_pdf import PdfPages
 
     from curvemole.core.export.common import _registry_for_project
+    from curvemole.core.export.records import FitCurrency, recorded_fit
 
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     selected = list(project.curves if curves is None else curves)
     registry = registry or _registry_for_project(project)
     parameter_values = project.resolved_parameter_values()
+    currency = FitCurrency(project, parameter_values)
     with PdfPages(destination, metadata={"Title": title or project.name, "Creator": f"CurveMole {__version__}", "Subject": f"RRID:{RRID}; Concept DOI: {CONCEPT_DOI}"}) as pdf:
         for index, curve in enumerate(selected or [None], 1):
             figure = _export_figure(figsize=(9.0, 6.3), constrained_layout=True)
@@ -534,7 +503,8 @@ def generate_pdf_report(
                     include_residuals=True, include_error_bars=True, theme="light",
                 )
                 if curve is not None:
-                    statistic_text = _statistics_caption(_curve_fit_result(project, curve, result, registry=registry, parameter_values=parameter_values), curve)
+                    fit = recorded_fit(project, curve.id, result)
+                    statistic_text = _statistics_caption(fit if currency.is_current(curve, fit) else None, curve)
                     if statistic_text:
                         snapshot.caption += "\n" + statistic_text
                 _draw_snapshot(figure, snapshot, caption_y=.042)

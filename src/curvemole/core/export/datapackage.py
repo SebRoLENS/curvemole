@@ -100,7 +100,7 @@ _KNOWN: dict[str, dict[str, tuple[str, str]]] = {
     },
     "python/fit_statistics.csv": {
         "curve_id": ("string", "Curve key; empty for whole-fit statistics."), "curve": ("string", "Curve name."),
-        "scope": ("string", "last fit, last fit (<mode>) or recorded fit."),
+        "scope": ("string", "last fit, last fit (<mode>), recorded fit, or recorded fit (<mode>, <timestamp>) for the joint statistics of an earlier global fit."),
         "statistic": ("string", "Statistic name (N, k, chi_square, R_squared, AIC, BIC, ...)."),
         "value": ("number", "Statistic value."),
     },

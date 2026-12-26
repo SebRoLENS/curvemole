@@ -298,29 +298,38 @@ def _strip_units(frame: pd.DataFrame, unit_columns: Mapping[str, str]) -> dict[s
 
 
 def fit_statistics_rows(project: Project, result: FitResult | None) -> list[dict[str, Any]]:
+    """Long statistics table: ``result`` first, then the recorded fit of every other spectrum.
+
+    A global fit adds its joint statistics once, whether or not it is the last fit.
+    """
+    from curvemole.core.export.records import recorded_fit
+    from curvemole.core.fitting import FitMode
     from curvemole.core.results_store import ResultKey
 
     rows: list[dict[str, Any]] = []
     names = {curve.id: curve.name for curve in project.curves}
+
+    def add(curve_id: str, scope: str, statistics: Mapping[str, Any]) -> None:
+        rows.extend({"curve_id": curve_id, "curve": names.get(curve_id, curve_id), "scope": scope,
+                     "statistic": name, "value": value} for name, value in sorted(statistics.items()))
+
     seen = set()
     if result is not None:
         for curve_id, output in result.curve_outputs.items():
             seen.add(curve_id)
-            for name, value in sorted(output.statistics.items()):
-                rows.append({"curve_id": curve_id, "curve": names.get(curve_id, curve_id), "scope": "last fit",
-                             "statistic": name, "value": value})
-        for name, value in sorted(result.statistics.items()):
-            rows.append({"curve_id": "", "curve": "", "scope": f"last fit ({result.mode.value})",
-                         "statistic": name, "value": value})
-    from curvemole.core.fitting import FitResult as _FitResult
-
-    for curve_id, record in project.results.get(ResultKey.FIT_BY_CURVE, {}).items():
-        baseline = record.get("baseline") if isinstance(record, Mapping) else None
-        if curve_id in seen or not isinstance(baseline, _FitResult) or curve_id not in baseline.curve_outputs:
+            add(curve_id, "last fit", output.statistics)
+        add("", f"last fit ({result.mode.value})", result.statistics)
+    joint: dict[int, FitResult] = {}
+    for curve_id in dict.fromkeys([*project.results.get(ResultKey.FIT_BY_CURVE, {}), *names]):
+        fit = None if curve_id in seen else recorded_fit(project, curve_id)
+        if fit is None:
             continue
-        for name, value in sorted(baseline.curve_outputs[curve_id].statistics.items()):
-            rows.append({"curve_id": curve_id, "curve": names.get(curve_id, curve_id), "scope": "recorded fit",
-                         "statistic": name, "value": value})
+        add(curve_id, "recorded fit", fit.curve_outputs[curve_id].statistics)
+        if fit.mode == FitMode.GLOBAL and len(fit.curve_outputs) > 1:
+            joint[id(fit)] = fit
+    for fit in joint.values():
+        # The timestamp tells several global fits apart.
+        add("", f"recorded fit ({fit.mode.value}, {fit.timestamp})", fit.statistics)
     return rows
 
 

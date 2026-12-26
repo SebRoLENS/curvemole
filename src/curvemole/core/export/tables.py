@@ -466,7 +466,6 @@ def parameter_dataframe(
 
     currency = FitCurrency(project, parameter_values)
     fit = result if isinstance(result, FitResult) else None
-    incompatible: set[str] = currency.incompatible(fit) if fit is not None else set()
     for series in project.dataset.series:
         for curve in series.curves:
             model = project.models.get(curve.id)
@@ -475,23 +474,20 @@ def parameter_dataframe(
             derived = model.derived_quantities(
                 curve_id=curve.id, values=parameter_values, registry=registry
             )
-            compatible_data = curve.id not in incompatible
-            # Uncertainties stored on the parameters belong to the fit that set
-            # them; after an edit they no longer describe the current values.
+            # Uncertainties belong to the fit that produced them, whether read from
+            # ``result`` or stored on the parameters; after an edit they no longer
+            # describe the current values.
             stored_current = parameter_uncertainty_is_current(project, curve, result=fit, currency=currency)
             for component in model.display_components:
                 definition = registry.get(component.function_id)
                 component_derived = derived.get(component.id, {})
                 for name, parameter in component.parameters.items():
                     path = model.parameter_path(curve.id, component.id, name)
-                    estimate = estimates.get(path)
+                    estimate = estimates.get(path) if stored_current else None
                     value = float(parameter_values.get(path, parameter.value))
-                    compatible = compatible_data and (estimate is None or value == estimate.value)
-                    if not compatible:
-                        estimate = None
                     if estimate is not None:
                         error, ci_low, ci_high = estimate.standard_error, estimate.ci_low, estimate.ci_high
-                    elif compatible and stored_current:
+                    elif stored_current:
                         error, ci_low, ci_high = parameter.standard_error, parameter.ci_low, parameter.ci_high
                     else:
                         error = ci_low = ci_high = None
@@ -569,6 +565,7 @@ def export_function_parameters(
 ) -> Path:
     """Write fit errors and, when selected, separate analysis error bounds."""
     from curvemole.core.analysis_errors import DISPLAY_METHODS, analysis_error, selected_method
+    from curvemole.core.export.records import FitCurrency, parameter_uncertainty_is_current
 
     include_analysis = any(selected_method(project, curve.id) for curve in project.curves)
     # Logical column identities are independent of text labels. A literal
@@ -576,6 +573,7 @@ def export_function_parameters(
     columns = {}
     values = []
     resolved = project.resolved_parameter_values()
+    currency = FitCurrency(project, resolved)
     reserved = {component.name for model in project.models.values() for component in model.components}
     component_labels = {}
     used_fields = {}
@@ -583,6 +581,7 @@ def export_function_parameters(
         cells = {}
         model = project.models.get(curve.id)
         occurrences: dict[str, int] = {}
+        errors_current = parameter_uncertainty_is_current(project, curve, currency=currency)
         if model is not None:
             for component in model.display_components:
                 count = occurrences[component.name] = occurrences.get(component.name, 0) + 1
@@ -614,10 +613,10 @@ def export_function_parameters(
                         value = resolved.get(parameter_path, parameter.value)
                         error = parameter.standard_error
                         cells[identity, name, "value"] = _number(value)
-                        if error is not None and math.isfinite(error) and error >= 0:
+                        if errors_current and error is not None and math.isfinite(error) and error >= 0:
                             cells[identity, name, "err"] = _number(error)
                         if include_analysis:
-                            offsets = analysis_error(project, curve.id, parameter_path)
+                            offsets = analysis_error(project, curve.id, parameter_path) if errors_current else None
                             if offsets:
                                 cells[identity, name, "analysis_err_minus"] = _number(offsets[0])
                                 cells[identity, name, "analysis_err_plus"] = _number(offsets[1])
@@ -666,6 +665,8 @@ def export_parameter_covariances(
     Profile intervals are not covariance estimates and therefore have no matrix.
     """
     from curvemole.core.analysis_errors import selected_method
+    from curvemole.core.export.records import FitCurrency
+    from curvemole.core.fitting import FitMode
 
     destination = Path(parameter_path)
     directory = destination.with_name(destination.stem + "_covariance")
@@ -675,6 +676,7 @@ def export_parameter_covariances(
     manifest: list[tuple[str, str, str, str, str, str, int]] = []
     seen: set[tuple[str, str]] = set()
     names = {curve.id: curve.name for curve in project.curves}
+    currency = FitCurrency(project)
 
     def write_matrix(paths: list[str], matrix: np.ndarray, source: str,
                      method: str, scope: str, samples: int = 0) -> None:
@@ -710,12 +712,23 @@ def export_parameter_covariances(
                 if curve.id in curve_outputs:
                     fit = latest
                     key = "legacy-fit"
+        if isinstance(fit, FitResult) and not currency.is_current(curve, fit):
+            continue
         if fit is not None and (key, "fit") not in seen:
             seen.add((key, "fit"))
             paths = fit.free_parameter_paths if isinstance(fit, FitResult) else fit.get("free_parameter_paths", [])
-            covariance = fit.covariance if isinstance(fit, FitResult) else fit.get("covariance")
+            covariance = matrix_from_value(fit.covariance if isinstance(fit, FitResult) else fit.get("covariance"))
+            if covariance is not None and isinstance(fit, FitResult) and fit.mode != FitMode.GLOBAL:
+                # Each spectrum of a batch is described by its own block.
+                current = {item.id for item in project.curves
+                           if item.id in fit.curve_outputs and currency.is_current(item, fit)}
+                if len(current) < len(fit.curve_outputs):
+                    keep = [index for index, path in enumerate(paths) if path.rsplit(".", 2)[0] in current]
+                    paths = [paths[index] for index in keep]
+                    covariance = (covariance.submatrix(keep) if isinstance(covariance, BlockDiagonalMatrix)
+                                  else covariance[np.ix_(keep, keep)])
             if covariance is not None:
-                write_matrix(paths, matrix_from_value(covariance), "fit", "covariance",
+                write_matrix(paths, covariance, "fit", "covariance",
                              "global fit" if global_key is not None else
                              "batch fit" if len({path.split(".", 1)[0] for path in paths}) > 1 else "spectrum")
         method = selected_method(project, curve.id)
