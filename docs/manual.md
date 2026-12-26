@@ -1033,7 +1033,8 @@ Separated-spectrum mappings reuse column positions, so files with the same
 layout can have different headers. Each spectrum keeps the Y name from its
 own file. Ordinary batch mappings continue to use the selected column names.
 
-Files are imported in natural filename order: `scan_2` precedes `scan_10`, regardless
+Files are imported in natural filename order, as in workflows: `scan_2` precedes
+`scan_10`, and names starting with a digit precede names starting with a letter, regardless
 of the order returned by the file chooser.
 
 #### Calibrated SPE files
