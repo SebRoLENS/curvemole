@@ -270,12 +270,13 @@ class PluginHost:
                     if curve.state == CurveState.FITTED:
                         curve.state = CurveState.MODIFIED
                 after = self._snapshots.capture(after)
-                def restore(project: ProjectSnapshot) -> None:
-                    window.project = project.restore()
+                def restore(state: ProjectSnapshot, other: ProjectSnapshot) -> None:
+                    window.project = state.restore_over(window.project, other)
                     ids = {curve.id for curve in window.project.curves}
                     if window.active_curve_id not in ids:
                         window.active_curve_id = next(iter(ids), None)
-                window._push_change(entry.label, lambda: restore(after), lambda: restore(before),
+                window._push_change(entry.label, lambda: restore(after, before),
+                                    lambda: restore(before, after),
                                     modified_curve_ids=set())
             elif entry.kind == "plot_layers":
                 self.show_layer(entry, result)

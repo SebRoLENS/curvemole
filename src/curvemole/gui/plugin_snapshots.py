@@ -16,6 +16,23 @@ from typing import Any
 
 from curvemole.core.project import Project
 
+_SESSION_FIELDS = ("id", "path", "read_only")
+_OUTSIDE_UNDO_FIELDS = ("name", "notebook", "export_config", "custom_functions", "custom_formulas",
+                        "created_at", "application_version")
+_MISSING = object()
+
+
+def _merge_unchanged(state: dict, other: dict, live: dict) -> dict:
+    """``state`` for the keys that differ from ``other``, the live values for the rest."""
+    merged = dict(live)
+    for key in state.keys() | other.keys():
+        value = state.get(key, _MISSING)
+        if value is _MISSING:
+            merged.pop(key, None)
+        elif key not in other or value != other[key]:
+            merged[key] = value
+    return merged
+
 
 @dataclass(frozen=True, slots=True, weakref_slot=True)
 class _ArrayBuffer:
@@ -118,6 +135,27 @@ class ProjectSnapshot:
         project = object.__new__(Project)
         for name, value in self._fields.items():
             setattr(project, name, value.restore())
+        return project
+
+    def restore_over(self, live: Project, other: ProjectSnapshot) -> Project:
+        """This state for Undo/Redo of the change between it and ``other``.
+
+        The file the project belongs to is never undone: Save would then overwrite
+        the wrong one. Fields edited outside Undo (name, notebook, view options…)
+        keep their live value unless the undoable change itself altered them.
+        """
+        project = self.restore()
+        for name in _SESSION_FIELDS:
+            setattr(project, name, getattr(live, name))
+        project.revision = max(project.revision, live.revision)
+        for name in _OUTSIDE_UNDO_FIELDS:
+            if self._fields[name] is other._fields[name] or self.field(name) == other.field(name):
+                setattr(project, name, getattr(live, name))
+        own, others = project.ui_state, other.field("ui_state")
+        project.ui_state = _merge_unchanged(own, others, live.ui_state)
+        plugins = [state.get("plugin_data") or {} for state in (own, others, live.ui_state)]
+        if any(plugins):
+            project.ui_state["plugin_data"] = _merge_unchanged(*plugins)
         return project
 
     @property
