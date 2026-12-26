@@ -90,13 +90,17 @@ def _joint_statistics(fit: FitResult) -> dict[str, Any]:
 
 
 def fit_statistics_rows(project: Project, result: FitResult | None = None) -> list[dict[str, Any]]:
-    """Rows of :func:`fit_statistics_table` as dictionaries keyed by :data:`COLUMNS`."""
+    """Rows of :func:`fit_statistics_table` as dictionaries keyed by :data:`COLUMNS`.
+
+    A global-fit row also has ``curve_ids``, the spectra it covers.
+    """
     from curvemole.core.export.records import FitCurrency, recorded_fit
     from curvemole.core.fit_records import curve_outcome
     from curvemole.core.fitting import FitMode
 
     values: Mapping[str, float] = project.resolved_parameter_values()
     currency = FitCurrency(project, values)
+    curves = {curve.id: curve for curve in project.curves}
     rows: list[dict[str, Any]] = []
     global_fits: dict[int, tuple[FitResult, str]] = {}
     for series in project.dataset.series:
@@ -120,6 +124,10 @@ def fit_statistics_rows(project: Project, result: FitResult | None = None) -> li
         row.update(series=series_name, spectrum=f"Global fit ({count} spectra)", curve_id="",
                    scope="global fit", spectra=count, state="", fit_mode=fit.mode.value, fit_timestamp=fit.timestamp,
                    converged=bool(fit.success), evaluations=int(fit.evaluations))
+        # The joint statistics describe all spectra together: one change outdates them.
+        row.update(curve_ids=tuple(fit.curve_outputs),
+                   fit_current=all(cid in curves and bool(currency.is_current(curves[cid], fit))
+                                   for cid in fit.curve_outputs))
         row.update(_joint_statistics(fit))
         rows.append(row)
     return rows
@@ -132,9 +140,14 @@ def fit_statistics_table(project: Project, result: FitResult | None = None) -> p
     spectrum uses its latest recorded fit. Spectra without a fit keep their row
     with empty statistics. Missing values are ``pd.NA``.
     """
+    return rows_table(fit_statistics_rows(project, result))
+
+
+def rows_table(rows: list[dict[str, Any]]) -> pd.DataFrame:
+    """The table of :func:`fit_statistics_table` from already computed rows."""
     import pandas as pd
 
-    frame = pd.DataFrame(fit_statistics_rows(project, result), columns=list(COLUMNS))
+    frame = pd.DataFrame(rows, columns=list(COLUMNS))
     for column in ("fit_current", "converged"):
         frame[column] = frame[column].astype("boolean")
     for column in ("spectra", "evaluations", "N", "k", "degrees_of_freedom"):

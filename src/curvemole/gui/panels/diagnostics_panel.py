@@ -12,6 +12,10 @@ from PySide6.QtWidgets import (
 from curvemole.core.diagnostics import residual_diagnostics
 
 
+def _number(value: float | None) -> str:
+    return "—" if value is None else f"{value:.4g}"
+
+
 class DiagnosticsPanel(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -31,7 +35,12 @@ class DiagnosticsPanel(QWidget):
             return
         if residual is not self._last_residual:
             values = residual_diagnostics(residual, indices=indices, x=x).summary()
-            self._diagnostic_text = "\n".join(f"{key}: {value}" for key, value in values.items())
+            self._diagnostic_text = "\n".join([
+                self.tr("Durbin–Watson statistic: {value}").format(value=_number(values["durbin_watson"])),
+                self.tr("Lag-1 autocorrelation: {value}").format(value=_number(values["lag1_autocorrelation"])),
+                self.tr("Potential outliers: {count}").format(count=values["outlier_count"]),
+                *(f"⚠ {warning}" for warning in values["warnings"]),
+            ])
             self._last_residual = residual
         status = self.tr("Historical fit: the current spectrum or model no longer matches.") if historical else ""
         units = self.tr("Residuals standardized by recorded point errors") if standardized else self.tr("Raw residuals")

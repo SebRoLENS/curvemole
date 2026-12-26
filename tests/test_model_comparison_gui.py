@@ -165,6 +165,14 @@ def test_comparison_view_table_plot_and_export(window, tmp_path):
     assert (tmp_path / "table_f_tests.csv").exists()
     assert written.endswith("table.csv")
     assert one.id in {row.candidate_id for row in window.model_comparison.panel._result.rows}
+    # Both candidates stay selected when the view is refreshed.
+    panel.table.selectAll()
+    window.refresh_all()
+    assert sorted(panel.selected_candidate_ids()) == sorted([one.id, two.id])
+    # Without nested models, the F-test file of the export above must not stay as it was.
+    window.model_comparison.delete_candidates(curve_id, [two.id])
+    window.model_comparison.export_table(str(tmp_path / "table.csv"))
+    assert len((tmp_path / "table_f_tests.csv").read_text(encoding="utf-8").strip().splitlines()) == 1
 
 
 def test_fit_candidate_on_series_does_not_change_models(window):

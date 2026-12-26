@@ -4219,7 +4219,8 @@ tools (Section 5.6) and updates as the project changes.
   Double-click a row to select that spectrum in the Spectra list and the plot.
 - Rows of an outdated fit, whose data, model or parameter values changed after
   fitting, are greyed: they still show the statistics of the fit as it was
-  recorded. Refit to update them.
+  recorded. Refit to update them. A global-fit row is outdated when any of its spectra
+  is, and is shown with the series of each of them.
 - **Show** limits the table to the selected series, and **Hide spectra without a
   fit** removes empty rows.
 - **Copy** (or Ctrl+C) copies the selected rows, or all shown rows, as
@@ -7118,12 +7119,13 @@ chi-square and information criteria. Spectra of a global fit have empty `k`, `de
 `reduced_chi_square` and information criteria (parameters are shared); the
 global-fit row holds the joint values. `chi_square` falls back to the weighted
 residual sum when no likelihood is defined. `fit_current` is False when data,
-model or values changed after fitting; the recorded statistics are kept. A
+model or values changed after fitting (on a global-fit row, those of any of its
+spectra); the recorded statistics are kept. A
 spectrum without a fit keeps its row with missing values. Dtypes: `boolean` for
 `fit_current`/`converged`, `Int64` for `spectra`, `evaluations`, `N`, `k`,
 `degrees_of_freedom`, `Float64` for the other statistics; missing values are
 `pd.NA`. `fit_statistics_rows(project, result=None)` returns the same rows as
-dictionaries.
+dictionaries, with the `curve_ids` of a global fit on its row.
 
 `result.to_dict(arrays=False)` omits sampled curve/matrix arrays;
 `to_dict(arrays=True)` includes them. `FitResult.from_dict(mapping)` restores

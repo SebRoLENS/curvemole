@@ -115,7 +115,7 @@ _KNOWN: dict[str, dict[str, tuple[str, str]]] = {
         "scope": ("string", "spectrum or global fit."),
         "spectra": ("integer", "Number of spectra the row covers: 1 for a fitted spectrum, the number of spectra of the fit on a global-fit row; empty without a fit."),
         "state": ("string", "Fit state of the spectrum; empty on global-fit rows."),
-        "fit_current": ("boolean", "The recorded fit still describes the current data, model and values; empty without a fit and on global-fit rows."),
+        "fit_current": ("boolean", "The recorded fit still describes the current data, model and values; for a global fit, all its spectra. Empty without a fit."),
         "fit_mode": ("string", "independent, copy, sequential or global; empty without a fit."),
         "fit_timestamp": ("string", "ISO-8601 UTC timestamp of the recorded fit."),
         "converged": ("boolean", "The optimizer reported success for this spectrum's fit (for the whole fit on global-fit rows)."),
