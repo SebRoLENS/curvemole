@@ -123,9 +123,15 @@ def install_documents(version: str, directory: Path, root: Path = Path(".")) -> 
 def publish(version: str, directory: Path) -> None:
     if not re.fullmatch(r"\d+\.\d+\.\d+b[1-9]\d*", version):
         raise ValueError("Only beta versions may use this publisher")
-    # Validate all required platform artifacts before creating any public release.
+    from runpy import run_path
+
+    # The macOS builds report whether they were signed; the reports are not assets.
+    signing = {}
     for status in directory.glob("macos-signing-*.json"):
+        signing[status.stem.removeprefix("macos-signing-")] = json.loads(
+            status.read_text(encoding="utf-8"))["signed"]
         status.unlink()
+    # Validate all required platform artifacts before creating any public release.
     generated = {"SHA256SUMS.txt", "beta-notes.md"}
     files = {path.name: path for path in directory.iterdir()
              if path.is_file() and path.name not in generated}
@@ -142,10 +148,9 @@ def publish(version: str, directory: Path) -> None:
     downloads = f"https://github.com/{repository}/releases/download/{tag}/CurveMole-{version}"
     # Release-specific notes are derived from the previous published beta tag.
     # No manual list or stale description can leak into another beta.
-    from runpy import run_path
-
     history = run_path(str(Path(__file__).with_name("changelog_tools.py")))
     previous, changes = history["beta_changes"](source, version=version)
+    signing_note = run_path(str(Path(__file__).with_name("release_assets.py")))["signing_summary"](signing)
     compare = f"https://github.com/{repository}/compare/{previous}...{source}"
     notes = directory / "beta-notes.md"
     notes.write_text(
@@ -160,7 +165,7 @@ def publish(version: str, directory: Path) -> None:
         "Older versions are not recommended; advanced users may download and install a chosen "
         "version from the GitHub repository.\n\n"
         f"Source: `{source}` on `testing`. Verify downloads against `SHA256SUMS.txt`.\n\n"
-        "Windows and macOS packages are unsigned, as with the stable channel.\n\n"
+        f"{signing_note}\n\n"
         f"**Documentation:** [Manual PDF]({downloads}-User-Manual.pdf) · "
         f"[LaTeX]({downloads}-User-Manual.tex) · "
         f"[AI Python audit]({downloads}-AI-Python-Audit.md) · "

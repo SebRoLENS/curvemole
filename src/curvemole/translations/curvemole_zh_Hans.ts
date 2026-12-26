@@ -2115,7 +2115,7 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Activate the paused spectrum, or a fitted spectrum earlier in this sequence, before continuing.</source>
-        <translation type="unfinished"></translation>
+        <translation>继续之前，请激活已暂停的光谱，或此序列中较早的已拟合光谱。</translation>
     </message>
     <message>
         <source>Sequential fit completed: no remaining spectra.</source>
@@ -2177,8 +2177,8 @@ Trust and execute this plugin now?</source>
     </message>
     <message numerus="yes">
         <source>Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own values and started from them, not from the previous spectrum. Remove them from the targets to propagate the source values.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>拟合已完成。在 %n 个光谱上，复制的函数已经存在：它们保留了自己的值并从这些值开始，而不是从前一个光谱开始。请从目标中删除它们以传播来源值。</numerusform>
         </translation>
     </message>
     <message>
@@ -5059,7 +5059,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>{verdict} {caveat}</source>
-        <translation type="unfinished"></translation>
+        <translation>{verdict} {caveat}</translation>
     </message>
     <message>
         <source>Next: “{name}” with Δ{criterion} = {delta} ({support}) and ΔBIC = {bic} ({evidence}).</source>
@@ -6383,13 +6383,15 @@ Open File → Plugin Manager to review, enable or remove them.
     </message>
     <message>
         <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
-        <translation type="unfinished"></translation>
+        <translation>权限：无。该插件未声明任何系统访问；CurveMole 会阻止未声明的网络使用、程序运行和文件更改，这是一种安全检查，而不是安全沙箱。</translation>
     </message>
     <message>
         <source>Permissions requested:
 {permissions}
 CurveMole enforces this list as a safety check, not as a security sandbox.</source>
-        <translation type="unfinished"></translation>
+        <translation>请求的权限：
+{permissions}
+CurveMole 强制执行此列表，这是一种安全检查，而不是安全沙箱。</translation>
     </message>
     <message>
         <source>The plugin plot session is no longer current.</source>
@@ -6501,7 +6503,7 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
-        <translation type="unfinished"></translation>
+        <translation>权限：目录中未列出；您将在插件运行前审查这些权限。</translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6707,7 +6709,11 @@ Install this update and trust its permissions?</source>
 {requested}
 
 Install this plugin and trust its permissions?</source>
-        <translation type="unfinished"></translation>
+        <translation>目录未列出 {plugin} 的权限。其清单声明：
+
+{requested}
+
+是否安装此插件并信任其权限？</translation>
     </message>
     <message>
         <source>Could not load the catalog: {error}</source>
@@ -6727,7 +6733,7 @@ Install this plugin and trust its permissions?</source>
     </message>
     <message>
         <source>Installation cancelled: its permissions were not approved.</source>
-        <translation type="unfinished"></translation>
+        <translation>安装已取消：其权限未获批准。</translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>
@@ -7279,7 +7285,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>The normalized change cannot exceed 200 %; at 200 % this monitor never pauses.</source>
-        <translation type="unfinished"></translation>
+        <translation>归一化变化不能超过 200 %；设为 200 % 时，此监视器永远不会暂停。</translation>
     </message>
     <message>
         <source>Maximum normalized parameter change</source>
@@ -7827,7 +7833,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Each output is named &lt;spectrum&gt;_curvemole.&lt;original extension&gt;. The original delimiter is retained when possible; otherwise a tab-delimited table is used.</source>
-        <translation>每个输出命名为 &lt;spectrum&gt;_curvemole.&lt;original extension&gt;。尽可能保留原始分隔符；否则使用制表符分隔表。</translation>
+        <translation>每个输出命名为 &lt;光谱&gt;_curvemole.&lt;原始扩展名&gt;。尽可能保留原始分隔符；否则使用制表符分隔表。</translation>
     </message>
     <message>
         <source>Choose export folder</source>
@@ -8247,7 +8253,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>The release download is not a trusted GitHub release file.</source>
-        <translation type="unfinished"></translation>
+        <translation>该下载不是受信任的 GitHub 发布文件。</translation>
     </message>
     <message>
         <source>The running CurveMole executable could not be identified.</source>
@@ -8295,7 +8301,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>The downloaded update is larger than the release declares.</source>
-        <translation type="unfinished"></translation>
+        <translation>下载的更新大于发布声明的大小。</translation>
     </message>
     <message>
         <source>The downloaded update could not be located.</source>
@@ -8307,11 +8313,11 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>The downloaded update does not have the size the release declares.</source>
-        <translation type="unfinished"></translation>
+        <translation>下载的更新与发布声明的大小不符。</translation>
     </message>
     <message>
         <source>The update was redirected away from GitHub&apos;s release servers.</source>
-        <translation type="unfinished"></translation>
+        <translation>更新被重定向到 GitHub 发布服务器之外。</translation>
     </message>
     <message>
         <source>Could not check for CurveMole updates: {error}</source>

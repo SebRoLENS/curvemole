@@ -37,7 +37,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QPushButton,
     QRadioButton,
-    QSpinBox,
     QSplitter,
     QToolBar,
     QToolButton,
@@ -55,6 +54,7 @@ from curvemole.core.background_estimation import (
     suggest_background,
 )
 from curvemole.core.errors import CurveMoleError
+from curvemole.core.number_parsing import parse_number
 from curvemole.core.tabulated_background import (
     component_status,
     describe,
@@ -66,6 +66,7 @@ from curvemole.core.tabulated_background import (
 )
 from curvemole.core.transactions import ModelEdit, model_state
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.gui.number_input import IntegerSpinBox, numbers_accepted
 from curvemole.gui.windowing import transient_widget
 from curvemole.i18n import N_, _
 
@@ -80,6 +81,11 @@ def _format_number(value: Any) -> str:
     if number != 0 and (abs(number) >= 1e5 or abs(number) < 1e-3):
         return f"{number:.6g}"
     return f"{number:.10g}"
+
+
+#: Three-parameter Tougaard constants for polymers, in eV² (S. Tougaard, Surf. Interface
+#: Anal. 25 (1997) 137-154; also listed in the QUASES-Tougaard manual).
+TOUGAARD_POLYMERS = {"B": 434.0, "C": 551.0, "D": 436.0}
 
 
 class BackgroundGuideDialog(QDialog):
@@ -159,6 +165,7 @@ class AutomaticBackgroundDialog(QDialog):
         self._region: pg.LinearRegionItem | None = None
         self._updating = False
         self.last_preview: np.ndarray | None = None
+        self.preview_notes: list[str] = []
         self.preview_error = ""
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -361,9 +368,11 @@ class AutomaticBackgroundDialog(QDialog):
                 editor.addItem(self._choice_label(parameter.name, choice), choice)
             editor.setCurrentIndex(max(0, editor.findData(parameter.default)))
             editor.currentIndexChanged.connect(self.schedule_preview)
+            if parameter.name == "variant":
+                editor.currentIndexChanged.connect(self._cross_section_changed)
             return editor
         if parameter.kind == "int":
-            editor = QSpinBox()
+            editor = IntegerSpinBox()
             editor.setRange(int(parameter.minimum if parameter.minimum is not None else -10**9),
                             int(parameter.maximum if parameter.maximum is not None else 10**9))
             editor.setValue(int(parameter.default))
@@ -376,6 +385,21 @@ class AutomaticBackgroundDialog(QDialog):
         if parameter.name in {"start", "end"}:
             editor.textChanged.connect(self._window_fields_changed)
         return editor
+
+    def _cross_section_changed(self, *_args: Any) -> None:
+        """Offer constants that belong to the chosen cross-section, unless the user typed others."""
+        variant = self._editors.get("variant")
+        if self._updating or not isinstance(variant, QComboBox):
+            return
+        defaults = self.algorithm().defaults()
+        universal = {name: defaults[name] for name in TOUGAARD_POLYMERS}
+        old, new = ((universal, TOUGAARD_POLYMERS) if variant.currentData() == "3"
+                    else (TOUGAARD_POLYMERS, universal))
+        editors = {name: self._editors.get(name) for name in new}
+        if all(isinstance(editor, QLineEdit) and editor.text().strip() == _format_number(old[name])
+               for name, editor in editors.items()):
+            for name, editor in editors.items():
+                editor.setText(_format_number(new[name]))
 
     def _choice_label(self, name: str, choice: str) -> str:
         labels = {
@@ -396,7 +420,7 @@ class AutomaticBackgroundDialog(QDialog):
                 values[parameter.name] = editor.isChecked()
             elif isinstance(editor, QComboBox):
                 values[parameter.name] = editor.currentData()
-            elif isinstance(editor, QSpinBox):
+            elif isinstance(editor, IntegerSpinBox):
                 values[parameter.name] = editor.value()
             elif isinstance(editor, QLineEdit):
                 text = editor.text().strip()
@@ -416,7 +440,7 @@ class AutomaticBackgroundDialog(QDialog):
                     editor.setChecked(bool(value))
                 elif isinstance(editor, QComboBox):
                     editor.setCurrentIndex(max(0, editor.findData(str(value))))
-                elif isinstance(editor, QSpinBox):
+                elif isinstance(editor, IntegerSpinBox):
                     editor.setValue(int(value))
                 elif isinstance(editor, QLineEdit):
                     editor.setText(_format_number(value))
@@ -483,7 +507,7 @@ class AutomaticBackgroundDialog(QDialog):
             editor = self._editors.get(name)
             try:
                 text = editor.text().strip() if isinstance(editor, QLineEdit) else ""
-                bounds.append(float(text) if text else float(fallback(curve.x)) if curve is not None else 0.0)
+                bounds.append(parse_number(text) if text else float(fallback(curve.x)) if curve is not None else 0.0)
             except ValueError:
                 return
         workspace = self.window.plot_workspace
@@ -528,10 +552,12 @@ class AutomaticBackgroundDialog(QDialog):
         if curve is None:
             self._clear_preview_curve()
             return
+        self.preview_notes = []
         try:
             baseline = estimate_for_curve(curve, self.algorithm().identifier, self.parameters(),
                                           respect_masks=self.respect_masks.isChecked(),
-                                          respect_fit_ranges=self.respect_masks.isChecked())
+                                          respect_fit_ranges=self.respect_masks.isChecked(),
+                                          notes=self.preview_notes)
         except (CurveMoleError, ValueError, FloatingPointError, np.linalg.LinAlgError) as exc:
             self.last_preview = None
             self.preview_error = str(exc)
@@ -568,7 +594,7 @@ class AutomaticBackgroundDialog(QDialog):
             return
         model = self.window.project.models.get(curve.id)
         existing = [component for component in (model.components if model else []) if is_automatic(component)]
-        messages = []
+        messages = [self.tr("Warning: {message}").format(message=note) for note in self.preview_notes]
         for component in existing:
             state = component_status(curve, component)
             if state == "subtracted":
@@ -599,6 +625,8 @@ class AutomaticBackgroundDialog(QDialog):
 
     # -- apply -----------------------------------------------------------
     def apply(self) -> bool:
+        if not numbers_accepted(self):
+            return False
         window = self.window
         try:
             parameters = self.parameters()
@@ -718,6 +746,7 @@ class AutomaticBackgroundController(QObject):
         before: dict[str, dict[str, Any]] = {}
         after: dict[str, dict[str, Any]] = {}
         failures: list[str] = []
+        notes: list[str] = []
         for curve_id in curve_ids:
             try:
                 curve = project.dataset.curve(curve_id)
@@ -736,6 +765,8 @@ class AutomaticBackgroundController(QObject):
             if working is None:
                 working = project.model_for(curve_id).clone()
                 original = model_state(project.models[curve_id])
+            notes.extend(window.tr("{name}: {error}").format(name=curve.name, error=note)
+                         for note in component.metadata.get("estimate_warnings", ()))
             install_component(working, curve, component, replace=replace)
             before[curve_id] = original
             after[curve_id] = model_state(working)
@@ -748,7 +779,10 @@ class AutomaticBackgroundController(QObject):
             ModelEdit(before, after), window.tr("Add automatic background to %n spectrum/spectra", "", count))
         if failures:
             window._notify(window.tr("Automatic background added to %n spectrum/spectra; some failed:\n{failures}",
-                                     "", count).format(failures="\n".join(failures)), warning=True)
+                                     "", count).format(failures="\n".join([*failures, *notes])), warning=True)
+        elif notes:
+            window._notify(window.tr("Automatic background added to %n spectrum/spectra; check the result:\n{notes}",
+                                     "", count).format(notes="\n".join(notes)), warning=True)
         else:
             window._notify(window.tr("Automatic background added to %n spectrum/spectra.", "", count))
         return True
@@ -782,6 +816,8 @@ class AutomaticBackgroundController(QObject):
                 try:
                     recompute_component(curve, component)
                     changed = True
+                    skipped.extend(window.tr("{name}: {error}").format(name=curve.name, error=note)
+                                   for note in component.metadata.get("estimate_warnings", ()))
                 except (CurveMoleError, ValueError, np.linalg.LinAlgError) as exc:
                     skipped.append(window.tr("{name}: {error}").format(name=curve.name, error=exc))
             if changed:

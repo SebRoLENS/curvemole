@@ -482,3 +482,26 @@ def test_windows_helper_without_a_versioned_destination_removes_no_release(tmp_p
     current = tmp_path / "CurveMole.exe"
     script = windows_update_script(current, current, tmp_path / "source.exe", parent_pid=123)
     assert "Remove-WithRetry $_.FullName" not in script
+
+
+@pytest.mark.parametrize("frozen, inside, own", [(True, True, True), (True, False, False), (False, True, False)])
+def test_only_the_appimage_containing_this_program_is_recognised(tmp_path, monkeypatch, frozen, inside, own):
+    """A terminal or editor AppImage passes its APPIMAGE on to CurveMole; never replace that file."""
+    from curvemole.gui.desktop_integration import current_appimage
+    from curvemole.gui.update_platform import _running_desktop_binary
+
+    appimage = tmp_path / "Program.AppImage"
+    appimage.write_bytes(b"program")
+    mount = tmp_path / "mount"
+    executable = (mount / "usr/lib/curvemole" if inside else tmp_path) / "CurveMole"
+    executable.parent.mkdir(parents=True, exist_ok=True)
+    executable.touch()
+    mount.mkdir(exist_ok=True)
+    monkeypatch.setattr("platform.system", lambda: "Linux")
+    monkeypatch.setattr("sys.frozen", frozen, raising=False)
+    monkeypatch.setattr("sys.executable", str(executable))
+    monkeypatch.setenv("APPIMAGE", str(appimage))
+    monkeypatch.setenv("APPDIR", str(mount))
+    assert _running_desktop_binary() == current_appimage() == (appimage if own else None)
+    monkeypatch.delenv("APPDIR")
+    assert _running_desktop_binary() is None

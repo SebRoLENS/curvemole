@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from PySide6.QtWidgets import QInputDialog, QMessageBox
+from PySide6.QtWidgets import QMessageBox
 
 import curvemole.gui.main_window as main_window_module
 from curvemole import Curve, Project
@@ -86,7 +86,7 @@ def test_activating_a_series_updates_worksheet_and_diagnostics(window, monkeypat
 
 
 def test_mask_tolerance_is_refused_on_a_read_only_project(window, monkeypatch):
-    monkeypatch.setattr(QInputDialog, "getDouble", lambda *args: (0.5, True))
+    monkeypatch.setattr("curvemole.gui.main_window.get_number", lambda *args: (0.5, True))
     window.project.read_only = True
     window.set_mask_tolerance()
     assert "mask_transfer_tolerance" not in window.project.ui_state

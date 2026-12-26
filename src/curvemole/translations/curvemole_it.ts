@@ -1247,7 +1247,7 @@ Sei sicuro? Verranno rimossi dal progetto anche tutti i dati di questa serie. L&
     </message>
     <message>
         <source>Smooth model curves (CSV)</source>
-        <translation>Curve del modello continue (CSV)</translation>
+        <translation>Curve del modello su griglia fitta (CSV)</translation>
     </message>
     <message>
         <source>python/model_grid.csv: current models, functions and confidence bands on a dense X grid, for smooth curves in other plotting software.</source>
@@ -1965,7 +1965,7 @@ Considerare attendibile ed eseguire ora questo plugin?</translation>
     </message>
     <message>
         <source>Plugin panel was already closed.</source>
-        <translation>Il pannello dei plugin era già chiuso.</translation>
+        <translation>Il pannello del plugin era già chiuso.</translation>
     </message>
     <message>
         <source>Apply alternative minimum</source>
@@ -2125,7 +2125,7 @@ Considerare attendibile ed eseguire ora questo plugin?</translation>
     </message>
     <message>
         <source>Activate the paused spectrum, or a fitted spectrum earlier in this sequence, before continuing.</source>
-        <translation type="unfinished"></translation>
+        <translation>Prima di continuare, attiva lo spettro in pausa o uno spettro precedente della sequenza già sottoposto a fit.</translation>
     </message>
     <message>
         <source>Sequential fit completed: no remaining spectra.</source>
@@ -2188,9 +2188,9 @@ Considerare attendibile ed eseguire ora questo plugin?</translation>
     </message>
     <message numerus="yes">
         <source>Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own values and started from them, not from the previous spectrum. Remove them from the targets to propagate the source values.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Fit completato. In %n spettro le funzioni copiate esistevano già: hanno mantenuto i propri valori e sono partite da quelli, non dallo spettro precedente. Rimuovile dagli spettri di destinazione per propagare i valori di origine.</numerusform>
+            <numerusform>Fit completato. In %n spettri le funzioni copiate esistevano già: hanno mantenuto i propri valori e sono partite da quelli, non dallo spettro precedente. Rimuovile dagli spettri di destinazione per propagare i valori di origine.</numerusform>
         </translation>
     </message>
     <message>
@@ -5082,7 +5082,7 @@ Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
     </message>
     <message>
         <source>{verdict} {caveat}</source>
-        <translation type="unfinished"></translation>
+        <translation>{verdict} {caveat}</translation>
     </message>
     <message>
         <source>Next: “{name}” with Δ{criterion} = {delta} ({support}) and ΔBIC = {bic} ({evidence}).</source>
@@ -5096,7 +5096,7 @@ Salvato: {created}</translation>
     </message>
     <message>
         <source>Applies to all currently selected functions. Marks them as background without subtracting them or changing whether they are enabled.</source>
-        <translation>Si applica a tutte le funzioni attualmente selezionate. Le contrassegna come fondo senza sottrarle e senza cambiare se sono abilitate.</translation>
+        <translation>Si applica a tutte le funzioni attualmente selezionate. Le contrassegna come fondo senza sottrarle e senza cambiare se sono attive.</translation>
     </message>
     <message>
         <source>No active curve</source>
@@ -5252,7 +5252,7 @@ Salvato: {created}</translation>
     </message>
     <message>
         <source>Select functions in the displayed list for editing. This does not change their enabled checkboxes.</source>
-        <translation>Seleziona le funzioni nell&apos;elenco visualizzato per modificarle. Questo non cambia le loro caselle di abilitazione.</translation>
+        <translation>Seleziona le funzioni nell&apos;elenco visualizzato per modificarle. Questo non cambia le loro caselle di attivazione.</translation>
     </message>
     <message>
         <source>Rename function…</source>
@@ -5284,8 +5284,8 @@ Salvato: {created}</translation>
     <message numerus="yes">
         <source>%n functions selected. Delete, duplicate, move, enable/disable, background, Lock all and Unlock all apply to the complete selection.</source>
         <translation>
-            <numerusform>%n funzione selezionata. Elimina, duplica, sposta, abilita/disabilita, fondo, Blocca tutti e Sblocca tutti si applicano all&apos;intera selezione.</numerusform>
-            <numerusform>%n funzioni selezionate. Elimina, duplica, sposta, abilita/disabilita, fondo, Blocca tutti e Sblocca tutti si applicano all&apos;intera selezione.</numerusform>
+            <numerusform>%n funzione selezionata. Elimina, duplica, sposta, attiva/disattiva, fondo, Blocca tutti e Sblocca tutti si applicano all&apos;intera selezione.</numerusform>
+            <numerusform>%n funzioni selezionate. Elimina, duplica, sposta, attiva/disattiva, fondo, Blocca tutti e Sblocca tutti si applicano all&apos;intera selezione.</numerusform>
         </translation>
     </message>
     <message>
@@ -5342,7 +5342,7 @@ L&apos;evidenziazione delle righe seleziona le funzioni da modificare. Cambiare 
     </message>
     <message>
         <source>Function unavailable — enable its plugin in File → Plugin Manager.</source>
-        <translation>Funzione non disponibile — abilita il relativo plugin in File → Gestione plugin.</translation>
+        <translation>Funzione non disponibile — attiva il relativo plugin in File → Gestione plugin.</translation>
     </message>
     <message>
         <source>Linked (advanced) → {source}</source>
@@ -6387,11 +6387,11 @@ Casella: includi questa funzione nel modello e nel fit. Deselezionala per esclud
     </message>
     <message>
         <source>Plugin disabled</source>
-        <translation>Plugin disabilitato</translation>
+        <translation>Plugin disattivato</translation>
     </message>
     <message>
         <source>{action} completed</source>
-        <translation>{action} completata</translation>
+        <translation>Completato: {action}</translation>
     </message>
     <message>
         <source>Plugin recovery</source>
@@ -6406,8 +6406,8 @@ Casella: includi questa funzione nel modello e nel fit. Deselezionala per esclud
 Open File → Plugin Manager to review, enable or remove them.
 
 {problems}</source>
-        <translation>Alcuni plugin sono disabilitati. CurveMole può essere usato normalmente.
-Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
+        <translation>Alcuni plugin sono disattivati. CurveMole può essere usato normalmente.
+Apri File → Gestione plugin per esaminarli, attivarli o rimuoverli.
 
 {problems}</translation>
     </message>
@@ -6417,13 +6417,15 @@ Apri File → Gestione plugin per esaminarli, abilitarli o rimuoverli.
     </message>
     <message>
         <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
-        <translation type="unfinished"></translation>
+        <translation>Permessi: nessuno. Il plugin non dichiara alcun accesso al sistema; CurveMole blocca l&apos;uso della rete, l&apos;avvio di programmi e le modifiche ai file non dichiarati come controllo di sicurezza, non come sandbox.</translation>
     </message>
     <message>
         <source>Permissions requested:
 {permissions}
 CurveMole enforces this list as a safety check, not as a security sandbox.</source>
-        <translation type="unfinished"></translation>
+        <translation>Permessi richiesti:
+{permissions}
+CurveMole fa rispettare questo elenco come controllo di sicurezza, non come sandbox.</translation>
     </message>
     <message>
         <source>The plugin plot session is no longer current.</source>
@@ -6443,7 +6445,7 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Plugin is disabled or unloaded.</source>
-        <translation>Il plugin è disabilitato o non caricato.</translation>
+        <translation>Il plugin è disattivato o non caricato.</translation>
     </message>
     <message>
         <source>Wait for the fit to finish, or use an editable project.</source>
@@ -6503,7 +6505,7 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Plugin {plugin}: disabled after a loading failure</source>
-        <translation>Plugin {plugin}: disabilitato dopo un errore di caricamento</translation>
+        <translation>Plugin {plugin}: disattivato dopo un errore di caricamento</translation>
     </message>
     <message>
         <source>Loading plugins… {completed}/{total}</source>
@@ -6535,7 +6537,7 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Permessi: non indicati nel catalogo; li esaminerai prima che il plugin venga eseguito.</translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6744,7 +6746,11 @@ Installare questo aggiornamento e accettarne i permessi?</translation>
 {requested}
 
 Install this plugin and trust its permissions?</source>
-        <translation type="unfinished"></translation>
+        <translation>Il catalogo non indica i permessi di {plugin}. Il suo manifesto dichiara:
+
+{requested}
+
+Installare questo plugin e accettarne i permessi?</translation>
     </message>
     <message>
         <source>Could not load the catalog: {error}</source>
@@ -6764,7 +6770,7 @@ Install this plugin and trust its permissions?</source>
     </message>
     <message>
         <source>Installation cancelled: its permissions were not approved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Installazione annullata: i permessi non sono stati approvati.</translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>
@@ -7230,7 +7236,7 @@ Quanti ne vuoi aggiungere?</translation>
     </message>
     <message>
         <source>Recovery date</source>
-        <translation>Data del ripristino</translation>
+        <translation>Data della copia</translation>
     </message>
     <message>
         <source>Copies</source>
@@ -7318,7 +7324,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>The normalized change cannot exceed 200 %; at 200 % this monitor never pauses.</source>
-        <translation type="unfinished"></translation>
+        <translation>La variazione normalizzata non può superare il 200 %; al 200 % questo controllo non mette mai in pausa.</translation>
     </message>
     <message>
         <source>Maximum normalized parameter change</source>
@@ -7398,11 +7404,11 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>Preserve enabled / disabled state</source>
-        <translation>Conserva lo stato abilitato / disabilitato</translation>
+        <translation>Conserva lo stato attivato / disattivato</translation>
     </message>
     <message>
         <source>Keep disabled functions disabled in the propagated model.</source>
-        <translation>Mantieni disabilitate le funzioni disabilitate nel modello propagato.</translation>
+        <translation>Mantieni disattivate le funzioni disattivate nel modello propagato.</translation>
     </message>
     <message>
         <source>Preserve composition and grouping</source>
@@ -7862,11 +7868,11 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>XLSX writes one workbook per spectrum with a Data sheet and a Provenance sheet (axis units, source file and instrument metadata).</source>
-        <translation>XLSX scrive una cartella di lavoro per spettro con un foglio Dati e un foglio Provenienza (unità degli assi, file sorgente e metadati dello strumento).</translation>
+        <translation>XLSX scrive una cartella di lavoro per spettro con un foglio Data e un foglio Provenance (unità degli assi, file sorgente e metadati dello strumento).</translation>
     </message>
     <message>
         <source>Each output is named &lt;spectrum&gt;_curvemole.&lt;original extension&gt;. The original delimiter is retained when possible; otherwise a tab-delimited table is used.</source>
-        <translation>Ogni file di output è chiamato &lt;spectrum&gt;_curvemole.&lt;original extension&gt;. Il delimitatore originale viene mantenuto quando possibile; altrimenti si usa una tabella delimitata da tabulazioni.</translation>
+        <translation>Ogni file di output è chiamato &lt;spettro&gt;_curvemole.&lt;estensione originale&gt;. Il delimitatore originale viene mantenuto quando possibile; altrimenti si usa una tabella delimitata da tabulazioni.</translation>
     </message>
     <message>
         <source>Choose export folder</source>
@@ -8289,7 +8295,7 @@ Ultimo risultato completato mantenuto: {summary}</translation>
     </message>
     <message>
         <source>The release download is not a trusted GitHub release file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Il download non è un file di rilascio attendibile di GitHub.</translation>
     </message>
     <message>
         <source>The running CurveMole executable could not be identified.</source>
@@ -8337,7 +8343,7 @@ Ultimo risultato completato mantenuto: {summary}</translation>
     </message>
     <message>
         <source>The downloaded update is larger than the release declares.</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;aggiornamento scaricato è più grande di quanto dichiarato dal rilascio.</translation>
     </message>
     <message>
         <source>The downloaded update could not be located.</source>
@@ -8349,11 +8355,11 @@ Ultimo risultato completato mantenuto: {summary}</translation>
     </message>
     <message>
         <source>The downloaded update does not have the size the release declares.</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;aggiornamento scaricato non ha la dimensione dichiarata dal rilascio.</translation>
     </message>
     <message>
         <source>The update was redirected away from GitHub&apos;s release servers.</source>
-        <translation type="unfinished"></translation>
+        <translation>L&apos;aggiornamento è stato reindirizzato fuori dai server di rilascio di GitHub.</translation>
     </message>
     <message>
         <source>Could not check for CurveMole updates: {error}</source>

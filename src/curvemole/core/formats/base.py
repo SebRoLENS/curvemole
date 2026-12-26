@@ -13,6 +13,7 @@ import datetime as _dt
 import math
 import re
 import weakref
+import zipfile
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from curvemole.core.errors import DataValidationError
+from curvemole.core.number_parsing import normalise_minus, plain_mantissa
 from curvemole.i18n import N_, _
 
 if TYPE_CHECKING:
@@ -208,30 +210,29 @@ _NUMBER_TOKEN = re.compile(r"([+-]?(?:\d[\d.,]*|[.,]\d[\d.,]*))([eEdD][+-]?\d+)?
 
 
 def to_float(text: Any) -> float | None:
-    """Parse a number written with '.' or ',' decimals; None when impossible."""
+    """Read a metadata field, with a unit after it or not; None when impossible.
+
+    A single separator is always a decimal here ("1,234" is 1.234): a header
+    field has no neighbours to compare with. Data columns go through
+    :mod:`curvemole.core.number_parsing`, which looks at the whole column.
+    """
     if text is None:
         return None
     if isinstance(text, (int, float, np.integer, np.floating)):
         value = float(text)
         return value if math.isfinite(value) else None
-    value = str(text).strip().strip('"').strip()
+    value = normalise_minus(str(text).strip().strip('"').strip())
     match = _NUMBER_TOKEN.match(value)
     if not match:
         return None
     # The whole numeric token must parse: "1,234.5" is not 1.234 and "1.2.3" is
     # not 1.2. A trailing unit ("532 nm", "10s") is still accepted.
-    mantissa, exponent = match.group(1), match.group(2) or ""
-    if "." in mantissa and "," in mantissa:
-        decimal = "." if mantissa.rfind(".") > mantissa.rfind(",") else ","
-        group = "," if decimal == "." else "."
-        integer, _sep, fraction = mantissa.rpartition(decimal)
-        if not re.fullmatch(r"[+-]?\d{1,3}(?:" + re.escape(group) + r"\d{3})+", integer):
-            return None
-        mantissa = integer.replace(group, "") + "." + fraction
-    elif mantissa.count(",") + mantissa.count(".") > 1:
+    exponent = match.group(2) or ""
+    mantissa = plain_mantissa(match.group(1).lstrip("+-"))
+    if mantissa is None:
         return None
-    else:
-        mantissa = mantissa.replace(",", ".")
+    if match.group(1).startswith("-"):
+        mantissa = "-" + mantissa
     try:
         number = float(mantissa + ("e" + exponent[1:] if exponent else ""))
     except ValueError:
@@ -266,6 +267,15 @@ def standard_metadata(raw: Mapping[str, Any], aliases: Mapping[str, tuple[str, .
 def check_size(count: int, *, what: str = "values") -> None:
     if count > MAX_VALUES:
         raise FormatError(_("The file declares {count:,} {what}, above the import limit of {limit:,}.").format(count=count, what=what, limit=MAX_VALUES))
+
+
+def zip_names(path: Path) -> list[str]:
+    """Member names of a zip-based file; empty when it is not a readable archive."""
+    try:
+        with zipfile.ZipFile(path) as archive:
+            return archive.namelist()
+    except (zipfile.BadZipFile, OSError):
+        return []
 
 
 #: Decompressed bytes one archive member, and one whole archive, may expand to.
