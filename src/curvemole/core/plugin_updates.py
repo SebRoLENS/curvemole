@@ -16,7 +16,7 @@ from typing import Any
 
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.plugin_sandbox import parse_permissions
-from curvemole.core.plugins import PluginCandidate, PluginManager, PluginMetadata
+from curvemole.core.plugins import PluginCandidate, PluginManager, PluginMetadata, version
 from curvemole.i18n import _
 from curvemole.plugin_fingerprint import excluded_from_fingerprint, fingerprint
 from curvemole.version import PLUGIN_API_VERSION
@@ -55,12 +55,6 @@ def widens_permissions(previous: Iterable[str] | None, requested: Iterable[str] 
 
 def _permissions_tuple(value: Any) -> tuple[str, ...] | None:
     return None if value is None else tuple(value)
-
-
-def version(value: str) -> tuple[int, ...] | None:
-    if not re.fullmatch(r"\d+\.\d+\.\d+", value):
-        return None
-    return tuple(map(int, value.split(".")))
 
 
 @dataclass(frozen=True)

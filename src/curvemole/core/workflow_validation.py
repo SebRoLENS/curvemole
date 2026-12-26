@@ -9,8 +9,8 @@ from typing import Any
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.fitting import FitMode, FitSettings
-from curvemole.core.functions import formula_definition
 from curvemole.core.importers import ColumnMapping, ImportConfig
+from curvemole.core.registry import definition_from_spec
 from curvemole.core.workflow_inputs import validate_import_source
 from curvemole.core.workflow_selection import SELECTOR_KEYS, validate_curve_selector
 from curvemole.core.workflow_steps import _number, validate_preprocessing
@@ -234,11 +234,7 @@ def _custom_functions(value: Any, errors: list[str]) -> None:
             errors.append(_("{prefix}.derived must map names to formula strings").format(prefix=prefix))
         if len(errors) == before:
             try:
-                definition = formula_definition(
-                    custom["identifier"], custom.get("display_name", custom["identifier"]), custom["formula"],
-                    kind=custom.get("kind", "generic"), defaults=custom.get("defaults"),
-                    bounds=custom.get("bounds"), derived_formulas=custom.get("derived"),
-                )
+                definition = definition_from_spec(custom)
                 parameters = {spec.name for spec in definition.specs()}
                 for key in ("defaults", "bounds"):
                     unknown = custom.get(key, {}).keys() - parameters

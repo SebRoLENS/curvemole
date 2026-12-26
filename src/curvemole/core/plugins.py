@@ -109,6 +109,13 @@ def _missing_plugin_file(path: Path) -> bool:
         return False
 
 
+def version(value: str) -> tuple[int, ...] | None:
+    """``MAJOR.MINOR.PATCH`` as numbers, or None for any other form."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", value):
+        return None
+    return tuple(map(int, value.split(".")))
+
+
 def _just_written(path: Path) -> bool:
     try:
         return abs(time.time() - path.stat().st_mtime) < 10
@@ -294,9 +301,8 @@ class PluginManager:
             if previous and previous.kind == "local" and (
                 Path(previous.reference).resolve() != Path(candidate.reference).resolve()
             ):
-                versions = [c.metadata.version for c in (previous, candidate)]
-                if (all(re.fullmatch(r"\d+\.\d+\.\d+", value) for value in versions)
-                        and tuple(map(int, versions[0].split('.'))) >= tuple(map(int, versions[1].split('.')))):
+                retained, found = (version(c.metadata.version) for c in (previous, candidate))
+                if retained is not None and found is not None and retained >= found:
                     continue
             candidates[candidate.metadata.identifier] = candidate
         return list(candidates.values()) + self.discover_entry_points()
@@ -782,7 +788,7 @@ def export_custom_function(definition: Any, path: str | Path) -> Path:
 
 
 def import_custom_function(path: str | Path) -> Any:
-    from curvemole.core.functions import formula_definition
+    from curvemole.core.registry import definition_from_spec
 
     source = Path(path)
     try:
@@ -791,18 +797,7 @@ def import_custom_function(path: str | Path) -> Any:
         raise CurveMoleError(_("Cannot read custom function '{source}': {exc}").format(source=source, exc=exc)) from exc
     if payload.get("format") != "CurveMole custom function" or payload.get("schema_version") != 1:
         raise CurveMoleError(_("Unsupported custom-function file."))
-    from curvemole.core.peak_roles import attach_roles
-
-    definition = formula_definition(
-        str(payload["identifier"]),
-        str(payload["display_name"]),
-        str(payload["formula"]),
-        kind=str(payload.get("kind", "generic")),
-        defaults=payload.get("defaults"),
-        bounds={key: tuple(value) for key, value in payload.get("bounds", {}).items()},
-        derived_formulas=payload.get("derived_formulas"),
-    )
-    return attach_roles(definition, payload.get("peak_roles"))
+    return definition_from_spec(payload)
 
 
 def _installed_metadata(record: Mapping[str, Any]) -> PluginMetadata:

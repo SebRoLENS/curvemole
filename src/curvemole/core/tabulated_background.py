@@ -93,11 +93,6 @@ def tabulated_definition():
     )
 
 
-def is_selectable(definition) -> bool:
-    """Whether a function picker should offer ``definition``."""
-    return definition.custom_metadata.get("selectable", True) is not False
-
-
 # -- estimating from a curve ---------------------------------------------------
 
 def excluded_points(curve, *, respect_masks: bool = True, respect_fit_ranges: bool = True) -> np.ndarray:

@@ -16,6 +16,7 @@ import numpy as np
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.expressions import SafeExpression
+from curvemole.core.filters import scale_interval as _scale_interval
 from curvemole.i18n import _
 
 DEFAULT_CURVE_COLOUR = "#0072B2"
@@ -115,12 +116,6 @@ class Mask:
         if np.array_equal(covered[finite], self.excluded[finite]):
             return list(self.ranges)
         return self.current_ranges(x)
-
-
-def _scale_interval(minus, plus, factor):
-    magnitude = np.abs(factor)
-    return (np.where(factor < 0, plus, minus) * magnitude,
-            np.where(factor < 0, minus, plus) * magnitude)
 
 
 def _normalization(x, y, operation, parameters=None):

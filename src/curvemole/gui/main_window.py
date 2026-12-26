@@ -86,6 +86,7 @@ from curvemole.core.initialization import (
 )
 from curvemole.core.models import Component, Model, area_for_height
 from curvemole.core.parameters import resolve_parameter_values
+from curvemole.core.peak_roles import FWHM_PER_SIGMA
 from curvemole.core.plugins import PluginManager
 from curvemole.core.project import Project
 from curvemole.core.recovery import RecoveryManager
@@ -2914,7 +2915,7 @@ class MainWindow(QMainWindow):
         component = self.project.model_for(self.active_curve_id).component(component_id)
         names_and_values: list[tuple[str, float]]
         if component.function_id == "gaussian":
-            names_and_values = [("sigma", fwhm / 2.354820045)]
+            names_and_values = [("sigma", fwhm / FWHM_PER_SIGMA)]
         elif component.function_id == "lorentzian":
             names_and_values = [("gamma", fwhm / 2)]
         elif component.function_id == "pseudo_voigt":
@@ -3849,16 +3850,6 @@ class MainWindow(QMainWindow):
         self.model_panel.select_component_ref(curve_id, component_id)
         self._set_component(component_id)
 
-    def _model_mutation(self, text: str, operation: Callable[[Model], Any]) -> None:
-        if not self.active_curve_id:
-            return
-        model = self.project.model_for(self.active_curve_id)
-        before = model.to_dict()
-        operation(model)
-        after = model.to_dict()
-        restore_model_state(self.project, self.active_curve_id, before)
-        self._push_model_state(self.active_curve_id, before, after, text)
-
     def _push_model_state(
         self,
         curve_id: str,
@@ -4137,10 +4128,6 @@ class MainWindow(QMainWindow):
     def quick_peak(self) -> None:
         from curvemole.gui import quick_function_library
         quick_function_library._quick_add_function(self)
-
-    def _quick_peak_function_id(self) -> str:
-        from curvemole.gui import quick_function_library
-        return quick_function_library._selected_quick_function(self)
 
     def find_peaks(self) -> None:
         from curvemole.gui import quick_function_library

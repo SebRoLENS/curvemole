@@ -16,18 +16,17 @@ from curvemole.core.errors import ConstraintError, CurveMoleError, DataValidatio
 from curvemole.core.export import export_bundle
 from curvemole.core.fit_records import plan_to_record, record_fit
 from curvemole.core.fitting import FitMode, FitPlan, FitResult, FitSettings, Fitter
-from curvemole.core.functions import formula_definition
 from curvemole.core.importers import ColumnMapping, ImportConfig, import_file
 from curvemole.core.models import Component, Model
 from curvemole.core.plugins import PluginManager
 from curvemole.core.project import Project
-from curvemole.core.registry import FunctionRegistry, default_registry
+from curvemole.core.registry import FunctionRegistry, default_registry, definition_from_spec
 from curvemole.core.results_store import ResultKey
 from curvemole.core.serialization import project_file_path, save_project
 from curvemole.core.workflow_inputs import format_import_name, resolve_import_paths
 from curvemole.core.workflow_selection import SELECTOR_KEYS, select_curve_ids
 from curvemole.core.workflow_steps import apply_preprocessing
-from curvemole.core.workflow_validation import validate_workflow_structure
+from curvemole.core.workflow_validation import _column_object, validate_workflow_structure
 from curvemole.i18n import _
 from curvemole.version import WORKFLOW_SCHEMA_VERSION
 
@@ -111,12 +110,7 @@ def _semantic_errors(workflow: Mapping[str, Any], base_registry: FunctionRegistr
     registry = base_registry.copy()
     for custom in workflow.get("custom_functions", []):
         try:
-            registry.register_custom(formula_definition(
-                custom["identifier"], custom.get("display_name", custom["identifier"]), custom["formula"],
-                kind=custom.get("kind", "generic"), defaults=custom.get("defaults"),
-                bounds={key: tuple(value) for key, value in custom.get("bounds", {}).items()},
-                derived_formulas=custom.get("derived", {}),
-            ), replace=True)
+            registry.register_custom(definition_from_spec(custom), replace=True)
         except Exception as exc:  # noqa: BLE001 - reported, not raised
             errors.append(_("custom function '{identifier}': {exc}").format(identifier=custom.get('identifier'), exc=exc))
     # Plugins may register further functions; those can only be checked by run.
@@ -206,19 +200,7 @@ def run_workflow(
     registry = registry if registry is not None else default_registry().copy()
     custom_specs = []
     for custom in workflow.get("custom_functions", []):
-        definition = formula_definition(
-            custom["identifier"],
-            custom.get("display_name", custom["identifier"]),
-            custom["formula"],
-            kind=custom.get("kind", "generic"),
-            defaults=custom.get("defaults"),
-            bounds={key: tuple(value) for key, value in custom.get("bounds", {}).items()},
-            derived_formulas=custom.get("derived", {}),
-        )
-        from curvemole.core.peak_roles import attach_roles
-
-        attach_roles(definition, custom.get("peak_roles"))
-        registry.register_custom(definition, replace=True)
+        registry.register_custom(definition_from_spec(custom), replace=True)
         custom_specs.append({
             "identifier": custom["identifier"],
             "display_name": custom.get("display_name", custom["identifier"]),
@@ -437,10 +419,7 @@ def _selectors(specification: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _column_mapping(specification: Mapping[str, Any]) -> ColumnMapping:
-    value = dict(specification)
-    if "spectra" in value:
-        value["spectra"] = [_column_mapping(item) for item in value["spectra"]]
-    mapping = ColumnMapping(**value)
+    mapping = _column_object(specification)
     mapping.validate()
     return mapping
 

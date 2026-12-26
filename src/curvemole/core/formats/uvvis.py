@@ -222,9 +222,6 @@ def read_cary(path: Path, config: Any = None) -> FormatResult:
 # ---------------------------------------------------------------------------
 # Edinburgh Instruments FLS/Fluoracle text
 
-_FLS_KEYS = {"labels", "type", "comment", "start", "stop", "step", "fixed/offset", "xaxis", "yaxis",
-             "repeats", "dwell time", "scan corr. by file"}
-
 
 def sniff_fls(head: bytes, path: Path) -> bool:
     text = head_text(head)

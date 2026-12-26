@@ -28,7 +28,7 @@ ROLE_CHOICES = (
     ("hwhm", N_("HWHM / gamma (half width at half maximum)")),
 )
 ALLOWED_ROLES = frozenset(identifier for identifier, _ in ROLE_CHOICES if identifier)
-_FWHM_PER_SIGMA = 2.354820045
+FWHM_PER_SIGMA = 2.354820045
 
 
 def sanitise_roles(value: Any, parameter_names: set[str] | None = None) -> dict[str, str]:
@@ -93,7 +93,7 @@ def initialise_from_roles(component: Any, suggestion: Any, definition: Any) -> A
         if role == "fwhm":
             _set(component, name, suggestion.fwhm)
         elif role == "sigma":
-            _set(component, name, suggestion.fwhm / _FWHM_PER_SIGMA)
+            _set(component, name, suggestion.fwhm / FWHM_PER_SIGMA)
         elif role == "hwhm":
             _set(component, name, suggestion.fwhm / 2)
     height_name, area_name = by_role.get("height"), by_role.get("area")

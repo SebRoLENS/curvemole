@@ -267,7 +267,7 @@ def propagate_filter(matrix, minus: np.ndarray, plus: np.ndarray | None = None) 
 
     Lower/upper output errors take the lower/upper input error for positive
     weights and the opposite one for negative weights (as in
-    ``data._scale_interval``). Unusable rows return NaN.
+    ``scale_interval``). Unusable rows return NaN.
     """
     plus = minus if plus is None else plus
     positive = matrix.copy()
@@ -281,10 +281,6 @@ def propagate_filter(matrix, minus: np.ndarray, plus: np.ndarray | None = None) 
     used = np.diff(matrix.indptr) > 0
     low[~used] = high[~used] = np.nan
     return low, high
-
-
-def filter_diagonal(matrix) -> np.ndarray:
-    return np.asarray(matrix.diagonal(), dtype=float)
 
 
 # ---------------------------------------------------------------------------
@@ -341,7 +337,8 @@ def _finite_or_zero(values: np.ndarray) -> np.ndarray:
     return np.where(np.isfinite(values), values, 0.0)
 
 
-def _scale(minus, plus, factor):
+def scale_interval(minus, plus, factor):
+    """Lower and upper errors after multiplication; a negative factor swaps them."""
     magnitude = np.abs(factor)
     return (np.where(factor < 0, plus, minus) * magnitude, np.where(factor < 0, minus, plus) * magnitude)
 
@@ -373,10 +370,10 @@ def affine_normalization(y: np.ndarray, operation: str, minus: np.ndarray | None
         result[finite] = (values - y[low_index]) / span
         if not has_errors:
             return result, None, None
-        own = _scale(minus, plus, np.full_like(y, 1 / span))
-        from_low = _scale(_finite_or_zero(np.asarray(minus)[low_index]), _finite_or_zero(np.asarray(plus)[low_index]),
+        own = scale_interval(minus, plus, np.full_like(y, 1 / span))
+        from_low = scale_interval(_finite_or_zero(np.asarray(minus)[low_index]), _finite_or_zero(np.asarray(plus)[low_index]),
                           -(1 - result) / span)
-        from_high = _scale(_finite_or_zero(np.asarray(minus)[high_index]),
+        from_high = scale_interval(_finite_or_zero(np.asarray(minus)[high_index]),
                            _finite_or_zero(np.asarray(plus)[high_index]), -result / span)
         new_minus = np.sqrt(own[0] ** 2 + from_low[0] ** 2 + from_high[0] ** 2)
         new_plus = np.sqrt(own[1] ** 2 + from_low[1] ** 2 + from_high[1] ** 2)
@@ -402,7 +399,7 @@ def affine_normalization(y: np.ndarray, operation: str, minus: np.ndarray | None
     s0, s1, s2 = variance.sum(), (zf * variance).sum(), (zf**2 * variance).sum()
     others = (s0 / n**2 + 2 * z * s1 / (n * (n - 1)) + z**2 * s2 / (n - 1) ** 2) / deviation**2
     others = np.maximum(0.0, others - g_self**2 * variance)
-    own_minus, own_plus = _scale(minus, plus, diagonal)
+    own_minus, own_plus = scale_interval(minus, plus, diagonal)
     new_minus, new_plus = np.sqrt(own_minus**2 + others), np.sqrt(own_plus**2 + others)
     new_minus[~finite] = new_plus[~finite] = np.nan
     return result, new_minus, new_plus

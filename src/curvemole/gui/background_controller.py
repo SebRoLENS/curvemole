@@ -23,7 +23,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
-    QMenu,
     QPushButton,
     QToolBar,
     QToolButton,
@@ -37,6 +36,7 @@ from curvemole.core.data import Curve, CurveState, Transformation, rebase_point_
 from curvemole.gui.dialogs import BackgroundComponentsDialog
 from curvemole.gui.icons import vector_icon
 from curvemole.gui.transformation_undo import redo_transformation, undo_transformation
+from curvemole.gui.window_extensions import find_menu
 from curvemole.gui.windowing import transient_widget
 
 _BACKGROUND_METHODS = {"model_components", "model_components_global"}
@@ -525,16 +525,6 @@ def _revert_backgrounds(
     window._notify(window.tr("Background subtraction reverted for %n spectrum/spectra.", "", len(records)))
 
 
-def find_menu(window: Any, title: str) -> QMenu | None:
-    """The top-level menu whose (already translated) title is ``title``; ``&`` is ignored."""
-    wanted = title.replace("&", "")
-    for action in window.menuBar().actions():
-        menu = action.menu()
-        if menu is not None and menu.title().replace("&", "") == wanted:
-            return menu
-    return None
-
-
 class BackgroundController(QObject):
     """Owns the background commands and their menu/toolbar actions."""
 
@@ -576,10 +566,10 @@ class BackgroundController(QObject):
         if background_menu is not None:
             background_menu.addAction(window.revert_background_action)
         else:
-            data_menu = find_menu(window, window.tr("&Data"))
+            data_menu = find_menu(window, "Data")
             if data_menu is not None:
                 data_menu.insertAction(window.calculator_action, window.revert_background_action)
-        view_menu = find_menu(window, window.tr("&View"))
+        view_menu = find_menu(window, "View")
         if view_menu is not None:
             view_menu.insertAction(window.reset_layout_action, window.background_subtracted_view_action)
         toolbar = window.findChild(QToolBar, "Main_toolbar")
