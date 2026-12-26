@@ -4597,8 +4597,33 @@ stay in one segment. The analysis is refused when fewer than half of the fitted
 rows lie in segments of at least two samples. Fixed-count
 block bootstrap defaults to 500 replicas. With Y errors it resamples standardized residuals and
 restores the destination row's noise scale, as in residual bootstrap. Enter a
-block length or choose Automatic. The automatic estimate uses the first lag at which the
-absolute residual autocorrelation falls below $e^{-1}$, subject to practical limits.
+block length or choose Automatic. The automatic estimate is the
+rule of Politis and White (2004) with the correction of Patton, Politis and White
+(2009) for the moving and circular block bootstrap, limited to $\min(3\sqrt N, N/3)$
+and to the longest segment. The length grows as $N^{1/3}$, as the method requires.
+
+CurveMole 1.7.1 and older used the first lag at which the residual autocorrelation
+falls below $e^{-1}$. That length does not grow with the number of points, so the
+intervals of correlated residuals stayed too narrow. Simulated coverage of 95 %
+intervals for the slope of a line with autoregressive noise of lag-one correlation
+$\rho$ (1000 data sets, 300 replicas, uncertainty about 1 %):
+
+| Points | $\rho$ | Fit covariance | Old rule | New rule |
+| --- | --- | --- | --- | --- |
+| 200 | 0 | 0.94 | 0.94 | 0.93 |
+| 200 | 0.5 | 0.74 | 0.80 | 0.88 |
+| 200 | 0.8 | 0.46 | 0.72 | 0.82 |
+| 200 | 0.95 | 0.26 | 0.59 | 0.67 |
+| 1000 | 0 | 0.95 | 0.94 | 0.94 |
+| 1000 | 0.5 | 0.74 | 0.82 | 0.91 |
+| 1000 | 0.8 | 0.47 | 0.76 | 0.90 |
+| 1000 | 0.95 | 0.28 | 0.73 | 0.86 |
+
+The assessment warns when fewer than 20 blocks fit in the data, because no block
+length then gives reliable intervals: collect a longer trace or model the correlated
+structure. The length and the rule are recorded with the analysis. To repeat an older
+analysis enter its recorded block length, or use `block_length_rule="first_lag"` from
+Python.
 
 Block resampling is often preferable for spectra or kinetic traces with local
 correlation, but the block length remains a scientific modeling decision.
@@ -7144,8 +7169,9 @@ standardized residuals, histogram, Q-Q arrays, autocorrelation, Durbin-Watson
 statistic, outlier indices, warnings; `.summary()` returns compact statistics.
 Pass the fitted rows' `indices` and `x` (e.g. from `CurveFitOutput`) so
 autocorrelation is not computed across gaps.
-`estimate_block_length(residual, segments=None)` estimates bootstrap block
-length; `segments` is a sequence of slices of contiguous residuals.
+`estimate_block_length(residual, segments=None, *, rule="politis_white")` estimates
+bootstrap block length; `segments` is a sequence of slices of contiguous residuals
+and `rule="first_lag"` restores the estimate of CurveMole 1.7.1 and older.
 
 ### 14. Explicit uncertainty analysis
 
@@ -7163,8 +7189,9 @@ workers=1, cancellation=None, progress=None)`; `block_bootstrap` defaults to
 - `parametric_monte_carlo(...)`: requires finite positive sigma_y or valid
   confidence-interval Y errors on fitted rows; weights alone are insufficient.
 - `residual_bootstrap(...)`: resamples residuals around the fitted model.
-- `block_bootstrap(..., block_length=None, ...)`: residual blocks; None estimates
-  block length for each curve. Blocks never cross gaps: masked or deleted rows,
+- `block_bootstrap(..., block_length=None, block_length_rule="politis_white", ...)`:
+  residual blocks; None estimates block length for each curve with the rule
+  (`"first_lag"` is the rule of CurveMole 1.7.1 and older). Blocks never cross gaps: masked or deleted rows,
   or an X jump/reversal relative to the local spacing, split a curve into
   contiguous segments (calibrated SPE spectra use detector-pixel adjacency instead
   of X spacing). If fewer than half of the fitted rows remain in segments of at

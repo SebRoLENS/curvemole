@@ -18,6 +18,9 @@ from curvemole.i18n import N_, _
 # Below this, percentile bootstrap intervals lack the Student-t tails: simulated
 # 95 % intervals of a line covered 88 % with 6 points, 91 % with 10 and 93 % with 20.
 SMALL_SAMPLE_DOF = 15
+# With fewer blocks than this, simulated 95 % block-bootstrap intervals of a line
+# with AR(1) noise covered 67-86 %.
+MINIMUM_BLOCKS = 20
 
 METHOD_LABELS = {
     "covariance": N_("Fit covariance"), "parametric_monte_carlo": N_("Parametric Monte Carlo"),
@@ -155,6 +158,14 @@ def summarize(project, baseline, analysis, method, *, translate=True):
             if method != "parametric_monte_carlo" and dof is not None and dof < SMALL_SAMPLE_DOF:
                 flag(1, tr(N_("Only {dof} residual degrees of freedom: percentile bootstrap intervals are too narrow "
                               "for so few points; prefer the fit covariance or the profile likelihood.")).format(dof=dof))
+            if method == "block_bootstrap":
+                length = analysis.get("configuration", {}).get("block_lengths", {}).get(path.split(".", 1)[0])
+                points = baseline.get("statistics", {}).get("N") if len(
+                    analysis.get("configuration", {}).get("block_lengths", {})) == 1 else None
+                if length and length > 1 and points and points / length < MINIMUM_BLOCKS:
+                    flag(1, tr(N_("The residual correlation is long for this data set: only about {count:.0f} "
+                                  "independent blocks of {length} points. The interval is probably too narrow.")).format(
+                                      count=points / length, length=length))
             adaptive = analysis.get("configuration", {}).get("adaptive")
             if adaptive and not adaptive.get("converged", False):
                 flag(1, tr(N_("Maximum attempts reached before interval endpoints met the requested stability criterion.")))

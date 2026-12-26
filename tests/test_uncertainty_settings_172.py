@@ -176,3 +176,39 @@ def test_a_failed_refit_keeps_the_recorded_result_marked():
         curve.state = state
         rows = summarize(project, fit, fit, "covariance")
         assert all(("Recorded result" in row["reasons"]) == marked for row in rows), state
+
+
+def test_block_length_rule_is_recorded_and_the_old_one_is_available():
+    from curvemole import Project
+    from curvemole.core.uncertainty_summary import summarize
+
+    rng = np.random.default_rng(4)
+    noise = rng.normal(size=400)
+    for index in range(1, 400):
+        noise[index] += 0.9 * noise[index - 1]
+    x = np.linspace(0, 10, 200)
+    curve = Curve("correlated", x, 1 + 2 * x + 0.1 * noise[200:])
+    model = Model(components=[Component.create("linear")])
+    fit = Fitter().fit_single(curve, model)
+    plan = FitPlan([curve.id], settings=FitSettings())
+    analyzer = UncertaintyAnalyzer()
+
+    def run(**options):
+        return analyzer.block_bootstrap(fit, plan, [curve], {curve.id: model}, replicates=100, seed=1, **options)
+
+    new, old = run(), run(block_length_rule="first_lag")
+    lengths = [result.configuration["block_lengths"][curve.id] for result in (new, old)]
+    assert lengths[0] > lengths[1]
+    assert [result.configuration["block_length_rule"] for result in (new, old)] == ["politis_white", "first_lag"]
+    manual = run(block_length=lengths[1])
+    assert manual.configuration["block_length_rule"] == "manual"
+    np.testing.assert_array_equal(manual.samples, old.samples)
+    width = [np.ptp(result.intervals[result.parameter_paths[1]]) for result in (new, old)]
+    assert width[0] > width[1]
+    with pytest.raises(FitError, match="rule"):
+        run(block_length_rule="other")
+    project = Project("blocks")
+    project.add_curve(curve)
+    project.models[curve.id] = model
+    assert lengths[0] > 10
+    assert "independent blocks" in summarize(project, fit, new, "block_bootstrap")[0]["reasons"]

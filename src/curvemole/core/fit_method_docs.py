@@ -176,7 +176,12 @@ UNCERTAINTY_DOCS: dict[str, MethodDoc] = {
         summary="Resamples consecutive blocks of residuals, preserving short-range correlation.",
         good_for=("Correlated residuals, for example after smoothing or from a structured baseline.",),
         avoid_when=("Few data points or data fragmented by gaps.",),
-        parameters={"block_length": "Residuals per block; 0 estimates it from the residual autocorrelation."},
+        parameters={"block_length": "Residuals per block; 0 estimates it from the residual autocorrelation "
+                                    "(Politis-White rule)."},
+        notes=("Intervals are still too narrow when the correlation length is not small compared with the "
+               "number of points.",),
+        references=("D. N. Politis, H. White, Econometric Reviews 23, 53 (2004).",
+                    "A. Patton, D. N. Politis, H. White, Econometric Reviews 28, 372 (2009)."),
     ),
     "profile_likelihood": MethodDoc(
         title="Profile likelihood",

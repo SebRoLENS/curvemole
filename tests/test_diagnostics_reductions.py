@@ -3,7 +3,11 @@ import numpy as np
 import pytest
 from scipy.stats import norm
 
-from curvemole.core.diagnostics import estimate_block_length, residual_diagnostics
+from curvemole.core.diagnostics import (
+    _politis_white_estimate,
+    estimate_block_length,
+    residual_diagnostics,
+)
 
 
 @pytest.mark.parametrize("size", [501, 100_000])
@@ -62,4 +66,34 @@ def test_automatic_block_length_matches_full_diagnostics(values):
     acf = residual_diagnostics(values).autocorrelation
     crossings = np.flatnonzero(np.abs(acf[1:]) < np.exp(-1))
     expected = crossings[0] + 1 if crossings.size else max(1, min(len(values) // 10, len(acf) - 1))
-    assert estimate_block_length(values) == expected
+    assert estimate_block_length(values, rule="first_lag") == expected
+
+
+def _autoregressive(size, rho, seed):
+    noise = np.random.RandomState(seed).standard_normal(size + 100)
+    for index in range(1, len(noise)):
+        noise[index] += rho * noise[index - 1]
+    return noise[100:]
+
+
+def test_politis_white_length_matches_the_reference_implementation():
+    """Series and circular-block value of the tests of ``arch.bootstrap.optimal_block_length``."""
+    series = _autoregressive(10_000, 0.3, 0)
+    assert _politis_white_estimate(series)[0] == pytest.approx(15.60894, rel=1e-6)
+    assert estimate_block_length(series) == 16
+    assert estimate_block_length(1e-200 * series) == estimate_block_length(1e200 * series) == 16
+
+
+def test_politis_white_length_grows_with_correlation_and_size_but_stays_bounded():
+    white = [estimate_block_length(_autoregressive(200, 0.0, seed)) for seed in range(40)]
+    assert np.median(white) == 1
+    medians = [np.median([estimate_block_length(_autoregressive(size, 0.8, seed)) for seed in range(20)])
+               for size in (200, 1000, 4000)]
+    assert medians[0] >= 8 and medians[0] < medians[1] < medians[2]
+    trend = np.arange(250.0)
+    assert estimate_block_length(trend) <= 48  # ceil(3 sqrt(N))
+    assert estimate_block_length(trend, [slice(index, index + 10) for index in range(0, 250, 10)]) <= 9
+    for degenerate in (np.ones(600), np.array([np.nan, 1.0]), np.zeros(5), np.array([]), np.array([1.0, 2.0, 4.0])):
+        assert estimate_block_length(degenerate) == 1
+    with pytest.raises(ValueError, match="rule"):
+        estimate_block_length(trend, rule="other")

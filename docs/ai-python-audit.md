@@ -942,8 +942,9 @@ standardized residuals, histogram, Q-Q arrays, autocorrelation, Durbin-Watson
 statistic, outlier indices, warnings; `.summary()` returns compact statistics.
 Pass the fitted rows' `indices` and `x` (e.g. from `CurveFitOutput`) so
 autocorrelation is not computed across gaps.
-`estimate_block_length(residual, segments=None)` estimates bootstrap block
-length; `segments` is a sequence of slices of contiguous residuals.
+`estimate_block_length(residual, segments=None, *, rule="politis_white")` estimates
+bootstrap block length; `segments` is a sequence of slices of contiguous residuals
+and `rule="first_lag"` restores the estimate of CurveMole 1.7.1 and older.
 
 ## 14. Explicit uncertainty analysis
 
@@ -961,8 +962,9 @@ workers=1, cancellation=None, progress=None)`; `block_bootstrap` defaults to
 - `parametric_monte_carlo(...)`: requires finite positive sigma_y or valid
   confidence-interval Y errors on fitted rows; weights alone are insufficient.
 - `residual_bootstrap(...)`: resamples residuals around the fitted model.
-- `block_bootstrap(..., block_length=None, ...)`: residual blocks; None estimates
-  block length for each curve. Blocks never cross gaps: masked or deleted rows,
+- `block_bootstrap(..., block_length=None, block_length_rule="politis_white", ...)`:
+  residual blocks; None estimates block length for each curve with the rule
+  (`"first_lag"` is the rule of CurveMole 1.7.1 and older). Blocks never cross gaps: masked or deleted rows,
   or an X jump/reversal relative to the local spacing, split a curve into
   contiguous segments (calibrated SPE spectra use detector-pixel adjacency instead
   of X spacing). If fewer than half of the fitted rows remain in segments of at

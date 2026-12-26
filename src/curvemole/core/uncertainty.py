@@ -19,7 +19,11 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.data import Curve, DetectorPixelRows, ImmutableColumns
-from curvemole.core.diagnostics import contiguous_residual_segments, estimate_block_length
+from curvemole.core.diagnostics import (
+    BLOCK_LENGTH_RULES,
+    contiguous_residual_segments,
+    estimate_block_length,
+)
 from curvemole.core.errors import (
     ConstraintError,
     DataValidationError,
@@ -931,6 +935,7 @@ class UncertaintyAnalyzer:
         replicates: int = DEFAULT_BLOCK_BOOTSTRAP_REPLICATES,
         adaptive: AdaptiveReplicateSettings | None = None,
         block_length: int | None = None,
+        block_length_rule: str = "politis_white",
         seed: int | None = None,
         workers: int = 1,
         cancellation: CancellationToken | None = None,
@@ -948,7 +953,7 @@ class UncertaintyAnalyzer:
             workers,
             cancellation,
             progress,
-            {"block_length": block_length},
+            {"block_length": block_length, "block_length_rule": block_length_rule},
             adaptive,
         )
 
@@ -1255,7 +1260,12 @@ class UncertaintyAnalyzer:
         lengths = {}
         if method == "block_bootstrap":
             block_length = extra_configuration.pop("block_length", None)
-            lengths = {curve_id: block_length or estimate_block_length(values[2], values[4])
+            rule = extra_configuration["block_length_rule"]
+            if rule not in BLOCK_LENGTH_RULES:
+                raise FitError(_("Unknown block-length rule: {rule}").format(rule=rule))
+            if block_length:
+                extra_configuration["block_length_rule"] = "manual"
+            lengths = {curve_id: block_length or estimate_block_length(values[2], values[4], rule=rule)
                        for curve_id, values in prepared.items()}
             extra_configuration["block_lengths"] = dict(lengths)
             extra_configuration["blocks_cross_gaps"] = False

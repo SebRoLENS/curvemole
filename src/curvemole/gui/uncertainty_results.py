@@ -190,6 +190,10 @@ class UncertaintyResults(QWidget):
         if "completed" in analysis:
             lines.append(self.tr("Worker processes: {workers}").format(
                 workers=configuration.get("batch_workers_used", configuration.get("workers_used", 1))))
+        block_length = configuration.get("block_lengths", {}).get(self.curve_id)
+        if block_length is not None:
+            rule = configuration.get("block_length_rule", "first_lag")  # the only rule before 1.7.2
+            lines.append(self.tr("Block length: {length} ({rule})").format(length=block_length, rule=rule))
         if "replica_timeout_seconds" in configuration:
             lines.append(self.tr("Replica timeout: {seconds:g} seconds").format(
                 seconds=configuration["replica_timeout_seconds"]))
