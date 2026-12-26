@@ -287,7 +287,7 @@ class PluginHost:
             concurrent = window.project is not live or window.project.revision != revision
             if mutating and context.settings_only:
                 context.services.save_settings(context.data)
-            elif mutating and (concurrent or context.unused) and context.unchanged(snapshot, self._snapshots):
+            elif mutating and (concurrent or not context.expanded) and context.unchanged(snapshot, self._snapshots):
                 pass  # Nothing to record: services, if any, already recorded their own changes.
             elif mutating and concurrent:
                 # Services (or edits made while a plugin dialog was open) changed the live project

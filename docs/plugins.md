@@ -747,8 +747,8 @@ results to a slot of a `QObject` of the GUI thread and call the service there.
 An action may change its snapshot (`context.project`) or call services, not both.
 A service changes the live project immediately, after the snapshot was taken. If
 the snapshot was changed too, CurveMole keeps the service's change, does not apply
-the snapshot and tells the user. An action that changes neither the snapshot nor
-`context.data` adds no Undo step.
+the snapshot and tells the user. An action that does not read
+`context.project` and leaves `context.data` as it was adds no Undo step.
 
 Services reject disabled plugins; settings writes reject read-only projects and
 running fits. A settings-only action sets `context.settings_only = True` so the
