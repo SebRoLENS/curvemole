@@ -116,7 +116,7 @@ def _linked_fit():
     first = Component.create("gaussian", initial={"area": 7.0, "center": -1.0, "fwhm": 2.2})
     second = Component.create("gaussian", initial={"area": 7.0, "center": 2.0, "fwhm": 3.3})
     width = next(name for name in first.parameters if name not in {"area", "center", "height"})
-    second.parameters[width].link = "1.5*${%s.%s.%s}" % (curve.id, first.id, width)
+    second.parameters[width].link = f"1.5*${{{curve.id}.{first.id}.{width}}}"
     model = Model(components=[first, second])
     fit = Fitter().fit_single(curve, model)
     assert fit.success

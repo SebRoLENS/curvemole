@@ -361,7 +361,7 @@ def test_relational_bounds_keep_the_prior_uniform_in_physical_parameters():
     source, target = low.parameters["offset"], high.parameters["area"]
     source.minimum = target.minimum = 0.0
     source.maximum = target.maximum = 1.0
-    target.link = "${%s.%s.offset}" % (curve.id, low.id)
+    target.link = f"${{{curve.id}.{low.id}.offset}}"
     target.link_relation = "lower"
     fit = Fitter().fit_single(curve, model)
     result = run_mcmc(fit, FitPlan([curve.id], settings=FitSettings()), [curve], {curve.id: model},

@@ -39,7 +39,6 @@ from curvemole.core.fitting import (
     Fitter,
     _ProcessCancellationToken,
     absolute_noise_scale,
-    weighted_residual,
 )
 from curvemole.core.models import Model
 from curvemole.core.parameters import resolve_parameter_values
@@ -724,6 +723,8 @@ def _profile_noise_baseline(baseline: FitResult, curve: Curve, local_chi: float)
 
 # Relative chi-square undercut of the baseline treated as solver noise in profiles.
 _PROFILE_NOISE = 1e-6
+# Times an automatic scan is extended by half its half-width towards an open side.
+_PROFILE_EXTENSIONS = 4
 
 
 def _profile_trial(
@@ -752,14 +753,12 @@ def _profile_trial(
                 raise FitError(result.message)
             chi = float(result.statistics.get("weighted_residual_sum_squares", result.statistics["chi_square"]))
         else:
-            x, observed, _, indices = curve.fit_arrays(use_data_errors=settings.use_data_errors)
-            fitted = trial_model.evaluate_for_curve(
-                curve, indices, registry=fitter.registry)
-            residual = observed - fitted
-            scale = curve.residual_scale(fitted, indices, use_data_errors=settings.use_data_errors)
-            weight = spectrum_weight / len(residual) if equal_contribution else spectrum_weight
-            residual = weighted_residual(residual, scale, weight)
-            chi = float(np.dot(residual, residual))
+            from curvemole.core.x_uncertainty import fixed_parameter_chi_square
+
+            count = len(baseline.curve_outputs[curve.id].residual)
+            chi = fixed_parameter_chi_square(
+                trial_model, curve, resolve_parameter_values(trial_model.parameter_map(curve.id)), settings,
+                fitter.registry, weight=spectrum_weight / count if equal_contribution else spectrum_weight)
         difference = chi - baseline_chi
         if math.isclose(chi, baseline_chi, rel_tol=1e-8, abs_tol=np.finfo(float).tiny):
             difference = 0.0
@@ -1006,14 +1005,32 @@ class UncertaintyAnalyzer:
         output = _baseline_output(baseline, curve, baseline.settings)
         resolved = resolve_parameter_values(model.parameter_map(curve.id))
         _check_model_at_baseline(baseline, curve, model, resolved, self.fitter.registry, output)
+        if not 0 < confidence_level < 1 or points < 3:
+            raise FitError(_("Profile requires 0 < confidence < 1 and at least three grid points."))
+        baseline_weighted = output.weighted_residual
+        baseline_chi = float(np.dot(baseline_weighted, baseline_weighted))
+        noise_chi, count = _profile_noise_baseline(baseline, curve, baseline_chi)
+        threshold = _chi2_one(confidence_level)
+        critical = math.sqrt(threshold)
+        if not _profile_scale_known(baseline, curve):
+            from scipy.stats import f
+
+            if noise_chi <= np.finfo(float).tiny:
+                raise FitError(_("Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma."))
+            dof = count - len(baseline.free_parameter_paths)
+            if dof <= 0:
+                raise FitError(_("Profiling an unknown noise scale requires positive residual degrees of freedom."))
+            quantile = float(f.ppf(confidence_level, 1, dof))
+            threshold = count * math.log1p(quantile / dof)
+            critical = math.sqrt(quantile)
         error = estimate.standard_error
-        span = 3 * error if error and error > 0 else max(abs(parameter.value) * 0.25, 1.0)
+        # The expected limits are critical * SE away: leave a margin beyond them.
+        span = (max(3.0, 1.3 * critical) * error if error and error > 0
+                else max(abs(parameter.value) * 0.25, 1.0))
         lo = max(parameter.minimum, parameter.value - span) if lower is None else lower
         hi = min(parameter.maximum, parameter.value + span) if upper is None else upper
         if not math.isfinite(spectrum_weight) or spectrum_weight <= 0:
             raise FitError(_("Profile spectrum weight must be positive and finite."))
-        if not 0 < confidence_level < 1 or points < 3:
-            raise FitError(_("Profile requires 0 < confidence < 1 and at least three grid points."))
         if not isinstance(workers, int) or workers < 1:
             raise FitError(_("Worker process count must be a positive integer."))
         if lo < parameter.minimum or hi > parameter.maximum:
@@ -1021,48 +1038,61 @@ class UncertaintyAnalyzer:
         if not math.isfinite(lo) or not math.isfinite(hi) or lo >= hi:
             raise FitError(_("Profile likelihood needs a finite, increasing interval."))
         grid = np.linspace(lo, hi, points)
-        delta = np.full(points, np.nan)
         token = cancellation or CancellationToken()
-        failed = 0
-        baseline_weighted = output.weighted_residual
-        baseline_chi = float(np.dot(baseline_weighted, baseline_weighted))
-        noise_chi, count = _profile_noise_baseline(baseline, curve, baseline_chi)
-        if not _profile_scale_known(baseline, curve) and noise_chi <= np.finfo(float).tiny:
-            raise FitError(_("Cannot estimate an unknown noise scale from a zero-residual fit. Supply known sigma."))
+
+        def trial_at(value: float) -> float | None:
+            return _profile_trial(value, curve, model, parameter_path, baseline, baseline_chi,
+                                  spectrum_weight, equal_contribution, self.fitter, token)
+
+        reference = trial_at(float(estimate.value))
+        if reference is not None and reference > 1e-2 * threshold:
+            raise FitError(_("The profile objective does not reproduce the baseline fit at its optimum. "
+                             "Refit before analysis."))
+
         def report(count: int) -> None:
             if progress:
-                progress(count / points, _("Profile point {count}/{points}").format(count=count, points=points))
+                progress(min(count / points, 1.0), _("Profile point {count}/{points}").format(count=count, points=points))
 
-        if workers > 1 and _parallel_safe(self.fitter, {curve.id: model}, [curve.id], baseline.settings.solver):
-            values = _parallel_map(
-                _profile_in_process, grid.tolist(), workers,
-                (curve, model, parameter_path, baseline, baseline_chi,
-                 spectrum_weight, equal_contribution), token, report,
-                formulas=_worker_formulas(self.fitter, {curve.id: model}, [curve.id]),
-            )
-        else:
-            values = []
-            for index, value in enumerate(grid):
-                values.append(_profile_trial(
-                    value, curve, model, parameter_path, baseline, baseline_chi,
-                    spectrum_weight, equal_contribution, self.fitter, token))
-                report(index + 1)
-        for index, value in enumerate(values):
-            if value is None:
-                failed += 1
+        def scan(values: np.ndarray, notify: Callable[[int], None] | None = report) -> np.ndarray:
+            if workers > 1 and len(values) > 1 and _parallel_safe(
+                    self.fitter, {curve.id: model}, [curve.id], baseline.settings.solver):
+                trials = _parallel_map(
+                    _profile_in_process, values.tolist(), workers,
+                    (curve, model, parameter_path, baseline, baseline_chi,
+                     spectrum_weight, equal_contribution), token, notify,
+                    formulas=_worker_formulas(self.fitter, {curve.id: model}, [curve.id]),
+                )
             else:
-                delta[index] = value
+                trials = []
+                for index, value in enumerate(values):
+                    trials.append(trial_at(float(value)))
+                    if notify:
+                        notify(index + 1)
+            return np.asarray([np.nan if value is None else value for value in trials], dtype=float)
+
+        delta = scan(grid)
+        # An asymmetric profile can stay below the threshold at the edge of the
+        # automatic range: extend that side a few times instead of giving up.
+        for side, automatic, bound in ((0, lower is None, parameter.minimum), (-1, upper is None, parameter.maximum)):
+            sign = -1.0 if side == 0 else 1.0
+            for _round in range(_PROFILE_EXTENSIONS if automatic else 0):
+                edge = float(grid[side])
+                if not np.isfinite(delta[side]) or delta[side] > threshold or edge == bound:
+                    break
+                limit = edge + sign * span / 2
+                limit = max(limit, bound) if side == 0 else min(limit, bound)
+                extra = np.linspace(edge, limit, max(3, points // 8) + 1)[1:]
+                extra_delta = scan(extra, None)
+                if side == 0:
+                    grid, delta = np.concatenate((extra[::-1], grid)), np.concatenate((extra_delta[::-1], delta))
+                else:
+                    grid, delta = np.concatenate((grid, extra)), np.concatenate((delta, extra_delta))
+        points = len(grid)
+        lo, hi = float(grid[0]), float(grid[-1])
+        failed = int(np.count_nonzero(np.isnan(delta)))
         if np.any(delta < 0):
             raise FitError(_("The profile found a better fit than its baseline. Refit before interpreting intervals."))
         warnings = []
-        threshold = _chi2_one(confidence_level)
-        if not _profile_scale_known(baseline, curve):
-            from scipy.stats import f
-
-            dof = count - len(baseline.free_parameter_paths)
-            if dof <= 0:
-                raise FitError(_("Profiling an unknown noise scale requires positive residual degrees of freedom."))
-            threshold = count * math.log1p(f.ppf(confidence_level, 1, dof) / dof)
         nonregular = any(item.at_bound for item in baseline.parameters.values())
         if nonregular:
             warnings.append(N_("A fit parameter is at a bound. Profile regions are shown for inspection without "
@@ -1073,9 +1103,7 @@ class UncertaintyAnalyzer:
 
         def crossing(left, right):
             def objective(value):
-                trial = _profile_trial(value, curve, model, parameter_path, baseline,
-                                       baseline_chi, spectrum_weight, equal_contribution,
-                                       self.fitter, token)
+                trial = trial_at(value)
                 if trial is None or not math.isfinite(trial):
                     raise ValueError(_("Profile refit failed during endpoint refinement."))
                 if trial < 0:

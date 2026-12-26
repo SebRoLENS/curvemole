@@ -4617,8 +4617,12 @@ use bootstrap for those cases. Interval arrays ignored with data-error weighting
 disabled do not trigger that restriction. A zero-residual baseline without known
 noise cannot estimate the noise scale and is rejected with an explanation.
 Convolution is evaluated on the full regular grid before masked rows are selected.
-The default grid spans approximately three covariance standard errors on either side,
-or a fallback span when no standard error is available, while respecting bounds.
+The default grid spans at least three covariance standard errors on either side, and
+1.3 times the expected half-width of the interval when the confidence level or few
+degrees of freedom need more, or a fallback span when no standard error is available,
+while respecting bounds. A side whose profile is still below the cutoff at the end of
+the automatic range is extended up to four times; explicit limits are never extended.
+X uncertainties enter every trial exactly as in the baseline fit.
 
 The default uses 31 grid points. With unknown noise the cutoff uses the finite-sample
 F reference that is exact for an unconstrained linear model. Bounds and nonlinear
