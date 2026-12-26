@@ -82,17 +82,6 @@ def prepare_transfer(window_second_audit_gui, tmp_path):
     window_second_audit_gui._transfer_monitor.stop()
     return path, digest
 
-def prepare_transfer_second_audit_gui(window_second_audit_gui, tmp_path):
-    path = save_project(Project('confirmed'), tmp_path / 'shared.fitproj')
-    digest = file_digest(path)
-    request = dict(request_id='audit', owner_session='old', requester_session='new', created_at=time.time())
-    reply_to_request(path, request, accepted=True, digest=digest)
-    window_second_audit_gui.project.path = path
-    window_second_audit_gui.project.read_only = True
-    window_second_audit_gui._transfer_request = request
-    window_second_audit_gui._transfer_path = path
-    window_second_audit_gui._transfer_monitor.stop()
-    return path, digest
 
 
 @pytest.mark.parametrize("mode", [FitMode.INDEPENDENT, FitMode.GLOBAL])
@@ -501,7 +490,7 @@ def test_handoff_rejects_replacement_after_lock_without_replacing_session(window
 
 def test_handoff_rejects_replacement_during_read_and_keeps_ui_responsive(window_second_audit_gui, tmp_path, monkeypatch):
     import curvemole.gui.project_session as main
-    path, _ = prepare_transfer_second_audit_gui(window_second_audit_gui, tmp_path)
+    path, _ = prepare_transfer(window_second_audit_gui, tmp_path)
     original = window_second_audit_gui.project
     real_loader = main.load_project
     progressed = []

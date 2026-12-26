@@ -8,7 +8,9 @@ from typing import Any
 
 import numpy as np
 
+from curvemole.core.data import CurveState
 from curvemole.core.fitting import FitMode, FitPlan, FitResult, FitSettings, _global_statistics
+from curvemole.core.results_store import ResultKey
 
 
 def plan_to_record(plan: FitPlan) -> dict[str, Any]:
@@ -21,6 +23,69 @@ def plan_from_record(value: dict[str, Any]) -> FitPlan:
     return FitPlan(list(value["curve_ids"]), FitMode(value["mode"]),
                    FitSettings(**value["settings"]), dict(value.get("spectrum_weights", {})),
                    bool(value.get("equal_contribution", False)))
+
+
+def record_fit(project, plan: FitPlan | None, result: FitResult, curve_ids=None) -> set[str]:
+    """Store a completed fit in ``project.results`` and return the fitted spectra.
+
+    Used by the desktop, workflows and the command line. Each spectrum in
+    ``curve_ids`` (default: every spectrum that converged) gets its plan and its
+    own baseline, or the key of the global fit it belongs to. Records, global
+    baselines and uncertainty analyses that the new fit supersedes are removed.
+    ``last_fit`` changes only when the whole fit succeeded. Nested maps are
+    replaced, not modified, because fit Undo keeps the previous ones.
+    """
+    if curve_ids is None:
+        if result.success:
+            curve_ids = set(result.curve_outputs)
+        elif result.mode == FitMode.GLOBAL:
+            curve_ids = set()
+        else:  # The fitter marks the spectra that converged inside a failed batch.
+            curve_ids = {curve.id for curve in project.curves
+                         if curve.id in result.curve_outputs and curve.state == CurveState.FITTED}
+    results = project.results
+    results[ResultKey.LAST_ATTEMPT] = result
+    if result.paused_curve_id:
+        results[ResultKey.LAST_SEQUENTIAL_PAUSE_MESSAGE] = result.message
+    if result.success:
+        results[ResultKey.LAST_FIT] = result
+    if not curve_ids:
+        return set()
+    if plan is None:
+        plan = FitPlan(list(result.curve_outputs), result.mode, copy.deepcopy(result.settings))
+    records = dict(results.get(ResultKey.FIT_BY_CURVE, {}))
+    reports = dict(results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {}))
+    analyses = dict(results.get(ResultKey.UNCERTAINTY_BY_CURVE, {}))
+    global_baselines = dict(results.get(ResultKey.GLOBAL_FIT_BASELINES, {}))
+    for curve_id in curve_ids:
+        previous_key = records.get(curve_id, {}).get("global_key")
+        if previous_key is not None:
+            for related_id, record in list(records.items()):
+                if record.get("global_key") == previous_key:
+                    records.pop(related_id, None)
+                    reports.pop(related_id, None)
+                    analyses.pop(related_id, None)
+            global_baselines.pop(previous_key, None)
+        reports.pop(curve_id, None)
+        analyses.pop(curve_id, None)
+    global_key = None
+    if result.mode == FitMode.GLOBAL:
+        global_key = result.timestamp
+        global_baselines[global_key] = result
+    for curve_id in curve_ids:
+        record: dict[str, Any] = {"plan": plan_to_record(individual_plan(plan, curve_id))}
+        if global_key is not None:
+            record["global_key"] = global_key
+        else:
+            baseline = baseline_for_curve(result, curve_id)
+            baseline.success = True  # The aggregate may include failed neighbours.
+            record["baseline"] = baseline
+        records[curve_id] = record
+    results[ResultKey.FIT_BY_CURVE] = records
+    results[ResultKey.GLOBAL_FIT_BASELINES] = global_baselines
+    results[ResultKey.UNCERTAINTY_REPORTS_BY_CURVE] = reports
+    results[ResultKey.UNCERTAINTY_BY_CURVE] = analyses
+    return set(curve_ids)
 
 
 def curve_outcome(result: FitResult, curve_id: str) -> tuple[bool | None, int | None]:

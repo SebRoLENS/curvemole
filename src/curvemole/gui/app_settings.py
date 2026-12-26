@@ -3,7 +3,8 @@
 All Qt settings live under ORGANIZATION/APPLICATION. Use :func:`settings_for`
 from widgets: it returns the owning main window's ``settings`` when there is
 one (so a window-specific or test-injected QSettings applies everywhere) and a
-fresh QSettings otherwise. Keys are listed in :class:`SettingKey`.
+fresh QSettings otherwise. Shared keys are in
+:class:`SettingKey`; a module may name a key that only it uses.
 """
 
 from __future__ import annotations

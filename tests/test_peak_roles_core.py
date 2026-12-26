@@ -40,3 +40,25 @@ def test_function_files_and_project_functions_keep_their_roles(tmp_path):
     registry.set_project_functions([{"identifier": "bump", "formula": "q * exp(-((x - p) / r) ** 2)",
                                      "kind": "peak", "peak_roles": {"r": "fwhm"}}])
     assert registry.get("bump").custom_metadata["peak_roles"] == {"r": "fwhm"}
+
+
+def test_custom_functions_are_built_the_same_way_from_every_source(tmp_path):
+    import json
+
+    from curvemole.core.plugins import import_custom_function
+    from curvemole.core.registry import FunctionRegistry, definition_from_spec
+
+    spec = {"identifier": "bell", "formula": "h*exp(-((x-c)/w)**2)", "kind": "peak",
+            "defaults": {"w": 2.0}, "bounds": {"w": [0, 10]}, "peak_roles": {"c": "center", "h": "height"}}
+    derived = {"area": "h*w*sqrt(pi)"}
+    path = tmp_path / "bell.json"
+    path.write_text(json.dumps({**spec, "display_name": "Bell", "derived_formulas": derived,
+                                "format": "CurveMole custom function", "schema_version": 1}))
+    registry = FunctionRegistry()
+    registry.set_project_functions([{**spec, "derived_formulas": derived}])
+    built = [import_custom_function(path), registry.get("bell"), definition_from_spec({**spec, "derived": derived})]
+    for definition in built:
+        assert definition.custom_metadata["peak_roles"] == spec["peak_roles"]
+        assert definition.custom_metadata["derived_formulas"] == derived
+        width = next(item for item in definition.specs({}) if item.name == "w")
+        assert (width.default, width.minimum, width.maximum) == (2.0, 0, 10)

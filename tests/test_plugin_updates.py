@@ -300,9 +300,11 @@ def test_archive_bytecode_is_never_installed(update_case):
     with zipfile.ZipFile(output, "a") as archive:
         archive.writestr("test_plugin/__pycache__/plugin.cpython-312.pyc", b"planted bytecode")
         archive.writestr("test_plugin/helper.pyc", b"planted bytecode")
+        archive.writestr("test_plugin/.pytest_cache/extra.py", b"not covered by the checksum")
     stage_update(manager, update, output.getvalue())
     assert not (original / "__pycache__").exists()
     assert not (original / "helper.pyc").exists()
+    assert not (original / ".pytest_cache").exists()
     assert "helper.pyc" not in manager.installed[update.identifier]["files"]
 
 

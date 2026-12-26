@@ -6,7 +6,7 @@ import copy
 import math
 import re
 from collections.abc import Mapping, MutableMapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 import numpy as np
@@ -522,4 +522,44 @@ def _fit_sequential_propagating(
         merged.message = f"{merged.message} {note}"
         merged.warnings.append(note)
         merged.provenance["sequential_kept_existing"] = list(kept_targets)
+    return merged
+
+
+def fit_series_from_first(
+    plan: FitPlan,
+    curves: Mapping[str, Curve],
+    models: MutableMapping[str, Model],
+    *,
+    fitter: Fitter | None = None,
+) -> FitResult:
+    """Fit the first spectrum of ``plan``, then propagate its model to the others.
+
+    A sequential fit treats its first spectrum as an already adjusted source and
+    does not fit it. Unattended callers that only prepared starting values need
+    this extra step. The other spectra should have no model of their own. The
+    sequence is not started when the first fit fails; the returned result covers
+    every fitted spectrum, including the first.
+    """
+    fitter = fitter or Fitter()
+    first = plan.curve_ids[0]
+    seed = fitter.fit(
+        FitPlan([first], FitMode.INDEPENDENT, copy.deepcopy(plan.settings),
+                {first: plan.spectrum_weights.get(first, 1.0)}, plan.equal_contribution),
+        curves, models)
+    if not seed.success or len(plan.curve_ids) == 1:
+        seed.mode = FitMode.SEQUENTIAL
+        return seed
+    sequence = fitter.fit(plan, curves, models)
+    # A paused sequence is flagged as unsuccessful although every spectrum it
+    # returns converged; merge the statistics first, then restore the flag.
+    parts = [seed, replace(sequence, success=True)] if sequence.curve_outputs else [seed]
+    executions = [execution for part in parts for execution in part.provenance.get("executions", [])]
+    merged = _merge_results(parts, FitMode.SEQUENTIAL, plan.settings)
+    merged.provenance = {**sequence.provenance, "executions": executions}
+    if not sequence.success:
+        merged.success = False
+        merged.status = sequence.status
+        merged.message = sequence.message
+        merged.paused_curve_id = sequence.paused_curve_id
+    merged.elapsed_seconds = seed.elapsed_seconds + sequence.elapsed_seconds
     return merged

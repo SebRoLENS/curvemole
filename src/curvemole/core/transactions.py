@@ -10,7 +10,7 @@ references stay valid after Undo or Redo, exactly as for fit Undo.
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -56,17 +56,3 @@ class ModelEdit:
     def revert(self, project: Any) -> None:
         for curve_id, state in self.before.items():
             restore_model_state(project, curve_id, state)
-
-
-@dataclass(slots=True)
-class ProjectChange:
-    """A change described by its own apply/revert callables."""
-
-    apply_change: Callable[[], None]
-    revert_change: Callable[[], None]
-
-    def apply(self, project: Any = None) -> None:
-        self.apply_change()
-
-    def revert(self, project: Any = None) -> None:
-        self.revert_change()

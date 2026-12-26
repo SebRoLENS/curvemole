@@ -84,8 +84,9 @@ class CompactHistory(MutableSequence[dict[str, Any]]):
         self._entries.insert(index, value)
 
     def append_record(self, value: dict[str, Any]) -> None:
-        """Store an application-owned completed record without retaining its graph."""
-        self._entries.append(self._pack(value))
+        """Store a completed record without retaining its graph: later edits have no effect."""
+        packed = self._pack(value)
+        self._entries.append(copy.deepcopy(packed) if packed is value else packed)
 
     def iter_records(self) -> Iterator[dict[str, Any]]:
         for value in self._entries:

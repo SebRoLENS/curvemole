@@ -95,8 +95,9 @@ The application configuration directory (reported by Python's
 `platformdirs.user_config_path("CurveMole")`) contains `plugins/installed.json`.
 This stores manifest paths and enabled state, not a copy of the module. Moving or
 changing the local manifest/module requires review again. Keep helper files and
-external dependencies under your own version control: the fingerprint checks the
-manifest and primary module, not every imported dependency. Legacy Python package
+external dependencies under your own version control: the fingerprint covers the
+manifest, the main module, the local modules it imports and the manifest's `files`, not
+packages installed elsewhere. Legacy Python package
 entry points in `curvemole.functions` remain discoverable; their version is checked.
 
 ## Trust model and permissions
@@ -158,15 +159,15 @@ A manifest declares the operating-system resources its code needs:
 | Permission | Covers |
 | --- | --- |
 | `network` | Connecting, binding, sending and resolving host names (`socket`, `urllib`, `http.client`, `requests`...). |
-| `subprocess` | Starting other programs: `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. |
-| `write_files` | Creating, changing or deleting files and folders anywhere: opening for writing, appending or truncating, `os.remove`, `os.rename`, `os.mkdir`, `os.rmdir`, `shutil.rmtree`, `chmod`, links and similar. |
+| `subprocess` | Starting other programs: `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. Also sending signals to processes (`os.kill`, `Popen.terminate`...). |
+| `write_files` | Creating, changing or deleting files and folders anywhere: opening for writing, appending or truncating, `os.remove`, `os.rename`, `os.mkdir`, `os.rmdir`, `shutil.rmtree`, `chmod`, links and similar, also with `dir_fd`; writing to the Windows registry with `winreg`. |
 | `native_code` | Loading native libraries with `ctypes` (`ctypes.CDLL`, `cdll.LoadLibrary`...). |
 
 Always allowed, with or without permissions:
 
 - reading files and listing folders;
-- writing inside the system temporary folder (`tempfile.gettempdir()`) and to
-  `os.devnull`;
+- writing inside the system temporary folder (`tempfile.gettempdir()`, including
+  `tempfile.TemporaryDirectory`) and to `os.devnull`;
 - writing the files you chose for the plugin, such as an exporter's `context.path`;
 - everything done through CurveMole's own APIs and `context.services` (for example
   `import_files`). These run with CurveMole's rights, not the plugin's;
@@ -247,11 +248,24 @@ must still be trusted:
 - A refusal is a `PermissionError`: plugin code that catches it keeps running, and
   a refusal outside a hosted callback (for example in a slot) fails that operation
   without disabling the plugin.
+- Python reports some operations incompletely. `os.mkfifo` and `os.mknod` are not
+  reported at all, and `os.open` with `dir_fd` is judged as if its relative path
+  started in the current folder. Other operations with `dir_fd` are checked at their
+  real location, and refused when the system cannot tell it.
+- A path is checked just before it is used. Code that swaps a folder for a link at
+  that moment can redirect the operation.
 - Operations performed by native code, including Qt classes such as `QSettings`
   and `QFile` and C extensions writing files themselves, are not audited.
 - Reading files, including private ones, is always possible.
 - Native crashes, infinite loops and excessive memory use are not prevented; crash
   recovery (below) handles their consequences.
+
+### Several CurveMole sessions
+
+Independent desktop sessions share one list of trusted plugins. Each session adds its
+own changes to the current list, so a plugin removed or disabled in one session is not
+trusted again by another. A plugin already running in the other session keeps running
+until that session closes or disables it.
 
 ### Recovery after failures
 
@@ -334,15 +348,17 @@ the built-in export commands remain available. The callback owns the external fi
 write; use a temporary file followed by atomic replacement if partial output would
 be a problem. File writes cannot be undone by CurveMole's Undo.
 `"permissions": []` is enough: the destination chosen by the user may always be
-written, so the exporter needs no `write_files` permission. A temporary file
-created next to the destination for an atomic replacement is a different path and
-needs `write_files`; the system temporary folder does not. See
+written, so the exporter needs no `write_files` permission. This includes a temporary
+file next to the destination for an atomic replacement, if its name is the chosen name
+followed by `.` or `~` (`results.csv.tmp` for `results.csv`); any other name in that
+folder needs `write_files`. See
 [Permissions](#permissions) before adding network, program or other file access.
 
 ## Registration API
 
 `register(api)` runs once per load. Do registration here, not calculations or dialogs.
-`api.version` is `"1"`; `api.identifier` is the manifest identifier.
+`api.version` is the API version of the running CurveMole, now `"1.4"` (compare its parts
+as numbers, not the whole string); `api.identifier` is the manifest identifier.
 
 `api.add(kind, local_id, label, callback, description="...")` returns an identifier
 `<plugin identifier>:<local_id>`. Local IDs must be unique across a plugin's kinds.
@@ -366,8 +382,8 @@ compatibility with existing function plugins.
 
 Menus with no contributions are hidden. Plot lines must have finite, matching 1D
 arrays. They are excluded from automatic view bounds, and cleared on the next plot
-refresh; invoke the command again to redraw. Panel widgets are hosted in independent
-windows and closed when their plugin is removed. Panel snapshots do not track later
+refresh; invoke the command again to redraw. Panel widgets are hosted in dockable
+panels of the main window and closed when their plugin is removed. Panel snapshots do not track later
 project changes; reconnecting arbitrary internal Qt methods is outside this API.
 
 ### Project context and safe edits
@@ -699,9 +715,9 @@ path is not re-imported within the session. Failed files are retried after chang
 or via **Retry failed files**. Closing the panel keeps the session running;
 **Stop automatic import** ends it. Switching projects stops the session.
 
-Calibrated 1D WinSpec SPE 2.x and LightField SPE 3.x acquisitions are supported
-alongside text inputs; uncalibrated axes and image/multiple-ROI acquisitions require
-export to calibrated X/Y text first. SPE columns are wavelength in nm followed by one intensity
+Calibrated 1D WinSpec SPE 2.x and LightField SPE 3.0 acquisitions are supported alongside
+text inputs; uncalibrated axes and image/multiple-ROI acquisitions require export to
+calibrated X/Y text first. SPE columns are wavelength in nm followed by one intensity
 column per frame. Automatic import includes every calibrated frame.
 
 ### Nonmodal monitor panels

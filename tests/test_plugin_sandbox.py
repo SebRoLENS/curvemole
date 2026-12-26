@@ -7,12 +7,14 @@ import json
 import logging
 import logging.handlers
 import os
+import shutil
 import socket
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -838,3 +840,155 @@ def test_plugin_evaluators_never_reach_worker_processes(box):
     manager = loaded(box)
     model = SimpleNamespace(components=[SimpleNamespace(function_id="sandboxed_fn")])
     assert worker_formula_specs(manager.registry, {"curve": model}, ["curve"]) is None
+
+
+# --- directory descriptors, links and signals (audit 1.7.2, CORE-SYS-11/12) ----------------
+
+needs_dir_fd = pytest.mark.skipif(os.open not in os.supports_dir_fd, reason="no directory descriptors")
+
+
+@pytest.fixture
+def descriptor():
+    opened = []
+
+    def open_folder(folder):
+        opened.append(os.open(folder, os.O_RDONLY))
+        return opened[-1]
+
+    yield open_folder
+    for number in opened:
+        os.close(number)
+
+
+@pytest.mark.parametrize("runner", RUNNERS)
+def test_temporary_folders_can_be_created_and_deleted(box, runner, monkeypatch):
+    """The documentation recommends them; Python deletes their content relative to a descriptor."""
+    monkeypatch.chdir(box.outside)
+    manager = loaded(box, storage=True)
+
+    def operate():
+        with tempfile.TemporaryDirectory() as name:
+            folder = Path(name)
+            (folder / "a.txt").write_text("x")
+            (folder / "nested" / "deep").mkdir(parents=True)
+            (folder / "nested" / "deep" / "b.txt").write_text("x")
+            if os.name != "nt":
+                (folder / "link").symlink_to(box.outside)
+        assert not folder.exists()
+        second = tempfile.mkdtemp()
+        (Path(second) / "c.txt").write_text("x")
+        shutil.rmtree(second)
+        assert not os.path.exists(second)
+
+    RUNNERS[runner](manager, "sandboxed", operate)
+    assert "sandboxed" not in manager.errors and manager.installed["sandboxed"]["enabled"]
+    assert box.outside.is_dir()
+
+
+@needs_dir_fd
+@pytest.mark.parametrize("operation", [
+    lambda fd, temp: os.remove("existing.txt", dir_fd=fd),
+    lambda fd, temp: os.rmdir("folder", dir_fd=fd),
+    lambda fd, temp: os.mkdir("new", dir_fd=fd),
+    lambda fd, temp: os.rename("existing.txt", temp / "stolen.txt", src_dir_fd=fd),
+    lambda fd, temp: os.rename(temp / "made.txt", "smuggled.txt", dst_dir_fd=fd),
+    lambda fd, temp: os.symlink(temp / "made.txt", "link", dir_fd=fd),
+    lambda fd, temp: os.link(temp / "made.txt", "hard", dst_dir_fd=fd),
+    lambda fd, temp: os.link("existing.txt", temp / "hard", src_dir_fd=fd),
+    lambda fd, temp: os.chmod("existing.txt", 0o600, dir_fd=fd),
+    lambda fd, temp: os.utime("existing.txt", (1, 1), dir_fd=fd),
+    lambda fd, temp: os.fchmod(fd, 0o700),
+    lambda fd, temp: os.utime(fd, (1, 1)),
+], ids=["remove", "rmdir", "mkdir", "rename-out", "rename-in", "symlink", "link-in", "link-out", "chmod",
+        "utime", "fchmod", "futime"])
+def test_changes_relative_to_an_outside_folder_are_refused(box, monkeypatch, descriptor, operation):
+    (box.outside / "existing.txt").write_text("keep")
+    (box.outside / "folder").mkdir()
+    (box.temp / "made.txt").write_text("x")
+    monkeypatch.chdir(box.temp)  # where the relative names would be allowed
+    fd = descriptor(box.outside)
+    before = sorted((path.name, path.stat().st_mode, path.stat().st_mtime_ns) for path in box.outside.iterdir())
+    with plugin_scope("sandboxed", ()), pytest.raises(PluginPermissionError, match="write_files"):
+        operation(fd, box.temp)
+    assert before == sorted((path.name, path.stat().st_mode, path.stat().st_mtime_ns)
+                            for path in box.outside.iterdir())
+    with plugin_scope("sandboxed", ("write_files",)):
+        operation(fd, box.temp)
+
+
+@needs_dir_fd
+def test_an_unknown_descriptor_is_refused(box, monkeypatch, descriptor):
+    fd = descriptor(box.temp)
+    monkeypatch.setattr(plugin_sandbox, "_descriptor_path", lambda number: None)
+    with plugin_scope("sandboxed", ()), pytest.raises(PluginPermissionError, match="write_files"):
+        os.mkdir("folder", dir_fd=fd)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="creating links needs a privilege on Windows")
+def test_deleting_a_link_concerns_the_link_and_not_its_target(box):
+    (box.outside / "data.txt").write_text("keep")
+    inside, outside = box.temp / "link", box.outside / "link"
+    inside.symlink_to(box.outside / "data.txt")
+    outside.symlink_to(box.temp)
+    with plugin_scope("sandboxed", ()):
+        os.remove(inside)
+        with pytest.raises(PluginPermissionError):
+            os.remove(outside)
+        with pytest.raises(PluginPermissionError):  # A hard link would open the file to writing.
+            os.link(box.outside / "data.txt", box.temp / "hard")
+    assert not inside.is_symlink() and outside.is_symlink()
+    assert (box.outside / "data.txt").read_text() == "keep"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="creating links needs a privilege on Windows")
+def test_a_chosen_file_that_is_a_link_can_be_replaced(box):
+    (box.outside / "real.csv").write_text("old")
+    chosen = box.outside / "chosen.csv"
+    chosen.symlink_to(box.outside / "real.csv")
+    with granted_paths(chosen), plugin_scope("sandboxed", ()):
+        chosen.write_text("through the link")
+        temporary = box.outside / "chosen.csv.tmp"
+        temporary.write_text("new")
+        os.replace(temporary, chosen)
+    assert chosen.read_text() == "new"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX signals")
+def test_signals_need_the_subprocess_permission(box):
+    import signal
+
+    with subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]) as child:
+        with plugin_scope("p", ()):
+            os.kill(child.pid, 0)  # Only asks whether the process exists.
+            for send in (lambda: os.kill(child.pid, signal.SIGTERM),
+                         lambda: os.killpg(os.getpgrp(), signal.SIGTERM),
+                         lambda: signal.pthread_kill(threading.get_ident(), signal.SIGTERM)):
+                with pytest.raises(PluginPermissionError, match="'subprocess' permission"):
+                    send()
+        assert child.poll() is None
+        with plugin_scope("p", ("subprocess",)):
+            child.terminate()
+
+
+@pytest.mark.parametrize("event", ["winreg.CreateKey", "winreg.SetValue", "winreg.DeleteKey", "winreg.DeleteValue"])
+def test_registry_changes_need_write_files(event):
+    plugin_sandbox.install()
+    with plugin_scope("p", ()):
+        sys.audit("winreg.OpenKey", 1, "Software", 1)
+        with pytest.raises(PluginPermissionError, match="'write_files' permission"):
+            sys.audit(event, 1, "Software", 1)
+    with plugin_scope("p", ("write_files",)):
+        sys.audit(event, 1, "Software", 1)
+
+
+def test_a_worker_pool_started_from_plugin_code_can_be_stopped(box):
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
+
+    from curvemole.core.process_pool import managed_process_pool
+
+    executor = ProcessPoolExecutor(1, mp_context=get_context("spawn"))
+    with plugin_scope("p", ()), pytest.raises(ZeroDivisionError), managed_process_pool(executor) as pool:
+        pool.submit(time.sleep, 60)
+        time.sleep(0.5)
+        raise ZeroDivisionError

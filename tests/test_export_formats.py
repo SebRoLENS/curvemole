@@ -116,11 +116,21 @@ def test_semicolon_delimiter_reaches_every_bundle_table(fitted_series, tmp_path)
     assert _strict_json(tmp_path / "manifest.json")["csv"]["delimiter"] == ";"
 
 
-def test_covariance_index_names_every_spectrum_of_a_shared_matrix(bundle):
-    index = pd.read_csv(bundle / "function_parameters_covariance" / "index.csv")
+def test_covariance_index_names_every_spectrum_of_a_shared_matrix(fitted_series, tmp_path):
+    project = load_project(fitted_series)
+    del project.results["fit_by_curve"]  # projects fitted from the command line up to 1.7.1
+    export_bundle(project, tmp_path, selection=BundleExportSelection.none(parameter_covariances=True))
+    index = pd.read_csv(tmp_path / "function_parameters_covariance" / "index.csv")
     assert set(index["curve"]) == {"specA", "specB"}
     assert set(index["scope"]) == {"batch fit"}
     assert index["file"].nunique() == 1
+
+
+def test_covariance_index_uses_the_records_of_each_spectrum(bundle):
+    index = pd.read_csv(bundle / "function_parameters_covariance" / "index.csv")
+    assert set(index["curve"]) == {"specA", "specB"}
+    assert set(index["scope"]) == {"spectrum"}
+    assert index["file"].nunique() == 2
 
 
 def test_manifest_inventory_and_checksums(bundle):

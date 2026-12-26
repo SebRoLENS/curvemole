@@ -11,6 +11,7 @@ import numpy as np
 from curvemole.core.data import Curve
 from curvemole.core.errors import DataValidationError
 from curvemole.core.models import Component
+from curvemole.core.peak_roles import FWHM_PER_SIGMA
 from curvemole.core.registry import FunctionRegistry, default_registry
 from curvemole.i18n import _
 
@@ -140,7 +141,7 @@ def component_from_suggestion(
 ) -> Component:
     registry = registry or default_registry()
     if function_id == "gaussian":
-        sigma = suggestion.fwhm / 2.354820045
+        sigma = suggestion.fwhm / FWHM_PER_SIGMA
         area = suggestion.height * sigma * math.sqrt(2 * math.pi)
         initial = {"area": area, "center": suggestion.x, "sigma": sigma}
     elif function_id == "lorentzian":
@@ -230,7 +231,7 @@ def initialise_peak_component(
 
     set_first(("center", "centre", "x0", "position", "mu"), suggestion.x)
     set_first(("fwhm", "width", "w"), suggestion.fwhm)
-    set_first(("sigma",), suggestion.fwhm / 2.354820045)
+    set_first(("sigma",), suggestion.fwhm / FWHM_PER_SIGMA)
     set_first(("gamma", "hwhm"), suggestion.fwhm / 2)
     scale_name = next(
         (aliases[name] for name in _CUSTOM_PEAK_SCALE_ALIASES if name in aliases),

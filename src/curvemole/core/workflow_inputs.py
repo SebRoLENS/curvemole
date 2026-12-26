@@ -145,7 +145,7 @@ def resolve_import_paths(item: Mapping[str, Any], root: Path) -> list[Path]:
         if mode == "lexical":
             paths.sort(key=lambda path: path.relative_to(base.resolve()).as_posix())
         elif mode == "natural":
-            paths.sort(key=lambda path: _natural_key(path.relative_to(base.resolve()).as_posix()))
+            paths.sort(key=lambda path: natural_sort_key(path.relative_to(base.resolve()).as_posix()))
         if not paths and not item.get("allow_empty", False):
             selector = item.get("glob", str(base / item.get("pattern", "*.csv")))
             raise CurveMoleError(_("Workflow import matched no files: {selector}").format(selector=selector))
@@ -269,7 +269,8 @@ def _excluded(relative: str, pattern: str) -> bool:
     return matches(0, 0)
 
 
-def _natural_key(value: str) -> tuple[tuple[tuple[int, Any], ...], str]:
+def natural_sort_key(value: str) -> tuple[tuple[tuple[int, Any], ...], str]:
+    """The order of numbered files everywhere: ``2K, 10K, a1``; digits before letters."""
     tokens = tuple((0, int(part)) if part.isdecimal() else (1, part.casefold())
                    for part in re.split(r"(\d+)", value))
     return tokens, value

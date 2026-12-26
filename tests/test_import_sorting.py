@@ -90,3 +90,15 @@ def test_batch_import_names_spectra_after_their_files(tmp_path: Path) -> None:
 def test_separated_column_import_keeps_column_names(tmp_path: Path) -> None:
     files = {"measurement.csv": "x,Sample A,Sample B\n0,10,20\n1,11,21\n2,12,22\n"}
     assert _import(tmp_path, files, separated=True) == ["Sample A", "Sample B"]
+
+
+def test_gui_and_workflows_import_files_in_the_same_order(tmp_path):
+    from curvemole.core.workflow_inputs import resolve_import_paths
+
+    names = ["10a.csv", "a1.csv", "2K.csv", "blank.csv", "300K.csv", "1²2.csv", "B7.csv", "b10.csv"]
+    for name in names:
+        (tmp_path / name).write_text("x")
+    workflow = [path.name for path in resolve_import_paths({"directory": "."}, tmp_path)]
+    gui = [name.rsplit("/", 1)[-1] for name in sort_import_paths([f"{tmp_path}/{name}" for name in names])]
+    assert gui == workflow == [
+        "1²2.csv", "2K.csv", "10a.csv", "300K.csv", "a1.csv", "B7.csv", "b10.csv", "blank.csv"]

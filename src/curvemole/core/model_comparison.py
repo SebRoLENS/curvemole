@@ -154,10 +154,6 @@ class DataFingerprint:
 
 
 # -- candidates ------------------------------------------------------------
-_STATISTIC_KEYS = ("N", "k", "chi_square", "RSS", "R_squared", "negative_twice_log_likelihood",
-                   "likelihood_parameters")
-
-
 @dataclass(slots=True)
 class ModelCandidate:
     """A named, fitted alternative model of one spectrum."""
@@ -1356,7 +1352,3 @@ METHOD_DOCS: dict[str, MethodDoc] = {
                "explains why."],
     ),
 }
-
-
-def method_doc(name: str) -> MethodDoc:
-    return METHOD_DOCS[name]

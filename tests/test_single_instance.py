@@ -170,3 +170,40 @@ def test_concurrent_starts_elect_exactly_one_receiver(tmp_path):
             if child.poll() is None:
                 child.kill()
             child.wait()
+
+
+def test_files_open_in_a_separate_session_when_the_receiver_is_busy(tmp_path):
+    app = QApplication.instance() or QApplication([])
+    directory = tmp_path / "ipc"
+    primary = DesktopInstance(directory)
+    assert primary.acquire()
+    primary.listen()
+    received = []
+    primary.paths_received.connect(received.append)
+    path = str(tmp_path / "busy.xy")
+    try:
+        # The receiver's event loop does not run while the launcher waits.
+        done = subprocess.run([sys.executable, "-c", """
+import sys
+from pathlib import Path
+import curvemole.gui.app
+from curvemole.desktop import main
+from curvemole.single_instance import DesktopInstance
+forward = DesktopInstance.forward
+DesktopInstance.forward = lambda self, paths: forward(self, paths, timeout_ms=600)
+def run(app, paths, instance, native_filter):
+    print(type(app).__name__, instance.owner, *paths)
+    return 0
+curvemole.gui.app.run_primary = run
+sys.exit(main(["curvemole", sys.argv[2]], instance_directory=Path(sys.argv[1])))
+""", str(directory), path], capture_output=True, text=True, timeout=60)
+        assert done.returncode == 0, done.stderr
+        assert done.stdout.split() == ["QApplication", "False", path]
+        # Opened there: the receiver must not open them again when it is free.
+        for _ in range(50):
+            app.processEvents()
+            time.sleep(.005)
+        assert received == []
+    finally:
+        primary.close()
+        app.processEvents()

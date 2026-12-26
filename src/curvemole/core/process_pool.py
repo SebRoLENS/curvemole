@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import os
 import threading
 import time
 from concurrent.futures import FIRST_COMPLETED, wait
 from contextlib import contextmanager
+
+from curvemole.core.plugin_sandbox import host_scope
 
 # Each worker already runs one fit or replica. Letting OpenBLAS/MKL/OpenMP start
 # one thread per core inside every worker oversubscribes the CPU many times over
@@ -49,6 +52,25 @@ def single_threaded_worker_libraries():
                 _saved_environment.clear()
 
 
+def stop_with_parent() -> None:
+    """End this worker process as soon as the process that started it is gone.
+
+    Every pool initializer calls it. A parent that is killed or crashes cannot run
+    ``managed_process_pool``'s teardown, and an idle or busy worker would otherwise
+    keep running. The parent's sentinel is a pipe on Linux and macOS and a process
+    handle on Windows; the operating system signals both even after a crash.
+    """
+    parent = multiprocessing.parent_process()
+    if parent is None:
+        return
+
+    def watch() -> None:
+        parent.join()
+        os._exit(1)  # The computation in progress has no reader any more.
+
+    threading.Thread(target=watch, name="curvemole-parent-watch", daemon=True).start()
+
+
 @contextmanager
 def managed_process_pool(pool, *, drain=None):
     """Drain telemetry while shutting down; never wait forever on a worker exit."""
@@ -72,16 +94,19 @@ def _managed_process_pool(pool, *, drain=None):
             if drain is not None:
                 drain()
             manager.join(timeout=.02)
-        # Cancellation and a stuck finalizer must not depend on solver cooperation.
+        # Cancellation and a stuck finalizer must not depend on solver cooperation,
+        # nor on the permissions of a plugin whose code started this computation.
         for process in processes:
             if process.is_alive():
-                process.terminate()
+                with host_scope():
+                    process.terminate()
         deadline = time.monotonic() + 1
         for process in processes:
             process.join(timeout=max(0, deadline - time.monotonic()))
         for process in processes:
             if process.is_alive():
-                process.kill()
+                with host_scope():
+                    process.kill()
         deadline = time.monotonic() + 1
         for process in processes:
             process.join(timeout=max(0, deadline - time.monotonic()))

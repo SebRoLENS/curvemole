@@ -12,6 +12,7 @@ from curvemole.core.display import display_curve
 from curvemole.core.errors import DataValidationError
 from curvemole.core.models import Component, Model
 from curvemole.core.parameters import Parameter, resolve_parameter_values
+from curvemole.core.peak_roles import FWHM_PER_SIGMA
 from curvemole.core.transactions import restore_model_state
 from curvemole.gui.point_initialisation import (
     _generic_fit_component,
@@ -59,7 +60,7 @@ def editable_points(component, registry, *, values=None, curve_id=None):
     if derived.get("FWHM") or values.get("fwhm"):
         width = derived.get("FWHM") or values.get("fwhm")
     elif "sigma" in values:
-        width = values["sigma"] * 2.354820045  # Gaussian σ → FWHM
+        width = values["sigma"] * FWHM_PER_SIGMA  # Gaussian σ → FWHM
     else:
         width = 2 * values.get("gamma", 0.5)  # gamma is the half width at half maximum
     width = max(abs(float(width)), abs(center)*1e-12, 1e-12)

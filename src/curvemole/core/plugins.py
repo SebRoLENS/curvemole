@@ -25,6 +25,7 @@ from curvemole.core.errors import (
     FitCancelled,
     PluginTrustError,
 )
+from curvemole.core.file_lock import file_lock
 from curvemole.core.plugin_sandbox import (
     parse_permissions,
     plugin_scope,
@@ -113,6 +114,20 @@ def _missing_plugin_file(path: Path) -> bool:
         return False
 
 
+def version(value: str) -> tuple[int, ...] | None:
+    """``MAJOR.MINOR.PATCH`` as numbers, or None for any other form."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", value):
+        return None
+    return tuple(map(int, value.split(".")))
+
+
+def _just_written(path: Path) -> bool:
+    try:
+        return abs(time.time() - path.stat().st_mtime) < 10
+    except OSError:
+        return True  # Its session has just ended.
+
+
 class PluginManager:
     def __init__(
         self,
@@ -143,18 +158,19 @@ class PluginManager:
         self.permissions: dict[str, tuple[str, ...] | None] = {}
         self.session_path: Path | None = None
         self.load_timings: dict[str, float] = {}
+        # installed.json as this session last read or wrote it: the changes made
+        # here are the differences between it and self.installed.
         self._saved_payload: str | None = None
+        # Plugins the user trusted in this session, until that is saved.
+        self._granted: set[str] = set()
+        self._restoring = False
         # Plugin callbacks also run on fit/analysis worker threads; a failure
         # there updates this state and installed.json concurrently with the GUI.
         self._state_lock = threading.RLock()
         if self.storage:
             self.storage.mkdir(parents=True, exist_ok=True)
             try:
-                self.installed = json.loads((self.storage / "installed.json").read_text())
-                if not isinstance(self.installed, dict):
-                    self.installed = {}
-                self.installed = {key: value for key, value in self.installed.items()
-                                  if isinstance(key, str) and isinstance(value, dict)}
+                self.installed = self._read_installed()
                 self._saved_payload = json.dumps(self.installed, indent=2)
             except (OSError, ValueError):
                 self.installed = {}
@@ -185,19 +201,56 @@ class PluginManager:
         with self._state_lock:
             self._save_unlocked()
 
+    def _read_installed(self) -> dict[str, dict[str, Any]]:
+        """The saved records; raises OSError or ValueError when they cannot be read."""
+        value = json.loads((self.storage / "installed.json").read_text(encoding="utf-8"))
+        if not isinstance(value, dict):
+            return {}
+        return {key: record for key, record in value.items() if isinstance(record, dict)}
+
+    def _merged_with_disk(self, payload: str) -> dict[str, dict[str, Any]]:
+        """This session's changes applied to the records now on disk.
+
+        Another session may have changed them since this one read them. A plugin
+        that was revoked, disabled or replaced there is never enabled again here,
+        unless the user trusted it in this session.
+        """
+        try:
+            disk = self._read_installed()
+        except (FileNotFoundError, ValueError):
+            disk = {}
+        base = json.loads(self._saved_payload) if self._saved_payload else {}
+        current = json.loads(payload)
+        merged = dict(disk)
+        for identifier in [*current, *(key for key in base if key not in current)]:
+            ours, before, theirs = (records.get(identifier) for records in (current, base, disk))
+            if ours == before:
+                continue  # Not changed here.
+            if ours is None:
+                merged.pop(identifier, None)
+            elif theirs == before or identifier in self._granted:
+                merged[identifier] = ours
+            elif theirs is not None and not ours.get("enabled"):
+                merged[identifier] = {**theirs, "enabled": False,
+                                      **({"error": ours["error"]} if "error" in ours else {})}
+        return merged
+
     def _save_unlocked(self) -> None:
         if self.storage:
             payload = json.dumps(self.installed, indent=2)
-            if payload == self._saved_payload:
+            if payload == self._saved_payload and not self._granted:
                 return
             destination = self.storage / "installed.json"
             temporary = destination.with_suffix(f".{uuid.uuid4().hex}.tmp")
-            try:
-                temporary.write_text(payload, encoding="utf-8")
-                temporary.replace(destination)
-            finally:
-                temporary.unlink(missing_ok=True)
+            with file_lock(self.storage / "installed.lock"):
+                merged = json.dumps(self._merged_with_disk(payload), indent=2)
+                try:
+                    temporary.write_text(merged, encoding="utf-8")
+                    temporary.replace(destination)
+                finally:
+                    temporary.unlink(missing_ok=True)
             self._saved_payload = payload
+            self._granted.clear()
 
     def start_session(self) -> bool:
         """Quarantine persisted plugins after an unclean *previous process* exit."""
@@ -206,12 +259,14 @@ class PluginManager:
         unclean = False
         for marker in self.storage.glob("session-*.json"):
             try:
-                pid = int(json.loads(marker.read_text())["pid"])
+                pid = int(json.loads(marker.read_text(encoding="utf-8"))["pid"])
                 if not _process_alive(pid):
                     raise ProcessLookupError(pid)
             except PermissionError:
                 continue
-            except (OSError, ValueError, KeyError):
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                if not isinstance(exc, ProcessLookupError) and _just_written(marker):
+                    continue  # Another session is starting; earlier versions wrote it in two steps.
                 unclean = True
                 marker.unlink(missing_ok=True)
         if unclean:
@@ -220,7 +275,9 @@ class PluginManager:
                 record["error"] = _("Disabled after an abnormal exit. Review and enable manually.")
             self._save()
         self.session_path = self.storage / f"session-{uuid.uuid4().hex}.json"
-        self.session_path.write_text(json.dumps({"pid": os.getpid()}))
+        temporary = self.session_path.with_suffix(".tmp")
+        temporary.write_text(json.dumps({"pid": os.getpid()}), encoding="utf-8")
+        temporary.replace(self.session_path)
         return unclean and bool(self.installed)
 
     def finish_session(self) -> None:
@@ -249,9 +306,8 @@ class PluginManager:
             if previous and previous.kind == "local" and (
                 Path(previous.reference).resolve() != Path(candidate.reference).resolve()
             ):
-                versions = [c.metadata.version for c in (previous, candidate)]
-                if (all(re.fullmatch(r"\d+\.\d+\.\d+", value) for value in versions)
-                        and tuple(map(int, versions[0].split('.'))) >= tuple(map(int, versions[1].split('.')))):
+                retained, found = (version(c.metadata.version) for c in (previous, candidate))
+                if retained is not None and found is not None and retained >= found:
                     continue
             candidates[candidate.metadata.identifier] = candidate
         return list(candidates.values()) + self.discover_entry_points()
@@ -280,10 +336,13 @@ class PluginManager:
                                             record["reference"], record["kind"])
                 if candidate.metadata.identifier != identifier:
                     raise CurveMoleError(_("Plugin identifier does not match its installed record."))
+                self._restoring = True  # An earlier decision, not a new one.
                 self.load(candidate, trust=True, expected_fingerprint=record.get("fingerprint", ""))
                 success = True
             except Exception as exc:
                 self.disable(identifier, str(exc))
+            finally:
+                self._restoring = False
             self.load_timings[identifier] = time.perf_counter() - started
             yield identifier, success
 
@@ -307,7 +366,7 @@ class PluginManager:
             if storage != root and storage.is_relative_to(root):
                 excluded.append(storage)
             elif storage == root:
-                excluded.append(storage / "installed.json")
+                excluded += [storage / "installed.json", storage / "installed.lock"]
                 excluded.extend(storage.glob("session-*.json"))
         # Flat plugin directories may host unrelated plugins and GUI settings.
         # Cover local Python helpers, excluding other entry points unless imported;
@@ -319,7 +378,7 @@ class PluginManager:
             if other == manifest:
                 continue
             try:
-                other_source = root / json.loads(other.read_text())["module"]
+                other_source = root / json.loads(other.read_text(encoding="utf-8"))["module"]
                 if other_source != source:
                     owned.discard(other_source)
             except (OSError, ValueError, KeyError, TypeError):
@@ -334,7 +393,7 @@ class PluginManager:
             seen.add(module)
             owned.add(module)
             try:
-                tree = ast.parse(module.read_text())
+                tree = ast.parse(module.read_bytes())
             except (OSError, ValueError, SyntaxError):
                 continue
             for node in ast.walk(tree):
@@ -347,7 +406,7 @@ class PluginManager:
         if source.parent != root:
             owned.update(source.parent.rglob("*"))
         owned.add(manifest)
-        for value in json.loads(manifest.read_text()).get("files", []):
+        for value in json.loads(manifest.read_text(encoding="utf-8")).get("files", []):
             resource = root / value
             if not resource.resolve().is_relative_to(root):
                 raise CurveMoleError(_("Plugin resource escapes its source folder."))
@@ -393,6 +452,7 @@ class PluginManager:
     def disable(self, identifier: str, reason: str | None = None) -> None:
         extensions = self.extensions
         self._disabled_owners.add(identifier)
+        self._granted.discard(identifier)
         extensions.remove_owner(identifier)
         self.registry.remove_owner(identifier)
         for function, owner in list(self.function_owners.items()):
@@ -414,6 +474,7 @@ class PluginManager:
 
     def remove(self, identifier: str) -> None:
         self.installed.pop(identifier, None)
+        self._granted.discard(identifier)
         self.disable(identifier)
         # Code roots deliberately survive disable(): Qt slots or threads a
         # disabled plugin left behind must stay restricted.
@@ -560,9 +621,12 @@ class PluginManager:
         if previous and previous.get("reference") == record["reference"] and "files" in previous:
             record["files"] = previous["files"]
         self.installed[metadata.identifier] = record
+        if not self._restoring:
+            self._granted.add(metadata.identifier)
         try:
             self._save()
         except OSError:
+            self._granted.discard(metadata.identifier)
             # Unregister live contributions without attempting another disk write.
             self.installed.pop(metadata.identifier)
             self.disable(metadata.identifier)
@@ -740,7 +804,7 @@ def export_custom_function(definition: Any, path: str | Path) -> Path:
 
 
 def import_custom_function(path: str | Path) -> Any:
-    from curvemole.core.functions import formula_definition
+    from curvemole.core.registry import definition_from_spec
 
     source = Path(path)
     try:
@@ -749,18 +813,7 @@ def import_custom_function(path: str | Path) -> Any:
         raise CurveMoleError(_("Cannot read custom function '{source}': {exc}").format(source=source, exc=exc)) from exc
     if payload.get("format") != "CurveMole custom function" or payload.get("schema_version") != 1:
         raise CurveMoleError(_("Unsupported custom-function file."))
-    from curvemole.core.peak_roles import attach_roles
-
-    definition = formula_definition(
-        str(payload["identifier"]),
-        str(payload["display_name"]),
-        str(payload["formula"]),
-        kind=str(payload.get("kind", "generic")),
-        defaults=payload.get("defaults"),
-        bounds={key: tuple(value) for key, value in payload.get("bounds", {}).items()},
-        derived_formulas=payload.get("derived_formulas"),
-    )
-    return attach_roles(definition, payload.get("peak_roles"))
+    return definition_from_spec(payload)
 
 
 def _installed_metadata(record: Mapping[str, Any]) -> PluginMetadata:

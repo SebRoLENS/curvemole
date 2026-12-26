@@ -1059,7 +1059,8 @@ columns differs, CurveMole asks. Columns that a later file has in addition to th
 first one are listed in a warning. Ordinary batch mappings use the selected column
 names.
 
-Files are imported in natural filename order: `scan_2` precedes `scan_10`, regardless
+Files are imported in natural filename order, as in workflows: `scan_2` precedes
+`scan_10`, and names starting with a digit precede names starting with a letter, regardless
 of the order returned by the file chooser.
 
 #### Calibrated SPE files
@@ -5293,9 +5294,14 @@ uses `fwhm`.
 If no initial peak override is supplied, the CLI uses the strongest automatic
 positive peak suggestion when available. `--peaks N` fits the N most prominent
 suggestions (the overrides apply to the first peak); a warning reports additional
-candidates that were not fitted. `--sigma-y COLUMN` weights the fit with Y standard
+candidates that were not fitted. If fewer than N peaks are found, only those are
+fitted and a warning says so; without any clear peak, one peak starts from the highest
+point. `--sigma-y COLUMN` weights the fit with Y standard
 uncertainties. Background choices are none, constant, or linear. Parameters are
 printed as `spectrum / function / parameter: value ± standard error`.
+
+`--output` always names a `.fitproj` file: the suffix is added if missing. An existing
+file is replaced only with `--force`.
 
 Exit codes: 0 success, 2 usage (for example an existing `--output` without
 `--force`), 3 data (including a missing input file), 4 unsuccessful fit
@@ -5313,7 +5319,11 @@ curvemole fit-series scan_01.csv scan_02.csv scan_03.csv \
   --output series.fitproj
 ```
 
-Modes are `independent`, `sequential`, and `global`. Use `--global-search` to request
+Modes are `independent`, `sequential`, and `global`. In sequential mode, peak
+suggestions and initial values apply to the first file only: it is fitted first, and
+each following spectrum then starts from the fitted functions of the previous one. If
+the first fit fails, or a sequence safety check asks for a review, the command stops
+with exit code 4 and reports the spectrum concerned. Use `--global-search` to request
 Differential Evolution. Missing finite bounds are generated from current parameter
 values; use a YAML workflow or the Python API to customize percentages or explicit
 parameter bounds.
@@ -5380,7 +5390,9 @@ each spectrum it prints k, N, AIC, AICc, BIC, the deltas, the preferred candidat
 the reason any candidate was not compared and the nested-model F-tests.
 `--curve NAME_OR_ID` (repeatable) limits the spectra, `--akaike auto|AIC|AICc`
 chooses the Akaike criterion, and `--json` returns the full tables. A `.csv`
-output is comma-separated; any other suffix is tab-separated text.
+output is comma-separated; any other suffix is tab-separated text. Existing tables
+are replaced only with `--force`. If several spectra share a name, `--curve` needs
+the ID; the error message lists them.
 
 ## 16. Reproducible YAML workflows
 
@@ -5426,7 +5438,8 @@ if the remembered file is missing, Run asks for another file.
 
 The workflow executes in a separate process and uses its own imported spectra,
 models and output settings. It does not operate on the currently open GUI project.
-Completion reports the processed spectra, fit convergence and output paths.
+Completion reports the processed spectra, fit convergence, warnings, the preferred
+model of `compare_models` and output paths; all warnings are also in the log panel.
 Relative paths resolve against the workflow's folder. To keep results, specify
 `export` in the workflow. Reruns respect its overwrite/versioning settings.
 Stopping or failing does not roll back files already written. Wait for completion
@@ -6343,7 +6356,8 @@ Import `FitMode` and `CancellationToken` from `curvemole.core.fitting`, and
 `SequentialFitPlan` from `curvemole.core.sequential_fit` (also exported by
 `curvemole.core`). The additional module-level helpers below are not root exports.
 `FunctionRegistry()` starts empty; `default_registry()` is a shared mutable
-registry containing the built-in functions (`curvemole functions list` prints them all).
+registry containing all built-in functions (listed in the YAML automation audit and by
+`curvemole functions list`).
 
 Choose Python for loops, conditionals, existing-project editing, transformations,
 masks, explicit uncertainty analysis, custom export selections, or acquisition
@@ -6897,7 +6911,8 @@ for spec in project.custom_functions:
 ```
 
 Plugin modules expose `register(api)` (the legacy entry point can accept a
-registry-compatible facade). `api.version == "1"`;
+registry-compatible facade). `api.version` is the plugin API version, `"1.4"`: compare its parts as numbers, not the
+whole string;
 `api.register(FunctionDefinition)` adds a function;
 `api.add(kind, identifier, label, callback, *, description="", auto_show=False)`
 returns `<plugin_identifier>:<local_id>`; local IDs must be unique across kinds.
@@ -7409,7 +7424,7 @@ limits unless explicitly overridden through the Python API.
 
 `portable=True` strips local paths; `strip_source_paths=True` keeps only the
 source file names (the export bundle's project copy uses it). Detached snapshots require
-`update_project_path=False` when saving. Project schema is **4** and model schema
+`update_project_path=False` when saving. Project schema is **5** and model schema
 is **2**. Workflow schema is **2** in 1.1.0 and **3** from 1.2.0
 additions; legacy workflow schemas 1/2 remain accepted for their older fields.
 Archives contain JSON/numeric arrays, not pickle. Older project schemas remain
@@ -7791,23 +7806,25 @@ The actual statistics object contains the fit statistics. In 1.2.0,
 reports skipped empty selections, for example when `allow_empty: true`. These
 two additional JSON keys are absent in the 1.1.0 baseline. `run` returns exit
 code 4 when the fit does not succeed (`success` is false), so batch callers can rely
-on the process status. A failed fit can still produce exports for inspection.
+on the process status. A failed fit can still produce exports for inspection. The code
+is also 4 when a `compare_models` candidate could not be fitted (`failed_candidates`).
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 2 | Command-line usage error |
+| 2 | Command-line usage error, or a bundle file that already exists while `overwrite` is false |
 | 3 | Invalid workflow: `validate` found problems (listed in `failures`) or `run` refused the workflow, including unreadable YAML, a wrong `schema_version`, unknown function IDs, parameter names or curve names; also data errors at `run` such as a missing column or invalid values |
-| 4 | The fit failed or did not succeed (`success: false`) |
+| 4 | The fit failed or did not succeed (`success: false`), or a comparison candidate could not be fitted |
 | 5 | Project archive failure |
 | 6 | Other CurveMole errors: missing input file/directory or a glob without matches, plugin trust/loading errors, refused project overwrite |
-| 10 | Unexpected failure, including some malformed nested YAML or bundle file collisions |
+| 10 | Unexpected failure, including some malformed nested YAML |
 
 Run `validate` first: it lists all problems at once, including misspelt function
 IDs, parameter names and curve names (with a "Did you mean" suggestion), while
-`run` stops with exit code 3. Curve names are checked when every import declares
-`aliases` or `curve_ids`; functions supplied by plugins, column selectors and data
-are checked only by `run`.
+`run` stops with exit code 3. Curve names are checked when every import is a `path`
+with an entry in `aliases` for each of its curves and no `average` or `resample` step
+creates more; otherwise only `run` knows the names. Functions supplied by plugins,
+column selectors and data are checked only by `run`.
 
 For desktop use, select **Run automation** in the bottom **Automations** toolbar.
 The first run asks for a `.yml` or `.yaml`; subsequent runs remember that file.
@@ -7907,8 +7924,7 @@ folders.
 The validator rejects unknown keys in supported workflow blocks instead of
 silently accepting typos. Function-specific initial-parameter and constraint names
 are checked at execution after the function configuration/plugins are available. The 1.1.0 runner can ignore some unused keys, so validation
-there is weaker. Some checks happen only at `run`: custom function identifiers
-that collide with built-ins, percentage link tolerances of 100 or more, `similar`
+there is weaker. Some checks happen only at `run`: percentage link tolerances of 100 or more, `similar`
 links with zero tolerance, and non-integer construction options such as
 polynomial `order: 2.0`. Validation is not a substitute for inspecting imported curves,
 resolved parameters, convergence and output contents.
@@ -7917,7 +7933,7 @@ resolved parameters, convergence and output contents.
 
 | Key | Type/default | Contract |
 | --- | --- | --- |
-| `schema_version` | Required integer | Use `3`; legacy `1` and `2` accept only their older fields, with current global composition semantics. Any schema-3 feature (batch imports, `curves`/`match` selectors, `preprocess`, nested `spectra`, templates, `project_overwrite`) in a schema 1/2 file fails validation |
+| `schema_version` | Required integer | Use `3`; legacy `1` and `2` accept only their older fields, with current global composition semantics. Any schema-3 feature (batch imports, `curves`/`match` selectors, `preprocess`, nested `spectra`, templates, `project_overwrite`) in a schema 1/2 file fails validation; `compare_models` is accepted with every schema |
 | `name` | String; workflow filename stem | New project name |
 | `series_name` | String; `Workflow data` | Name of the single imported series |
 | `custom_functions` | List; `[]` | Formula function definitions; registered before plugins and models |
@@ -8198,6 +8214,7 @@ Each component supports:
 | `operator` | `add` | `add`, `subtract`, `multiply`, `divide`, or `convolve` |
 | `enabled` | `true` | Disabled components do not contribute to model evaluation |
 | `is_background` | `false` | Marks background components for relevant operations/exports |
+| `output_scale` | `1.0` | Finite nonzero factor on the function's output; written by `dump_workflow` when a joint background uncertainty analysis or a script set it (1.7.2+) |
 | `constraints` | `{}` | Parameter-specific bounds/fixed/link rules |
 
 Built-in function identifiers and parameters:
@@ -8212,6 +8229,46 @@ Built-in function identifiers and parameters:
 | `linear` | `intercept: 0`, `slope: 0` | `intercept + slope*x` |
 | `polynomial` | `c0 … cN: 0` | `metadata: {order: N}`; default N=2, allowed integer range 0-50 |
 | `cubic_spline` | `y0 … yN: 0` | **Required** `metadata.x_nodes`: at least two finite strictly increasing X nodes (one `yK` per node). Without it the run fails |
+
+The other built-in functions, with the defaults of version 1.7.2
+(`curvemole functions list` prints the list of the installed version):
+
+| Identifier | Function | Kind | Parameters and defaults |
+| --- | --- | --- | --- |
+| `pearson_vii` | Pearson VII | peak | `area: 1`, `center: 0`, `fwhm: 1`, `m: 2` |
+| `moffat` | Moffat | peak | `area: 1`, `center: 0`, `alpha: 1`, `beta: 2.5` |
+| `logistic_peak` | Logistic peak | peak | `area: 1`, `center: 0`, `fwhm: 1` |
+| `pearson_iv` | Pearson IV | peak | `area: 1`, `center: 0`, `width: 1`, `m: 2`, `nu: 0` |
+| `split_pseudo_voigt` | Split pseudo-Voigt | peak | `area: 1`, `center: 0`, `fwhm_left: 1`, `fwhm_right: 1`, `eta: 0.5` |
+| `split_gaussian` | Split Gaussian | peak | `area: 1`, `center: 0`, `fwhm_left: 1`, `fwhm_right: 1` |
+| `split_lorentzian` | Split Lorentzian | peak | `area: 1`, `center: 0`, `fwhm_left: 1`, `fwhm_right: 1` |
+| `exp_modified_gaussian` | Exponentially modified Gaussian | peak | `area: 1`, `center: 0`, `sigma: 1`, `tau: 1` |
+| `skew_normal` | Skew-normal Gaussian | peak | `area: 1`, `center: 0`, `sigma: 1`, `alpha: 0` |
+| `asymmetric_gaussian` | Asymmetric Gaussian (variable width) | peak | `area: 1`, `center: 0`, `fwhm: 1`, `asymmetry: 0` |
+| `asymmetric_lorentzian` | Asymmetric Lorentzian (variable width) | peak | `area: 1`, `center: 0`, `fwhm: 1`, `asymmetry: 0` |
+| `lognormal_peak` | Log-normal peak | peak | `area: 1`, `center: 0`, `fwhm: 1`, `rho: 1.5` |
+| `breit_wigner_fano` | Breit-Wigner-Fano | peak | `height: 1`, `center: 0`, `gamma: 1`, `q: -10` |
+| `fano` | Fano resonance | peak | `amplitude: 1`, `center: 0`, `gamma: 1`, `q: 3` |
+| `doniach_sunjic` | Doniach-Šunjić | peak | `amplitude: 1`, `center: 0`, `gamma: 1`, `alpha: 0.1` |
+| `tch_pseudo_voigt` | Thompson-Cox-Hastings pseudo-Voigt | peak | `area: 1`, `center: 0`, `fwhm_g: 1`, `fwhm_l: 0.5` |
+| `hypermet` | Hypermet (Gaussian + tail) | peak | `area: 1`, `center: 0`, `sigma: 1`, `tail_fraction: 0.1`, `tail_slope: 1` |
+| `exp_decay` | Exponential decay | generic | `amplitude: 1`, `tau: 1` |
+| `exp_decay_2` | Double exponential decay | generic | `amplitude1: 1`, `tau1: 1`, `amplitude2: 1`, `tau2: 10` |
+| `exp_decay_3` | Triple exponential decay | generic | `amplitude1: 1`, `tau1: 1`, `amplitude2: 1`, `tau2: 10`, `amplitude3: 1`, `tau3: 100` |
+| `stretched_exponential` | Stretched exponential (KWW) | generic | `amplitude: 1`, `tau: 1`, `beta: 0.5` |
+| `rise_decay` | Rise and decay exponential | generic | `amplitude: 1`, `t0: 0`, `tau_rise: 1`, `tau_decay: 10` |
+| `arrhenius` | Arrhenius | generic | `prefactor: 1e+09`, `ea: 50000` |
+| `sigmoid` | Sigmoid (logistic step) | generic | `amplitude: 1`, `center: 0`, `width: 1` |
+| `erf_step` | Error-function step | generic | `amplitude: 1`, `center: 0`, `sigma: 1` |
+| `arctan_step` | Arctangent step | generic | `amplitude: 1`, `center: 0`, `width: 1` |
+| `fermi_dirac_edge` | Fermi-Dirac edge | generic | `amplitude: 1`, `center: 0`, `kt: 0.025` |
+| `power_law` | Power law | generic | `amplitude: 1`, `x0: 0`, `exponent: 1` |
+| `logarithmic_growth` | Logarithm | generic | `amplitude: 1`, `x0: 0`, `scale: 1` |
+| `gompertz` | Gompertz | generic | `amplitude: 1`, `center: 0`, `rate: 1` |
+| `planck_wavelength` | Planck black body (wavelength, nm) | generic | `amplitude: 1`, `temperature: 5000` |
+| `planck_wavenumber` | Planck black body (wavenumber, cm⁻¹) | generic | `amplitude: 1`, `temperature: 1000` |
+| `chebyshev` | Chebyshev polynomial | generic | `c0 … cN: 0`; `metadata: {order: N, x_min: -1, x_max: 1}`, default N=3; set `x_min`/`x_max` to the fitted range |
+| `tabulated_background` | Automatic background estimated in the desktop application | generic | `scale: 1`, `offset: 0`; **required** `metadata.x` and `metadata.y`, the stored background table. Normally written by `dump_workflow`, not by hand |
 
 Peak areas and centers are unbounded by default. Positive built-in width lower
 bounds are the float64 normal minimum (about `2.225e-308`). `Component.create` clamps initial values to the
@@ -8564,7 +8621,7 @@ execution are rejected. Keep formulas finite across the actual X domain.
 | `curves` | All imported curves | Nonempty selector list; 1.2.0+ also accepts `all`, `first`, `last` |
 | `curve`, `match` | Absent; 1.2.0+ | Alternative single-curve or wildcard selection; use only one selector |
 | `settings` | `{}` | `FitSettings` keyword arguments, listed below |
-| `spectrum_weights` | `{}` | Curve selector → finite positive weight |
+| `spectrum_weights` | `{}` | Curve selector → finite positive weight; two selectors for the same curve are an error, and a curve outside the plan gives a warning |
 | `equal_contribution` | `false` | Divide each curve's weighted residual by the square root of its retained point count |
 
 Independent fits use each curve's own model and starting parameters.
@@ -8640,9 +8697,15 @@ compare_models:
 | `akaike` | `auto` | Criterion for the Akaike deltas, weights and preferred model |
 | `output`, `summary_output`, `nested_output` | Absent | Table files, written relative to the workflow |
 
-A candidate that does not converge on a curve stops the run with an error naming
-the candidate and the curve. `run --json` adds `model_comparison` with the
-preferred candidate per curve.
+An automatic background added by `preprocess.background` (without `subtract`) belongs
+to every candidate model, as it does to the curve's own model, so all of them describe
+the same data. Do not list another background for it in the candidates.
+
+A candidate that cannot be fitted, or does not converge, on a curve is left out of
+that curve's comparison; the fit, the other candidates and the exports are kept.
+It is reported in `warnings` and `failed_candidates`, and in `output` as a row that is
+not compared, and `run` ends with exit code 4. `run --json` adds `model_comparison`
+with the preferred candidate per curve.
 
 ### W11. Complete solver settings and defaults
 
@@ -8822,15 +8885,22 @@ print(outcome.outputs)                      # list[pathlib.Path]
 ```
 
 Exact runner signature:
-`run_workflow(path, *, trust_plugins: set[str] | None = None,
-registry: FunctionRegistry | None = None) -> WorkflowOutcome`.
-Passing a registry permits caller-provided functions. `dump_workflow(project,
+`run_workflow(path, *, trust_plugins: Collection[str] | Mapping[str, str | None] | None = None,
+registry: FunctionRegistry | None = None, content: bytes | None = None) -> WorkflowOutcome`.
+`content` (1.7.2+) is the file's content when the caller already read and checked it;
+`path` still gives the folder of the relative paths.
+A `trust_plugins` mapping pins each plugin identifier to its reviewed source
+fingerprint (`None` accepts any source). Passing a registry permits caller-provided functions; check such a recipe with
+`validate_workflow(value, registry=registry)`. `dump_workflow(project,
 path) -> pathlib.Path` writes YAML containing imports and model/component
 specifications. Current dumping emits schema 3; the stable 1.1.0 dumper emits schema
 2. `WorkflowOutcome` has `project`, `result` (`FitResult | None`),
 and `outputs` (`list[Path]`). Since 1.2.0 it also has `imported_files` (`list[Path]`) and
 `warnings` (`list[str]`) with empty-list defaults, preserving the original
-three-positional-argument constructor.
+three-positional-argument constructor. `comparisons` (one `ComparisonResult` per
+curve), `series_summary` (`SeriesSummary` or `None`) and `failed_candidates` (a list of
+mappings with `candidate`, `spectrum`, `curve_id` and `message`) describe
+`compare_models`.
 
 `dump_workflow` is a starting recipe, **not a complete project round trip**. It
 does not embed data arrays, transformed data, masks, preprocessing stages, results,

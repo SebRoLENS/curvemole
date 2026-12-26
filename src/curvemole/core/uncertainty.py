@@ -41,7 +41,7 @@ from curvemole.core.fitting import (
 )
 from curvemole.core.models import Model
 from curvemole.core.parameters import resolve_parameter_values
-from curvemole.core.process_pool import bounded_results, managed_process_pool
+from curvemole.core.process_pool import bounded_results, managed_process_pool, stop_with_parent
 from curvemole.core.worker_functions import registry_from_worker_formulas, worker_formula_specs
 from curvemole.i18n import N_, _
 
@@ -195,6 +195,7 @@ def _check_replica_activity(activity: Any, running: dict[int, float], timeout: f
 def _init_uncertainty_worker(stop: Any, formulas: Mapping[str, Any], activity: Any,
                              timeout: float, *context: Any) -> None:
     global _WORKER_CONTEXT, _WORKER_FITTER, _WORKER_REPLICA_ACTIVITY, REPLICA_TIMEOUT_SECONDS
+    stop_with_parent()
     _WORKER_CONTEXT = (stop, *context)
     _WORKER_FITTER = Fitter(registry_from_worker_formulas(formulas), _compute_inference=False)
     _WORKER_REPLICA_ACTIVITY = activity

@@ -12,18 +12,28 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
+from curvemole.core.data import Curve
 from curvemole.core.errors import CurveMoleError, DataValidationError, FitError, ProjectFormatError
 from curvemole.core.export import export_bundle
+from curvemole.core.fit_records import plan_to_record, record_fit
 from curvemole.core.fitting import FitMode, FitPlan, FitSettings, Fitter
 from curvemole.core.importers import ColumnMapping, import_file, inspect_file, non_numeric_summary
-from curvemole.core.initialization import component_from_suggestion, find_peak_suggestions
+from curvemole.core.initialization import (
+    PeakSuggestion,
+    component_from_suggestion,
+    find_peak_suggestions,
+)
 from curvemole.core.models import Component
 from curvemole.core.project import Project
 from curvemole.core.registry import default_registry
 from curvemole.core.results_store import ResultKey
+from curvemole.core.sequential_fit import fit_series_from_first
 from curvemole.core.serialization import (
     load_fitmodel,
     load_project,
+    project_file_path,
     save_project,
     validate_project_archive,
 )
@@ -107,6 +117,8 @@ def build_parser() -> argparse.ArgumentParser:
     compare.add_argument("--output", type=Path,
                          help="write the comparison table (.csv comma-separated, otherwise tab-separated)")
     compare.add_argument("--summary-output", type=Path, help="write the series summary table")
+    compare.add_argument("--force", action="store_true",
+                         help="replace existing --output and --summary-output files")
     compare.add_argument("--json", action="store_true", dest="local_json", help=argparse.SUPPRESS)
 
     functions = subparsers.add_parser("functions", help="Inspect the function registry")
@@ -183,9 +195,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         payload = _dispatch(args)
         _print(payload, json_output)
+        if args.command == "gui":
+            return payload["exit_code"]
         if args.command == "validate" and not payload["valid"]:
             return EXIT_PROJECT if args.path.suffix.lower() in {".fitproj", ".fitmodel"} else EXIT_DATA
-        if isinstance(payload, dict) and payload.get("success") is False:
+        if isinstance(payload, dict) and (payload.get("success") is False or payload.get("failed_candidates")):
             return EXIT_FIT  # e.g. a paused sequential fit or a failed optimisation
         return EXIT_OK
     except ProjectFormatError as exc:
@@ -255,6 +269,7 @@ def _dispatch(args: argparse.Namespace) -> Any:
                  "interpretation": item.interpretation()}
                 for item in outcome.comparisons
             ]} if outcome.comparisons else {}),
+            **({"failed_candidates": outcome.failed_candidates} if outcome.failed_candidates else {}),
         }
     if args.command in {"fit", "fit-series"}:
         inputs = args.input if isinstance(args.input, list) else [args.input]
@@ -346,12 +361,15 @@ def _dispatch(args: argparse.Namespace) -> Any:
 def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
     if args.peaks < 1:
         raise DataValidationError("--peaks must be at least 1.")
+    output = project_file_path(args.output) if args.output else None
+    _refuse_existing([output], args.force)
     project = Project(name=inputs[0].stem if len(inputs) == 1 else "CurveMole series")
     x_column = _column_value(args.x)
     y_column = _column_value(args.y)
     sigma_column = None if args.sigma_y is None else _column_value(args.sigma_y)
     sigma_x_column = None if getattr(args, "sigma_x", None) is None else _column_value(args.sigma_x)
     warnings: list[str] = []
+    mode = FitMode(getattr(args, "mode", "independent"))
     width_name = ("sigma" if args.function in {"gaussian", "voigt"}
                   else "gamma" if args.function == "lorentzian" else "fwhm")
     for input_path in inputs:
@@ -362,6 +380,8 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
             warnings.append(f"{input_path.name}: {issues}")
         for curve in curves:
             project.add_curve(curve)
+            if mode == FitMode.SEQUENTIAL and len(project.curves) > 1:
+                continue  # receives the fitted functions of the previous spectrum
             model = project.model_for(curve.id)
             suggestions = find_peak_suggestions(curve, sign="positive")
             if len(suggestions) > args.peaks:
@@ -370,7 +390,13 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
                     "fitted; use --peaks to fit more.")
             components = [component_from_suggestion(suggestion, args.function)
                           for suggestion in suggestions[:args.peaks]]
-            components += [Component.create(args.function) for _ in range(args.peaks - len(components))]
+            if not components:
+                components = [component_from_suggestion(_fallback_peak(curve), args.function)]
+                warnings.append(f"{curve.name}: no clear peak was found; one peak was started from the "
+                                "highest point. Check the result or give --center and --width.")
+            elif len(components) < args.peaks:
+                warnings.append(f"{curve.name}: only {len(components)} of the {args.peaks} requested peaks "
+                                "were found and fitted.")
             first = components[0]
             if args.center is not None:
                 first.parameters["center"].value = args.center
@@ -382,6 +408,7 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
                 model.add(component)
             if args.background != "none":
                 background = Component.create(args.background)
+                background.is_background = True
                 if args.background == "constant":
                     background.parameters["offset"].value = float(curve.y[~curve.effective_mask].min())
                 model.add(background, 0)
@@ -390,14 +417,14 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
         loss=args.loss,
         x_uncertainty=getattr(args, "x_uncertainty", "effective_variance"),
     )
-    mode = FitMode(getattr(args, "mode", "independent"))
     plan = FitPlan([curve.id for curve in project.curves], mode, settings)
-    if args.output and args.output.exists() and not args.force:
-        raise FileExistsError(f"Output exists; use --force to replace: {args.output}")
-    result = Fitter().fit(plan, {curve.id: curve for curve in project.curves}, project.models)
+    fit = fit_series_from_first if mode == FitMode.SEQUENTIAL else Fitter().fit
+    result = fit(plan, {curve.id: curve for curve in project.curves}, project.models)
     project.results[ResultKey.LAST_FIT] = result
-    if args.output:
-        save_project(project, args.output)
+    record_fit(project, plan, result)
+    project.snapshot("Command-line fit", {"plan": plan_to_record(plan), "result": result.to_dict(arrays=False)})
+    if output:
+        output = save_project(project, output)
     labels = _parameter_labels(project)
     return {
         "success": result.success,
@@ -406,8 +433,24 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
         "parameters": {path: {**value.to_dict(), "label": labels.get(path, path)}
                        for path, value in result.parameters.items()},
         "warnings": [*warnings, *result.warnings],
-        "output": str(args.output) if args.output else None,
+        "output": str(output) if output else None,
     }
+
+
+def _fallback_peak(curve: Curve) -> PeakSuggestion:
+    """Starting values within the data when no peak stands out from the noise."""
+    keep = ~curve.effective_mask
+    x, y = curve.x[keep], curve.y[keep]
+    highest = int(np.argmax(y))
+    height = float(y[highest] - np.median(y))
+    return PeakSuggestion(float(x[highest]), height, max(float(np.ptp(x)) / 10, np.finfo(float).tiny), height, 1)
+
+
+def _refuse_existing(outputs: Sequence[Path | None], force: bool) -> None:
+    """Usage error (exit code 2) rather than replacing a file without ``--force``."""
+    for output in outputs:
+        if output is not None and output.exists() and not force:
+            raise FileExistsError(f"Output exists; use --force to replace: {output}")
 
 
 def _parameter_labels(project: Project) -> dict[str, str]:
@@ -463,14 +506,23 @@ def _compare_models(args: argparse.Namespace) -> dict[str, Any]:
         series_summary,
     )
 
+    _refuse_existing([args.output, args.summary_output], args.force)
+    if args.output and args.summary_output and args.output.resolve() == args.summary_output.resolve():
+        raise UsageError("--output and --summary-output must be different files")
     project = load_project(args.project)
     if args.curve:
-        by_name = {curve.name: curve.id for curve in project.curves}
         ids = {curve.id for curve in project.curves}
+        by_name: dict[str, list[str]] = {}
+        for curve in project.curves:
+            by_name.setdefault(curve.name, []).append(curve.id)
         unknown = [value for value in args.curve if value not in ids and value not in by_name]
         if unknown:
             raise DataValidationError("Unknown spectrum: " + ", ".join(unknown))
-        selected = [value if value in ids else by_name[value] for value in args.curve]
+        for value in args.curve:
+            if value not in ids and len(by_name[value]) > 1:
+                raise DataValidationError(
+                    f"Several spectra are named '{value}'; use one of their IDs: " + ", ".join(by_name[value]))
+        selected = list(dict.fromkeys(value if value in ids else by_name[value][0] for value in args.curve))
     else:
         selected = [curve.id for curve in project.curves if project.model_candidates.get(curve.id)]
     if not selected:
@@ -513,7 +565,10 @@ def _print(payload: Any, json_output: bool) -> None:
         print(json.dumps(_json_safe(payload), indent=2, default=str, allow_nan=False))
     elif isinstance(payload, list):
         for item in payload:
-            print("\t".join(str(item.get(key, "")) for key in ("identifier", "name", "kind", "parameters")))
+            columns = (("key", "name", "category", "extensions") if "key" in item
+                       else ("identifier", "name", "kind", "parameters"))
+            print("\t".join(", ".join(value) if key == "extensions" else str(value)
+                            for key, value in ((key, item.get(key, "")) for key in columns)))
     elif isinstance(payload, dict):
         for key, value in payload.items():
             if key == "parameters" and isinstance(value, dict):

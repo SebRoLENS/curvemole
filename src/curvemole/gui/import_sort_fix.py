@@ -8,27 +8,17 @@ of the order returned by the platform dialog.
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
+from curvemole.core.workflow_inputs import natural_sort_key
 from curvemole.gui.main_window import MainWindow
 
 _ORIGINAL_IMPORT_DATA = MainWindow.import_data
-_NUMBER_TOKEN = re.compile(r"(\d+)")
 
 
 def natural_import_sort_key(path: str) -> tuple[tuple[tuple[int, object], ...], str]:
-    """Return a deterministic natural-sort key for a path's filename."""
-    name = Path(path).name.casefold()
-    parts: list[tuple[int, object]] = []
-    for token in _NUMBER_TOKEN.split(name):
-        if not token:
-            continue
-        if token.isdigit():
-            parts.append((1, int(token)))
-        else:
-            parts.append((0, token))
-    return tuple(parts), name
+    """The workflow order (``sort: natural``), applied to the path's filename."""
+    return natural_sort_key(Path(path).name)
 
 
 def sort_import_paths(paths: list[str]) -> list[str]:

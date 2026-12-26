@@ -312,10 +312,6 @@ def propagate_filter(matrix, minus: np.ndarray, plus: np.ndarray | None = None) 
     return low, high
 
 
-def filter_diagonal(matrix) -> np.ndarray:
-    return np.asarray(matrix.diagonal(), dtype=float)
-
-
 # ---------------------------------------------------------------------------
 # Normalisations
 # ---------------------------------------------------------------------------

@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.functions import (
@@ -12,6 +13,24 @@ from curvemole.core.functions import (
     formula_definition,
 )
 from curvemole.i18n import _
+
+
+def definition_from_spec(spec: Mapping[str, Any]) -> FunctionDefinition:
+    """Build a custom function from its saved, exported or workflow mapping.
+
+    Derived quantities are called ``derived_formulas`` in projects and function
+    files and ``derived`` in workflow files.
+    """
+    from curvemole.core.peak_roles import attach_roles
+
+    identifier = str(spec["identifier"])
+    definition = formula_definition(
+        identifier, str(spec.get("display_name", identifier)), str(spec["formula"]),
+        kind=str(spec.get("kind", "generic")), defaults=spec.get("defaults"),
+        bounds={key: tuple(value) for key, value in (spec.get("bounds") or {}).items()},
+        derived_formulas=spec.get("derived_formulas", spec.get("derived")) or {},
+    )
+    return attach_roles(definition, spec.get("peak_roles"))
 
 
 class FunctionRegistry:
@@ -51,14 +70,7 @@ class FunctionRegistry:
             if identifier in seen:
                 raise DataValidationError(_("Duplicate project function: {identifier}").format(identifier=identifier))
             seen.add(identifier)
-            definition = formula_definition(
-                identifier, value.get("display_name", identifier), value["formula"],
-                kind=value.get("kind", "generic"), defaults=value.get("defaults"),
-                bounds={key: tuple(bounds) for key, bounds in value.get("bounds", {}).items()},
-                derived_formulas=value.get("derived_formulas", {}))
-            from curvemole.core.peak_roles import attach_roles
-
-            attach_roles(definition, value.get("peak_roles"))
+            definition = definition_from_spec(value)
             probe.register_custom(definition, replace=True)
             definitions.append(definition)
         for identifier, original in self._project_originals.items():

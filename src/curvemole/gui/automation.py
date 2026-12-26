@@ -127,11 +127,22 @@ class AutomationRunner:
                 raise RuntimeError(result.get("error") or self.window.tr("The automation process terminated unexpectedly."))
             paths = result.get("outputs", [])
             tr = self.window.tr
-            text = tr("Processed spectra: {count}").format(count=result["spectra"]) + "\n"
+            lines = [tr("Processed spectra: {count}").format(count=result["spectra"])]
             if result.get("fit_success") is False:
-                text += tr("The fit did not converge. Review its results.") + "\n"
-            text += "\n" + ("\n".join(paths) if paths else tr("No output files configured in this automation."))
-            QMessageBox.information(self.window, tr("Automation completed"), text)
+                lines.append(tr("The fit did not converge. Review its results."))
+            if result.get("comparison"):
+                lines.append(result["comparison"])
+            lines += ["", *(paths or [tr("No output files configured in this automation.")])]
+            warnings = result.get("warnings", [])
+            if warnings:
+                lines += ["", tr("Warnings: {count}").format(count=len(warnings))]
+                lines += [f"• {warning}" for warning in warnings[:10]]
+                if len(warnings) > 10:
+                    lines.append("…")
+                for warning in warnings:  # The complete list stays in the log panel.
+                    self.window._log(tr("WARNING: {message}").format(message=warning))
+            (QMessageBox.warning if warnings else QMessageBox.information)(
+                self.window, tr("Automation completed"), "\n".join(lines))
         except Exception as exc:
             QMessageBox.critical(self.window, self.window.tr("Automation failed"), str(exc))
         finally:
