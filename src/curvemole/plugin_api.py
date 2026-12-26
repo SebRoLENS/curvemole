@@ -8,6 +8,11 @@ change; a new minor version only adds capabilities.
 
 The registration objects plugins receive (``PluginAPI``, extension kinds) are
 re-exported here so that plugins can import them from one stable place.
+
+Since API 1.4 the same holds for reading numbers typed by the user or found in
+files (:mod:`curvemole.core.number_parsing`) and, on the desktop, for the number
+fields of :mod:`curvemole.gui.number_input`, which are loaded on first use so
+that this module needs no Qt.
 """
 
 from __future__ import annotations
@@ -15,6 +20,16 @@ from __future__ import annotations
 from pathlib import Path
 
 from curvemole.core.extensions import KINDS, Contribution, ExtensionRegistry, PluginAPI
+from curvemole.core.number_parsing import (
+    NumberFormatError,
+    format_number,
+    format_numbers,
+    parse_column,
+    parse_integer,
+    parse_number,
+    parse_numbers,
+    parse_quantity,
+)
 from curvemole.i18n import _, current_language, load_catalog
 from curvemole.version import PLUGIN_API_VERSION
 
@@ -23,13 +38,32 @@ __all__ = [
     "PLUGIN_API_VERSION",
     "Contribution",
     "ExtensionRegistry",
+    "NumberFormatError",
     "PluginAPI",
     "current_language",
+    "format_number",
+    "format_numbers",
     "install_qt_translations",
     "is_compatible",
     "load_catalog",
     "parse_api_version",
+    "parse_column",
+    "parse_integer",
+    "parse_number",
+    "parse_numbers",
+    "parse_quantity",
 ]
+
+#: Qt widgets offered since API 1.4; importing them needs the desktop.
+_WIDGETS = frozenset({"IntegerSpinBox", "NumberSpinBox", "numbers_accepted"})
+
+
+def __getattr__(name: str):
+    if name in _WIDGETS:
+        from curvemole.gui import number_input
+
+        return getattr(number_input, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def parse_api_version(value: object) -> tuple[int, int]:

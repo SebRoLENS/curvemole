@@ -105,6 +105,7 @@ class _Guard:
 _UNRESTRICTED = _Guard("", frozenset(PERMISSIONS))
 # None: no scope, so the call stack decides (see the module docstring).
 _ACTIVE: ContextVar[_Guard | None] = ContextVar("curvemole_plugin_guard", default=None)
+_SCOPE_OWNER: ContextVar[str | None] = ContextVar("curvemole_plugin_owner", default=None)
 _GRANTED: ContextVar[tuple[Path, ...]] = ContextVar("curvemole_plugin_granted_paths", default=())
 _installed = False
 _install_lock = threading.Lock()
@@ -128,6 +129,11 @@ _THIS_FILE = os.path.realpath(__file__)
 _PACKAGE_ROOT = os.path.join(os.path.dirname(os.path.dirname(_THIS_FILE)), "")
 
 
+def scope_owner() -> str | None:
+    """Identifier of the plugin whose code CurveMole is running, restricted or not."""
+    return _SCOPE_OWNER.get()
+
+
 def active_owner() -> str | None:
     """Identifier of the restricted plugin whose scope is active, if any."""
     guard = _ACTIVE.get()
@@ -141,9 +147,11 @@ def plugin_scope(owner: str, permissions: Iterable[str] | None) -> Iterator[None
     if guard is not _UNRESTRICTED:
         install()
     token = _ACTIVE.set(guard)
+    owner_token = _SCOPE_OWNER.set(owner)
     try:
         yield
     finally:
+        _SCOPE_OWNER.reset(owner_token)
         _ACTIVE.reset(token)
 
 

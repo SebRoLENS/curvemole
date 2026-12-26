@@ -231,3 +231,59 @@ def test_launcher_files_are_replaced_atomically(tmp_path, monkeypatch):
     assert sorted(path.name for path in tmp_path.iterdir()) == ["curvemole.desktop"]
     desktop_integration._write_atomically(target, "new launcher")
     assert target.read_text(encoding="utf-8") == "new launcher"
+
+
+@pytest.mark.skipif(platform.system() != "Linux", reason="Linux desktop integration")
+def test_system_tools_run_with_the_host_libraries_and_report_failures(tmp_path: Path, monkeypatch) -> None:
+    import subprocess
+
+    from curvemole.gui import desktop_integration
+
+    environments = []
+
+    def run(command, **options):
+        environments.append(options["env"])
+        if command[0] == "update-desktop-database":
+            raise subprocess.TimeoutExpired(command, 30)
+        return subprocess.CompletedProcess(command, int(command[0] == "update-mime-database"), b"", b"broken")
+
+    monkeypatch.setattr(desktop_integration.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(desktop_integration.subprocess, "run", run)
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/_MEI/lib")
+    result = integrate_linux_desktop(
+        appimage=_file(tmp_path / "CurveMole.AppImage"), icon_source=_file(tmp_path / "icon.png"),
+        home=tmp_path / "home", data_home=tmp_path / "data")
+    assert len(environments) == 3 and not any("LD_LIBRARY_PATH" in value for value in environments)
+    assert result.desktop_file.is_file()
+    assert [problem.partition(":")[0] for problem in result.refresh_problems] == [
+        "update-mime-database", "update-desktop-database"]
+
+
+@pytest.mark.parametrize("accepted", [True, False])
+def test_system_open_reports_ignored_projects_and_data_of_a_project_not_opened(tmp_path, main_window, accepted):
+    from curvemole import Project
+    from curvemole.gui.external_files import ExternalFileController
+
+    window = main_window()
+    paths = [_file(tmp_path / name) for name in ("a.fitproj", "b.fitproj", "data.txt")]
+    imported = []
+
+    def open_project(path):
+        if accepted:
+            window.project = Project("a")
+
+    window.open_project = open_project
+    window.import_data = lambda values: imported.extend(values)
+    for opener in (lambda: _open_paths(window, list(map(str, paths))), None):
+        window.log.clear()
+        imported.clear()
+        if opener is None:
+            controller = ExternalFileController(window)
+            controller.enqueue(list(map(str, paths)))
+            controller.flush()
+        else:
+            opener()
+        log = window.log.toPlainText()
+        assert "Ignored 1 other project" in log
+        assert imported == ([str(paths[2])] if accepted else [])
+        assert ("were not imported" in log) is not accepted

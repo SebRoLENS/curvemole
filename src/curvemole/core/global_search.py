@@ -66,8 +66,13 @@ def validate_global_search_settings(settings: Any) -> None:
 
 def search_bounds(problem: Any, settings: Any, initial: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Finite search box: explicit bounds, else the start ± k × parameter scale."""
+    from curvemole.core.fitting import RESPONSE
+
     lower, upper = (np.asarray(side, dtype=float).copy() for side in problem.bounds)
     half = settings.ms_search_scale * np.asarray(problem.scales, dtype=float)
+    # A start such as 1e-12 is as uninformative as zero: its measured scale only
+    # changes the model by RESPONSE of the data magnitude, too little to search.
+    half = np.where(problem.negligible, half / RESPONSE, half)
     for index, path in enumerate(problem.free_paths):
         value = float(initial[index])
         if not math.isfinite(value):
@@ -82,53 +87,18 @@ def search_bounds(problem: Any, settings: Any, initial: np.ndarray) -> tuple[np.
     return lower, upper
 
 
-def _local_method(settings: Any, problem: Any, lower: np.ndarray, upper: np.ndarray) -> str:
-    from curvemole.core.fitting import _select_method
-
-    method = _select_method(settings, lower, upper)
-    if method == "lm" and (problem._jacobian_sparsity is not None
-                           or sum(len(data[0]) for data in problem._data.values()) < len(problem.free_paths)):
-        method = "trf"
-    return method
-
-
 def local_fit(problem: Any, settings: Any, start: np.ndarray, scales: np.ndarray,
               residual_unit: float, bounds: tuple[np.ndarray, np.ndarray] | None = None,
               ) -> tuple[np.ndarray, float, int, bool]:
     """One local least-squares fit; returns (vector, scaled objective, nfev, success)."""
-    from scipy import optimize
-
-    from curvemole.core.fitting import _objective
-    from curvemole.core.numerics import scale_jacobian
+    from curvemole.core.fitting import _objective, _resolved_method, _ScaledLoss, run_least_squares
 
     lower, upper = problem.bounds if bounds is None else bounds
-    f_scale = settings.f_scale / residual_unit
-    method = _local_method(settings, problem, lower, upper)
-
-    def residual(vector):
-        return problem.residual(vector * scales, report=False) / residual_unit
-
-    def jacobian(vector):
-        matrix = scale_jacobian(problem.jacobian(vector * scales, dense=method == "lm"),
-                                scales / residual_unit)
-        return matrix
-
-    start = np.clip(np.asarray(start, dtype=float), lower, upper)
-    solution = optimize.least_squares(
-        residual, start / scales, jac=jacobian, bounds=(lower / scales, upper / scales),
-        method=method, loss=settings.loss, f_scale=f_scale, x_scale=settings.x_scale,
-        max_nfev=settings.max_nfev, ftol=settings.ftol, xtol=settings.xtol, gtol=settings.gtol)
-    objective_settings = _ScaledLoss(settings.loss, f_scale)
-    vector = np.clip(solution.x * scales, lower, upper)
-    return vector, _objective(solution.fun, objective_settings), int(solution.nfev), bool(solution.success)
-
-
-class _ScaledLoss:
-    __slots__ = ("loss", "f_scale")
-
-    def __init__(self, loss: str, f_scale: float) -> None:
-        self.loss = loss
-        self.f_scale = f_scale
+    solution = run_least_squares(problem, settings, np.asarray(start, dtype=float), scales, residual_unit,
+                                 _resolved_method(problem, settings, lower, upper), (lower, upper), report=False)
+    loss = _ScaledLoss(settings.loss, settings.f_scale / residual_unit)
+    return (np.clip(solution.x, lower, upper), _objective(solution.fun / residual_unit, loss),
+            int(solution.nfev), bool(solution.success))
 
 
 def _safe_local_fit(problem, settings, start, scales, residual_unit, bounds=None):
@@ -161,9 +131,60 @@ def sobol_starts(lower: np.ndarray, upper: np.ndarray, count: int, seed: int) ->
     return qmc.scale(points, lower, upper)
 
 
+def interchangeable_components(problem: Any) -> list[np.ndarray]:
+    """Groups of functions that can swap places without changing the model.
+
+    Deliberately strict: same spectrum, function, operator, role and options,
+    every parameter free with the same limits, and no link in or out.
+    """
+    from curvemole.core.expressions import SafeExpression
+
+    positions = {path: index for index, path in enumerate(problem.free_paths)}
+    linked = {reference for parameter in problem.parameters.values() if parameter.link
+              for reference in SafeExpression.compile(parameter.link).references}
+    groups: dict[Any, list[list[int]]] = {}
+    for curve in problem.curves:
+        model = problem.models[curve.id]
+        for component in model.components:
+            if not component.enabled or component.operator not in {"add", "subtract"}:
+                continue
+            paths = [model.parameter_path(curve.id, component.id, name) for name in component.parameters]
+            if any(path not in positions or path in linked for path in paths) or any(
+                    parameter.link for parameter in component.parameters.values()):
+                continue
+            options = {key: value for key, value in component.metadata.items() if key != "custom_name"}
+            key = (curve.id, component.function_id, component.operator, component.is_background,
+                   component.output_scale, repr(sorted(options.items(), key=lambda item: item[0])),
+                   tuple((name, parameter.minimum, parameter.maximum)
+                         for name, parameter in component.parameters.items()))
+            groups.setdefault(key, []).append([positions[path] for path in paths])
+    return [np.asarray(rows) for rows in groups.values() if len(rows) > 1 and rows[0]]
+
+
+def _same_minimum(vector, other, widths, tolerance, equivalent) -> bool:
+    close = np.abs(vector - other) / widths <= tolerance
+    if np.all(close):
+        return True
+    from scipy.optimize import linear_sum_assignment
+
+    remaining = np.ones(len(vector), dtype=bool)
+    for rows in equivalent:
+        remaining[rows] = False
+        # Is there a one-to-one matching in which every pair is close?
+        distance = np.abs(vector[rows][:, None, :] - other[rows][None, :, :]) / widths[rows][None, :, :]
+        far = np.max(distance, axis=2) > tolerance
+        if np.any(far[linear_sum_assignment(far.astype(float))]):
+            return False
+    return bool(np.all(close[remaining]))
+
+
 def cluster_minima(vectors: np.ndarray, objectives: Sequence[float], widths: np.ndarray,
-                   tolerance: float) -> list[tuple[int, list[int]]]:
+                   tolerance: float, equivalent: Sequence[np.ndarray] = ()) -> list[tuple[int, list[int]]]:
     """Group solutions closer than ``tolerance`` × search width in every parameter.
+
+    ``equivalent`` lists groups of interchangeable functions, one row of vector
+    positions per function (see :func:`interchangeable_components`): two
+    solutions that differ only by which of them is which are the same minimum.
 
     Returns ``(representative, members)`` pairs ordered by objective; each
     representative is the best member of its cluster.
@@ -174,7 +195,7 @@ def cluster_minima(vectors: np.ndarray, objectives: Sequence[float], widths: np.
     clusters: list[tuple[int, list[int]]] = []
     for index in order:
         for representative, members in clusters:
-            if np.max(np.abs(vectors[index] - vectors[representative]) / widths) <= tolerance:
+            if _same_minimum(vectors[index], vectors[representative], widths, tolerance, equivalent):
                 members.append(index)
                 break
         else:
@@ -187,7 +208,8 @@ def _minima_table(problem, settings, vectors, objectives, counts_from, widths, r
 
     from curvemole.core.fitting import absolute_noise_scale
 
-    clusters = cluster_minima(vectors, objectives, widths, settings.ms_cluster_tolerance)
+    clusters = cluster_minima(vectors, objectives, widths, settings.ms_cluster_tolerance,
+                              interchangeable_components(problem))
     if not clusters:
         return [], []
     observations = sum(len(data[0]) for data in problem._data.values())
@@ -250,6 +272,7 @@ def _multistart_in_process(start):
                                    fitting._ProcessCancellationToken(fitting._FIT_STOP_EVENT), None)
         # Same tolerance of undefined trial points as the serial path in Fitter._solve.
         problem.allow_nonfinite = True
+        problem.scales = scales
         _MULTISTART_CONTEXT[5] = problem
     return _safe_local_fit(problem, plan.settings, np.asarray(start, dtype=float), scales, residual_unit)
 
@@ -410,7 +433,7 @@ def _basinhopping(problem, settings, initial, scales, residual_unit, record, can
 def _dual_annealing(problem, settings, initial, scales, residual_unit, record, cancellation, progress):
     from scipy import optimize
 
-    from curvemole.core.fitting import _objective
+    from curvemole.core.fitting import _objective, _ScaledLoss
 
     lower, upper = search_bounds(problem, settings, initial)
     record["search_bounds"] = [lower.tolist(), upper.tolist()]

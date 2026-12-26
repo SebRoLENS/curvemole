@@ -7,7 +7,7 @@ import inspect
 import json
 
 import numpy as np
-from PySide6.QtCore import QCoreApplication
+from PySide6.QtCore import QCoreApplication, QThread
 
 from curvemole.core.extensions import extensions
 from curvemole.core.plugin_sandbox import host_scope, plugin_scope
@@ -17,6 +17,15 @@ from curvemole.gui.task_runner import window_busy
 def tr(text: str) -> str:
     """Translate without a window: tests and plugins may host services on light stand-ins."""
     return QCoreApplication.translate("CurveMole", text)
+
+
+def _require_gui_thread(name):
+    """Refuse a call from a worker thread: touching the live window there crashes Qt."""
+    app = QCoreApplication.instance()
+    if app is not None and QThread.currentThread() is not app.thread():
+        raise RuntimeError(tr(
+            "The plugin service '{name}' was called from a worker thread. Call it on the GUI thread, "
+            "for example from a slot connected to a signal of the worker.").format(name=name))
 
 
 def _host_services(cls):
@@ -29,6 +38,7 @@ def _host_services(cls):
     def elevate(method):
         @functools.wraps(method)
         def run(*args, **kwargs):
+            _require_gui_thread(method.__name__)
             with host_scope():
                 return method(*args, **kwargs)
         return run
@@ -351,6 +361,7 @@ class PluginServices:
 
         from curvemole.core.calculator import apply_custom_formula
         from curvemole.core.data import Series
+        from curvemole.core.importers import non_numeric_summary
         from curvemole.core.project import Project
         from curvemole.gui.folder_import import load_curves
 
@@ -398,6 +409,8 @@ class PluginServices:
         for group in groups:
             acquisition.add_series(group)
         window.folder_import.commit(acquisition, automatic=False, follow=True)
+        if (issues := non_numeric_summary(acquisition.curves)) is not None:
+            window._notify(issues, warning=True)
         return {"series": [g.id for g in groups],
                 "curves": [c.id for g in groups for c in g.curves]}
 

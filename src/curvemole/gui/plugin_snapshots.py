@@ -16,6 +16,23 @@ from typing import Any
 
 from curvemole.core.project import Project
 
+_SESSION_FIELDS = ("id", "path", "read_only")
+_OUTSIDE_UNDO_FIELDS = ("name", "notebook", "export_config", "custom_functions", "custom_formulas",
+                        "created_at", "application_version")
+_MISSING = object()
+
+
+def _merge_unchanged(state: dict, other: dict, live: dict) -> dict:
+    """``state`` for the keys that differ from ``other``, the live values for the rest."""
+    merged = dict(live)
+    for key in state.keys() | other.keys():
+        value = state.get(key, _MISSING)
+        if value is _MISSING:
+            merged.pop(key, None)
+        elif key not in other or value != other[key]:
+            merged[key] = value
+    return merged
+
 
 @dataclass(frozen=True, slots=True, weakref_slot=True)
 class _ArrayBuffer:
@@ -112,12 +129,44 @@ class ProjectSnapshot:
         """Restore one isolated field; the stored state always stays immutable."""
         return self._fields[name].restore()
 
+    def equals(self, other: ProjectSnapshot, *, owner: str) -> bool:
+        """Same contents; an empty settings entry of ``owner`` counts as none."""
+        def ui_state(snapshot: ProjectSnapshot) -> dict:
+            state = snapshot.field("ui_state")
+            plugins = {key: value for key, value in (state.pop("plugin_data", None) or {}).items()
+                       if key != owner or value}
+            return {**state, "plugin_data": plugins}
+
+        return all(value is other._fields[name] or (name == "ui_state" and ui_state(self) == ui_state(other))
+                   for name, value in self._fields.items())
+
     def restore(self) -> Project:
         # Restoring slots directly preserves derived Curve arrays and avoids
         # re-running constructors, exactly as deepcopy/pickle of Project does.
         project = object.__new__(Project)
         for name, value in self._fields.items():
             setattr(project, name, value.restore())
+        return project
+
+    def restore_over(self, live: Project, other: ProjectSnapshot) -> Project:
+        """This state for Undo/Redo of the change between it and ``other``.
+
+        The file the project belongs to is never undone: Save would then overwrite
+        the wrong one. Fields edited outside Undo (name, notebook, view options…)
+        keep their live value unless the undoable change itself altered them.
+        """
+        project = self.restore()
+        for name in _SESSION_FIELDS:
+            setattr(project, name, getattr(live, name))
+        project.revision = max(project.revision, live.revision)
+        for name in _OUTSIDE_UNDO_FIELDS:
+            if self._fields[name] is other._fields[name] or self.field(name) == other.field(name):
+                setattr(project, name, getattr(live, name))
+        own, others = project.ui_state, other.field("ui_state")
+        project.ui_state = _merge_unchanged(own, others, live.ui_state)
+        plugins = [state.get("plugin_data") or {} for state in (own, others, live.ui_state)]
+        if any(plugins):
+            project.ui_state["plugin_data"] = _merge_unchanged(*plugins)
         return project
 
     @property

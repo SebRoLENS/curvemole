@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -99,6 +100,13 @@ def plan_import_series(
     return new, list(appends.values())
 
 
+def _regular_file(entry):
+    try:
+        return entry.is_file(follow_symlinks=False)
+    except OSError:
+        return False
+
+
 class FolderScan:
     def __init__(self, folder, contains="", *, include_existing=False, modified=False, settle=2.0):
         self.folder = Path(folder).resolve()
@@ -113,27 +121,34 @@ class FolderScan:
         if not include_existing:
             self.consumed = dict(self.files())
 
-    def files(self):
-        for path in sorted(self.folder.iterdir()):
-            if path.is_symlink() or not path.is_file() or self.contains not in path.name.casefold():
+    def files(self, *, skip=()):
+        """Matching files with their (size, modification time); ``skip`` avoids reading known ones."""
+        with os.scandir(self.folder) as entries:
+            names = [entry.name for entry in entries
+                     if self.contains in entry.name.casefold() and not entry.name.startswith(".")
+                     and not entry.name.lower().endswith((".tmp", ".part", ".partial", ".fitproj"))
+                     and _regular_file(entry)]
+        for path in sorted(self.folder / name for name in names):
+            if path in skip:
                 continue
-            if path.name.startswith(".") or path.suffix.lower() in {
-                ".tmp",
-                ".part",
-                ".partial",
-                ".fitproj",
-            }:
-                continue
-            try:
-                stat = path.stat()
-                yield path, (stat.st_size, stat.st_mtime_ns)
-            except OSError:
-                continue
+            signature = self.signature(path)
+            if signature is not None:
+                yield path, signature
+
+    @staticmethod
+    def signature(path):
+        """Current (size, modification time) of a file, or None when it is gone."""
+        try:
+            # Not DirEntry.stat(): Windows caches it while the file is being written.
+            stat = path.stat()
+        except OSError:
+            return None
+        return stat.st_size, stat.st_mtime_ns
 
     def ready(self, now=None):
         now = time.monotonic() if now is None else now
         ready = []
-        for path, signature in self.files():
+        for path, signature in self.files(skip=() if self.modified else self.consumed):
             if signature[0] == 0 or self.failed.get(path) == signature:
                 continue
             if path in self.consumed and (not self.modified or self.consumed[path] == signature):

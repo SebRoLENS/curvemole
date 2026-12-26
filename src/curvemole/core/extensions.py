@@ -140,7 +140,9 @@ class PluginAPI:
             return result
 
         def guarded(*args: Any, **kwargs: Any) -> Any:
-            return self._manager.invoke(self.identifier, checked, *args, **kwargs)
+            # Solvers run inside a fit: there every invalid result is the plugin's fault.
+            run = self._manager.invoke if kind == "fit_solvers" else self._manager.invoke_command
+            return run(self.identifier, checked, *args, **kwargs)
         target.entries[key] = Contribution(
             self.identifier, key, f"{self._manager.symbol(self.identifier)} {label}", kind,
             guarded, description, auto_show, self._manager.symbol(self.identifier),

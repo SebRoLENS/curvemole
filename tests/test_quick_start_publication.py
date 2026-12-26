@@ -170,23 +170,30 @@ def test_both_publication_paths_refresh_tutorial_before_upload():
         (ROOT / ".github/workflows/website.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader,
     )
     jobs = workflow["jobs"]
-    for name in ("deploy", "release-news"):
-        if name not in jobs:
-            continue
-        steps = workflow["jobs"][name]["steps"]
+    for name in ("build", "release-news"):
+        steps = jobs[name]["steps"]
         refresh = next(i for i, step in enumerate(steps)
                        if "quick_start_publication.py" in step.get("run", "") and " refresh " in step["run"])
         upload = next(i for i, step in enumerate(steps) if "upload-pages-artifact" in step.get("uses", ""))
-        wait = next(i for i, step in enumerate(steps) if "wait_for_pages_artifact.sh" in step.get("run", ""))
-        guard = next(i for i, step in enumerate(steps) if step.get("name", "").startswith("Reject a superseded"))
-        deploy = next(i for i, step in enumerate(steps) if "deploy-pages" in step.get("uses", ""))
-        assert refresh < upload < wait < guard < deploy
-        assert steps[wait]["env"]["ARTIFACT_ID"] == "${{ steps.pages.outputs.artifact_id }}"
-        assert steps[upload]["with"]["name"] == steps[deploy]["with"]["artifact_name"] == "${{ env.PAGES_ARTIFACT }}"
-        assert "github.run_attempt" in workflow["env"]["PAGES_ARTIFACT"]
+        assert refresh < upload
         assert "refresh_website_showcase.py" in steps[refresh]["run"]
-    if "release-news" not in jobs:
-        return
+        assert steps[upload]["id"] == "pages"
+        assert steps[upload]["with"]["name"] == jobs[name]["outputs"]["artifact_name"] == "${{ env.PAGES_ARTIFACT }}"
+        assert jobs[name]["outputs"]["artifact_id"] == "${{ steps.pages.outputs.artifact_id }}"
+    assert "github.run_attempt" in workflow["env"]["PAGES_ARTIFACT"]
+    deploy = jobs["deploy"]
+    assert set(deploy["needs"]) == {"release-news", "build"}
+    for key in ("name", "id"):
+        # A rerun of the deploy job alone must find the artifact of the earlier attempt.
+        assert deploy["env"][f"ARTIFACT_{key.upper()}"] == (
+            f"${{{{ needs.release-news.outputs.artifact_{key} || needs.build.outputs.artifact_{key} }}}}")
+    steps = deploy["steps"]
+    wait = next(i for i, step in enumerate(steps) if "wait_for_pages_artifact.sh" in step.get("run", ""))
+    guard = next(i for i, step in enumerate(steps) if step.get("name", "").startswith("Reject a superseded"))
+    publish = next(i for i, step in enumerate(steps) if "deploy-pages" in step.get("uses", ""))
+    assert wait < guard < publish == len(steps) - 1
+    assert '"$ARTIFACT_ID" "$ARTIFACT_NAME"' in steps[wait]["run"]
+    assert steps[publish]["with"]["artifact_name"] == "${{ env.ARTIFACT_NAME }}"
     steps = jobs["release-news"]["steps"]
     prepare = next(step for step in steps if step.get("id") == "quickstart")
     refresh = next(step for step in steps if "quick_start_publication.py refresh" in step.get("run", ""))
