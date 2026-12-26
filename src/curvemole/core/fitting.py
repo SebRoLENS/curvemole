@@ -30,10 +30,13 @@ from curvemole.core.matrices import (
 )
 from curvemole.core.models import Model
 from curvemole.core.numerics import (
+    CENTER_NAMES,
     characteristic_scale,
     derivative_steps,
+    natural_scale,
     parameter_scales,
     scale_jacobian,
+    snap_to_bounds,
 )
 from curvemole.core.parameters import EqualityParameterResolver, Parameter
 from curvemole.core.process_pool import bounded_results, managed_process_pool
@@ -44,6 +47,9 @@ from curvemole.i18n import _, ngettext
 ProgressCallback = Callable[[float | None, str], None]
 # Global searches that restart the local least-squares solver (core.global_search).
 GLOBAL_SEARCH_SOLVERS = ("multistart", "basinhopping", "dual_annealing")
+# Smallest relative change of the model that a parameter's scale should produce
+# (see _Problem.measure_scales): derivative steps then stay well above rounding.
+RESPONSE = 1e-4
 CurveResultCallback = Callable[[str, "FitResult"], None]
 
 
@@ -488,6 +494,13 @@ class _Problem:
         while pending:
             path = pending.pop()
             if path not in self.parameters:
+                other = next((curve_id for curve_id in sorted(models, key=len, reverse=True)
+                              if path.startswith(curve_id + ".")
+                              and path in models[curve_id].parameter_map(curve_id)), None)
+                if other is not None:
+                    raise ConstraintError(_(
+                        "A parameter is linked to {path}, which belongs to another spectrum. "
+                        "Use a global fit that includes both spectra, or remove the link.").format(path=path))
                 raise ConstraintError(_("Linked parameter does not exist: {path}").format(path=path))
             link = self.parameters[path].link
             if link:
@@ -514,11 +527,14 @@ class _Problem:
             # Build a feasible starting point before validating the graph.
             self.values(self.initial)
         self.scales = parameter_scales(self.parameters, self.free_paths, self.curves, self.coordinates)
+        # Set by measure_scales: starts that are zero for all practical purposes.
+        self.negligible = np.zeros(len(self.free_paths), dtype=bool)
+        self._responsive: set[str] = set()  # scales already found to be large enough
         structure = residual_sparsity(
             self.curves, self.models, self.parameters, self.free_paths, self._data)
         self._jacobian_sparsity = None
         if structure is not None:
-            from scipy.optimize._numdiff import group_columns
+            from curvemole.core.numdiff import group_columns
             self._jacobian_sparsity = (structure, group_columns(structure))
 
     @property
@@ -544,10 +560,123 @@ class _Problem:
             values = self.coordinates.decode(vector)
             for path, value in values.items():
                 self.parameters[path].value = float(value)
-        if commit:
+        if commit and self.coordinates is None:  # linked values; dynamic ones are already written
             for path, value in values.items():
                 self.parameters[path].value = float(value)
         return values
+
+    def measure_scales(self, vector: np.ndarray) -> np.ndarray:
+        """Enlarge scales so small that a derivative step is lost in rounding.
+
+        A scale is normally the magnitude of the starting value. A start such as
+        1e-12 for an offset of order one would then give a Jacobian column of
+        rounding noise: the parameter stays put, the others compensate and the
+        solver still reports convergence. The remedy is measured on the model
+        rather than deduced from parameter names, so it also covers the
+        parameters of user functions: the scale grows until it changes the
+        model by RESPONSE of the data magnitude, and only while the model is
+        linear over that range. A larger step then has no truncation error, and
+        a value that is legitimately small (a time constant of 1e-9) keeps its
+        scale.
+        """
+        from curvemole.core.models import ComponentCache
+
+        vector = np.asarray(vector, dtype=float)
+        scales = self.scales.copy()
+        self.negligible = np.zeros(len(scales), dtype=bool)
+        lower, upper = self.bounds
+        extents = {curve.id: (characteristic_scale(curve.x), characteristic_scale(curve.y))
+                   for curve in self.curves}
+        owners = sorted(self.curves, key=lambda curve: len(curve.id), reverse=True)
+        cache = ComponentCache()
+
+        def model_values(point, curves):
+            values = self.values(point)
+            return [np.asarray(self.models[curve.id].evaluate_for_curve(
+                curve, self._data[curve.id][3], values=values, registry=self.registry,
+                component_cache=cache), dtype=float) for curve in curves]
+
+        base: dict[str, np.ndarray] = {}
+
+        def response(index, step, curves):
+            """(relative change, is it linear) for a displacement, or None if impossible."""
+            forward = vector[index] + step <= upper[index]
+            backward = vector[index] - step >= lower[index]
+            if not forward and not backward:
+                return None
+            offsets = ((step, -step) if forward and backward else
+                       (step, step / 2) if forward else (-step, -step / 2))
+
+            def differences(offset):
+                point = vector.copy()
+                point[index] += offset
+                return [side - base[curve.id] for curve, side in
+                        zip(curves, model_values(point, curves), strict=True)]
+
+            first = differences(offsets[0])
+            magnitudes = [max(float(np.max(np.abs(base[curve.id]), initial=0.0)),
+                              float(np.max(np.abs(self._data[curve.id][1]), initial=0.0))) for curve in curves]
+            if not all(magnitude > 0 for magnitude in magnitudes):
+                return None
+            sizes = [float(np.max(np.abs(change), initial=0.0)) for change in first]
+            change = max(size / magnitude for size, magnitude in zip(sizes, magnitudes, strict=True))
+            if change >= RESPONSE and step == scales[index]:
+                return change, True  # the usual case: large enough, one evaluation
+            linear = math.isfinite(change)
+            for one, two, size, magnitude in zip(first, differences(offsets[1]), sizes, magnitudes, strict=True):
+                bend = one + two if forward and backward else one - 2 * two
+                noise = 16 * np.finfo(float).eps * magnitude
+                linear &= bool(np.max(np.abs(bend), initial=0.0) <= 1e-3 * size + noise)
+            return change, linear
+
+        previous, self.allow_nonfinite = self.allow_nonfinite, True
+        try:
+            with np.errstate(all="ignore"):
+                for index, path in enumerate(self.free_paths):
+                    if self.coordinates is not None and self.coordinates.coordinate_kinds[path] == "fraction":
+                        continue
+                    parameter = self.parameters[path]
+                    owner = next(curve for curve in owners if path.startswith(curve.id + "."))
+                    x_scale, y_scale = extents[owner.id]
+                    natural = natural_scale(parameter.name, x_scale, y_scale)
+                    if (path in self._responsive or parameter.name.casefold() in CENTER_NAMES or vector[index] == 0
+                            or (natural is not None and scales[index] >= RESPONSE * natural)):
+                        continue
+                    if not base:
+                        base.update(zip((curve.id for curve in self.curves),
+                                        model_values(vector, self.curves), strict=True))
+                    affected = [owner]
+                    measured = response(index, scales[index], affected)
+                    if measured is not None and measured[0] == 0 and len(self.curves) > 1:
+                        # A shared parameter may act only through links on other spectra.
+                        affected = self.curves
+                        measured = response(index, scales[index], affected)
+                    if measured is not None and measured[0] >= RESPONSE:
+                        self._responsive.add(path)
+                    if measured is None or not measured[1] or measured[0] >= RESPONSE:
+                        continue
+                    ceiling = 1e6 * max(1.0, x_scale, y_scale, x_scale * y_scale, y_scale / x_scale)
+                    step = scales[index]
+                    while step < ceiling:
+                        # Extrapolate a measurable response, so as not to overshoot
+                        # the linear range; below rounding, grow blindly.
+                        step *= min(100.0, 1.2 * RESPONSE / measured[0]) if measured[0] > 1e-12 else 100.0
+                        measured = response(index, step, affected)
+                        if measured is None or not measured[1]:
+                            break
+                        if measured[0] >= RESPONSE:
+                            scales[index] = step * RESPONSE / measured[0]
+                            self.negligible[index] = abs(vector[index]) < RESPONSE * scales[index]
+                            break
+        except Exception:
+            # User code may fail in any way near an undefined start; the solver
+            # then reports it with the usual message.
+            scales = self.scales.copy()
+        finally:
+            self.allow_nonfinite = previous
+            self.values(vector)
+        self.scales = scales
+        return scales
 
     def physical_bounds(self, path: str, values: Mapping[str, float]) -> tuple[float, float]:
         if self.coordinates is not None:
@@ -564,7 +693,7 @@ class _Problem:
             values = self.values(point)
             return np.asarray([values[path] for path in self.free_paths])
 
-        from scipy.optimize._numdiff import approx_derivative
+        from curvemole.core.numdiff import approx_derivative
         try:
             return np.atleast_2d(approx_derivative(
                 physical,
@@ -605,10 +734,9 @@ class _Problem:
 
     def jacobian(self, vector: np.ndarray, *, dense: bool = False):
         # Keep numerical-difference probes out of the solver's nfev budget.
-        # Use SciPy's bound-aware two-point routine, as least_squares does.
-        from scipy.optimize._numdiff import approx_derivative
-
+        # Use SciPy's bound-aware three-point (central) differences.
         from curvemole.core.models import ComponentCache
+        from curvemole.core.numdiff import approx_derivative
 
         cache = ComponentCache()
         # Fill the cache at the base point (this also yields f0), then let the
@@ -1004,8 +1132,14 @@ class Fitter:
             lower, upper = problem.bounds
             settings = plan.settings
             initial = np.clip(problem.initial, lower, upper)
-            scales = problem.scales
+            scales = problem.measure_scales(initial)
+            # Start such parameters one (tiny) scale away from zero: if every value
+            # were negligible, the first trust region would be too small to pass
+            # the relative convergence test.
+            initial = np.clip(np.where(problem.negligible, np.where(initial < 0, -scales, scales), initial),
+                              lower, upper)
             execution = {'curve_ids': [curve.id for curve in curves],
+                         'curve_names': [curve.name for curve in curves],
                          'parameter_order': list(problem.free_paths),
                          'initial_solver_vector': initial.tolist(),
                          'parameter_scales': scales.tolist()}
@@ -1034,6 +1168,7 @@ class Fitter:
             try:
                 least_squares, covariance_jacobian = self._solve(
                     problem, settings, initial, scales, residual_unit, execution, cancellation, progress)
+                scales = problem.scales
             finally:
                 problem.allow_nonfinite = False
             # Inside the try: an error while building the statistics must not
@@ -1073,11 +1208,7 @@ class Fitter:
         solver_settings.f_scale /= residual_unit
 
         def scaled_residual(vector, *, report=True):
-            return problem.residual(vector * scales, report=report) / residual_unit
-
-        def scaled_jacobian(vector, *, dense=False):
-            return scale_jacobian(problem.jacobian(vector * scales, dense=dense),
-                                  scales / residual_unit)
+            return problem.residual(snap_to_bounds(vector * scales, lower, upper), report=report) / residual_unit
 
         if settings.solver == "differential_evolution":
             search_lower, search_upper = _automatic_de_bounds(problem, settings)
@@ -1162,6 +1293,11 @@ class Fitter:
             cancellation.raise_if_cancelled()
             from types import SimpleNamespace
             vector = np.clip(minimised.x * scales, lower, upper)
+            if minimised.success:
+                vector, polish_evaluations = self._polish(
+                    problem, settings, vector, residual_unit, execution)
+                minimised.nfev += polish_evaluations
+                cancellation.raise_if_cancelled()
             least_squares = SimpleNamespace(
                 x=vector, fun=problem.residual(vector, report=False),
                 jac=problem.jacobian(vector) if self._compute_inference and minimised.success else None,
@@ -1176,33 +1312,10 @@ class Fitter:
                                       compute_jacobian=self._compute_inference)
             method = execution["resolved_method"]
         else:
-            method = (settings.solver if settings.solver in {"trf", "dogbox", "lm"}
-                      else _select_method(settings, lower, upper))
-            if (method == "lm" and settings.local_method == "auto" and settings.solver != "lm"
-                    and (problem._jacobian_sparsity is not None
-                         or sum(len(data[0]) for data in problem._data.values()) < len(initial))):
-                method = "trf"
-            if method == "lm" and (np.any(np.isfinite(lower)) or
-                                   np.any(np.isfinite(upper)) or settings.loss != "linear"):
-                raise FitError(_("Levenberg-Marquardt requires no bounds and linear loss."))
-            least_squares = optimize.least_squares(
-                scaled_residual,
-                initial / scales,
-                jac=(lambda vector: scaled_jacobian(vector, dense=True)) if method == "lm"
-                    else scaled_jacobian,
-                bounds=(lower / scales, upper / scales),
-                method=method,
-                loss=settings.loss,
-                f_scale=solver_settings.f_scale,
-                x_scale=settings.x_scale,
-                max_nfev=settings.max_nfev,
-                ftol=settings.ftol,
-                xtol=settings.xtol,
-                gtol=settings.gtol,
-            )
-            least_squares.x = least_squares.x * scales
-            least_squares.jac = scale_jacobian(least_squares.jac, residual_unit / scales)
-            least_squares.fun = least_squares.fun * residual_unit
+            method = _resolved_method(problem, settings, lower, upper)
+            least_squares = run_least_squares(problem, settings, initial, scales, residual_unit, method)
+            least_squares = self._rescaled_solve(problem, settings, initial, least_squares,
+                                                 residual_unit, method, execution)
         if not np.all(np.isfinite(least_squares.fun)):
             # Raises the usual "returned non-finite values" error for the curve.
             problem.allow_nonfinite = False
@@ -1228,6 +1341,67 @@ class Fitter:
         # edge of the model's domain needs the same one-sided fallback as the solver.
         problem.allow_nonfinite = False
         return least_squares, covariance_jacobian
+
+    def _polish(self, problem, settings, vector, residual_unit, execution):
+        """Finish a general minimiser with TRF; never return a worse objective.
+
+        L-BFGS-B, Nelder-Mead and Powell stop on small changes of the objective,
+        which can happen several standard errors away from the minimum, where
+        the covariance is meaningless. A few least-squares steps close the gap.
+        """
+        before = _objective(problem.residual(vector, report=False), settings)
+        record = {"method": "trf", "objective_before": before, "objective_after": before,
+                  "evaluations": 0, "accepted": False}
+        execution["refinement"] = record
+        try:
+            solution = run_least_squares(problem, settings, vector, problem.scales, residual_unit, "trf",
+                                         report=False)
+        except FitCancelled:
+            raise
+        except Exception as exc:
+            # The minimiser's own solution is still valid (e.g. a non-smooth model).
+            record["error"] = str(exc)
+            return vector, 0
+        record["evaluations"] = int(solution.nfev)
+        lower, upper = problem.bounds
+        refined = np.clip(solution.x, lower, upper)
+        after = _objective(problem.residual(refined, report=False), settings)
+        if not after <= before:
+            return vector, int(solution.nfev)
+        record.update(objective_after=after, accepted=True)
+        return refined, int(solution.nfev)
+
+    def _rescaled_solve(self, problem, settings, initial, solution, residual_unit, method, execution):
+        """Repeat the local solve when the optimum shows that a scale was too small.
+
+        A parameter without effect at the start (the rate of a decay whose
+        amplitude started at 1e-12) only becomes sensitive once the others have
+        moved, so its scale has to be measured again. Ordinary fits stop at the
+        check, which costs no solver evaluation.
+        """
+        for _attempt in range(3):
+            if not solution.success or not np.all(np.isfinite(solution.fun)):
+                break
+            before = problem.scales
+            fraction = np.array([problem.coordinates is not None
+                                 and problem.coordinates.coordinate_kinds[path] == "fraction"
+                                 for path in problem.free_paths], dtype=bool)
+            moved = ~fraction & (np.abs(solution.x) > np.maximum(np.abs(initial), before) / RESPONSE)
+            problem.scales = np.where(moved, np.abs(solution.x), before)
+            scales = problem.measure_scales(solution.x)
+            if np.all(scales <= 1e3 * before):
+                problem.scales = before
+                break
+            execution["parameter_scales"] = scales.tolist()
+            repeated = run_least_squares(problem, settings, solution.x, scales, residual_unit, method)
+            if not (repeated.success and _objective(repeated.fun, settings) <= _objective(solution.fun, settings)):
+                # Keep the point, but take its Jacobian with the corrected scales.
+                solution.jac = problem.jacobian(solution.x, dense=method == "lm")
+                solution.nfev += repeated.nfev
+                break
+            repeated.nfev += solution.nfev
+            solution = repeated
+        return solution
 
     def _fit_result(self, problem, plan, curves, least_squares, covariance_jacobian, scales,
                     execution, original_parameter_state):
@@ -1289,10 +1463,13 @@ class Fitter:
         if not least_squares.success:
             warnings.append(_("Solver did not converge: {message}").format(message=least_squares.message))
         warnings.extend(execution.get("global_search", {}).get("warnings", []))
+        if covariance is not None and not absolute_noise_scale(settings, curves):
+            warnings.extend(_unequal_noise_warning(problem, curves, outputs))
         # Per-execution outcome: a batch merges its spectra into one result, whose
         # own counts and convergence flag then describe the whole batch.
         execution["evaluations"] = int(least_squares.nfev)
         execution["success"] = bool(least_squares.success)
+        execution["warnings"] = list(warnings)
         result = FitResult(
             success=bool(least_squares.success),
             mode=plan.mode,
@@ -1349,6 +1526,54 @@ def _select_method(settings: FitSettings, lower: np.ndarray, upper: np.ndarray) 
     return method
 
 
+def _resolved_method(problem: _Problem, settings: FitSettings, lower: np.ndarray, upper: np.ndarray) -> str:
+    """Local least-squares algorithm for this problem ("auto" and LM limitations applied)."""
+    explicit = settings.solver in {"trf", "dogbox", "lm"}
+    method = settings.solver if explicit else _select_method(settings, lower, upper)
+    if (method == "lm" and settings.local_method == "auto" and not explicit
+            and (problem._jacobian_sparsity is not None
+                 or sum(len(data[0]) for data in problem._data.values()) < len(problem.free_paths))):
+        method = "trf"
+    if method == "lm" and (np.any(np.isfinite(lower)) or np.any(np.isfinite(upper)) or settings.loss != "linear"):
+        raise FitError(_("Levenberg-Marquardt requires no bounds and linear loss."))
+    return method
+
+
+@dataclass(slots=True)
+class _ScaledLoss:
+    """The two settings :func:`_objective` reads, with a rescaled ``f_scale``."""
+
+    loss: str
+    f_scale: float
+
+
+def run_least_squares(problem: _Problem, settings: FitSettings, start: np.ndarray, scales: np.ndarray,
+                      residual_unit: float, method: str,
+                      bounds: tuple[np.ndarray, np.ndarray] | None = None, *, report: bool = True):
+    """Run SciPy ``least_squares`` on the scaled problem; the outcome is in physical units."""
+    from scipy import optimize
+
+    lower, upper = problem.bounds if bounds is None else bounds
+
+    def physical(vector):
+        return snap_to_bounds(vector * scales, lower, upper)
+
+    solution = optimize.least_squares(
+        lambda vector: problem.residual(physical(vector), report=report) / residual_unit,
+        np.clip(start, lower, upper) / scales,
+        jac=lambda vector: scale_jacobian(problem.jacobian(physical(vector), dense=method == "lm"),
+                                          scales / residual_unit),
+        bounds=(lower / scales, upper / scales),
+        method=method, loss=settings.loss, f_scale=settings.f_scale / residual_unit,
+        x_scale=settings.x_scale, max_nfev=settings.max_nfev,
+        ftol=settings.ftol, xtol=settings.xtol, gtol=settings.gtol,
+    )
+    solution.x = physical(solution.x)
+    solution.jac = scale_jacobian(solution.jac, residual_unit / scales)
+    solution.fun = solution.fun * residual_unit
+    return solution
+
+
 def _sum_of_squares(residual: np.ndarray) -> float:
     return float(np.dot(residual, residual))
 
@@ -1386,7 +1611,11 @@ def _automatic_de_bounds(problem: _Problem, settings: FitSettings) -> tuple[np.n
         # Centre the search on the start the solver actually uses (clipped
         # into the bounds), so a finite bound cannot end up on the wrong side.
         value = min(max(value, float(lower[index])), float(upper[index]))
-        if value:
+        if problem.negligible[index]:
+            # A start such as 1e-12 is as uninformative as zero; its measured
+            # scale changes the model by only RESPONSE of the data magnitude.
+            scale = float(problem.scales[index]) / RESPONSE
+        elif value:
             scale = abs(value)
         else:
             name = problem.parameters[path].name.lower()
@@ -1590,7 +1819,7 @@ def _parameter_estimates(
     all_paths = [path for path, parameter in problem.parameters.items()
                  if parameter.link and not (parameter.fixed and parameter.link_relation != "equal")]
     if covariance is not None and all_paths:
-        from scipy.optimize._numdiff import approx_derivative
+        from curvemole.core.numdiff import approx_derivative
 
         def linked(point):
             current = problem.values(point)
@@ -1634,9 +1863,10 @@ def _parameter_estimates(
             problem.coordinates.domains[path] if problem.coordinates is not None
             else (parameter.minimum, parameter.maximum)
         )
-        at_bound = (
+        constant = parameter.fixed and not (parameter.link and parameter.link_relation == "equal")
+        at_bound = not constant and ((
             math.isfinite(minimum) and abs(value - minimum) <= tolerance
-        ) or (math.isfinite(maximum) and abs(value - maximum) <= tolerance)
+        ) or (math.isfinite(maximum) and abs(value - maximum) <= tolerance))
         if at_bound:
             warnings.append(_("Parameter '{path}' is at an active bound; its interval is asymmetric.").format(
                 path=path))
@@ -1659,7 +1889,7 @@ def _parameter_estimates(
             status=parameter.status,
             link=parameter.link,
             at_bound=at_bound,
-            fixed=parameter.fixed and not (parameter.link and parameter.link_relation == "equal"),
+            fixed=constant,
             link_relation=parameter.link_relation,
             link_tolerance=parameter.link_tolerance,
             link_tolerance_mode=parameter.link_tolerance_mode,
@@ -1667,6 +1897,33 @@ def _parameter_estimates(
             global_maximum=global_maximum,
         )
     return estimates
+
+
+def _unequal_noise_warning(problem: _Problem, curves: Sequence[Curve],
+                           outputs: Mapping[str, CurveFitOutput]) -> list[str]:
+    """Warn when one residual variance is estimated for spectra with very different noise."""
+    variances = []
+    for curve in curves:
+        residual = outputs[curve.id].weighted_residual
+        # Small spectra scatter too much to compare; exact synthetic data only
+        # leaves rounding, whose ratio means nothing.
+        observed = weighted_residual(problem._data[curve.id][1], problem._data[curve.id][2],
+                                     problem.objective_weight(curve))
+        if len(residual) < 10:
+            continue
+        variance = float(np.mean(residual ** 2))
+        if variance > (1e-9 * characteristic_scale(observed)) ** 2:
+            variances.append((variance, curve.name))
+    if len(variances) < 2:
+        return []
+    low, high = min(variances), max(variances)
+    if high[0] <= 10 * low[0]:
+        return []
+    return [_("The residual noise differs strongly between the fitted spectra ('{high}' has {ratio:.0f} times "
+              "the variance of '{low}'), but this global fit assumes the same noise for all: standard errors "
+              "can be far too small for one spectrum and too large for another, and the noisier spectrum "
+              "dominates shared parameters. Provide Y errors for every spectrum.").format(
+                  high=high[1], low=low[1], ratio=high[0] / low[0])]
 
 
 def _global_statistics(
@@ -1735,6 +1992,17 @@ def _information_criteria(result, deviance: float, parameter_count: int, n: int)
     result["BIC"] = deviance + parameter_count * math.log(n)
 
 
+def _single_curve_name(result: FitResult) -> str | None:
+    names = [name for execution in result.provenance.get("executions", [])
+             for name in execution.get("curve_names", [])]
+    return names[0] if len(names) == 1 else None
+
+
+def _named_warning(warning: str, name: str | None) -> str:
+    """Say which spectrum of a batch a warning is about, unless it already does."""
+    return warning if not name or name in warning else f"{name}: {warning}"
+
+
 def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSettings, *, infer=True) -> FitResult:
     if not results:
         return FitResult(
@@ -1755,7 +2023,8 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
         return results[0]
     parameters = {path: value for result in results for path, value in result.parameters.items()}
     outputs = {path: value for result in results for path, value in result.curve_outputs.items()}
-    warnings = [warning for result in results for warning in result.warnings]
+    warnings = [_named_warning(warning, name) for result in results
+                for name in [_single_curve_name(result)] for warning in result.warnings]
     free_paths = [path for result in results for path in result.free_parameter_paths]
     completed = sum(result.success for result in results)
     if completed == len(results):
@@ -1807,5 +2076,6 @@ def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSet
         correlation=correlation,
         provenance={'executions': [execution for result in results
                                    for execution in result.provenance.get('executions', [])]},
-        x_warnings=[warning for result in results for warning in result.x_warnings],
+        x_warnings=[_named_warning(warning, name) for result in results
+                    for name in [_single_curve_name(result)] for warning in result.x_warnings],
     )

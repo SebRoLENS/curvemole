@@ -443,3 +443,25 @@ def test_plugin_catalogs_are_up_to_date():
                 for problem in module.shadowing_problems(ast.parse(path.read_text(encoding="utf-8")), path)]
     assert not stale, "run python scripts/update_plugin_translations.py"
     assert not problems
+
+
+def test_untranslated_text_is_shown_in_english_not_blank(tmp_path):
+    from PySide6.QtCore import QCoreApplication
+    from PySide6.QtWidgets import QApplication
+
+    from curvemole.gui.translations import CatalogTranslator
+
+    app = QApplication.instance() or QApplication([])
+    (tmp_path / "sample_it.ts").write_text(
+        '<?xml version="1.0"?><TS version="2.1" language="it"><context><name>CurveMole</name>'
+        '<message><source>Done</source><translation>Fatto</translation></message>'
+        '<message><source>New text</source><translation type="unfinished"></translation></message>'
+        '</context></TS>', encoding="utf-8")
+    translator = CatalogTranslator(app)
+    assert translator.load_catalog(tmp_path, "sample", "it")
+    app.installTranslator(translator)
+    try:
+        assert [QCoreApplication.translate("CurveMole", text) for text in ("Done", "New text", "Unknown")] == [
+            "Fatto", "New text", "Unknown"]
+    finally:
+        app.removeTranslator(translator)

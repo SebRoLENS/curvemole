@@ -9,7 +9,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QComboBox, QFileDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from curvemole.core.importers import ImportPreview, _numeric, detect_config
+from curvemole.core.importers import ImportPreview, detect_config, numeric_columns
 from curvemole.gui.rendering import _optimise_plot_data_item
 from curvemole.gui.windowing import transient_widget
 
@@ -30,8 +30,8 @@ class _ReadPreview(QRunnable):
             # binary files raise a readable error from detect_config.
             cache = ImportPreview(self.path, detect_config(self.path))
             # Convert once off the GUI thread; changing axes only redraws arrays.
-            columns = [(_numeric(cache.frame[name], cache.config.decimal), str(name))
-                       for name in cache.frame.columns]
+            columns = [(column.values, str(name))
+                       for name, column in numeric_columns(cache.frame, cache.config.decimal).items()]
             self.signals.ready.emit(self.generation, self.path, columns, "")
         except Exception as exc:
             self.signals.ready.emit(self.generation, self.path, None, str(exc))

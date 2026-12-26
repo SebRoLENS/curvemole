@@ -5,12 +5,10 @@ from PySide6.QtCore import QT_TR_NOOP, Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
-    QDoubleSpinBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QPushButton,
-    QSpinBox,
     QTableWidget,
     QVBoxLayout,
     QWidget,
@@ -18,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.importers import ColumnMapping, repeated_spectrum_mappings
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox
 
 
 class SpectrumMappingEditor(QWidget):
@@ -46,11 +45,11 @@ class SpectrumMappingEditor(QWidget):
         pattern_layout = QHBoxLayout(self.pattern_controls)
         pattern_layout.setContentsMargins(0, 0, 0, 0)
         pattern_layout.addWidget(QLabel(self.tr("First column:")))
-        self.first_column = QSpinBox()
+        self.first_column = IntegerSpinBox()
         self.first_column.setMinimum(1)
         pattern_layout.addWidget(self.first_column)
         pattern_layout.addWidget(QLabel(self.tr("Y columns per X:")))
-        self.y_per_x = QSpinBox()
+        self.y_per_x = IntegerSpinBox()
         self.y_per_x.setRange(1, 1000)
         pattern_layout.addWidget(self.y_per_x)
         pattern_layout.addWidget(QLabel(self.tr("Errors per Y:")))
@@ -225,7 +224,7 @@ class SpectrumMappingEditor(QWidget):
         plus = self._column_combo(first, optional=True)
         minus = self._column_combo(spectrum.error_y_minus if value == "asymmetric" else None,
                                    optional=True)
-        confidence = QDoubleSpinBox()
+        confidence = NumberSpinBox()
         confidence.setRange(0.001, 99.999)
         confidence.setDecimals(3)
         confidence.setSuffix(" %")

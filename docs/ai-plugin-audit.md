@@ -1,7 +1,7 @@
 # CurveMole plugin API audit for AI-assisted plugin development
 
 **Stable API baseline: CurveMole 1.7.1.**
-**Plugin API version: `"1.3"`** (declare `"1"` unless you need a newer minor).
+**Plugin API version: `"1.4"`** (declare `"1"` unless you need a newer minor).
 **Audit date: 2026-11-26.**
 
 Download this Markdown file and attach it directly to an AI conversation. It is
@@ -116,7 +116,7 @@ baseline for every plugin:
 | `description` | Nonempty one-sentence description. |
 | `author` | Nonempty; for a new community submission, the GitHub username opening the PR. |
 | `version` | `major.minor.patch` (`\d+\.\d+\.\d+`). Increase it on every change. |
-| `api_compatibility` | `"1"`, or `"1.N"` when the plugin needs services added in API minor N (`import_files`, `apply_x_formula` and concurrent import sessions need `"1.3"`). CurveMole refuses plugins that need a newer minor than it provides, and the catalog shows "Update CurveMole first". |
+| `api_compatibility` | `"1"`, or `"1.N"` when the plugin needs services added in API minor N (`import_files`, `apply_x_formula` and concurrent import sessions need `"1.3"`; `parse_number`, `parse_column`, `NumberSpinBox` and the other number helpers of `curvemole.plugin_api` need `"1.4"`). CurveMole refuses plugins that need a newer minor than it provides, and the catalog shows "Update CurveMole first". |
 | `licence` | Licence identifier (British spelling of the key); full text in `LICENSE`. |
 | `capabilities` | Nonempty list, no duplicates, exactly the kinds actually registered (Section 4.3). |
 | `module` | Local filename such as `my_exporter.py` (validator regex `[a-zA-Z0-9_]+\.py`). |
@@ -654,7 +654,7 @@ older hosts.
 | `settings()` | Deep copy of this plugin's `plugin_data` only. |
 | `active_spectrum_state()` | `(project_id, curve_id, content_hash, curve_name)` without copying arrays; ideal for polling. |
 | `spectrum_snapshot(*, include_selected=False, include_models=False, include_settings=False)` | Lightweight context with the active (and optionally selected) spectra; models (all, so links resolve) and this plugin's settings on request; no fit results/history. |
-| `active_model_snapshot()` | `spectrum_snapshot(include_models=True, include_settings=True)`. |
+| `active_model_snapshot()` | Active spectrum, its model, the models its parameter links reach and this plugin's settings. Cheap even in large projects. |
 | `save_settings(data, *, metadata_key=None, curve_metadata=None)` | Undoable write of this plugin's settings and, optionally, `curve.metadata[metadata_key]` for `{curve_id: value}`; JSON-only; does not invalidate fits. |
 | `apply_y_replacement(curve_id, values, *, description=..., metadata_key=None, metadata=None)` | Undoable full-length finite Y replacement as a `replace_y` transformation; keeps x grid; invalidates stale fits. Use after explicit user confirmation. |
 | `edit_data_points(curve_id, *, axes="xy")` | Opens the native point editor (`"x"`, `"y"`, `"xy"`) for the active, visible spectrum. Gestures are undoable native edits. |

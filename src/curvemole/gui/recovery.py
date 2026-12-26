@@ -47,16 +47,7 @@ class RecoveryDialog(QDialog):
             item = QTreeWidgetItem(self.sessions, [info["name"], self._date(copies[0]), str(len(copies))])
             item.setData(0, Qt.ItemDataRole.UserRole, (project_id, copies))
             for index, path in enumerate(copies, 1):
-                unreadable = not self._descriptions[path].get("valid", self._descriptions[path]["readable"])
-                if index == 1 and unreadable:
-                    label = self.tr("{name} — backup {index} (newest) (unreadable)")
-                elif index == 1:
-                    label = self.tr("{name} — backup {index} (newest)")
-                elif unreadable:
-                    label = self.tr("{name} — backup {index} (unreadable)")
-                else:
-                    label = self.tr("{name} — backup {index}")
-                label = label.format(name=info["name"], index=index)
+                label = self._label(path, info["name"], index)
                 child = QTreeWidgetItem(item, [label, self._date(path), ""])
                 child.setData(0, Qt.ItemDataRole.UserRole, (project_id, [path]))
                 child.setToolTip(0, path.name)
@@ -80,6 +71,19 @@ class RecoveryDialog(QDialog):
         self.versions.currentIndexChanged.connect(self._proposal)
         layout.addWidget(buttons)
         self.sessions.setCurrentItem(self.sessions.topLevelItem(0))
+
+    def _label(self, path, name, index):
+        """List entry of one copy; ``index`` counts from the newest."""
+        unreadable = not self._descriptions[path].get("valid", self._descriptions[path]["readable"])
+        if index == 1 and unreadable:
+            label = self.tr("{name} — backup {index} (newest) (unreadable)")
+        elif index == 1:
+            label = self.tr("{name} — backup {index} (newest)")
+        elif unreadable:
+            label = self.tr("{name} — backup {index} (unreadable)")
+        else:
+            label = self.tr("{name} — backup {index}")
+        return label.format(name=name, index=index)
 
     @staticmethod
     def _date(path):
@@ -161,8 +165,9 @@ class RecoveryDialog(QDialog):
                 if root.child(child_index).data(0, Qt.ItemDataRole.UserRole)[1][0] in removed:
                     root.takeChild(child_index)
             for child_index in range(root.childCount()):
-                root.child(child_index).setText(0, self.tr("{name} — backup {index}").format(
-                    name=root.text(0), index=child_index + 1))
+                child = root.child(child_index)
+                path = child.data(0, Qt.ItemDataRole.UserRole)[1][0]
+                child.setText(0, self._label(path, root.text(0), child_index + 1))
         if window is not None and hasattr(window, "_monitor_recovery_count"):
             window._monitor_recovery_count()
         if self.sessions.topLevelItemCount() == 0:

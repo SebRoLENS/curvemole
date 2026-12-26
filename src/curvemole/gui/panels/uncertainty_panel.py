@@ -8,7 +8,6 @@ from PySide6.QtCore import QSignalBlocker, Signal
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
-    QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -16,7 +15,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -27,6 +25,7 @@ from curvemole.core.project import Project
 from curvemole.core.results_store import ResultKey
 from curvemole.core.uncertainty import DEFAULT_BLOCK_BOOTSTRAP_REPLICATES, AdaptiveReplicateSettings
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.i18n import _
 
 
@@ -62,12 +61,12 @@ class UncertaintyPanel(QWidget):
         self.scope.addItem(self.tr("Active spectrum"), "active")
         self.scope.addItem(self.tr("Selected spectra"), "selected")
         self.scope.addItem(self.tr("All fitted spectra"), "all")
-        self.replicates = QSpinBox()
+        self.replicates = IntegerSpinBox()
         self.replicates.setRange(10, 1_000_000)
         self._replicates_edited = False
         self.replicates.setValue(200)
         self.replicates.valueChanged.connect(self._mark_replicates_edited)
-        self.replica_timeout = QSpinBox()
+        self.replica_timeout = IntegerSpinBox()
         self.replica_timeout.setRange(1, 86_400)
         self.replica_timeout.setValue(60)
         self.replica_timeout.setToolTip(self.tr(
@@ -82,13 +81,13 @@ class UncertaintyPanel(QWidget):
             "Prefer Adaptive; use fixed count for tests or when a quick analysis is needed."))
         self.fixed_warning.setWordWrap(True)
         self.fixed_warning.setStyleSheet("color: #9b6500; background: #fff2cf; padding: 6px;")
-        self.adaptive_initial = QSpinBox()
+        self.adaptive_initial = IntegerSpinBox()
         self.adaptive_initial.setRange(2, 1_000_000)
         self.adaptive_initial.setValue(500)
-        self.adaptive_batch = QSpinBox()
+        self.adaptive_batch = IntegerSpinBox()
         self.adaptive_batch.setRange(1, 1_000_000)
         self.adaptive_batch.setValue(200)
-        self.adaptive_tolerance = QDoubleSpinBox()
+        self.adaptive_tolerance = NumberSpinBox()
         self.adaptive_tolerance.setRange(0.01, 99.99)
         self.adaptive_tolerance.setDecimals(2)
         self.adaptive_tolerance.setValue(5)
@@ -97,17 +96,17 @@ class UncertaintyPanel(QWidget):
             "Both endpoints of every free parameter's interval must change by less "
             "than this percentage of that interval's current width. "
             "This checks numerical stability, not the validity of the model."))
-        self.adaptive_checks = QSpinBox()
+        self.adaptive_checks = IntegerSpinBox()
         self.adaptive_checks.setRange(1, 100)
         self.adaptive_checks.setValue(3)
-        self.adaptive_maximum = QSpinBox()
+        self.adaptive_maximum = IntegerSpinBox()
         self.adaptive_maximum.setRange(500, 1_000_000)
         self.adaptive_maximum.setValue(10_000)
         self.adaptive_maximum.setToolTip(self.tr(
             "Hard limit per independent spectrum or joint fit, including failed fits. "
             "Only successful replicates count toward the initial sample and each batch."))
         self.adaptive_initial.valueChanged.connect(self.adaptive_maximum.setMinimum)
-        self.workers = QSpinBox()
+        self.workers = IntegerSpinBox()
         self.workers.setRange(1, max(1, os.cpu_count() or 1))
         self.workers.setValue(min(4, self.workers.maximum()))
         self.workers.setToolTip(self.tr(
@@ -115,18 +114,18 @@ class UncertaintyPanel(QWidget):
             "with remaining spectra queued. A single or joint analysis parallelizes "
             "replicates; profile scans parallelize grid points. Custom formulas are supported. "
             "Plugin functions run in one process."))
-        self.block_length = QSpinBox()
+        self.block_length = IntegerSpinBox()
         self.block_length.setRange(0, 1_000_000)
         self.block_length.setSpecialValueText(self.tr("Automatic"))
         self.parameter = QComboBox()
-        self.profile_points = QSpinBox()
+        self.profile_points = IntegerSpinBox()
         self.profile_points.setRange(5, 1001)
         self.profile_points.setValue(31)
         self.profile_lower = QLineEdit()
         self.profile_upper = QLineEdit()
         self.profile_lower.setPlaceholderText(self.tr("Automatic"))
         self.profile_upper.setPlaceholderText(self.tr("Automatic"))
-        self.confidence = QDoubleSpinBox()
+        self.confidence = NumberSpinBox()
         self.confidence.setRange(50, 99.9)
         self.confidence.setValue(95)
         self.confidence.setSuffix(" %")
@@ -184,28 +183,28 @@ class UncertaintyPanel(QWidget):
     def _build_mcmc_controls(self) -> None:
         doc = UNCERTAINTY_DOCS["mcmc"]
         defaults = McmcSettings()
-        self.mcmc_walkers = QSpinBox()
+        self.mcmc_walkers = IntegerSpinBox()
         self.mcmc_walkers.setRange(0, 100_000)
         self.mcmc_walkers.setSingleStep(2)
         self.mcmc_walkers.setSpecialValueText(self.tr("Automatic"))
         self.mcmc_walkers.setValue(defaults.walkers)
         self.mcmc_walkers.setToolTip(doc.parameter_tooltip("walkers"))
-        self.mcmc_steps = QSpinBox()
+        self.mcmc_steps = IntegerSpinBox()
         self.mcmc_steps.setRange(100, 10_000_000)
         self.mcmc_steps.setSingleStep(1000)
         self.mcmc_steps.setValue(defaults.max_steps)
         self.mcmc_steps.setToolTip(doc.parameter_tooltip("max_steps"))
         self.mcmc_stop = QCheckBox(self.tr("Stop when the chain has converged (50 autocorrelation times)"))
         self.mcmc_stop.setChecked(defaults.stop_when_converged)
-        self.mcmc_burn_in = QSpinBox()
+        self.mcmc_burn_in = IntegerSpinBox()
         self.mcmc_burn_in.setRange(0, 10_000_000)
         self.mcmc_burn_in.setSpecialValueText(self.tr("Automatic"))
         self.mcmc_burn_in.setToolTip(doc.parameter_tooltip("burn_in"))
-        self.mcmc_thin = QSpinBox()
+        self.mcmc_thin = IntegerSpinBox()
         self.mcmc_thin.setRange(0, 1_000_000)
         self.mcmc_thin.setSpecialValueText(self.tr("Automatic"))
         self.mcmc_thin.setToolTip(doc.parameter_tooltip("thin"))
-        self.mcmc_seed = QSpinBox()
+        self.mcmc_seed = IntegerSpinBox()
         self.mcmc_seed.setRange(-1, 2_147_483_647)
         self.mcmc_seed.setSpecialValueText(self.tr("Fit seed"))
         self.mcmc_seed.setValue(-1)
@@ -425,6 +424,8 @@ class UncertaintyPanel(QWidget):
         )
 
     def _run(self) -> None:
+        if not numbers_accepted(self):
+            return
         method = self.method.currentData()
         if method == "mcmc":
             self._store_mcmc_settings()

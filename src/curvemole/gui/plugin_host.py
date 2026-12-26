@@ -27,6 +27,7 @@ from curvemole.gui.dock_collapse import DockViewport
 from curvemole.gui.documentation import plugin_manuals, show_markdown_document
 from curvemole.gui.plugin_snapshots import ProjectSnapshot, ProjectSnapshotStore
 from curvemole.gui.task_runner import window_busy
+from curvemole.gui.translations import retain_plugin_translations
 from curvemole.gui.windowing import transient_widget
 
 
@@ -93,6 +94,25 @@ class PluginContext:
         return project.field("id") if isinstance(project, ProjectSnapshot) else project.id
 
     @property
+    def expanded(self) -> bool:
+        """Whether the callback asked for its copy of the whole project."""
+        return not isinstance(object.__getattribute__(self, "project"), ProjectSnapshot)
+
+    @property
+    def unused(self) -> bool:
+        """The callback read neither ``project`` nor ``data``."""
+        return not self.expanded and self._settings is None
+
+    def unchanged(self, snapshot: ProjectSnapshot, store: ProjectSnapshotStore) -> bool:
+        """Whether the detached copy still equals the snapshot it was made from."""
+        if self.unused:
+            return True
+        if not self.expanded:
+            stored = snapshot.field("ui_state").get("plugin_data", {}).get(self.owner, {})
+            return self._settings == stored
+        return store.capture(self.project).equals(store.capture(snapshot.restore()), owner=self.owner)
+
+    @property
     def data(self) -> dict:
         project = object.__getattribute__(self, "project")
         if isinstance(project, ProjectSnapshot):
@@ -139,11 +159,12 @@ class PluginHost:
         self.help_menu.aboutToShow.connect(self._refresh_help)
         self.refresh()
 
-    def context(self, owner: str, path: str | None = None, *, with_services: bool = False) -> PluginContext:
+    def context(self, owner: str, path: str | None = None, *, with_services: bool = False,
+                snapshot: ProjectSnapshot | None = None) -> PluginContext:
         window = self.window
         from curvemole.gui.plugin_services import PluginServices
 
-        return PluginContext(self._snapshots.capture(window.project), window.active_curve_id,
+        return PluginContext(snapshot or self._snapshots.capture(window.project), window.active_curve_id,
                              tuple(window.curve_tree.selected_curve_ids()), owner, path,
                              services=PluginServices(self, owner) if with_services else None)
 
@@ -154,6 +175,8 @@ class PluginHost:
         self.help_menu.setEnabled(any(key not in self.window.plugin_manager.errors
                                       for key in self.window.plugin_manager.loaded))
         self._auto_opened.intersection_update(extensions.entries)
+        manager = self.window.plugin_manager
+        retain_plugin_translations(set(manager.loaded) - set(manager.errors))
         for identifier, dialog in list(self.dialogs.items()):
             entry = extensions.entries.get(identifier)
             if entry is None or entry.owner in self.window.plugin_manager.errors:
@@ -247,12 +270,39 @@ class PluginHost:
             if not path:
                 return
         context = self.context(entry.owner, path, with_services=entry.kind in {"panels", "actions"})
+        snapshot = object.__getattribute__(context, "project")
+        live, revision = window.project, window.project.revision
         try:
             # A restricted exporter may write the file the user just chose (importers only read).
-            with granted_paths(path if entry.kind == "exporters" else None):
-                result = entry.callback(context)
+            try:
+                with granted_paths(path if entry.kind == "exporters" else None):
+                    result = entry.callback(context)
+            except DataValidationError as exc:
+                # The plugin cannot use this input; it did not fail (PluginManager.invoke_command).
+                if entry.owner in window.plugin_manager.errors:
+                    raise
+                window._log(f"{entry.label}: {exc}")
+                QMessageBox.warning(window, entry.label, str(exc))
+                return
+            concurrent = window.project is not live or window.project.revision != revision
             if mutating and context.settings_only:
                 context.services.save_settings(context.data)
+            elif mutating and (concurrent or not context.expanded) and context.unchanged(snapshot, self._snapshots):
+                pass  # Nothing to record: services, if any, already recorded their own changes.
+            elif mutating and concurrent:
+                # Services (or edits made while a plugin dialog was open) changed the live project
+                # after the snapshot was taken: committing the snapshot would discard them.
+                if not context.expanded:
+                    from curvemole.gui.plugin_services import PluginServices
+
+                    PluginServices(self, entry.owner).save_settings(context.data)
+                else:
+                    message = tr("The project changed while {action} was running. The changes made to the "
+                                 "plugin's own copy of the project were not applied; run the action again.")
+                    message = message.format(action=entry.label)
+                    window._log(message)
+                    QMessageBox.warning(window, entry.label, message)
+                    return
             elif mutating:
                 # Fail before changing the live project if persisted plugin state is not JSON.
                 json.dumps(context.project.ui_state.get("plugin_data", {}), allow_nan=False)
@@ -270,12 +320,13 @@ class PluginHost:
                     if curve.state == CurveState.FITTED:
                         curve.state = CurveState.MODIFIED
                 after = self._snapshots.capture(after)
-                def restore(project: ProjectSnapshot) -> None:
-                    window.project = project.restore()
+                def restore(state: ProjectSnapshot, other: ProjectSnapshot) -> None:
+                    window.project = state.restore_over(window.project, other)
                     ids = {curve.id for curve in window.project.curves}
                     if window.active_curve_id not in ids:
                         window.active_curve_id = next(iter(ids), None)
-                window._push_change(entry.label, lambda: restore(after), lambda: restore(before),
+                window._push_change(entry.label, lambda: restore(after, before),
+                                    lambda: restore(before, after),
                                     modified_curve_ids=set())
             elif entry.kind == "plot_layers":
                 self.show_layer(entry, result)
@@ -342,11 +393,14 @@ class PluginHost:
                 self.window.plot_workspace.plot.removeItem(item)
 
     def emit(self, event: str) -> None:
+        # One snapshot per event: it is immutable, each hook expands its own copy.
+        snapshot = None
         for entry in extensions.values("hooks"):
             if entry.owner in self.window.plugin_manager.errors:
                 continue
             try:
-                entry.callback(event, self.context(entry.owner))
+                snapshot = snapshot or self._snapshots.capture(self.window.project)
+                entry.callback(event, self.context(entry.owner, snapshot=snapshot))
             except Exception as exc:
                 self.window._log(str(exc))
                 self.refresh()

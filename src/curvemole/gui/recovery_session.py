@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from contextlib import suppress
 
 from PySide6.QtCore import QLockFile
 
@@ -14,19 +15,28 @@ class RecoverySession:
         directory.mkdir(parents=True, exist_ok=True)
         self.crashed_projects = set()
         inactive = []
+        unreadable = False
+        active = set()
         for marker in directory.glob("session-*.json"):
             lock = QLockFile(str(marker.with_suffix(".lock")))
             lock.setStaleLockTime(0)
             if not lock.tryLock(0):
+                with suppress(OSError):
+                    active.update(self._read(marker) or ())
                 continue
             try:
-                projects = json.loads(marker.read_text(encoding="utf-8"))
-                if not isinstance(projects, list) or not all(isinstance(p, str) for p in projects):
-                    raise ValueError("Invalid recovery session")
-                self.crashed_projects.update(map(recovery_key, projects))
+                projects = self._read(marker)
+                if projects is None:
+                    # Damaged by the crash itself (for example a power cut): which
+                    # project was open is unknown, so propose every unclaimed copy.
+                    unreadable = True
+                else:
+                    self.crashed_projects.update(projects)
                 inactive.append((marker, lock))
-            except (OSError, ValueError):
+            except OSError:
                 lock.unlock()
+        if unreadable:
+            self.crashed_projects.update(self._projects_with_copies() - active)
         self.marker = directory / f"session-{uuid.uuid4().hex}.json"
         self.lock = QLockFile(str(self.marker.with_suffix(".lock")))
         self.lock.setStaleLockTime(0)
@@ -46,6 +56,21 @@ class RecoverySession:
         finally:
             for _marker, lock in inactive:
                 lock.unlock()
+
+    @staticmethod
+    def _read(marker):
+        """Project keys of a session record, or None when its contents are damaged."""
+        try:
+            projects = json.loads(marker.read_text(encoding="utf-8"))
+        except ValueError:
+            return None
+        if not isinstance(projects, list) or not all(isinstance(p, str) for p in projects):
+            return None
+        return [recovery_key(project_id) for project_id in projects]
+
+    def _projects_with_copies(self):
+        return {copy_key(path)
+                for path in self.directory.glob("*.recovery-*.fitproj")}
 
     def record(self, project_id=None):
         if self._finished:
@@ -67,9 +92,7 @@ class RecoverySession:
             return
         try:
             if preserve:
-                available = {copy_key(path)
-                             for path in self.directory.glob("*.recovery-*.fitproj")}
-                self.projects.intersection_update(available)
+                self.projects.intersection_update(self._projects_with_copies())
             if preserve and self.projects:
                 self.record()
             else:

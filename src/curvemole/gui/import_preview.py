@@ -7,7 +7,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from curvemole.core.importers import ImportPreview
+from curvemole.core.importers import ImportPreview, ambiguous_numbers_summary
 from curvemole.gui.rendering import _optimise_plot_data_item
 
 
@@ -20,6 +20,7 @@ class SpectrumImportPreview(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self.label = QLabel(self.tr("Spectrum preview"))
+        self.label.setWordWrap(True)
         layout.addWidget(self.label)
         self.graph = pg.PlotWidget()
         self.graph.setMinimumHeight(150)
@@ -101,6 +102,8 @@ class SpectrumImportPreview(QWidget):
                 self.label.setText(self.tr("Spectrum preview — {file}").format(file=dialog.path.name))
             else:
                 self.label.setText(self.tr("Spectrum preview — no finite X/Y pairs"))
+            if (unclear := ambiguous_numbers_summary(curves)) is not None:
+                self.label.setText(f"{self.label.text()}\n⚠ {unclear}")
             x_labels = list(dict.fromkeys(curve.x_label for curve in curves))
             self.graph.setLabel("bottom", x_labels[0] if len(x_labels) == 1 else self.tr("X (per spectrum)"))
             self.graph.setLabel("left", ", ".join(curve.y_label for curve in curves))

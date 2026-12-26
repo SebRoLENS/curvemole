@@ -15,7 +15,7 @@ from curvemole.core.errors import CurveMoleError, DataValidationError
 from curvemole.core.export import export_bundle
 from curvemole.core.fitting import FitMode, FitPlan, FitResult, FitSettings, Fitter
 from curvemole.core.functions import formula_definition
-from curvemole.core.importers import ColumnMapping, ImportConfig, import_file
+from curvemole.core.importers import ColumnMapping, ImportConfig, import_file, non_numeric_summary
 from curvemole.core.models import Component, Model
 from curvemole.core.plugins import PluginManager
 from curvemole.core.project import Project
@@ -236,6 +236,8 @@ def run_workflow(
             except CurveMoleError as exc:
                 raise type(exc)(_("imports[{item_index}] file '{input_path}': {exc}").format(item_index=item_index, input_path=input_path, exc=exc)) from exc
             imported_files.append(input_path)
+            if (issues := non_numeric_summary(curves)) is not None:
+                warnings.append(f"{input_path.name}: {issues}")
             for curve_index, curve in enumerate(curves, 1):
                 name_arguments = {
                     "file_index": file_index, "curve_index": curve_index, "curve_name": curve.name,
@@ -270,6 +272,9 @@ def run_workflow(
     curve_aliases.update(identities)
 
     apply_preprocessing(project, workflow.get("preprocess", []), curve_aliases)
+    warnings.extend(f"{curve.name}: {note}" for curve in project.curves if curve.id in project.models
+                    for component in project.models[curve.id].components
+                    for note in component.metadata.get("estimate_warnings", ()))
     _apply_models(project, workflow.get("models", []), curve_aliases, identities, registry)
     project.resolved_parameter_values()
 

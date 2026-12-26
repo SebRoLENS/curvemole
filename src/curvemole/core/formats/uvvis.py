@@ -27,6 +27,7 @@ from curvemole.core.formats.base import (
     read_text,
     safe_xml,
     standard_metadata,
+    zip_names,
 )
 from curvemole.core.formats.registry import register
 from curvemole.core.formats.textual import key_values, number, numeric_table
@@ -92,11 +93,7 @@ def read_ocean(path: Path, config: Any = None) -> FormatResult:
 def sniff_procspec(head: bytes, path: Path) -> bool:
     if not head.startswith(b"PK\x03\x04"):
         return False
-    try:
-        with zipfile.ZipFile(path) as archive:
-            names = archive.namelist()
-    except (zipfile.BadZipFile, OSError):
-        return False
+    names = zip_names(path)
     return any(re.fullmatch(r"ps_\d+\.xml", name) for name in names) or "OOISignatures.xml" in names
 
 

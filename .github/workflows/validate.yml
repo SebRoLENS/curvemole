@@ -7,13 +7,16 @@ on:
         required: true
         type: string
       run_tests:
-        description: Run the source test matrix (false only for plugin-only pull requests)
+        description: >-
+          Run the source test matrix (false only for plugin-only pull requests: the
+          quick job still runs the source tests that read the plugins)
         type: boolean
         default: true
       platforms:
         description: >-
-          "all" (default) tests Linux, Windows and macOS; "linux" tests only Linux, for a
-          commit that adds generated release metadata to a source already validated everywhere
+          "all" (default) tests Linux, Windows and macOS; "linux" tests only Linux, without
+          coverage, for a commit that adds generated release metadata to a source already
+          validated everywhere or for a testing push without application changes
         type: string
         default: all
 
@@ -25,13 +28,17 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.source_ref }}
-      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.14.0"
           enable-cache: true
+          # The same key as the test jobs would leave them this tiny cache without PySide6.
+          cache-suffix: lint
+          save-cache: ${{ github.event_name != 'pull_request' }}
           python-version: "3.12"
       - run: uv sync --locked --only-group lint
       - run: uv run --no-sync ruff check .
@@ -46,8 +53,38 @@ jobs:
         # Low-confidence credential-persistence notes cover jobs that must push.
         run: uv run --no-sync zizmor --offline --min-severity medium --min-confidence medium .github/workflows .github/actions
 
+  quick:
+    # Stale catalogs, plugin contracts and website pages fail here within a minute,
+    # before five long jobs start. The matrix below runs the same tests again.
+    name: Catalogs, plugin contract and website
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.source_ref }}
+      - name: Install Linux GUI libraries
+        run: bash .github/scripts/install_ubuntu_packages.sh libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.14.0"
+          python-version: "3.12"
+          enable-cache: true
+          save-cache: ${{ github.event_name != 'pull_request' }}
+      - run: uv sync --locked --no-default-groups --group test
+      - name: Quick tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+          MPLCONFIGDIR: ${{ runner.temp }}/matplotlib
+        run: >-
+          uv run --no-sync python scripts/run_ci_tests.py -q -o faulthandler_timeout=60
+          tests/test_translations.py tests/test_plugin_api_contract.py
+          tests/test_website_i18n.py tests/test_website_snapshot.py
+
   core:
     name: Python ${{ matrix.python }} / ${{ matrix.os }}
+    needs: [lint, quick]
     if: ${{ inputs.run_tests }}
     strategy:
       fail-fast: false
@@ -67,17 +104,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ inputs.source_ref }}
       - name: Install Linux GUI libraries
         if: runner.os == 'Linux'
         run: bash .github/scripts/install_ubuntu_packages.sh libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
-      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.14.0"
           python-version: ${{ matrix.python }}
           enable-cache: true
+          save-cache: ${{ github.event_name != 'pull_request' }}
       - run: uv sync --locked --no-default-groups --group test
       - name: Tests
         # Linux coverage with the Python tracer and native desktop tests can exceed
@@ -91,14 +130,15 @@ jobs:
           # CTracer can deadlock while tracing Qt callbacks and background saves.
           # Keep branch measurement using the Python tracer for this GUI suite.
           COVERAGE_CORE: pytrace
+          MEASURE_COVERAGE: ${{ runner.os == 'Linux' && matrix.python == '3.12' && inputs.platforms != 'linux' }}
         run: |
           coverage=()
-          if [[ "$RUNNER_OS" == Linux && "${{ matrix.python }}" == 3.12 ]]; then
+          if [[ "$MEASURE_COVERAGE" == true ]]; then
             coverage+=(--cov=curvemole --cov-report=term-missing --cov-report=xml:coverage.xml)
           fi
           uv run --no-sync python scripts/run_ci_tests.py -q -o faulthandler_timeout=60 "${coverage[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Linux' && matrix.python == '3.12'
+        if: runner.os == 'Linux' && matrix.python == '3.12' && inputs.platforms != 'linux'
         with:
           name: source-coverage
           path: coverage.xml
