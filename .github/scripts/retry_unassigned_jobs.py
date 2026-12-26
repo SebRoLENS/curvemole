@@ -3,6 +3,10 @@
 GitHub cancels a job that receives no hosted runner within about fifteen minutes,
 mostly on macOS. Such a job has executed nothing, so repeating it cannot hide a
 failure. One job that failed for any other reason leaves the whole run untouched.
+
+GitHub also runs the jobs that depend on a repeated one. Publishing jobs run on Linux
+after every platform has succeeded, so a missing macOS or Windows runner always stops
+the run before the publication that depends on it.
 """
 
 from __future__ import annotations
@@ -17,6 +21,8 @@ MAX_ATTEMPTS = 3
 UNASSIGNED = "The job was not acquired by Runner of type hosted"
 # This gate only repeats the results of the other jobs, which are all examined here.
 SUMMARY_JOBS = {"CI result"}
+# Test and build jobs only: every job that can publish or write a branch runs on Linux.
+RETRIED_LABELS = ("macos-", "windows-")
 PASSED = {"success", "skipped", "neutral"}
 
 
@@ -28,6 +34,8 @@ def api(path: str, *options: str) -> dict | list:
 
 def never_started(job: dict) -> bool:
     if job.get("runner_id") or job.get("steps"):
+        return False
+    if not any(label.startswith(RETRIED_LABELS) for label in job["labels"]):
         return False
     return any(UNASSIGNED in (note.get("message") or "")
                for note in api(f"check-runs/{job['id']}/annotations?per_page=100"))
@@ -50,7 +58,7 @@ def refusal(run: dict, attempt: int) -> str:
         return "no failed job was found"
     real = [job["name"] for job in causes if not never_started(job)]
     if real:
-        return "these jobs did run and failed or were cancelled: " + ", ".join(real)
+        return "these jobs are not macOS or Windows jobs left without a runner: " + ", ".join(real)
     print("Jobs without a runner: " + ", ".join(job["name"] for job in causes))
     return ""
 

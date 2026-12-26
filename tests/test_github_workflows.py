@@ -794,8 +794,8 @@ def test_testing_plan_tests_everything_when_the_previous_tip_is_unknown(
 UNASSIGNED = "The job was not acquired by Runner of type hosted even after multiple attempts"
 
 
-def job(name, conclusion, *, runner=0, steps=(), note=None):
-    return {"id": hash(name), "name": name, "conclusion": conclusion, "runner_id": runner,
+def job(name, conclusion, *, runner=0, steps=(), note=None, label="macos-15"):
+    return {"id": hash(name), "name": name, "conclusion": conclusion, "runner_id": runner, "labels": [label],
             "steps": list(steps), "note": note}
 
 
@@ -808,6 +808,8 @@ def job(name, conclusion, *, runner=0, steps=(), note=None):
     # Cancelled by a person or by a newer run before a runner arrived.
     ([job("macos", "cancelled", note="The run was canceled by @someone.")], {}, False),
     ([job("macos", "cancelled")], {}, False),
+    # Publishing jobs run on Linux and are left to a person.
+    ([job("publish", "cancelled", note=UNASSIGNED, label="ubuntu-22.04")], {}, False),
     # The annotation alone does not excuse a job that did run.
     ([job("macos", "failure", runner=4, steps=["pytest"], note=UNASSIGNED)], {}, False),
     ([job("macos", "cancelled", note=UNASSIGNED)], {"run_attempt": 3}, False),
@@ -837,6 +839,20 @@ def test_only_runs_whose_failed_jobs_never_started_are_repeated(monkeypatch, job
     monkeypatch.setattr("sys.argv", ["retry", "--run-id", "7", "--attempt", str(current["run_attempt"])])
     retry.main()
     assert commands == ([["gh", "run", "rerun", "7", "--failed", "--repo", "owner/example"]] if expected else [])
+
+
+def test_jobs_that_can_publish_never_run_on_the_retried_platforms():
+    retry = load("retry_unassigned_jobs")
+    checked = 0
+    for path in (ROOT / ".github/workflows").glob("*.yml"):
+        workflow = yaml.safe_load(path.read_text())
+        for name, item in workflow["jobs"].items():
+            permissions = item.get("permissions", workflow["permissions"])
+            if "runs-on" in item and ("write" in permissions.values() or "environment" in item):
+                checked += 1
+                assert item["runs-on"] == "ubuntu-22.04", f"{path.name}: {name}"
+                assert not item["runs-on"].startswith(retry.RETRIED_LABELS)
+    assert checked >= 10
 
 
 def test_the_retry_workflow_runs_only_trusted_code_with_minimal_permissions():
