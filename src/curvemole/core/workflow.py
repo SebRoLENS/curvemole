@@ -272,6 +272,9 @@ def run_workflow(
     curve_aliases.update(identities)
 
     apply_preprocessing(project, workflow.get("preprocess", []), curve_aliases)
+    warnings.extend(f"{curve.name}: {note}" for curve in project.curves if curve.id in project.models
+                    for component in project.models[curve.id].components
+                    for note in component.metadata.get("estimate_warnings", ()))
     _apply_models(project, workflow.get("models", []), curve_aliases, identities, registry)
     project.resolved_parameter_values()
 

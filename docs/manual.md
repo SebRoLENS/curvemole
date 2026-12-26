@@ -3247,7 +3247,8 @@ Options:
   irregular grids, for example near-duplicate X values next to wide gaps, that penalty
   becomes badly conditioned and the baseline can miss the data by far more than the
   noise. Resample such spectra to a uniform grid (see *Combining spectra and
-  resampling*) before estimating the background.
+  resampling*) before estimating the background. Rows that share an X value count as
+  repeated measurements of the same baseline point.
 - **Let fits adjust a scale factor** and **Let fits adjust an offset**. The background
   shape stays frozen; these make the `scale` and `offset` parameters free in fits.
 - **Replace the existing automatic background**. An automatic background that has not
@@ -3255,6 +3256,14 @@ Options:
   adding another one.
 - **Apply to** this spectrum, the selected spectra or the whole series. Each spectrum
   gets its own estimate with the same parameters, as one **Undo** step.
+
+An estimate that needs checking is reported in the dialog and in the message after
+adding it, and in the output of a workflow: arPLS that ignored a large part or one end
+of the spectrum, a Shirley background that did not converge or whose step goes against
+the energy scale, or three-parameter Tougaard constants that form a narrow resonance. A
+Shirley background that leaves the range of the data is refused. Choosing the
+three-parameter cross-section in the dialog fills in the published constants for
+polymers (B = 434, C = 551, D = 436 eV²) unless you have typed your own.
 
 **Add background** adds a model function called *Automatic background* (for example
 "arPLS background") marked as background. It is non-destructive: the data are not
@@ -3322,12 +3331,13 @@ A Whittaker smoother whose weights follow a logistic function of the residual, e
 
 - Raman with fluorescence when the noise is significant
 - FTIR, NIR and UV-Vis baselines with smooth curvature
-- A robust default for most smooth backgrounds
+- A good first choice for smooth backgrounds measured with visible noise
 
 **Avoid when**
 
 - Step-like backgrounds (XPS): use Shirley or Tougaard
 - Very dense, overlapping peaks that leave almost no baseline points
+- Data with little noise and a strongly curved background: a stiff baseline then ignores real background (a warning is shown); reduce λ or use ALS
 
 **Parameters**
 
@@ -3368,6 +3378,7 @@ A Whittaker smoother in which points above the baseline get zero weight and poin
 **Notes**
 
 - Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
+- The stopping rule measures the signal from its minimum, so a constant detector offset does not change the result.
 
 **References**
 
@@ -3377,23 +3388,24 @@ Identifier: `airpls`.
 
 #### SNIP (statistics-sensitive non-linear iterative peak clipping)
 
-Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed; broader structure is kept as background.
+Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed. The passes add up: broader structure is lowered too, more so with a larger half width or a finer x step.
 
 **Good for**
 
 - XRF, gamma and other counting spectra with many peaks on a continuum
-- XRD patterns with an amorphous hump or air-scatter background
 - Fast estimates with a single intuitive width parameter
 
 **Avoid when**
 
 - Peaks are broader than the background structure
+- A broad hump must be kept as background (amorphous XRD halo): use a rolling ball with smoothing
+- Spectra measured with different x steps are to be compared
 - The background has sharp steps (XPS)
 
 **Parameters**
 
-- `half_width`: Clipping half-width in x units. Choose about the full width of the broadest peak (it is converted to points with the median spacing). (typical: 1 to 3 × the FWHM of the broadest peak)
-- `lls`: Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra. (typical: on for counts)
+- `half_width`: Clipping half-width in x units. Choose about the full width of the broadest peak (it is converted to points with the median spacing). (typical: about 1 × the FWHM of the broadest peak)
+- `lls`: Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra. It is meant for counts: on normalised or very small values it has almost no effect. (typical: on for counts)
 - `decreasing`: Run the window from wide to narrow instead of narrow to wide (smoother result for noisy data). (typical: off)
 - `smoothing`: Width of a moving average applied before clipping, in x units (0 = none). Without it the baseline follows the lower edge of the noise. (typical: 0 to the FWHM of the narrowest peak)
 
@@ -3459,8 +3471,8 @@ The background at each energy is proportional to the peak area on the high-kinet
 
 - `start`: Lower x end of the window (drag on the plot or type a value); empty = first point. (typical: a few eV below the peak)
 - `end`: Upper x end of the window; empty = last point. (typical: a few eV above the peak)
-- `energy_scale`: ‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. This sets on which side the loss step rises. (typical: binding)
-- `average`: Number of points averaged at each window end to reduce noise. (typical: 3 to 10)
+- `energy_scale`: ‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. It does not change the background, which joins both window ends whatever the scale; it only serves to warn when the step goes the wrong way. (typical: binding)
+- `average`: Number of points averaged at each window end to reduce noise (at most half the window). (typical: 3 to 10)
 - `max_iterations`: Maximum Shirley iterations. (typical: 10 to 50)
 
 **Notes**
@@ -3500,13 +3512,14 @@ A physical model of inelastic losses: the background at each energy is the integ
 - `C`: Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551). (typical: 1643 eV²)
 - `D`: Cross-section parameter D in eV² for the 3-parameter form (polymers: 436). (typical: 436 eV² (with C = 551))
 - `fit_B`: Choose B so that the background meets the data at the far window end. (typical: on)
-- `average`: Number of points averaged at each window end.
+- `average`: Number of points averaged at each window end (at most half the window).
 
 **Notes**
 
 - Masked points, points outside the fit ranges (when that option is on) and missing values do not influence the estimate.
 - x must be in eV for the default C and D values to apply.
 - With D = 4C the three-parameter form equals the two-parameter form.
+- The three-parameter form needs C and D that belong together. The initial D = 1 is only a placeholder: with C = 1643 it makes an artificial peak 40.5 eV from the line (a warning is shown). Published sets (B, C, D in eV²): polymers 434, 551, 436; SiO₂ 325, 542, 275.
 
 **References**
 
