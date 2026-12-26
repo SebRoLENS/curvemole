@@ -420,6 +420,8 @@ def curve_metadata_dataframe(project: Project) -> pd.DataFrame:
     """Import and instrument metadata of every curve: one row per scalar item."""
     import pandas as pd
 
+    from curvemole.core.serialization import IMPORT_PATH_KEYS
+
     rows = []
     for curve in project.curves:
         metadata = curve.metadata if isinstance(curve.metadata, dict) else {}
@@ -428,7 +430,7 @@ def curve_metadata_dataframe(project: Project) -> pd.DataFrame:
             if not isinstance(content, Mapping):
                 continue
             for key, value in _flatten(content):
-                if section == "import" and key in {"path", "file_path", "source"}:
+                if section == "import" and key in IMPORT_PATH_KEYS:
                     value = _source_name(str(value))
                 rows.append({"curve_id": curve.id, "curve": curve.name, "section": section,
                              "key": key, "value": value})

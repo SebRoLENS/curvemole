@@ -389,9 +389,7 @@ def save_project(
             if key not in {"directory", "last_export_path", "local_paths"}
         }
     if portable or strip_source_paths:
-        metadata["curves"] = {key: dict(value) for key, value in metadata["curves"].items()}
-        for curve in metadata["curves"].values():
-            curve["source"] = _source_file_name(curve.get("source"))
+        metadata = without_source_folders(metadata)
 
     target = real_destination(destination)
     file_descriptor, temporary = open_staged(target)
@@ -1090,6 +1088,25 @@ def _load_model_candidates(value, curve_values, *, partial_recovery=False, failu
         if failures is not None:
             failures.append(_("Model candidates could not be recovered: {exc}").format(exc=exc))
         return {}
+
+
+#: Items of ``curve.metadata["import"]`` that may hold the full path of the source.
+IMPORT_PATH_KEYS = frozenset({"path", "file_path", "source"})
+
+
+def without_source_folders(metadata: dict[str, Any]) -> dict[str, Any]:
+    """Project metadata where spectrum sources keep only their file names."""
+    curves = {}
+    for curve_id, curve in metadata["curves"].items():
+        curve = {**curve, "source": _source_file_name(curve.get("source"))}
+        details = curve.get("metadata")
+        imported = details.get("import") if isinstance(details, dict) else None
+        if isinstance(imported, dict):
+            curve["metadata"] = {**details, "import": {
+                key: _source_file_name(value) if key in IMPORT_PATH_KEYS and isinstance(value, str) else value
+                for key, value in imported.items()}}
+        curves[curve_id] = curve
+    return {**metadata, "curves": curves}
 
 
 def _source_file_name(source: str | None) -> str | None:
