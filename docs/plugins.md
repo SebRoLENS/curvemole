@@ -259,6 +259,13 @@ must still be trusted:
 - Native crashes, infinite loops and excessive memory use are not prevented; crash
   recovery (below) handles their consequences.
 
+### Several CurveMole sessions
+
+Independent desktop sessions share one list of trusted plugins. Each session adds its
+own changes to the current list, so a plugin removed or disabled in one session is not
+trusted again by another. A plugin already running in the other session keeps running
+until that session closes or disables it.
+
 ### Recovery after failures
 
 A Python exception in a hosted callback disables its owner for future calls and
