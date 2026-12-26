@@ -721,3 +721,132 @@ def test_packaging_resolves_a_branch_once_and_all_build_jobs_use_its_sha(reposit
     for name in ("prepare-icons", "python-packages", "linux", "windows", "macos"):
         assert any(step.get("with", {}).get("ref") == "${{ needs.preflight.outputs.source_sha }}"
                    for step in jobs[name]["steps"])
+
+
+def test_every_uv_installation_uses_the_same_pinned_version():
+    action = (ROOT / ".github/actions/prepare-build-source/action.yml").read_text()
+    pinned = action.split('pipx install "uv==', 1)[1].split('"', 1)[0]
+    count = 0
+    for path in (ROOT / ".github/workflows").glob("*.yml"):
+        for job in yaml.safe_load(path.read_text())["jobs"].values():
+            for step in job.get("steps", []):
+                if step.get("uses", "").startswith("astral-sh/setup-uv@"):
+                    count += 1
+                    assert step["with"]["version"] == pinned, path.name
+    assert count >= 10
+
+
+def test_long_test_jobs_start_only_after_the_quick_checks_and_plugin_changes_run_them():
+    workflow = yaml.load((ROOT / ".github/workflows/validate.yml").read_text(), Loader=yaml.BaseLoader)
+    jobs = workflow["jobs"]
+    assert jobs["core"]["needs"] == ["lint", "quick"]
+    # No status function: a failed quick check keeps the matrix from starting.
+    assert jobs["core"]["if"] == "${{ inputs.run_tests }}"
+    for name in ("lint", "quick"):
+        assert "if" not in jobs[name] and "needs" not in jobs[name]
+    command = jobs["quick"]["steps"][-1]["run"]
+    names = [word for word in command.split() if word.startswith("tests/")]
+    assert {"tests/test_translations.py", "tests/test_plugin_api_contract.py"} <= set(names)
+    assert all((ROOT / name).is_file() for name in names)
+    # The full matrix stays the default; only named callers may reduce it.
+    assert workflow["on"]["workflow_call"]["inputs"]["platforms"]["default"] == "all"
+    promotion = yaml.safe_load((ROOT / ".github/workflows/promote-testing.yml").read_text())
+    assert set(promotion["jobs"]["validate"]["with"]) == {"source_ref"}
+
+
+@pytest.mark.parametrize("paths, event, message, expected", [
+    (["docs/manual.md", "README.md"], "push", "Docs [skip release]", "linux"),
+    (["website/dist/index.html", "website/locale/it/LC_MESSAGES/website.po"], "push", "x [skip release]", "linux"),
+    ([".github/workflows/testing.yml"], "push", "x [skip release]", "linux"),
+    # A beta is built from this push, whatever it changes.
+    (["docs/manual.md"], "push", "Docs", "all"),
+    (["docs/manual.md"], "workflow_dispatch", "Docs [skip release]", "all"),
+    ([], "push", "x [skip release]", "all"),
+    *(([path, "docs/manual.md"], "push", "x [skip release]", "all") for path in (
+        "src/curvemole/version.py", "tests/test_project.py", ".github/scripts/release_state.py",
+        "scripts/build_manual.py", "website/scripts/localize_website.py", "packaging/curvemole.spec",
+        "custom_plugins/by_main_developer/x/main.py", "pyproject.toml", "uv.lock",
+        ".github/actions/prepare-build-source/action.yml", "docs.py")),
+])
+def test_only_testing_pushes_without_code_or_beta_skip_windows_and_macos(paths, event, message, expected):
+    assert policy.platforms(paths, event, message) == expected
+
+
+@pytest.mark.parametrize("before, expected", [("tip", "linux"), ("0" * 40, "all"), ("f" * 40, "all"), (None, "all")])
+def test_testing_plan_tests_everything_when_the_previous_tip_is_unknown(
+        repository, monkeypatch, tmp_path, before, expected):
+    tip = git(repository, "rev-parse", "HEAD")
+    (repository / "docs/guide.md").write_text("text")
+    git(repository, "add", ".")
+    git(repository, "commit", "-m", "Guide")
+    event = {"head_commit": {"message": "Guide [skip release]"}}
+    if before:
+        event["before"] = tip if before == "tip" else before
+    (tmp_path / "event.json").write_text(json.dumps(event))
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(tmp_path / "event.json"))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    monkeypatch.setenv("GITHUB_SHA", git(repository, "rev-parse", "HEAD"))
+    monkeypatch.setattr("sys.argv", ["workflow_plan.py", "platforms"])
+    policy.main()
+    assert Path(os.environ["GITHUB_OUTPUT"]).read_text() == f"platforms={expected}\n"
+
+
+UNASSIGNED = "The job was not acquired by Runner of type hosted even after multiple attempts"
+
+
+def job(name, conclusion, *, runner=0, steps=(), note=None):
+    return {"id": hash(name), "name": name, "conclusion": conclusion, "runner_id": runner,
+            "steps": list(steps), "note": note}
+
+
+@pytest.mark.parametrize("jobs, run, expected", [
+    ([job("lint", "success", runner=1), job("macos", "cancelled", note=UNASSIGNED)], {}, True),
+    ([job("macos", "cancelled", note=UNASSIGNED), job("CI result", "failure", runner=2, steps=["gate"])], {}, True),
+    # A real failure, even next to a job without a runner, is never repeated.
+    ([job("macos", "cancelled", note=UNASSIGNED), job("tests", "failure", runner=3, steps=["pytest"])], {}, False),
+    ([job("CI result", "failure", runner=2, steps=["gate"])], {}, False),
+    # Cancelled by a person or by a newer run before a runner arrived.
+    ([job("macos", "cancelled", note="The run was canceled by @someone.")], {}, False),
+    ([job("macos", "cancelled")], {}, False),
+    # The annotation alone does not excuse a job that did run.
+    ([job("macos", "failure", runner=4, steps=["pytest"], note=UNASSIGNED)], {}, False),
+    ([job("macos", "cancelled", note=UNASSIGNED)], {"run_attempt": 3}, False),
+    ([job("macos", "cancelled", note=UNASSIGNED)], {"status": "in_progress"}, False),
+    ([job("macos", "cancelled", note=UNASSIGNED)], {"latest": 8}, False),
+])
+def test_only_runs_whose_failed_jobs_never_started_are_repeated(monkeypatch, jobs, run, expected):
+    retry = load("retry_unassigned_jobs")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/example")
+    current = {"id": 7, "workflow_id": 5, "status": "completed", "run_attempt": 1, "event": "push",
+               "head_branch": "testing", **run}
+
+    def api(path, *options):
+        if path == "actions/runs/7":
+            return current
+        if path.startswith("actions/workflows/5/runs?"):
+            return {"workflow_runs": [{"id": run.get("latest", 7)}]}
+        if path.startswith("actions/runs/7/jobs?"):
+            assert "--paginate" in options and "filter=latest" in path
+            return [{"jobs": jobs[:1]}, {"jobs": jobs[1:]}]
+        return [{"message": item["note"]} for item in jobs
+                if item["note"] and path.startswith(f"check-runs/{item['id']}/")]
+
+    commands = []
+    monkeypatch.setattr(retry, "api", api)
+    monkeypatch.setattr(retry.subprocess, "run", lambda command, **kwargs: commands.append(command))
+    monkeypatch.setattr("sys.argv", ["retry", "--run-id", "7", "--attempt", str(current["run_attempt"])])
+    retry.main()
+    assert commands == ([["gh", "run", "rerun", "7", "--failed", "--repo", "owner/example"]] if expected else [])
+
+
+def test_the_retry_workflow_runs_only_trusted_code_with_minimal_permissions():
+    workflow = yaml.load((ROOT / ".github/workflows/retry-unassigned-jobs.yml").read_text(), Loader=yaml.BaseLoader)
+    names = {yaml.safe_load(path.read_text())["name"] for path in (ROOT / ".github/workflows").glob("*.yml")}
+    assert set(workflow["on"]) == {"workflow_run"}
+    assert set(workflow["on"]["workflow_run"]["workflows"]) <= names
+    assert list(workflow["jobs"]) == ["retry"]
+    retry = workflow["jobs"]["retry"]
+    assert retry["permissions"] == {"contents": "read", "checks": "read", "actions": "write"}
+    assert "head_repository.full_name == github.repository" in retry["if"]
+    checkout = retry["steps"][0]
+    assert "ref" not in checkout["with"] and checkout["with"]["persist-credentials"] == "false"

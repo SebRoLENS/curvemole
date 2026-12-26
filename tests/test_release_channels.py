@@ -328,7 +328,8 @@ def test_bootstrap_is_artifacts_only_and_testing_cannot_publish_stable():
     assert workflow["jobs"]["plan"]["if"] == "github.ref == 'refs/heads/testing'"
     assert set(workflow["jobs"]["publish"]["needs"]) == {"plan", "packages", "documents"}
     documents = workflow["jobs"]["documents"]
-    assert set(documents["needs"]) == {"plan", "validate"}
+    # Documents use nothing from the validation; packages and publication wait for both.
+    assert documents["needs"] == "plan"
     assert set(workflow["jobs"]["packages"]["needs"]) == {"plan", "validate", "documents"}
     assert "[skip release]" in documents["if"]
     assert any(step.get("with", {}).get("name") == "release-documentation"

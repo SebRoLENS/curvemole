@@ -107,8 +107,10 @@ jobs:
         run: bash .github/scripts/install_ubuntu_packages.sh libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.14.0"
           python-version: '3.12'
           enable-cache: true
+          save-cache: ${{ github.event_name != 'pull_request' }}
       - run: uv sync --locked --no-default-groups --group test
       - name: Manifest, registration, removal and functional tests
         env:

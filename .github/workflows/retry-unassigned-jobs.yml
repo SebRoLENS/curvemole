@@ -1,0 +1,36 @@
+name: Retry jobs without a runner
+
+# GitHub cancels a job that gets no hosted runner within about fifteen minutes, which
+# stopped most failed promotions. GitHub reads this workflow from the default branch.
+on:
+  workflow_run:
+    workflows: [CI, Testing builds, Automatic release]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.run_attempt < 3 &&
+      (github.event.workflow_run.conclusion == 'failure' ||
+       github.event.workflow_run.conclusion == 'cancelled')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+      actions: write
+    steps:
+      # The default branch, never the source of the failed run.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Repeat the run only if every failed job never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: python .github/scripts/retry_unassigned_jobs.py --run-id "$RUN_ID" --attempt "$RUN_ATTEMPT"

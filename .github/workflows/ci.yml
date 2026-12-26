@@ -37,8 +37,9 @@ jobs:
     uses: ./.github/workflows/validate.yml
     with:
       source_ref: ${{ github.sha }}
-      # Plugin-only changes cannot affect the source tests; lint still runs and
-      # the plugins job validates the submission on Linux, Windows and macOS.
+      # Plugin-only changes skip the source matrix. Lint and the quick job, with every
+      # source test that reads the plugins, still run, and the plugins job validates
+      # the submission on Linux, Windows and macOS.
       run_tests: ${{ needs.plan.outputs.plugins_only != 'true' }}
 
   release:

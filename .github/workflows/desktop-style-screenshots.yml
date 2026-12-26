@@ -52,8 +52,10 @@ jobs:
             libxcb-xinerama0 libxcb-randr0 libxcb-render-util0 libxcb-xfixes0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: "0.14.0"
           python-version: "3.12"
           enable-cache: true
+          cache-suffix: screenshots
       - name: Install screenshot dependencies
         run: uv sync --locked --no-default-groups --group screenshots
       - name: Capture Linux native controls under X11
