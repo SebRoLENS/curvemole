@@ -55,6 +55,25 @@ class UndoService(QObject):
         finally:
             self._accounted_revision = self.window.project.revision
 
+    @contextmanager
+    def trial(self):
+        """Compute a change on the live project before pushing it.
+
+        The caller puts the changed data back. The fit states and the modified flag
+        are put back here: otherwise the command would record the state left behind
+        by its own trial, and Undo could not return the spectra to "Fitted".
+        """
+        project = self.window.project
+        dirty = project.dirty
+        states = {curve.id: curve.state for curve in project.curves}
+        with self.executing():
+            try:
+                yield
+            finally:
+                for curve in project.curves:
+                    curve.state = states.get(curve.id, curve.state)
+                project.dirty = dirty
+
     def guarded(self, operation: Callable[[], None]) -> Callable[[], None]:
         def run() -> None:
             with self.executing():
@@ -76,8 +95,8 @@ class UndoService(QObject):
         """Apply ``redo`` now and record it; return False if editing is not allowed.
 
         ``refresh=False`` is for callables that refresh the window themselves;
-        ``check_editable=False`` for display-only changes (colours, ordering) that
-        stay available while a task runs.
+        ``check_editable=False`` for callers that checked it themselves and for
+        display-only changes that stay available while a task runs.
         """
         window = self.window
         if check_editable and not window._ensure_editable():
@@ -106,8 +125,12 @@ class UndoService(QObject):
                 after.clear()
                 after.update(states())
 
-        self.stack.push(CallbackCommand(text, self.guarded(lambda: wrapped(redo, False)),
-                                        self.guarded(lambda: wrapped(undo, True))))
+        # Apply first: an exception cannot abort QUndoStack.push, which would keep
+        # the failed command and discard the Redo history.
+        apply = self.guarded(lambda: wrapped(redo, False))
+        apply()
+        self.stack.push(CallbackCommand(text, apply, self.guarded(lambda: wrapped(undo, True)),
+                                        applied=True))
         return True
 
     def push_model_edit(self, edit: ModelEdit, text: str) -> bool:
@@ -115,9 +138,17 @@ class UndoService(QObject):
         return self.push(text, lambda: edit.apply(project_of()), lambda: edit.revert(project_of()),
                          modified_curve_ids=edit.curve_ids)
 
-    def push_applied(self, command: QUndoCommand) -> None:
-        """Record a command whose change was already applied (its first redo is a no-op)."""
-        self._account_outside()
+    def push_applied(self, command: QUndoCommand, *, revision: int | None = None,
+                     edited: bool = False) -> None:
+        """Record a command whose change was already applied (its first redo is a no-op).
+
+        ``revision``: the project revision when the operation began. Later revisions
+        belong to the command, unless ``edited`` says that something else changed too.
+        """
+        if revision is None:
+            self._account_outside()
+        else:
+            self.discard_revisions_since(revision, edited=edited)
         self.stack.push(command)
         self._accounted_revision = self.window.project.revision
 

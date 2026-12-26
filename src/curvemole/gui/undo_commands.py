@@ -13,12 +13,19 @@ class CallbackCommand(QUndoCommand):
         text: str,
         redo: Callable[[], None],
         undo: Callable[[], None],
+        *,
+        applied: bool = False,
     ) -> None:
+        """``applied``: the change was already made, so the redo run by ``push`` does nothing."""
         super().__init__(text)
+        self._applied = applied
         self._redo = redo
         self._undo = undo
 
     def redo(self) -> None:
+        if self._applied:
+            self._applied = False
+            return
         self._redo()
 
     def undo(self) -> None:

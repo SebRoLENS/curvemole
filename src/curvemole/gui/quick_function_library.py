@@ -42,6 +42,7 @@ from curvemole.core.plugin_identity import function_tooltip
 from curvemole.core.plugins import export_custom_function, import_custom_function
 from curvemole.core.transactions import restore_model_state
 from curvemole.gui import window_extensions
+from curvemole.gui.app_settings import SettingKey
 from curvemole.gui.data_directories import library_directory, prepare_library_directory
 from curvemole.gui.function_composition import (
     ensure_insertion_operator,
@@ -62,7 +63,7 @@ if TYPE_CHECKING:
     from curvemole.gui.main_window import MainWindow
 
 _LIBRARY_FOLDER_NAME = "my_curvemole_functions"
-_LIBRARY_SETTING = "custom_function_directory"
+_LIBRARY_SETTING = SettingKey.CUSTOM_FUNCTION_DIRECTORY
 _FUNCTION_SUFFIX = ".curvemole-function.json"
 
 

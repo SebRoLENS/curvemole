@@ -7,6 +7,7 @@ from PySide6.QtCore import QT_TR_NOOP, QSignalBlocker
 from PySide6.QtGui import QActionGroup, QIcon
 from PySide6.QtWidgets import QMenu, QToolButton
 
+from curvemole.gui.app_settings import SettingKey
 from curvemole.gui.icons import PaletteIconEngine, vector_icon
 
 OPERATORS = (
@@ -16,7 +17,7 @@ OPERATORS = (
     ("divide", "÷", QT_TR_NOOP("Divide")),
     ("convolve", "∗", QT_TR_NOOP("Convolve")),
 )
-_SETTING = "function_controls/composition"
+_SETTING = SettingKey.FUNCTION_COMPOSITION
 
 
 def operator_text(translator, symbol, label):

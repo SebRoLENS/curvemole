@@ -202,6 +202,7 @@ def _optimise_plot_data_item(item: pg.PlotDataItem, *, adaptive: bool) -> None:
 
 def _split_dense_symbols(plot: pg.PlotItem, item: pg.PlotDataItem) -> pg.PlotDataItem | None:
     """Thin the markers separately: they are wider than the line and need fewer samples."""
+    item._curvemole_symbols = None  # read by the current-view export
     if item.opts.get("pen") is None or item.opts.get("symbol") is None:
         return None
     x, y = item.getOriginalDataset()
@@ -216,5 +217,6 @@ def _split_dense_symbols(plot: pg.PlotItem, item: pg.PlotDataItem) -> pg.PlotDat
     item.setSymbol(None)
     plot.addItem(symbols, ignoreBounds=True)
     _optimise_plot_data_item(symbols, adaptive=True)
+    item._curvemole_symbols = symbols
     return symbols
 

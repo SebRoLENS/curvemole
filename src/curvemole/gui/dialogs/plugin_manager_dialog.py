@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -22,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.plugin_identity import provenance
 from curvemole.core.plugins import PluginCandidate, PluginManager
+from curvemole.gui.external import open_url
 from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 from curvemole.gui.plugin_permissions import permission_summary
 
@@ -62,9 +61,9 @@ class PluginManagerDialog(QDialog):
             updates.clicked.connect(controller.open)
             community.addWidget(updates)
         share = QPushButton(self.tr("Share my plugin on GitHub…"))
-        share.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(
+        share.clicked.connect(lambda: open_url(
             "https://github.com/SebRoLENS/curvemole/tree/main/custom_plugins#submit-a-plugin"
-        )))
+        ))
         community.addWidget(share)
         layout.addLayout(community)
         explanation = QLabel(

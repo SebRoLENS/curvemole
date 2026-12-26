@@ -9,6 +9,7 @@ from __future__ import annotations
 from PySide6.QtWidgets import QTextBrowser, QWidget
 
 from curvemole.core.method_docs import MethodDoc
+from curvemole.gui.external import open_url
 
 
 class MethodHelpPane(QTextBrowser):
@@ -16,7 +17,8 @@ class MethodHelpPane(QTextBrowser):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setOpenExternalLinks(True)
+        self.setOpenLinks(False)
+        self.anchorClicked.connect(open_url)
         self.setMinimumWidth(240)
         self.setAccessibleName(self.tr("Method help"))
         self.show_doc(None)

@@ -7,7 +7,7 @@ import traceback
 from collections.abc import Callable
 from typing import Any
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot
+from PySide6.QtCore import QCoreApplication, QObject, Qt, QTimer, Signal, Slot
 
 from curvemole.core.fitting import CancellationToken
 from curvemole.gui.task_thread import TaskThread
@@ -203,6 +203,8 @@ class TaskRunner(QObject):
         if self.thread is None or callbacks is None or not callbacks.active():
             return
         if not self.thread.isRunning():
+            # The notifications may only be waiting in the queue: deliver them in order.
+            QCoreApplication.sendPostedEvents(callbacks)
             callbacks.done()
         elif (self.snapshot_safe and self.cancel_requested_at is not None
               and time.monotonic() - self.cancel_requested_at >= self.CANCEL_GRACE_SECONDS):

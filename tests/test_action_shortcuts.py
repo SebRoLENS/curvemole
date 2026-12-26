@@ -171,14 +171,56 @@ def test_shortcut_opens_toolbar_drop_down_menu(window):
     app.processEvents()
 
 
-def test_previous_automatic_assignments_are_discarded(window):
-    _, win = window
-    manager = win._action_shortcuts
-    manager.saved["manual_action"] = "Ctrl+K, F1"
-    win.manual_action.setShortcut(QKeySequence("Ctrl+K, F1"))
-    manager.refresh()
+def test_previous_automatic_assignments_are_discarded(tmp_path, main_window):
+    from curvemole.gui import main_window as module
+
+    settings = module.QSettings()  # the isolated settings of the main_window fixture
+    settings.setValue("shortcuts/schema", 3)
+    settings.setValue("shortcuts/commands", '{"manual_action": "Ctrl+K, F1"}')
+    win = main_window()
     assert win.manual_action.shortcut() == QKeySequence("Ctrl+M")
-    assert win.settings.value("shortcuts/schema", type=int) == 3
+    win.manual_action.setShortcut(QKeySequence("Ctrl+K, F1"))
+    win._action_shortcuts.refresh()
+    assert win.manual_action.shortcut() == QKeySequence("Ctrl+M")
+    assert not [key for key in settings.allKeys() if key.startswith("shortcuts/")]
+
+
+def test_tooltips_refresh_once_and_do_not_write_settings(window, monkeypatch):
+    from PySide6.QtCore import QEvent, QPoint
+    from PySide6.QtGui import QHelpEvent
+
+    app, win = window
+    manager = win._action_shortcuts
+    refreshed, written = [], []
+    original = manager.refresh
+    monkeypatch.setattr(manager, "refresh", lambda: (refreshed.append(1), original()))
+    monkeypatch.setattr(win.settings, "setValue", lambda *args: written.append(args))
+    button = next(button for button in win.findChildren(QToolButton) if button.defaultAction() is win.fit_action)
+    app.sendEvent(button, QHelpEvent(QEvent.Type.ToolTip, QPoint(1, 1), button.mapToGlobal(QPoint(1, 1))))
+    assert len(refreshed) == 1
+    assert not written
+
+
+def test_plain_keys_in_a_floating_worksheet_do_not_run_commands(window):
+    from PySide6.QtCore import Qt
+
+    app, win = window
+    received = []
+    win.notebook_action.triggered.disconnect()
+    win.notebook_action.triggered.connect(lambda checked=False: received.append("notebook"))
+    dock, table = win.worksheet_dock, win.worksheet.table
+    dock.show()
+    dock.setFloating(True)
+    dock.show()
+    dock.activateWindow()
+    table.setFocus()
+    app.processEvents()
+    if app.activeWindow() is not dock or app.focusWidget() is not table:
+        pytest.skip("this platform does not activate floating docks")
+    QTest.keyClick(table, Qt.Key.Key_N)
+    app.processEvents()
+    assert received == []
+    dock.setFloating(False)
 
 
 def test_every_command_with_a_shortcut_activates_from_it(window):

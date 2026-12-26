@@ -3524,14 +3524,6 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Move selected to series</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Choose spectrum colour…</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation type="unfinished"></translation>
     </message>

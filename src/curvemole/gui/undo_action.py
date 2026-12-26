@@ -1,32 +1,21 @@
-"""Robust Undo toolbar wiring and background-preview feedback."""
+"""The Undo command and its background-preview feedback."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtWidgets import QMenu, QToolBar
 from shiboken6 import isValid
 
-from curvemole.gui.main_window import MainWindow
+from curvemole.gui.icons import resource_icon
 
 
-def _replace_action(container: Any, old: QAction, new: QAction) -> None:
-    actions = container.actions()
-    if old not in actions:
-        return
-    container.insertAction(old, new)
-    container.removeAction(old)
-
-
-def _install_undo_action(window: MainWindow) -> None:
-    old_action = window.undo_action
+def create_undo_action(window: Any) -> QAction:
+    """The window's Undo command; unlike QUndoStack's own action it can react to the undone step."""
     stack = window.undo_stack
-
-    action = QAction(old_action.icon(), window.tr("Undo"), window)
-    action.setObjectName(old_action.objectName() or "undo_action")
+    action = QAction(resource_icon("undo.svg"), window.tr("Undo"), window)
+    action.setObjectName("undo_action")
     action.setShortcut(QKeySequence.StandardKey.Undo)
-    action.setShortcutContext(old_action.shortcutContext())
 
     background_commands = {
         window.tr("Subtract background"),
@@ -63,32 +52,5 @@ def _install_undo_action(window: MainWindow) -> None:
     stack.canUndoChanged.connect(sync_action)
     stack.undoTextChanged.connect(sync_action)
 
-    for menu in window.menuBar().findChildren(QMenu):
-        _replace_action(menu, old_action, action)
-    for toolbar in window.findChildren(QToolBar):
-        _replace_action(toolbar, old_action, action)
-
-    # Prevent the old QUndoStack-created QAction from retaining Ctrl+Z after it
-    # has been removed from the visible UI.
-    old_action.setShortcut(QKeySequence())
-    old_action.setEnabled(False)
-    old_action.setVisible(False)
-    window.undo_action = action
     sync_action()
-
-
-def _install() -> None:
-    if getattr(MainWindow, "_curvemole_explicit_undo_action", False):
-        return
-
-    original_init = MainWindow.__init__
-
-    def init(window: MainWindow, *args: Any, **kwargs: Any) -> None:
-        original_init(window, *args, **kwargs)
-        _install_undo_action(window)
-
-    MainWindow.__init__ = init
-    MainWindow._curvemole_explicit_undo_action = True
-
-
-_install()
+    return action

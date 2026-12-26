@@ -4,7 +4,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QUrl
-from PySide6.QtGui import QDesktopServices, QKeySequence, QShortcut, QTextCursor, QTextDocument
+from PySide6.QtGui import QKeySequence, QShortcut, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -17,6 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from curvemole.gui.external import open_url
 from curvemole.gui.windowing import secondary_window_parent
 
 
@@ -84,7 +85,7 @@ class MarkdownDialog(QDialog):
             except (OSError, UnicodeError) as exc:
                 QMessageBox.warning(self, self.tr("Open manual"), str(exc))
         elif url.scheme() in {"https", "http", "mailto", "file"}:
-            QDesktopServices.openUrl(url)
+            open_url(url)
 
     def find_next(self) -> None:
         text = self.search.text()

@@ -95,3 +95,34 @@ def test_window_busy_accepts_historical_hosts():
     assert window_busy(Host())
     Host._thread = None
     assert not window_busy(Host())
+
+
+def test_a_released_task_thread_is_destroyed_on_the_gui_thread():
+    import threading
+    import time
+    import weakref
+
+    from PySide6.QtWidgets import QApplication
+
+    from curvemole.gui import task_thread
+
+    app = QApplication.instance() or QApplication([])
+    release, finalised = threading.Event(), []
+
+    class Work:
+        def run(self):
+            release.wait(10)
+
+    runner = task_thread.TaskThread(Work(), None)
+    weakref.finalize(runner, lambda: finalised.append(threading.current_thread()))
+    thread = runner._python_thread
+    runner.start()
+    del runner
+    release.set()
+    thread.join(10)
+    assert not finalised  # still owned until the GUI thread releases it
+    end = time.monotonic() + 10
+    while not finalised and time.monotonic() < end:
+        app.processEvents()
+    assert finalised == [threading.main_thread()]
+    assert not task_thread._live_runners

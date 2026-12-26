@@ -684,8 +684,7 @@ class FolderImportController:
         appended = [(target.id, target.name, dict(target.metadata), tuple(curves)) for target, curves in appends]
 
         def redo():
-            # All validation/copying precedes QUndoStack.push: a Python exception
-            # from a Qt redo virtual cannot be relied on to abort that push.
+            # All validation/copying precedes this callable, so it cannot fail halfway.
             for identity, name, metadata, curves in appended:
                 target = next((item for item in window.project.dataset.series if item.id == identity), None)
                 if target is None:

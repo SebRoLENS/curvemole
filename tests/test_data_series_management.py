@@ -459,3 +459,23 @@ def test_context_menu_single_spectrum_has_no_palette_submenu(
     project.dirty = False
     window.close()
     app.processEvents()
+
+
+def test_estimate_background_is_offered_for_the_selected_spectra(monkeypatch):
+    app = QApplication.instance() or QApplication([])
+    project, _loaded, _empty, first, second = _project()
+    window = MainWindow(project)
+    window.show()
+    app.processEvents()
+    tree = window.curve_tree
+    requested = []
+    tree.backgroundEstimateRequested.disconnect()
+    tree.backgroundEstimateRequested.connect(requested.append)
+    try:
+        tree.select_all_curves()
+        _invoke_data_action(monkeypatch, tree, tree.topLevelItem(0).child(0), "Estimate background…")
+        assert requested == [[first.id, second.id]]
+    finally:
+        project.dirty = False
+        window.close()
+        app.processEvents()

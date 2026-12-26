@@ -3558,14 +3558,6 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
         <translation>Espectro sin nombre</translation>
     </message>
     <message>
-        <source>Move selected to series</source>
-        <translation>Mover la selección a la serie</translation>
-    </message>
-    <message>
-        <source>Choose spectrum colour…</source>
-        <translation>Elegir el color del espectro…</translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation>Biblioteca de funciones actualizada.</translation>
     </message>

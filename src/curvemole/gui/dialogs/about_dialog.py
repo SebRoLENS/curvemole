@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from curvemole.gui.external import open_url
 from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 from curvemole.identifiers import CONCEPT_DOI, CONCEPT_DOI_URL, RRID, RRID_URL
 from curvemole.version import __version__
@@ -48,7 +49,7 @@ class AboutDialog(QDialog):
                 project_url="https://github.com/SebRoLENS/curvemole"),
         ]
         text = QLabel("".join(paragraphs))
-        text.setOpenExternalLinks(True)
+        text.linkActivated.connect(open_url)
         text.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(text)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)

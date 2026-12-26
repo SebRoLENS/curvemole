@@ -284,3 +284,21 @@ app.exec()
                             capture_output=True, text=True, timeout=10)
     assert result.returncode == 0, result.stderr
     assert "Destroyed while thread" not in result.stderr
+
+
+def test_watchdog_delivers_waiting_partial_results_before_the_final_one(task_window):
+    app, window, errors = task_window
+    received = []
+
+    def operation(progress, publish):
+        publish("partial")
+        return "result"
+
+    window._run_background(operation, received.append, "Test", partial=received.append)
+    window._thread.wait(5000)
+    # A busy event loop can run the watchdog before the queued notifications.
+    window.task_runner.poll()
+    assert received == ["partial", "result"]
+    assert window._thread is None and errors == []
+    app.processEvents()
+    assert received == ["partial", "result"]

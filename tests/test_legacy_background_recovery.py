@@ -13,7 +13,7 @@ from curvemole.core.background_status import (
 from curvemole.core.calculator import apply_background_subtraction
 from curvemole.core.serialization import load_project, save_project
 from curvemole.gui.app import CurveMoleMainWindow
-from curvemole.gui.background_controls_fix import RevertBackgroundDialog, _eligible_revert_curves
+from curvemole.gui.background_controller import RevertBackgroundDialog, _eligible_revert_curves
 
 
 def legacy_project(name="Linear1", *, replacements=1, typed=False):

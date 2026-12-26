@@ -3558,14 +3558,6 @@ Inquadra solo i dati sperimentali non mascherati.</translation>
         <translation>Spettro senza nome</translation>
     </message>
     <message>
-        <source>Move selected to series</source>
-        <translation>Sposta i selezionati nella serie</translation>
-    </message>
-    <message>
-        <source>Choose spectrum colour…</source>
-        <translation>Scegli il colore dello spettro…</translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation>Libreria delle funzioni aggiornata.</translation>
     </message>

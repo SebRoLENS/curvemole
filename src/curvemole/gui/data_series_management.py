@@ -22,13 +22,14 @@ from curvemole.core.data import Series
 from curvemole.core.errors import ConstraintError, DataValidationError
 from curvemole.core.folder_import import IMPORT_DESTINATION_KEY, IMPORT_PROCESSOR_KEY
 from curvemole.core.models import Model
-from curvemole.core.state import copy_result_maps
+from curvemole.core.state import copy_result_maps, reinstate_results
 from curvemole.gui.colours import SERIES_PALETTES
-from curvemole.gui.main_window import CurveTree, MainWindow
+from curvemole.gui.curve_tree import CurveTree
+from curvemole.gui.main_window import MainWindow
 from curvemole.gui.windowing import transient_widget
 
 
-def _rename_data(window: MainWindow, curve_id: str) -> None:
+def rename_data(window: MainWindow, curve_id: str) -> None:
     """Prompt for a generic data-item name without assuming spectroscopy."""
     if not window._ensure_editable():
         return
@@ -48,11 +49,7 @@ def _rename_data(window: MainWindow, curve_id: str) -> None:
         window.refresh_all()
 
 
-def _delete_series(window: MainWindow, series_id: str) -> None:
-    _delete_selected_series(window, [series_id])
-
-
-def _delete_selected_series(window: MainWindow, series_ids: Iterable[str]) -> None:
+def delete_selected_series(window: MainWindow, series_ids: Iterable[str]) -> None:
     """Validate and remove all requested series as one undoable operation."""
     if not window._ensure_editable():
         return
@@ -100,14 +97,17 @@ def _delete_selected_series(window: MainWindow, series_ids: Iterable[str]) -> No
         for curve_id in curve_ids
         if curve_id in window.project.models
     }
-    saved_results = copy_result_maps(window.project.results)
-    saved_states = {curve.id: curve.state for curve in window.project.curves}
+    saved: dict[str, Any] = {}
     previous_active = window.active_curve_id
     previous_component = window.selected_component_id
 
     def redo() -> None:
+        # Captured at each redo: analyses run since the last one are not Undo steps.
+        saved["results"] = copy_result_maps(window.project.results)
+        saved["states"] = {curve.id: curve.state for curve in window.project.curves}
         available = {curve.id for curve in window.project.curves}
         window.project.remove_curves([identity for identity in curve_ids if identity in available])
+        saved["remaining"] = copy_result_maps(window.project.results)
         window.project.dataset.series[:] = [
             series for series in window.project.dataset.series if series.id not in selected
         ]
@@ -127,10 +127,11 @@ def _delete_selected_series(window: MainWindow, series_ids: Iterable[str]) -> No
                 min(series_index, len(window.project.dataset.series)), series
             )
         window.project.models.update(saved_models)
-        window.project.results = copy_result_maps(saved_results)
+        window.project.results = reinstate_results(
+            window.project.results, saved["results"], saved["remaining"])
         for curve in window.project.curves:
-            if curve.id in saved_states:
-                curve.state = saved_states[curve.id]
+            if curve.id in saved["states"]:
+                curve.state = saved["states"][curve.id]
         if previous_active is not None and any(
             curve.id == previous_active for curve in window.project.curves
         ):
@@ -290,7 +291,7 @@ def _duplicate_data(window: MainWindow, curve_ids: list[str], series_ids: list[s
     window._push_change(title, redo, undo, modified_curve_ids=set())
 
 
-def _show_context_menu(tree: CurveTree, position: Any) -> None:
+def show_context_menu(tree: CurveTree, position: Any) -> None:
     """Extended tree menu with explicit generic-data rename and series deletion."""
     item = tree.itemAt(position)
     project = tree._project
@@ -345,6 +346,11 @@ def _show_context_menu(tree: CurveTree, position: Any) -> None:
                 lambda checked=False, ids=list(selected_ids): tree.curvesReorderRequested.emit(ids, 1)
             )
             menu.addSeparator()
+            estimate_action = menu.addAction(tree.tr("Estimate background…"))
+            estimate_action.setEnabled(not project.read_only)
+            estimate_action.triggered.connect(
+                lambda checked=False, ids=list(selected_ids): tree.backgroundEstimateRequested.emit(ids)
+            )
             colour_action = menu.addAction(tree.tr("Choose data colour…"))
             colour_action.triggered.connect(
                 lambda checked=False, curve_id=curve_id: tree.curveColourRequested.emit(curve_id)
@@ -391,19 +397,6 @@ def _show_context_menu(tree: CurveTree, position: Any) -> None:
                 action.setEnabled(not project.read_only and isinstance(window, MainWindow))
             if isinstance(window, MainWindow):
                 duplicate.triggered.connect(lambda: _duplicate_data(window, [], selected_series))
-                delete_action.triggered.connect(lambda: _delete_selected_series(window, selected_series))
+                delete_action.triggered.connect(lambda: delete_selected_series(window, selected_series))
 
         menu.exec(tree.viewport().mapToGlobal(position))
-
-
-def _install() -> None:
-    if getattr(MainWindow, "_curvemole_data_series_management", False):
-        return
-    MainWindow.rename_data = _rename_data
-    MainWindow.delete_series = _delete_series
-    MainWindow.delete_selected_series = _delete_selected_series
-    CurveTree._show_context_menu = _show_context_menu
-    MainWindow._curvemole_data_series_management = True
-
-
-_install()

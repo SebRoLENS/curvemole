@@ -36,9 +36,6 @@ from curvemole.core.project_handoff import (
 )
 from curvemole.core.recovery import copy_key
 from curvemole.core.serialization import ProjectLock, load_project, project_file_path
-from curvemole.gui.dialogs import (
-    BackgroundComponentsDialog,  # noqa: F401
-    )
 from curvemole.gui.windowing import transient_widget
 
 
@@ -46,6 +43,11 @@ class ProjectSession(QObject):
     def __init__(self, window: Any) -> None:
         super().__init__(window)
         self.window = window
+        # Opening a project can still fail after "Discard": until the new project is
+        # shown, the recovery copies of the discarded one are kept (see open_project).
+        self._defer_discard = False
+        self._discarded_project_id: str | None = None
+        self._lock_lost_during_task = False
 
     def new_project(self) -> None:
         window = self.window
@@ -75,8 +77,13 @@ class ProjectSession(QObject):
             if not selected:
                 return
             path = selected
-        if not window._confirm_discard_or_save():
-            return
+        self._discarded_project_id = None
+        self._defer_discard = True
+        try:
+            if not window._confirm_discard_or_save():
+                return
+        finally:
+            self._defer_discard = False
         lock = None
         adopted = False
         try:
@@ -95,6 +102,8 @@ class ProjectSession(QObject):
                     return
                 project, digest = load_project_responsive(
                     window, path, partial(load_project, partial_recovery=True, problems=problems), snapshot=True)
+            if window._session_finished:
+                return  # the application quit while the file was read; the lock is released below
             window.registry.copy().set_project_functions(project.custom_functions)
             window._cancel_project_transfer()
             if not same:
@@ -130,6 +139,9 @@ class ProjectSession(QObject):
                             window._show_error(window.tr("Request project control"), exc)
             window._clear_project_session_state()
             window.project = project
+            if self._discarded_project_id is not None:
+                self._clear_recovery(self._discarded_project_id)
+                self._discarded_project_id = None
             window.active_curve_id = project.curves[0].id if project.curves else None
             window.selected_component_id = None
             window.undo_service.reset()
@@ -195,8 +207,8 @@ class ProjectSession(QObject):
         return True
 
     def _clear_project_session_state(self) -> None:
-        window = self.window
         """Drop project-specific state that outlives the panels' normal refresh."""
+        window = self.window
         window.plot_workspace.cancel_placement()
         window._pending_component = None
         window._pending_component_curve_id = None
@@ -216,16 +228,17 @@ class ProjectSession(QObject):
         window = self.window
         window._autosave_controller.request()
 
-    def _clear_recovery(self) -> None:
+    def _clear_recovery(self, project_id: str | None = None) -> None:
         window = self.window
+        project_id = project_id or window.project.id
         try:
-            window.recovery.clear(window.project.id)
+            window.recovery.clear(project_id)
         except OSError as exc:
             window._notify(window.tr("Could not remove recovery copies: {error}").format(error=exc), warning=True)
         try:
             session = getattr(window, "_recovery_session", None)
             if session is not None and hasattr(session, "resolve"):
-                session.resolve(window.project.id)
+                session.resolve(project_id)
         except OSError as exc:
             window._notify(window.tr("Could not update recovery session: {error}").format(error=exc), warning=True)
 
@@ -353,7 +366,10 @@ class ProjectSession(QObject):
                 return False
             return window._confirm_discard_or_save() if window.project.dirty else True
         if answer == QMessageBox.StandardButton.Discard:
-            window._clear_recovery()
+            if self._defer_discard:
+                self._discarded_project_id = window.project.id
+            else:
+                window._clear_recovery()
             return True
         return False
 
@@ -375,8 +391,8 @@ class ProjectSession(QObject):
             ))
 
     def _prepare_project_save_lock(self, path: Path):
-        window = self.window
         """Acquire a destination lock before a worker writes, including Save As."""
+        window = self.window
         path = project_file_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         existing = window._project_lock
@@ -417,6 +433,11 @@ class ProjectSession(QObject):
         if lock is None or not lock.acquired:
             return
         if not lock.owns():
+            if window.task_running:
+                # A read-only project would reject the result of the running task.
+                # Saving is already blocked, because it checks the lock's owner.
+                self._lock_lost_during_task = True
+                return
             lock.acquired = False
             window._project_lock = None
             window.project.read_only = True
@@ -480,6 +501,12 @@ class ProjectSession(QObject):
         except OSError as exc:
             window._log(window.tr("Project lock monitor could not update: {error}").format(error=exc))
 
+    def task_finished(self) -> None:
+        """Switch to read-only now if the project's lock was lost while a task ran."""
+        if self._lock_lost_during_task:
+            self._lock_lost_during_task = False
+            self.window._poll_project_lock()
+
     def _poll_project_transfer(self) -> None:
         window = self.window
         if getattr(window, "_project_loading", False):
@@ -534,6 +561,9 @@ class ProjectSession(QObject):
                 from curvemole.gui.project_loading import load_project_responsive
                 project, loaded_digest = load_project_responsive(
                     window, path, load_project, snapshot=True, expected_digest=digest)
+                if window._session_finished:
+                    lock.__exit__(None, None, None)
+                    return
                 probe = window.registry.copy()
                 probe.set_project_functions(project.custom_functions)
             except Exception:

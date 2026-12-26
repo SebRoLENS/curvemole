@@ -6,7 +6,7 @@ from PySide6.QtCore import QEventLoop, QTimer
 
 
 def run_background_io(operation):
-    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="CurveMoleRecoveryScan") as executor:
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="CurveMoleBackgroundIO") as executor:
         future = executor.submit(operation)
         if not future.done():
             loop = QEventLoop()

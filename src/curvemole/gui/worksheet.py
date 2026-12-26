@@ -30,9 +30,12 @@ class WorksheetModel(QAbstractTableModel):
                 if asymmetric else ["x", "y", "sigma_y", self.tr("weight"), self.tr("masked")]
             )
             self._columns = [curve.x, curve.y]
+            if curve.current_sigma_x is not None:
+                self._headings.insert(2, "sigma_x")
+                self._columns.append(curve.current_sigma_x)
             if asymmetric:
                 self._columns.extend([curve.current_error_y_minus, curve.current_error_y_plus,
-                                      curve.error_confidence_level * 100])
+                                      round(curve.error_confidence_level * 100, 10)])
             else:
                 self._columns.append(curve.current_sigma_y)
             self._columns.extend([curve.current_weights, curve.effective_mask])

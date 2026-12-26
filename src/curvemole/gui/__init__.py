@@ -20,17 +20,9 @@ from curvemole.gui import (
 # Add plot-focused spectrum keyboard navigation plus background-aware rendering.
 from curvemole.gui import background_navigation as _background_navigation  # noqa: F401,E402
 
-# Add explicit generic-data renaming and safe, undoable series deletion without
-# assuming that imported one-dimensional data are spectra.
-from curvemole.gui import data_series_management as _data_series_management  # noqa: F401,E402
-
 # Ensure multi-file imports follow human/numeric filename order rather than the
 # lexical order returned by the platform file dialog.
 from curvemole.gui import import_sort_fix as _import_sort_fix  # noqa: F401,E402
-
-# Refresh the plotted model every 20 fit evaluations while preserving the user's
-# current zoom/range.
-from curvemole.gui import live_fit_refresh as _live_fit_refresh  # noqa: F401,E402
 
 # Wrap manual-point installation so point-created functions update live while
 # placing nodes and expose their original points as draggable controls afterwards.
@@ -59,19 +51,12 @@ from curvemole.gui import plot_controls_fix as _plot_controls_fix  # noqa: F401,
 # function registry, with a persistent user-selected function-library directory.
 from curvemole.gui import quick_function_library as _quick_function_library  # noqa: F401,E402
 
-
-
 # Add per-spectrum numeric export for data, fitted components, total fit, background,
 # and residuals while preserving the original source extension.
 from curvemole.gui import spectrum_export_ui as _spectrum_export_ui  # noqa: F401,E402
 
 # Inspect and apply the distinct minima of a multi-start or basin-hopping fit.
 from curvemole.gui import distinct_minima_ui as _distinct_minima_ui  # noqa: F401,E402
-
-# Replace the implicit QUndoStack action with an explicit, directly tested action
-# and make background Undo visibly restore the original spectrum even if the
-# visual-only background preview was left enabled.
-from curvemole.gui import undo_action_fix as _undo_action_fix  # noqa: F401,E402
 
 # Provide scope-aware, non-mutating spectrum display options after toolbar setup.
 from curvemole.gui import view_options as _view_options  # noqa: F401,E402

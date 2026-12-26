@@ -6,8 +6,11 @@ import copy
 
 from PySide6.QtGui import QUndoCommand
 
+from curvemole.core.fitting import FitResult
 from curvemole.core.history import CompactHistory
-from curvemole.core.state import _RESULT_MAPS, copy_result_maps, restore_model
+from curvemole.core.results_store import FIT_KEYS, RESULT_MAPS
+from curvemole.core.state import copy_result_maps, restore_model
+from curvemole.core.state import restore_fit_results as _restore_results
 
 
 def _capture(window, curve_ids=None):
@@ -34,7 +37,21 @@ def _capture(window, curve_ids=None):
         "dirty": window.project.dirty,
         "revision": window.project.revision,
         "task_edits": window.undo_service.task_edits,
+        "side_state": _side_state(window.project),
     }
+
+
+def _side_state(project):
+    """Project content that a fit never changes, to notice edits made while it ran."""
+    results = {key: value for key, value in project.results.items()
+               if key not in RESULT_MAPS and key not in FIT_KEYS and not isinstance(value, FitResult)}
+    return repr((project.name, project.ui_state, project.export_config, project.custom_functions,
+                 project.custom_formulas, project.notebook.to_dict(), results))
+
+
+def _edited_since(window, state):
+    return (window.undo_service.task_edits != state.get("task_edits", window.undo_service.task_edits)
+            or _side_state(window.project) != state.get("side_state", _side_state(window.project)))
 
 
 def _same_entry(first, second):
@@ -48,7 +65,7 @@ def _same_entry(first, second):
 def _changed_curve_ids(before, after):
     """Curves whose per-curve results or state differ between two snapshots."""
     changed = set(before["scope"]) | set(after["scope"])
-    for key in _RESULT_MAPS:
+    for key in RESULT_MAPS:
         old, new = before["results"].get(key), after["results"].get(key)
         if not isinstance(old, dict) or not isinstance(new, dict):
             continue
@@ -59,27 +76,6 @@ def _changed_curve_ids(before, after):
         if before["states"].get(curve_id) != after["states"].get(curve_id):
             changed.add(curve_id)
     return changed
-
-
-def _restore_results(current, saved, curve_ids):
-    """Restore global results and only the per-curve entries of ``curve_ids``.
-
-    Other spectra's fits and uncertainty analyses may have been added after the
-    snapshot; replacing whole maps would silently delete them.
-    """
-    if curve_ids is None:
-        return copy_result_maps(saved)
-    restored = copy_result_maps(saved)
-    live = copy_result_maps(current)
-    for key in _RESULT_MAPS:
-        old, now = restored.get(key), live.get(key)
-        if not isinstance(now, dict) and not isinstance(old, dict):
-            continue
-        merged = {cid: value for cid, value in (now or {}).items() if cid not in curve_ids}
-        merged.update({cid: value for cid, value in (old or {}).items() if cid in curve_ids})
-        if merged or key in restored or key in live:
-            restored[key] = merged
-    return restored
 
 
 def _restore(window, state, curve_ids=None, *, discard=False):
@@ -107,7 +103,7 @@ def _restore(window, state, curve_ids=None, *, discard=False):
         # state before the fit and do not count the fit's revisions as outside
         # changes, unless something else (a colour, visibility or name change)
         # was edited while the fit ran.
-        edited = window.undo_service.task_edits != state.get("task_edits", window.undo_service.task_edits)
+        edited = _edited_since(window, state)
         window.project.dirty = state.get("dirty", True) or edited
         window.undo_service.discard_revisions_since(state.get("revision"), edited=edited)
     else:
@@ -126,10 +122,13 @@ class FitUndoCommand(QUndoCommand):
         if self.initial:
             self.initial = False
         else:
+            self.before["results"] = copy_result_maps(self.window.project.results)
             with self.window.undo_service.executing():
                 _restore(self.window, self.after, self.curve_ids)
 
     def undo(self):
+        # Uncertainty analyses run after the fit are not Undo steps: keep them for Redo.
+        self.after["results"] = copy_result_maps(self.window.project.results)
         with self.window.undo_service.executing():
             _restore(self.window, self.before, self.curve_ids)
 
@@ -158,7 +157,8 @@ class FitLifecycleController:
                 # Keep the snapshot until the command is recorded: if this step
                 # fails, abort() can still restore the state before the fit.
                 window._fit_undo_before = None
-                window.undo_service.push_applied(command)
+                window.undo_service.push_applied(
+                    command, revision=before["revision"], edited=_edited_since(window, before))
             else:
                 window._fit_undo_before = None
                 _restore(window, before, discard=True)
