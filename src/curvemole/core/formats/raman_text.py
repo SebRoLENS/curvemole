@@ -24,7 +24,14 @@ from curvemole.core.formats.base import (
     standard_metadata,
 )
 from curvemole.core.formats.registry import register
-from curvemole.core.formats.textual import fields, key_values, number, numeric_table
+from curvemole.core.formats.textual import (
+    fields,
+    is_missing,
+    key_values,
+    missing_cells_warning,
+    number,
+    numeric_table,
+)
 from curvemole.i18n import N_, _
 
 # ---------------------------------------------------------------------------
@@ -85,21 +92,26 @@ def read_labspec(path: Path, config: Any = None) -> FormatResult:
     if len(first) > 2 and first[0].strip() == "":
         # Series or map: first row holds the spectral axis after empty cells.
         leading = next(index for index, value in enumerate(first) if value.strip())
-        x = np.array([number(value) for value in first[leading:] if value.strip()], dtype=float)
+        filled = [index for index, value in enumerate(first) if value.strip()]
+        x = np.array([number(first[index]) for index in filled], dtype=float)
         if np.isnan(x).any():
             raise FormatError(_("The LabSpec spectral axis row is not numeric."))
         check_spectra(len(body) - 1)
         spectra = []
+        text_cells: list[str] = []
         for row in body[1:]:
             parts = row.split("\t")
             coordinates = [number(value) for value in parts[:leading]]
-            values = np.array([number(value) for value in parts[leading:leading + len(x)]], dtype=float)
+            cells = [parts[index] for index in filled if index < len(parts)]
+            values = np.array([number(value) for value in cells], dtype=float)
+            text_cells += [value for value in cells if number(value) is None and not is_missing(value)]
             if len(values) != len(x) or any(value is None for value in coordinates):
                 raise FormatError(_("A LabSpec spectrum row does not match the spectral axis."))
             label = ", ".join(f"{value:g}" for value in coordinates)
             spectra.append(Spectrum(x, values, name=f"Spectrum at {label}", x_label=x_label, x_unit=x_unit,
                                     y_label="Intensity", metadata={"coordinates": coordinates}))
-        return FormatResult(spectra, metadata=metadata)
+        return FormatResult(spectra, metadata=metadata,
+                            data_warnings=[missing_cells_warning(text_cells)] if text_cells else [])
     data_warnings: list[str] = []
     table = numeric_table(body, delimiter="\t" if "\t" in body[0] else None, warnings=data_warnings)
     spectra = [Spectrum(table[:, 0], table[:, column], name=metadata.get("title") or f"Spectrum {column}",
@@ -140,18 +152,42 @@ def _unit(text: str) -> tuple[str, str]:
     return text.strip(), ""
 
 
-def read_witec(path: Path, config: Any = None) -> FormatResult:
-    sections: dict[str, list[str]] = {}
+def _witec_graphs(lines: list[str]) -> list[dict[str, list[str]]]:
+    """The sections of each graph: a repeated [Header] or [Data] starts another one."""
+    graphs: list[dict[str, list[str]]] = [{}]
     current = ""
-    for line in read_text(path).splitlines():
+    for line in lines:
         stripped = line.strip()
         if re.fullmatch(r"\[[^\]]+\]", stripped):
             current = stripped[1:-1].strip().casefold()
-            sections.setdefault(current, [])
+            sections = graphs[-1]
+            if current in ("header", "data") and "data" in sections:
+                # Data without a header of their own belong to the previous one.
+                graphs.append({"header": sections.get("header", [])} if current == "data" else {})
+            graphs[-1].setdefault(current, [])
         elif stripped:
-            sections.setdefault(current, []).append(line.rstrip("\r\n"))
-    if "data" not in sections:
+            graphs[-1].setdefault(current, []).append(line.rstrip("\r\n"))
+    return [sections for sections in graphs if "data" in sections]
+
+
+def read_witec(path: Path, config: Any = None) -> FormatResult:
+    graphs = _witec_graphs(read_text(path).splitlines())
+    if not graphs:
         raise FormatError(_("The WITec export has no [Data] section."))
+    data_warnings: list[str] = []
+    spectra, metadata = [], []
+    for sections in graphs:
+        found, common = _witec_spectra(sections, data_warnings)
+        if len(graphs) > 1:
+            for spectrum in found:
+                spectrum.metadata = common
+        spectra += found
+        metadata.append(common)
+        check_spectra(len(spectra))
+    return FormatResult(spectra, metadata=metadata[0], data_warnings=data_warnings)
+
+
+def _witec_spectra(sections: dict[str, list[str]], data_warnings: list[str]) -> tuple[list[Spectrum], dict[str, Any]]:
     header = key_values(sections.get("header", []), ("=", ":"))
     metadata = standard_metadata(header, _WITEC_ALIASES)
     metadata["witec"] = header
@@ -160,7 +196,6 @@ def read_witec(path: Path, config: Any = None) -> FormatResult:
     if data_lines and not all(number(value) is not None for value in fields(data_lines[0], "\t" if "\t" in data_lines[0] else None)):
         names = [value.strip() for value in data_lines[0].split("\t" if "\t" in data_lines[0] else None)]
         data_lines = data_lines[1:]
-    data_warnings: list[str] = []
     table = numeric_table(data_lines, warnings=data_warnings)
     x_text = header.get("XAxisUnit") or header.get("XUnit") or header.get("X Axis Unit") or ""
     x_name = header.get("XAxisName") or header.get("XAxisQuantity") or (names[0] if names else "")
@@ -178,7 +213,7 @@ def read_witec(path: Path, config: Any = None) -> FormatResult:
         y_label, y_unit = _unit(name) if "[" in name or "(" in name else ("Intensity", y_text.strip("[]() "))
         spectra.append(Spectrum(table[:, 0], table[:, column], name=name, x_label=x_label, x_unit=x_unit,
                                 y_label=y_label, y_unit=y_unit))
-    return FormatResult(spectra, metadata=metadata, data_warnings=data_warnings)
+    return spectra, metadata
 
 
 register(FormatReader(

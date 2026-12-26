@@ -55,8 +55,21 @@ def _excerpt(line: str) -> str:
 _MISSING_CELLS = frozenset({"", "-", "--", "na", "n/a", "null", "none", "?"})
 
 
+def missing_cells_warning(cells: list[str]) -> str:
+    """Tell that ``cells``, which hold text instead of numbers, were imported as missing."""
+    return ngettext(
+        "{count} cell holds text instead of a number and was imported as missing (first: '{text}').",
+        "{count} cells hold text instead of numbers and were imported as missing (first: '{text}').",
+        len(cells)).format(count=len(cells), text=_excerpt(cells[0]))
+
+
+def is_missing(text: str) -> bool:
+    return text.strip().strip('"').casefold() in _MISSING_CELLS
+
+
 def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_comma: bool | None = None,
-                  min_columns: int = 2, warnings: list[str] | None = None) -> np.ndarray:
+                  min_columns: int = 2, warnings: list[str] | None = None,
+                  columns: int | None = None) -> np.ndarray:
     """Parse the numeric rows of the first data block (blank lines skipped).
 
     Leading text (headers) is skipped. A data row starts with a number and has
@@ -67,7 +80,8 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
     ignored. When the rows after a text row restart X (a second block, such as
     another scan), the table stops at the first block. Everything skipped or
     imported as missing is reported in ``warnings`` instead of silently
-    changing the table.
+    changing the table. ``columns`` is the width of a table whose first rows
+    may already have missing cells; by default the first complete row sets it.
     """
     rows: list[list[float]] = []
     delimiter = guess_delimiter(lines) if delimiter is None else delimiter
@@ -82,7 +96,7 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
                 unclear = evidence.comma_unclear
             elif evidence.decimal == ".":
                 thousands = ","
-    width = None
+    width = columns
     pending_skipped: list[str] = []
     skipped: list[str] = []
     missing: list[str] = []
@@ -101,7 +115,7 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
                 continue  # Header or title lines before the data.
             width = len(values)
         elif (not values or values[0] is None
-              or not any(value is not None or part.strip().strip('"').casefold() in _MISSING_CELLS
+              or not any(value is not None or is_missing(part)
                          for part, value in zip(parts[1:], values[1:], strict=True))):
             pending_skipped.append(line)  # Text row; reported only if data rows follow.
             continue

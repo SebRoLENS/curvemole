@@ -251,3 +251,74 @@ def test_andi_chromatogram_without_sampling_interval_is_reported(tmp_path):
     curve = curves(path)[0]
     np.testing.assert_array_equal(curve.x, np.arange(5))
     assert "sampling interval" in non_numeric_summary([curve])
+
+
+def _jcamp(path, lines, *, first, last, points):
+    path.write_text("\n".join(["##TITLE= t", "##JCAMP-DX= 4.24", "##XUNITS= 1/CM", "##YUNITS= ABSORBANCE",
+                               "##XFACTOR= 1", "##YFACTOR= 1", f"##FIRSTX= {first}", f"##LASTX= {last}",
+                               f"##NPOINTS= {points}", "##XYDATA=(X++(Y..Y))", *lines, "##END="]) + "\n", encoding="ascii")
+    return path
+
+
+def test_jcamp_line_abscissae_are_compared_with_the_axis(tmp_path):
+    good = ["400 1 2 3", "403 4 5 6"]
+    curve = curves(_jcamp(tmp_path / "good.jdx", good, first=400, last=405, points=6))[0]
+    np.testing.assert_allclose(curve.x, np.arange(400, 406))
+    assert non_numeric_summary([curve]) is None
+    # Rounded or truncated abscissae are normal.
+    rounded = curves(_jcamp(tmp_path / "round.jdx", ["400 1 2 3", "401 4 5 6"], first=399.6, last=402.1, points=6))[0]
+    assert non_numeric_summary([rounded]) is None
+    rows = [f"{400 + 3 * index} 1 2 3" for index in range(10)]
+    del rows[1]  # A lost line stretches the axis; NPOINTS counts the points left.
+    for name, lines, first, last, points in (("mirrored", good, 405, 400, 6), ("missing", rows, 400, 429, 27)):
+        curve = curves(_jcamp(tmp_path / f"{name}.jdx", lines, first=first, last=last, points=points))[0]
+        assert "FIRSTX" in non_numeric_summary([curve]), name
+
+
+@pytest.mark.parametrize("mode", ["affn", "pac", "sqz", "difdup"])
+def test_jcamp_consistent_files_give_no_axis_warning(tmp_path, mode):
+    for step in (1.0, -0.4823):
+        path = writers.write_jcamp(tmp_path / "f.jdx", list(range(100, 160)), first=3999.64, step=step, mode=mode)
+        assert non_numeric_summary(curves(path)) is None
+
+
+def test_fls_rows_without_the_first_spectrum_are_kept(tmp_path):
+    path = tmp_path / "fls.csv"
+    path.write_text("Labels,EmA,EmB\nType,Emission Scan,Emission Scan\nXAxis,Wavelength,Wavelength\n"
+                    "YAxis,Counts,Counts\n300,,5\n301,,6\n302,10,7\n303,11,\n304,12,\n", encoding="utf-8")
+    first, second = curves(path)
+    np.testing.assert_array_equal(second.x, [300, 301, 302, 303, 304])
+    np.testing.assert_array_equal(second.y, [5, 6, 7, np.nan, np.nan])
+    np.testing.assert_array_equal(first.y, [np.nan, np.nan, 10, 11, 12])
+
+
+def test_witec_blocks_are_separate_spectra(tmp_path):
+    def block(name, scale):
+        return (f"[Header]\nGraphName={name}\nXAxisUnit=1/cm\n\n[Data]\n"
+                + "".join(f"{x}\t{x * scale}\n" for x in (100, 101, 102)))
+
+    path = tmp_path / "w.txt"
+    path.write_text(block("A", 1) + block("B", 2) + "[Data]\n" + "".join(f"{x}\t0\n" for x in (5, 6)))
+    found = curves(path)
+    assert [curve.name for curve in found] == ["A", "B", "B [2]"]
+    np.testing.assert_array_equal(found[1].x, [100, 101, 102])
+    np.testing.assert_array_equal(found[1].y, [200, 202, 204])
+    np.testing.assert_array_equal(found[2].x, [5, 6])
+    path.write_text(block("A", 1))
+    assert len(curves(path)) == 1
+
+
+def test_text_cells_of_cary_and_labspec_exports_are_reported(tmp_path):
+    cary = tmp_path / "cary.csv"
+    cary.write_text("S1,,\nWavelength (nm),Abs\n800,0.1\n799,Over\n798,0.3\n\nInstrument,Cary 60\n")
+    curve = curves(cary)[0]
+    np.testing.assert_array_equal(curve.y, [0.1, np.nan, 0.3])
+    assert "Over" in non_numeric_summary([curve])
+    header = "#Acq. time (s)=1\n#Accumulations=2\n#Laser=532\n"
+    series = tmp_path / "series.txt"
+    series.write_text(header + "\t100\t101\t\t103\n0\t1\t2\t9\t4\n1\t5\tbad\t9\t8\n")
+    first, second = curves(series)
+    np.testing.assert_array_equal(first.x, [100, 101, 103])
+    np.testing.assert_array_equal(first.y, [1, 2, 4])  # The column without an X value is not shifted into 103.
+    np.testing.assert_array_equal(second.y, [5, np.nan, 8])
+    assert "bad" in non_numeric_summary([second])
