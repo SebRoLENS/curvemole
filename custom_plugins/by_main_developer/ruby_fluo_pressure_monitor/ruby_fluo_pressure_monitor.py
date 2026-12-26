@@ -128,6 +128,22 @@ DEFAULTS = {
     "datchi_cold_coefficients_nm": [0.0, 0.00664, 6.76e-6, -2.33e-8],
     "datchi_hot_slope_nm_K": 0.00726,
     "datchi_hot_coefficients_nm": [0.0, 0.00746, -3.01e-6, 8.76e-9],
+    "shared_reference": False,
+    "x_axis_medium": "as_reference",
+}
+# Options added after version 1.3.0. At their default they change nothing, and they are
+# left out of the calculation fingerprint so that saved results stay current.
+LATER_OPTIONS = ("shared_reference", "x_axis_medium")
+# Provenance of the wavelength constants (checked in 2026 on public sources):
+# - 694.281 nm at 296 K, the 0.00746 nm/K leading term (296–900 K) and the 0.00726 nm/K
+#   line (296–600 K) of Datchi et al. (2007) are quoted by arXiv:2303.01204, suppl. II.
+# - All the coefficients of both Datchi cubics, the −0.887 nm plateau and the 50 K limit
+#   agree with the published code Traecp/OceanDAC (pressure.py, temperature_correction).
+# - Shen et al. (2020), https://par.nsf.gov/servlets/purl/10253512, give λ₀ only as "near
+#   694.25 nm at ambient conditions", without a temperature: 296 K is this plugin's choice.
+X_AXIS_MEDIA = {
+    "as_reference": N_("Same as λ₀ — no conversion"),
+    "vacuum": N_("Vacuum, with λ₀ in air — convert R1 to air"),
 }
 
 
@@ -236,6 +252,10 @@ def validate(s):
         raise RubyError(N_("Unknown temperature correction."))
     if s["pressure_scale"] not in PRESSURE_SCALES:
         raise RubyError(N_("Unknown pressure scale."))
+    if s["x_axis_medium"] not in X_AXIS_MEDIA:
+        raise RubyError(N_("Unknown wavelength medium of the X axis."))
+    if not isinstance(s["shared_reference"], bool):
+        raise RubyError(N_("The shared reference must be on or off."))
     if not isinstance(s.get("full_pressure_uncertainty", False), bool):
         raise RubyError(N_("Full pressure uncertainty must be on or off."))
     if not 0 <= s["eta"] <= 1 or not 0 < s["width_min_nm"] < s["width_max_nm"]:
@@ -297,6 +317,37 @@ def thermal_position(T, s):
     return float(s["datchi_hot_slope_nm_K"] * dt)
 
 
+def air_refractive_index(vacuum_nm):
+    """Standard air (15 °C, 101325 Pa, 450 ppm CO₂), Ciddor, Appl. Opt. 35, 1566 (1996).
+
+    Same constants as astropy's specutils and refractiveindex.info.
+    """
+    sigma2 = (1e3 / vacuum_nm) ** 2
+    return 1.0 + 5.792105e-2 / (238.0185 - sigma2) + 1.67917e-3 / (57.362 - sigma2)
+
+
+def reference_wavelength(s):
+    """λ₀ in use: each scale's own value, or one common value if chosen."""
+    if s["shared_reference"]:
+        return s["reference_nm"]
+    return s[PRESSURE_SCALES[s["pressure_scale"]].wavelength_key]
+
+
+def reference_note(meta, s):
+    """State the reference behind a pressure; it moves P as much as the choice of scale."""
+    return english(meta, N_("Reference: λ₀ = {reference} nm at {temperature} K. X axis: {medium}."),
+                   reference=f"{reference_wavelength(s):.10g}",
+                   temperature=f"{s['reference_temperature_K']:g}", medium=[X_AXIS_MEDIA[s["x_axis_medium"]]])
+
+
+def scale_reference_effect(s):
+    """Pressure change near ambient caused only by the two scales' different λ₀, in GPa."""
+    if s["shared_reference"]:
+        return 0.0
+    first, second = s["reference_nm"], s["ruby2020_reference_nm"]
+    return abs(first - second) * pressure_slope(1.0, s) / reference_wavelength(s)
+
+
 def pressure(center_nm, s):
     """Subtract thermal wavelength shift, then apply the selected pressure scale.
 
@@ -307,10 +358,12 @@ def pressure(center_nm, s):
     shift = thermal_position(s["temperature_K"], s) - thermal_position(
         s["reference_temperature_K"], s
     )
+    if s["x_axis_medium"] == "vacuum":
+        center_nm = center_nm / air_refractive_index(center_nm)
     corrected = center_nm - shift
     if not np.isfinite(corrected) or corrected <= 0:
         raise RubyError(N_("Invalid temperature-corrected peak center."))
-    ratio = corrected / s[PRESSURE_SCALES[s["pressure_scale"]].wavelength_key]
+    ratio = corrected / reference_wavelength(s)
     if s["pressure_scale"] == "ruby2020":
         relative_shift = ratio - 1.0
         value = s["ruby2020_A_GPa"] * relative_shift * (
@@ -342,8 +395,9 @@ def pressure_uncertainty(center_nm, parameter, s):
             "A fixed background is treated as exact.")
         return output
     _value, shift = pressure(center_nm, s)
-    reference = s[PRESSURE_SCALES[s["pressure_scale"]].wavelength_key]
-    sensitivity = pressure_slope((center_nm - shift) / reference, s) / reference
+    reference = reference_wavelength(s)
+    index = air_refractive_index(center_nm) if s["x_axis_medium"] == "vacuum" else 1.0
+    sensitivity = pressure_slope((center_nm / index - shift) / reference, s) / reference / index
     output.update(R1_std_nm=float(error), pressure_std_GPa=float(abs(sensitivity) * error))
     return output
 
@@ -436,6 +490,7 @@ def evaluate_pressure(meta, center, s):
     meta.update(pressure_GPa=value, thermal_shift_nm=shift, pressure_error=None)
     meta.update(pressure_uncertainty(meta["R1_nm"], center, s))
     meta.update(pressure_scale_metadata(value, s))
+    meta["reference_note"] = reference_note(meta, s)
 
 
 def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancellation):
@@ -863,6 +918,22 @@ def configure_dialog(context):
         pressure_scale.addItem(_(scale.label), key)
     pressure_scale.setCurrentIndex(pressure_scale.findData(s["pressure_scale"]))
     form.addRow(_("Pressure scale"), pressure_scale)
+    shared = QCheckBox(_("Use the Mao–Xu–Bell λ₀ below for both scales"))
+    shared.setObjectName("shared_reference")
+    shared.setChecked(s["shared_reference"])
+    form.addRow(shared)
+    reference_info = QLabel()
+    reference_info.setObjectName("reference_info")
+    reference_info.setWordWrap(True)
+    form.addRow(reference_info)
+    medium = QComboBox()
+    medium.setObjectName("x_axis_medium")
+    for key, label in X_AXIS_MEDIA.items():
+        medium.addItem(_(label), key)
+    medium.setCurrentIndex(medium.findData(s["x_axis_medium"]))
+    medium.setToolTip(_("The X axis and λ₀ must be wavelengths in the same medium. The default λ₀ values agree with "
+                        "wavelengths in air. An axis in vacuum, used without conversion, adds about 0.5 GPa."))
+    form.addRow(_("X axis wavelengths"), medium)
     fields = {}
     labels = {
         "temperature_K": (_("Sample temperature [K]"), 15.0, 600.0, 3),
@@ -890,6 +961,23 @@ def configure_dialog(context):
         box.setValue(s[key])
         fields[key] = box
         form.addRow(label, box)
+
+    def show_reference(*_args):
+        current = {**s, **{key: box.value() for key, box in fields.items()},
+                   "pressure_scale": pressure_scale.currentData(), "shared_reference": shared.isChecked()}
+        effect = scale_reference_effect(current)
+        used = _("λ₀ in use: {reference} nm at {temperature} K.").format(
+            reference=f"{reference_wavelength(current):.10g}", temperature=f"{current['reference_temperature_K']:g}")
+        reference_info.setText(used if effect < 0.001 else used + " " + _(
+            "⚠ The two scales have different λ₀: this alone changes the pressure by about {effect} GPa when you "
+            "switch scale. Best: measure λ₀ on a ruby at ambient pressure with the same instrument.").format(
+            effect=f"{effect:.2g}"))
+
+    for key in ("reference_nm", "ruby2020_reference_nm", "reference_temperature_K", "A_GPa", "ruby2020_A_GPa"):
+        fields[key].valueChanged.connect(show_reference)
+    pressure_scale.currentIndexChanged.connect(show_reference)
+    shared.toggled.connect(show_reference)
+    show_reference()
     fixed = QCheckBox(_("Fix the background after its initial fit (otherwise refine with the peaks)"))
     fixed.setChecked(s["background_fixed"])
     form.addRow(fixed)
@@ -903,7 +991,8 @@ def configure_dialog(context):
         "Ragan: 15–600 K. Piecewise Datchi: 15–50 K plateau, 50–296 K cubic, 296–600 K linear.\n"
         "High-temperature Datchi cubic: 296–600 K (source extends to 900 K). No thermal extrapolation.\n"
         "Both temperatures must be within the selected model range. λ₀ = 694.281 nm at 296 K\n"
-        "is the Datchi (2007) reference; it is not derived from any imported spectrum.")
+        "is the Datchi (2007) reference; it is not derived from any imported spectrum.\n"
+        "Shen et al. (2020) give the Ruby2020 λ₀ only as near 694.25 nm at ambient conditions, without a temperature.")
     )
     info.setWordWrap(True)
     layout.addWidget(info)
@@ -913,11 +1002,15 @@ def configure_dialog(context):
     # On tab changes, keep common controls and the complete editable configuration consistent.
     def from_controls():
         current = json.loads(advanced.toPlainText())
-        current.update({key: box.value() for key, box in fields.items()})
+        # The boxes round: keep the exact stored value unless the box shows another one.
+        current.update({key: box.value() for key, box in fields.items()
+                        if key not in current or round(float(current[key]), box.decimals()) != box.value()})
         current.update(
             filename_contains=name.text().strip(),
             thermal_model=combos.currentData(),
             pressure_scale=pressure_scale.currentData(),
+            shared_reference=shared.isChecked(),
+            x_axis_medium=medium.currentData(),
             background_fixed=fixed.isChecked(),
             full_pressure_uncertainty=full.isChecked(),
         )
@@ -936,6 +1029,8 @@ def configure_dialog(context):
                 name.setText(current["filename_contains"])
                 combos.setCurrentIndex(combos.findData(current["thermal_model"]))
                 pressure_scale.setCurrentIndex(pressure_scale.findData(current["pressure_scale"]))
+                shared.setChecked(current["shared_reference"])
+                medium.setCurrentIndex(medium.findData(current["x_axis_medium"]))
                 fixed.setChecked(current["background_fixed"])
                 full.setChecked(current["full_pressure_uncertainty"])
             previous_tab[0] = index
@@ -1075,6 +1170,9 @@ def calculation_fingerprint(context, curve):
     if not configuration["full_pressure_uncertainty"]:
         configuration.pop("uncertainty")
         configuration.pop("full_pressure_uncertainty")  # Preserve fingerprints of existing fit-only calculations.
+    for key in LATER_OPTIONS:
+        if configuration[key] == DEFAULTS[key]:
+            configuration.pop(key)
     payload = {
         "model": model.to_dict() if model else None,
         "resolved": {k: values[k] for k in model.parameter_map(curve.id)} if model else {},
@@ -1585,7 +1683,8 @@ def monitor_panel(context):
                     notes.append(_(meta["instrument_calibration_note"]))
                     summary = _("Last calculation: T = {temperature} K; R1 = {r1} nm.").format(
                         temperature=f"{meta['temperature_K']:.3f}", r1=f"{meta['R1_nm']:.6f}")
-                    self.details.setText("\n".join([summary, _(scale_label), *notes]))
+                    reference = [show(meta, meta["reference_note"])] if meta.get("reference_note") else []
+                    self.details.setText("\n".join([summary, _(scale_label), *reference, *notes]))
                 else:
                     self.result.setText(_("Pressure unavailable"))
                     self.details.setText(show(meta or {}, (meta or {}).get("pressure_error") or (meta or {}).get("error")

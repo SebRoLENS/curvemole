@@ -985,3 +985,68 @@ def test_stored_messages_are_english_and_translated_when_shown(monkeypatch):
     assert ruby.stored_error(meta, error) == "Background bootstrap unavailable. x"
     assert ruby.show(meta, "Background bootstrap unavailable. x") == "IT:Background bootstrap unavailable. IT:x"
     assert ruby.show({}, "Text of an earlier version") == "IT:Text of an earlier version"
+
+
+def test_scale_references_are_stated_and_can_be_shared():
+    mao, shen = ruby.settings(), ruby.settings({"pressure_scale": "ruby2020"})
+    # Same spectrum, two defaults for λ₀: the offset the settings dialog warns about.
+    center = shen["ruby2020_reference_nm"]
+    assert ruby.pressure(center, shen)[0] == pytest.approx(0, abs=1e-9)
+    offset = -ruby.pressure(center, mao)[0]
+    assert ruby.scale_reference_effect(mao) == pytest.approx(offset, rel=1e-3) == pytest.approx(0.085, abs=5e-4)
+    shared = {**shen, "shared_reference": True}
+    assert ruby.scale_reference_effect(shared) == 0
+    assert ruby.pressure(mao["reference_nm"], shared)[0] == pytest.approx(0, abs=1e-9)
+    context, curve, _log = _analysed(pressure_scale="ruby2020")
+    assert ruby.current_result(context, curve)["reference_note"].startswith("Reference: λ₀ = 694.25 nm at 296 K.")
+
+
+@pytest.mark.parametrize("scale", ["mao_1986", "ruby2020"])
+def test_vacuum_axis_is_converted_only_on_request(scale):
+    from curvemole.core.parameters import Parameter
+
+    # He-Ne laser line: 632.9914 nm in vacuum is 632.816 nm in standard air.
+    assert 632.9914 / ruby.air_refractive_index(632.9914) == pytest.approx(632.8163, abs=2e-4)
+    s = ruby.settings({"pressure_scale": scale})
+    vacuum = 696.0 * ruby.air_refractive_index(696.192)
+    assert ruby.pressure(vacuum, s)[0] - ruby.pressure(696.0, s)[0] == pytest.approx(0.53, abs=0.02)
+    converted = {**s, "x_axis_medium": "vacuum"}
+    assert ruby.pressure(vacuum, converted)[0] == pytest.approx(ruby.pressure(696.0, s)[0], abs=1e-6)
+    h = 1e-4
+    slope = (ruby.pressure(vacuum + h, converted)[0] - ruby.pressure(vacuum - h, converted)[0]) / (2 * h)
+    error = ruby.pressure_uncertainty(vacuum, Parameter("center", vacuum, standard_error=0.01), converted)
+    assert error["pressure_std_GPa"] == pytest.approx(slope * 0.01, rel=1e-5)
+
+
+def test_new_options_do_not_make_saved_results_stale():
+    context, curve, _log = _analysed()
+    meta = curve.metadata["ruby_monitor"]
+    for stored in (context.data, meta["settings"], meta["calculated_result"]["settings"]):
+        for key in ruby.LATER_OPTIONS:
+            stored.pop(key, None)
+    assert not ruby.current_result(context, curve)["needs_recalculation"]
+    meta["settings"]["x_axis_medium"] = "vacuum"
+    assert ruby.current_result(context, curve)["needs_recalculation"]
+
+
+def test_settings_dialog_states_the_reference_and_keeps_exact_values():
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QApplication, QCheckBox, QDialogButtonBox, QLabel
+
+    context = PluginContext(Project(), None, (), ruby.OWNER)
+    context.data.update(ruby.settings({"reference_nm": 694.28123456789}))
+    seen = []
+
+    def drive():
+        dialog = QApplication.activeModalWidget()
+        label = dialog.findChild(QLabel, "reference_info")
+        seen.append(label.text())
+        dialog.findChild(QCheckBox, "shared_reference").setChecked(True)
+        seen.append(label.text())
+        dialog.findChild(QDialogButtonBox).button(QDialogButtonBox.StandardButton.Save).click()
+
+    QTimer.singleShot(0, drive)
+    ruby.configure(context)
+    assert "0.086 GPa" in seen[0] and "⚠" in seen[0] and "⚠" not in seen[1]
+    assert context.data["shared_reference"] is True
+    assert context.data["reference_nm"] == 694.28123456789
