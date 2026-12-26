@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialogButtonBox,
@@ -33,10 +31,4 @@ def _name_accept(buttons: QDialogButtonBox, text: str) -> None:
     button = buttons.button(QDialogButtonBox.StandardButton.Ok)
     if button is not None:
         button.setText(text)
-
-
-def np_median(values: Any) -> float:
-    import numpy as np
-
-    return float(np.median(values))
 

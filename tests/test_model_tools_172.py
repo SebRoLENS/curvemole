@@ -139,3 +139,55 @@ def test_a_link_to_a_deleted_source_does_not_offer_another_one_silently(window, 
         assert dialog.mode.currentData() == "advanced"
         assert dialog.selected_link() is None or "gone" in dialog.selected_link()
     dialog.close()
+
+
+def test_manual_points_option_belongs_to_the_form(window):
+    from PySide6.QtWidgets import QFormLayout
+
+    from curvemole.gui.dialogs import AddComponentDialog
+
+    dialog = AddComponentDialog(window.registry, window.curve, window)
+    form = next(layout for layout in dialog.findChildren(QFormLayout)
+                if layout.indexOf(dialog.manual_points) >= 0)
+    assert form.indexOf(dialog.function) >= 0
+    dialog.manual_points.setChecked(True)
+    assert not dialog.parameter_table.isEnabled()
+    dialog.manual_points.setChecked(False)
+    assert dialog.parameter_table.isEnabled()
+    dialog.close()
+
+
+def test_new_spline_nodes_keep_the_shape_already_estimated(window):
+    from PySide6.QtCore import Qt
+
+    from curvemole.gui.dialogs import AddComponentDialog
+
+    dialog = AddComponentDialog(window.registry, window.curve, window)
+    dialog.function.setCurrentIndex(dialog.function.findData("cubic_spline"))
+    dialog.manual_points.setChecked(False)
+    dialog.spline_nodes.setText("0; 2; 4")
+    table = dialog.parameter_table
+    for row, value in enumerate(("10", "20", "40")):
+        table.item(row, 1).setText(value)
+    table.item(1, 4).setCheckState(Qt.CheckState.Checked)
+    dialog.spline_nodes.setText("0; 1; 2; 3; 4")
+    parameters = dialog.component().parameters
+    assert [parameters[f"y{index}"].value for index in range(5)] == [10, 15, 20, 30, 40]
+    assert [parameters[f"y{index}"].fixed for index in range(5)] == [False, False, True, False, False]
+    dialog.close()
+
+
+def test_quick_spline_ignores_masked_points(window):
+    y = np.ones(51)
+    y[0] = 1000.0
+    curve = Curve("spike", window.curve.x, y)
+    window.project.add_curve(curve)
+    window.refresh_all()
+    window._set_active_curve(curve.id)
+    curve.mask_point(float(curve.x[0]))
+    selector = window.quick_function_selector
+    selector.setCurrentIndex(selector.findData("cubic_spline"))
+    window.quick_peak()
+    spline = window.project.model_for(curve.id).components[-1]
+    assert spline.function_id == "cubic_spline"
+    assert max(p.value for p in spline.parameters.values()) == 1.0

@@ -7,17 +7,13 @@ from typing import Any
 import numpy as np
 import pyqtgraph as pg
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox
 
-from curvemole.gui.dialogs import AddComponentDialog
-from curvemole.gui.main_window import MainWindow
 from curvemole.gui.plot import PlotWorkspace
 from curvemole.gui.point_initialisation import (  # noqa: E402,F401 - compatibility re-exports
     initialise_component_from_points,
     manual_points_default,
     minimum_manual_points,
 )
-from curvemole.gui.windowing import transient_widget
 
 
 def _make_mask_visuals_mouse_transparent(workspace: PlotWorkspace) -> None:
@@ -37,49 +33,6 @@ def _make_mask_visuals_mouse_transparent(workspace: PlotWorkspace) -> None:
         if isinstance(item, pg.PlotDataItem):
             item.curve.setAcceptedMouseButtons(no_button)
             item.scatter.setAcceptedMouseButtons(no_button)
-
-
-def _install_add_component_dialog() -> None:
-    if getattr(AddComponentDialog, "_curvemole_manual_points", False):
-        return
-    original_init = AddComponentDialog.__init__
-
-    def init(dialog: AddComponentDialog, *args: Any, **kwargs: Any) -> None:
-        original_init(dialog, *args, **kwargs)
-        dialog.manual_points = QCheckBox(
-            dialog.tr("Initialize from manually selected points on the graph")
-        )
-        dialog.manual_points.setToolTip(
-            dialog.tr(
-                "When enabled, click explicit graph points to initialize the function. "
-                "Parameters created from those points are locked by default."
-            )
-        )
-        # Place the option immediately above the description / dialog buttons.
-        layout = dialog.layout()
-        layout.insertWidget(max(0, layout.count() - 2), dialog.manual_points)
-
-        def sync_default() -> None:
-            definition = dialog.registry.get(dialog.function.currentData())
-            dialog.manual_points.setChecked(manual_points_default(definition))
-
-        dialog.function.currentIndexChanged.connect(lambda *_: sync_default())
-        def sync_parameter_mode(checked):
-            dialog.parameter_table.setEnabled(not checked)
-            dialog.estimate_parameters.setEnabled(not checked and dialog.curve is not None)
-            dialog.reset_parameters.setEnabled(not checked)
-            dialog.options_widget.set_point_mode(checked)
-        dialog.function.currentIndexChanged.connect(lambda *_: sync_parameter_mode(dialog.manual_points.isChecked()))
-        dialog.manual_points.toggled.connect(sync_parameter_mode)
-        sync_default()
-        sync_parameter_mode(dialog.manual_points.isChecked())
-
-    def use_manual_points(dialog: AddComponentDialog) -> bool:
-        return bool(dialog.manual_points.isChecked())
-
-    AddComponentDialog.__init__ = init
-    AddComponentDialog.use_manual_points = use_manual_points
-    AddComponentDialog._curvemole_manual_points = True
 
 
 def _install_plot_workspace() -> None:
@@ -187,105 +140,8 @@ def _install_plot_workspace() -> None:
     PlotWorkspace._curvemole_general_manual_points = True
 
 
-def _install_main_window() -> None:
-    if getattr(MainWindow, "_curvemole_general_manual_points", False):
-        return
-    original_graphical_spline_placed = MainWindow._graphical_spline_placed
-
-    def add_component(window: MainWindow) -> None:
-        if not window._ensure_editable():
-            return
-        if not window.active_curve_id:
-            window._notify(window.tr("Activate a curve first."), warning=True)
-            return
-        curve = window.project.dataset.curve(window.active_curve_id)
-        window.plot_workspace.cancel_placement()
-        with transient_widget(AddComponentDialog(window.registry, curve, window)) as dialog:
-            from curvemole.gui.function_composition import (
-                OPERATORS,
-                operator_available,
-                selected_operator,
-                set_operator,
-            )
-            for index, (operator, _, _) in enumerate(OPERATORS):
-                dialog.operator.model().item(index).setEnabled(operator_available(window, operator))
-            current_operator = selected_operator(window)
-            dialog.operator.setCurrentText(current_operator if operator_available(window, current_operator) else "add")
-            def update_background_option():
-                allowed = dialog.operator.currentText() in {"add", "subtract"}
-                dialog.add_as_background.setEnabled(allowed)
-                if not allowed:
-                    dialog.add_as_background.setChecked(False)
-            dialog.operator.currentIndexChanged.connect(lambda *_: update_background_option())
-            update_background_option()
-            selector = getattr(window, "quick_function_selector", None)
-            if selector is not None:
-                index = dialog.function.findData(selector.currentData())
-                if index >= 0:
-                    dialog.function.setCurrentIndex(index)
-            if dialog.exec() != dialog.DialogCode.Accepted:
-                return
-            try:
-                component = dialog.component()
-                set_operator(window, component.operator)
-                definition = window.registry.get(component.function_id)
-                use_points = bool(dialog.use_manual_points())
-                if definition.kind == "peak":
-                    window.last_peak_function_id = component.function_id
-                    window.settings.setValue("last_peak_function", component.function_id)
-
-                if use_points:
-                    window._pending_component = component
-                    window._pending_component_curve_id = window.active_curve_id
-                    window._pending_manual_points = True
-                    required = minimum_manual_points(component, registry=window.registry)
-                    window.plot_workspace.begin_manual_point_placement(
-                        definition.display_name,
-                        component.function_id,
-                        required,
-                    )
-                    window._notify(window.tr(
-                        "Select explicit graph points, then press Finish. "
-                        "The resulting parameters will be locked by default."
-                    ))
-                    return
-
-                window._pending_manual_points = False
-                window._commit_component(component, window.active_curve_id)
-            except Exception as exc:
-                window._show_error(window.tr("Add component"), exc)
-
-    def graphical_points_placed(window: MainWindow, points: object) -> None:
-        editor = getattr(window, "_function_point_editor", None)
-        if editor is not None and editor.active:
-            editor.finish(points)
-            return
-        if not bool(getattr(window, "_pending_manual_points", False)):
-            original_graphical_spline_placed(window, points)
-            return
-        selected = [(float(x), float(y)) for x, y in list(points)]
-        component = window._pending_component
-        curve_id = window._pending_component_curve_id
-        window._pending_component = None
-        window._pending_component_curve_id = None
-        window._pending_manual_points = False
-        if component is None or curve_id is None:
-            return
-        try:
-            initialise_component_from_points(component, selected, registry=window.registry)
-            window._commit_component(component, curve_id)
-        except Exception as exc:
-            window._show_error(window.tr("Manual-point initialization"), exc)
-
-    MainWindow.add_component = add_component
-    MainWindow._graphical_spline_placed = graphical_points_placed
-    MainWindow._curvemole_general_manual_points = True
-
-
 def install_manual_point_support() -> None:
     """Install the generalized manual-point UI before the main window is built."""
-    _install_add_component_dialog()
     _install_plot_workspace()
-    _install_main_window()
     from curvemole.gui.manual_points_live import _install_live_manual_points
     _install_live_manual_points()

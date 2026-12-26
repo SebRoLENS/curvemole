@@ -863,6 +863,7 @@ class MainWindow(QMainWindow):
         self._startup_pending = False
         self._plugin_startup = None
         self._pending_component: Component | None = None
+        self._pending_manual_points = False
         self._pending_component_curve_id: str | None = None
         # Module-level QSettings name kept as the documented injection point.
         self.settings = QSettings(app_settings.ORGANIZATION, app_settings.APPLICATION)
@@ -2202,29 +2203,6 @@ class MainWindow(QMainWindow):
             self._show_error(self.tr("Edit function points"), exc)
 
     def add_component(self) -> None:
-        """Add a function from the dialog and remember its type for quick add."""
-        previous_pending = self._pending_component
-        previous_selected = self.selected_component_id
-        self._add_component_from_dialog()
-        function_id: str | None = None
-        pending = self._pending_component
-        if pending is not None and pending is not previous_pending:
-            function_id = pending.function_id
-        elif (
-            self.active_curve_id
-            and self.selected_component_id
-            and self.selected_component_id != previous_selected
-        ):
-            try:
-                function_id = self.project.model_for(self.active_curve_id).component(
-                    self.selected_component_id
-                ).function_id
-            except KeyError:
-                function_id = None
-        if function_id:
-            self._remember_quick_function(function_id)
-
-    def _add_component_from_dialog(self) -> None:
         if not self._ensure_editable():
             return
         if not self.active_curve_id:
@@ -2233,31 +2211,51 @@ class MainWindow(QMainWindow):
         curve = self.project.dataset.curve(self.active_curve_id)
         self.plot_workspace.cancel_placement()
         with transient_widget(AddComponentDialog(self.registry, curve, self)) as dialog:
+            from curvemole.gui.function_composition import (
+                OPERATORS,
+                operator_available,
+                selected_operator,
+                set_operator,
+            )
+            for index, (operator, _symbol, _label) in enumerate(OPERATORS):
+                dialog.operator.model().item(index).setEnabled(operator_available(self, operator))
+            current_operator = selected_operator(self)
+            dialog.operator.setCurrentText(current_operator if operator_available(self, current_operator) else "add")
+
+            def update_background_option() -> None:
+                allowed = dialog.operator.currentText() in {"add", "subtract"}
+                dialog.add_as_background.setEnabled(allowed)
+                if not allowed:
+                    dialog.add_as_background.setChecked(False)
+
+            dialog.operator.currentIndexChanged.connect(lambda *_: update_background_option())
+            update_background_option()
+            selector = getattr(self, "quick_function_selector", None)
+            if selector is not None:
+                index = dialog.function.findData(selector.currentData())
+                if index >= 0:
+                    dialog.function.setCurrentIndex(index)
             if dialog.exec() != dialog.DialogCode.Accepted:
                 return
             try:
                 component = dialog.component()
+                set_operator(self, component.operator)
                 definition = self.registry.get(component.function_id)
                 if definition.kind == "peak":
                     self.last_peak_function_id = component.function_id
                     self.settings.setValue("last_peak_function", component.function_id)
+                self._pending_manual_points = dialog.use_manual_points()
+                if self._pending_manual_points:
+                    from curvemole.gui.point_initialisation import minimum_manual_points
+
                     self._pending_component = component
                     self._pending_component_curve_id = self.active_curve_id
-                    self.plot_workspace.begin_peak_placement(definition.display_name)
-                    self._notify(
-                        self.tr("Click the peak centre and drag horizontally to set its initial FWHM.")
-                    )
-                    return
-                if component.function_id == "cubic_spline":
-                    self._pending_component = component
-                    self._pending_component_curve_id = self.active_curve_id
-                    self.plot_workspace.begin_spline_placement(definition.display_name)
-                    self._notify(
-                        self.tr(
-                            "Click background points anywhere on the graph, including masked regions; "
-                            "finish after at least two points. Spline nodes are locked by default."
-                        )
-                    )
+                    self.plot_workspace.begin_manual_point_placement(
+                        definition.display_name, component.function_id,
+                        minimum_manual_points(component, registry=self.registry))
+                    self._notify(self.tr(
+                        "Select explicit graph points, then press Finish. "
+                        "The resulting parameters will be locked by default."))
                     return
                 self._commit_component(component, self.active_curve_id)
             except Exception as exc:
@@ -2300,18 +2298,36 @@ class MainWindow(QMainWindow):
             self._show_error(self.tr("Place peak"), exc)
 
     def _graphical_spline_placed(self, points: object) -> None:
+        """Points finished on the graph: edited, manual initialization or spline nodes."""
+        editor = getattr(self, "_function_point_editor", None)
+        if editor is not None and editor.active:
+            editor.finish(points)
+            return
         selected = [(float(x), float(y)) for x, y in list(points)]
         component = self._pending_component
         curve_id = self._pending_component_curve_id
+        manual = self._pending_manual_points
         self._pending_component = None
         self._pending_component_curve_id = None
+        self._pending_manual_points = False
         if component is None or curve_id is None:
             return
         try:
-            initialise_spline_component(component, selected, registry=self.registry)
+            if manual:
+                from curvemole.gui.point_initialisation import (
+                    _normalise_points,
+                    _set_stored_points,
+                    initialise_component_from_points,
+                )
+
+                _set_stored_points(component, _normalise_points(selected))
+                initialise_component_from_points(component, selected, registry=self.registry)
+            else:
+                initialise_spline_component(component, selected, registry=self.registry)
             self._commit_component(component, curve_id)
         except Exception as exc:
-            self._show_error(self.tr("Place spline background"), exc)
+            self._show_error(
+                self.tr("Manual-point initialization") if manual else self.tr("Place spline background"), exc)
 
     def _graphical_placement_cancelled(self) -> None:
         if self._pending_component is not None:

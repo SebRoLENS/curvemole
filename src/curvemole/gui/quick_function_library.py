@@ -415,7 +415,7 @@ def _quick_add_function(window: MainWindow) -> None:
 
             if not _quick_add_option(window, function_id, "manual_points"):
                 curve = window.project.dataset.curve(window.active_curve_id)
-                finite = np.isfinite(curve.x) & np.isfinite(curve.y)
+                finite = np.isfinite(curve.x) & np.isfinite(curve.y) & ~curve.effective_mask
                 if not np.any(finite):
                     raise ValueError(window.tr("The active curve has no usable points."))
                 xs = curve.x[finite]
@@ -507,6 +507,9 @@ def _find_peaks(window: MainWindow) -> None:
         0,
     )
     function_names = [_(definition.display_name) for definition in peak_definitions]
+    # The dialog returns a text: functions with the same name need distinct ones.
+    function_names = [name if function_names.count(name) == 1 else f"{name} ({definition.identifier})"
+                      for name, definition in zip(function_names, peak_definitions, strict=True)]
     with transient_widget(QInputDialog(window)) as chooser:
         chooser.setWindowTitle(window.tr("Find Peaks — Function"))
         chooser.setLabelText(window.tr("Function to use for detected peaks:"))

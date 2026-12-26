@@ -33,7 +33,6 @@ from curvemole.gui.dialogs._shared import (  # noqa: F401
     _name_accept,
     _set_list_checked,
     _set_table_checked,
-    np_median,
 )
 from curvemole.gui.dialogs.about_dialog import AboutDialog  # noqa: F401
 from curvemole.gui.dialogs.add_component_dialog import AddComponentDialog  # noqa: F401
