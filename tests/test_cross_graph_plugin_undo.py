@@ -167,3 +167,66 @@ def test_plugin_services_native_commands_survive_full_graph_restores(cross_windo
         np.testing.assert_array_equal(restored.y, np.full(9, 50.))
     else:
         assert restored.active_mask == "edited"
+
+
+def acquisition(name, results=False):
+    project = Project(name)
+    project.add_series(Series(name, [Curve(name, np.arange(5.), np.arange(5.))]))
+    if results:
+        curve = project.curves[0].id
+        project.results = {"fit_by_curve": {curve: {"values": np.arange(3.)}}, "note": {"values": np.arange(2.)}}
+    return project
+
+
+def test_import_into_a_series_can_be_redone_after_a_plugin_undo(cross_window):
+    window, curves, _ = cross_window
+    destination = window.project.dataset.series[0]
+    window.project.results["fit_by_curve"] = {curves[0]: {"values": np.arange(2.)}}
+    window.folder_import.commit(acquisition("added", results=True), destination=destination, automatic=False)
+    added = destination.curves[-1].id
+    plugin_checkpoint(window)
+    window.undo_stack.undo()
+    assert [curve.id for curve in window.project.curves] == curves
+    assert set(window.project.results["fit_by_curve"]) == {curves[0]} and "note" not in window.project.results
+    window.undo_stack.redo()
+    assert [curve.id for curve in window.project.dataset.series[0].curves] == [curves[0], added]
+    assert set(window.project.results["fit_by_curve"]) == {curves[0], added}
+    assert window.active_curve_id == added
+    assert set(window.project.models) == {*curves, added}
+
+
+def test_plugin_undo_keeps_the_project_file_and_changes_made_outside_undo(cross_window, tmp_path, monkeypatch):
+    """After Save As, Undo must not point Save back at the original file."""
+    window, curves, _ = cross_window
+    old, new = tmp_path / "old.fitproj", tmp_path / "new.fitproj"
+    window.project.path = old
+    assert window.save_project()
+    window._manual_save_controller.wait()
+    original = old.read_bytes()
+    window.project.ui_state["display_scope"] = "project"
+
+    def change(context):
+        context.data["checkpoint"] = True
+        context.project.ui_state["from_plugin"] = 1
+        context.project.curves[0].name = "changed"
+
+    window.plugin_host.run(Contribution(OWNER, OWNER + ":change", "Change", "actions", change))
+    monkeypatch.setattr("curvemole.gui.main_window.QFileDialog.getSaveFileName", lambda *args: (str(new), ""))
+    assert window.save_project(save_as=True)
+    window._manual_save_controller.wait()
+    window.project.name = "Renamed"
+    window.project.ui_state["display_scope"] = "selected"
+    window.project.ui_state["mask_transfer_tolerance"] = 0.5
+    for undone in (True, False):
+        window.undo_stack.undo() if undone else window.undo_stack.redo()
+        project = window.project
+        assert (project.path, project.name) == (new, "Renamed")
+        assert project.ui_state["display_scope"] == "selected"
+        assert project.ui_state["mask_transfer_tolerance"] == 0.5
+        assert ("from_plugin" in project.ui_state) is not undone
+        assert ("checkpoint" in project.ui_state["plugin_data"].get(OWNER, {})) is not undone
+        assert project.dataset.curve(curves[0]).name == ("source" if undone else "changed")
+    window.undo_stack.undo()
+    assert window.save_project()
+    window._manual_save_controller.wait()
+    assert old.read_bytes() == original

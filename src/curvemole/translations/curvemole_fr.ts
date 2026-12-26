@@ -2125,7 +2125,7 @@ Approuver et exécuter ce plugin maintenant ?</translation>
     </message>
     <message>
         <source>Activate the paused spectrum, or a fitted spectrum earlier in this sequence, before continuing.</source>
-        <translation type="unfinished"></translation>
+        <translation>Avant de continuer, activez le spectre en pause ou un spectre déjà ajusté situé plus tôt dans cette séquence.</translation>
     </message>
     <message>
         <source>Sequential fit completed: no remaining spectra.</source>
@@ -2188,9 +2188,9 @@ Approuver et exécuter ce plugin maintenant ?</translation>
     </message>
     <message numerus="yes">
         <source>Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own values and started from them, not from the previous spectrum. Remove them from the targets to propagate the source values.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Ajustement terminé. Sur %n spectre, les fonctions copiées existaient déjà : elles ont conservé leurs propres valeurs et sont parties de celles-ci, et non du spectre précédent. Supprimez-les des cibles pour propager les valeurs de la source.</numerusform>
+            <numerusform>Ajustement terminé. Sur %n spectres, les fonctions copiées existaient déjà : elles ont conservé leurs propres valeurs et sont parties de celles-ci, et non du spectre précédent. Supprimez-les des cibles pour propager les valeurs de la source.</numerusform>
         </translation>
     </message>
     <message>
@@ -5090,7 +5090,7 @@ Les options d’affichage ne changent que l’affichage.</translation>
     </message>
     <message>
         <source>{verdict} {caveat}</source>
-        <translation type="unfinished"></translation>
+        <translation>{verdict} {caveat}</translation>
     </message>
     <message>
         <source>Next: “{name}” with Δ{criterion} = {delta} ({support}) and ΔBIC = {bic} ({evidence}).</source>
@@ -6425,13 +6425,15 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
     </message>
     <message>
         <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
-        <translation type="unfinished"></translation>
+        <translation>Autorisations : aucune. Le plugin ne déclare aucun accès au système ; CurveMole bloque l’utilisation du réseau, le lancement de programmes et les modifications de fichiers non déclarés à titre de garde-fou, et non comme un bac à sable de sécurité.</translation>
     </message>
     <message>
         <source>Permissions requested:
 {permissions}
 CurveMole enforces this list as a safety check, not as a security sandbox.</source>
-        <translation type="unfinished"></translation>
+        <translation>Autorisations demandées :
+{permissions}
+CurveMole applique cette liste à titre de garde-fou, et non comme un bac à sable de sécurité.</translation>
     </message>
     <message>
         <source>The plugin plot session is no longer current.</source>
@@ -6543,7 +6545,7 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
-        <translation type="unfinished"></translation>
+        <translation>Autorisations : non indiquées dans le catalogue ; vous les examinerez avant l’exécution du plugin.</translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6752,7 +6754,11 @@ Installer cette mise à jour et faire confiance à ses autorisations ?</transl
 {requested}
 
 Install this plugin and trust its permissions?</source>
-        <translation type="unfinished"></translation>
+        <translation>Le catalogue n’indique pas les autorisations de {plugin}. Son manifeste déclare :
+
+{requested}
+
+Installer ce plugin et accepter ses autorisations ?</translation>
     </message>
     <message>
         <source>Could not load the catalog: {error}</source>
@@ -6772,7 +6778,7 @@ Install this plugin and trust its permissions?</source>
     </message>
     <message>
         <source>Installation cancelled: its permissions were not approved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Installation annulée : ses autorisations n’ont pas été approuvées.</translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>
@@ -7326,7 +7332,7 @@ Le projet d’origine ne sera pas écrasé. Décider plus tard conserve cette pr
     </message>
     <message>
         <source>The normalized change cannot exceed 200 %; at 200 % this monitor never pauses.</source>
-        <translation type="unfinished"></translation>
+        <translation>La variation normalisée ne peut pas dépasser 200 % ; à 200 %, ce contrôle ne met jamais en pause.</translation>
     </message>
     <message>
         <source>Maximum normalized parameter change</source>
@@ -7870,11 +7876,11 @@ Le projet d’origine ne sera pas écrasé. Décider plus tard conserve cette pr
     </message>
     <message>
         <source>XLSX writes one workbook per spectrum with a Data sheet and a Provenance sheet (axis units, source file and instrument metadata).</source>
-        <translation>XLSX écrit un classeur par spectre avec une feuille Données et une feuille Provenance (unités des axes, fichier source et métadonnées de l’instrument).</translation>
+        <translation>XLSX écrit un classeur par spectre avec une feuille Data et une feuille Provenance (unités des axes, fichier source et métadonnées de l’instrument).</translation>
     </message>
     <message>
         <source>Each output is named &lt;spectrum&gt;_curvemole.&lt;original extension&gt;. The original delimiter is retained when possible; otherwise a tab-delimited table is used.</source>
-        <translation>Chaque sortie est nommée &lt;spectrum&gt;_curvemole.&lt;original extension&gt;. Le délimiteur d’origine est conservé lorsque c’est possible ; sinon, un tableau délimité par des tabulations est utilisé.</translation>
+        <translation>Chaque sortie est nommée &lt;spectre&gt;_curvemole.&lt;extension d’origine&gt;. Le délimiteur d’origine est conservé lorsque c’est possible ; sinon, un tableau délimité par des tabulations est utilisé.</translation>
     </message>
     <message>
         <source>Choose export folder</source>
@@ -8297,7 +8303,7 @@ Résultat terminé précédent conservé : {summary}</translation>
     </message>
     <message>
         <source>The release download is not a trusted GitHub release file.</source>
-        <translation type="unfinished"></translation>
+        <translation>Le téléchargement n’est pas un fichier de version GitHub de confiance.</translation>
     </message>
     <message>
         <source>The running CurveMole executable could not be identified.</source>
@@ -8345,7 +8351,7 @@ Résultat terminé précédent conservé : {summary}</translation>
     </message>
     <message>
         <source>The downloaded update is larger than the release declares.</source>
-        <translation type="unfinished"></translation>
+        <translation>La mise à jour téléchargée est plus volumineuse que ce que la version déclare.</translation>
     </message>
     <message>
         <source>The downloaded update could not be located.</source>
@@ -8357,11 +8363,11 @@ Résultat terminé précédent conservé : {summary}</translation>
     </message>
     <message>
         <source>The downloaded update does not have the size the release declares.</source>
-        <translation type="unfinished"></translation>
+        <translation>La mise à jour téléchargée n’a pas la taille déclarée par la version.</translation>
     </message>
     <message>
         <source>The update was redirected away from GitHub&apos;s release servers.</source>
-        <translation type="unfinished"></translation>
+        <translation>La mise à jour a été redirigée hors des serveurs de versions de GitHub.</translation>
     </message>
     <message>
         <source>Could not check for CurveMole updates: {error}</source>
