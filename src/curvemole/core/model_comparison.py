@@ -989,7 +989,10 @@ def compare_candidates(
                          "correlated uncertainties)")]
         chi = item.chi_square
         dof = item.n - item.k
-        raw.append((item, reasons, criteria, chi / dof if chi is not None and dof > 0 else None))
+        # As in the fit statistics: without an absolute noise scale chi-square / dof
+        # is only a residual variance, not a measure of the goodness of fit.
+        absolute = item.fingerprint.noise_scale_known and item.fingerprint.loss == "linear"
+        raw.append((item, reasons, criteria, chi / dof if absolute and chi is not None and dof > 0 else None))
     comparable = [entry for entry in raw if not entry[1]]
     criterion = resolve_akaike_criterion([entry[0] for entry in comparable] or list(candidates), akaike)
 
