@@ -25,7 +25,17 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-from PySide6.QtCore import QT_TR_NOOP, QEvent, QObject, QPoint, QPointF, QSize, Qt, Signal
+from PySide6.QtCore import (
+    QT_TR_NOOP,
+    QEvent,
+    QObject,
+    QPoint,
+    QPointF,
+    QSignalBlocker,
+    QSize,
+    Qt,
+    Signal,
+)
 from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
@@ -478,9 +488,10 @@ class FunctionPickerWidget(QWidget):
             for item in members:
                 self._leaf(group, item, hidden=bool(query) and (
                     item.identifier in hidden or category in hidden_categories))
-        for index in range(self.tree.topLevelItemCount()):
-            group = self.tree.topLevelItem(index)
-            group.setExpanded(bool(query) or group.text(0) not in self._collapsed)
+        with QSignalBlocker(self.tree):  # a search opens every group: not the user's choice
+            for index in range(self.tree.topLevelItemCount()):
+                group = self.tree.topLevelItem(index)
+                group.setExpanded(bool(query) or group.text(0) not in self._collapsed)
         target = self._find_leaf(previous) if not query else None
         self.tree.setCurrentItem(target or self._first_leaf())
         self._show_preview(self.tree.currentItem())
@@ -709,7 +720,8 @@ class FunctionComboBox(QComboBox):
     ``currentIndexChanged``…), so existing code and tests keep working.
     ``set_definitions_provider`` supplies the function definitions shown in the
     picker; otherwise the combo's own entries are used. ``pickerActivated`` is
-    emitted after Enter or a double click (the host may then add the function).
+    emitted after Enter (the host may then add the function); a click only
+    chooses, and closes the drop-down.
     """
 
     pickerChosen = Signal(str)

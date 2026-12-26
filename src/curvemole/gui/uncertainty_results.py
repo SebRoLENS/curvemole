@@ -123,7 +123,8 @@ class UncertaintyResults(QWidget):
         rows = summarize(self.project, baseline, analysis, self.method)
         rows = [row for row in rows if row["path"].startswith(self.curve_id + ".")]
         confidence = analysis.get("confidence_level", baseline.get("settings", {}).get("confidence_level", .95))
-        text = self.tr("{method} · {confidence:.1%} confidence").format(
+        text = (self.tr("{method} · {confidence:.1%} credible intervals") if self.method == "mcmc"
+                else self.tr("{method} · {confidence:.1%} confidence")).format(
             method=_(METHOD_LABELS[self.method]), confidence=confidence)
         configuration = analysis.get("configuration", {})
         adaptive = configuration.get("adaptive")

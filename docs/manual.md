@@ -2945,7 +2945,7 @@ one in **Function details** open the same picker. Functions are grouped by categ
 kinetics, Backgrounds & baselines, Growth & other, Custom & plugins). Type to filter by
 name, alias, keyword or category, for example `xps`, `raman`, `asym` or `decay`;
 the arrow keys move through the matches. In the toolbar picker, a click selects
-the function and **Enter** or a double click selects it and adds it at once.
+the function and closes the picker; **Enter** selects it and adds it at once.
 
 Click the star beside a function to add it to **Favourites**, shown at the top
 together with the five **Recently used** functions. The side pane shows a small
