@@ -113,6 +113,8 @@ class BackgroundAlgorithm:
     parameters: tuple[AlgorithmParameter, ...]
     doc: MethodDoc
     uses_window: bool = False
+    #: The function accepts ``notes``, a list that receives warnings about the result.
+    reports: bool = False
 
     def parameter(self, name: str) -> AlgorithmParameter:
         for parameter in self.parameters:
@@ -191,6 +193,16 @@ class _Whittaker:
     """Solve ``(W + lam DᵀD) z = W y`` repeatedly for changing weights."""
 
     def __init__(self, x: np.ndarray, lam: float, order: int = 2) -> None:
+        # The baseline is a function of x: rows that share an x are observations
+        # of the same value. Solving on the distinct x keeps the penalty right
+        # (one repeated x would make a non-uniform grid look uniform).
+        distinct, groups = np.unique(x, return_inverse=True)
+        self.groups = groups if len(distinct) < len(x) else None
+        if len(distinct) <= order:
+            raise DataValidationError(
+                _("Automatic background estimation needs at least {minimum} usable points.").format(
+                    minimum=order + 1))
+        x = distinct
         self.n = len(x)
         self.order = order
         penalty = (_difference_matrix(x, order).T @ _difference_matrix(x, order)).tocsr() * float(lam)
@@ -202,18 +214,24 @@ class _Whittaker:
             self.bands[order - offset, offset:] = diagonal
 
     def solve(self, weights: np.ndarray, y: np.ndarray) -> np.ndarray:
+        if self.groups is None:
+            return self._solve(weights, weights * y)
+        return self._solve(np.bincount(self.groups, weights, self.n),
+                           np.bincount(self.groups, weights * y, self.n))[self.groups]
+
+    def _solve(self, weights: np.ndarray, weighted: np.ndarray) -> np.ndarray:
         from scipy.linalg import LinAlgError, solveh_banded
 
         bands = self.bands.copy()
         bands[self.order] += weights
         try:
-            return solveh_banded(bands, weights * y, check_finite=False)
+            return solveh_banded(bands, weighted, check_finite=False)
         except (LinAlgError, ValueError):
             from scipy import sparse
             from scipy.sparse.linalg import spsolve
 
             matrix = (self.penalty + sparse.diags(weights)).tocsc()
-            return np.asarray(spsolve(matrix, weights * y), dtype=float)
+            return np.asarray(spsolve(matrix, weighted), dtype=float)
 
 
 def _require_points(used: np.ndarray, minimum: int = 3) -> None:
@@ -244,7 +262,7 @@ def _als(x, y, used, *, lam=1e5, p=0.01, max_iterations=50):
     return baseline
 
 
-def _arpls(x, y, used, *, lam=1e6, ratio=1e-3, max_iterations=100):
+def _arpls(x, y, used, *, lam=1e6, ratio=1e-3, max_iterations=100, notes=None):
     _require_points(used)
     solver = _Whittaker(x, lam)
     data = np.where(used, y, 0.0)
@@ -266,7 +284,25 @@ def _arpls(x, y, used, *, lam=1e6, ratio=1e-3, max_iterations=100):
         baseline = solver.solve(weights, data)
         if change < ratio:
             break
+    if notes is not None:
+        _check_arpls_weights(weights[used], notes)
     return baseline
+
+
+def _check_arpls_weights(weights: np.ndarray, notes: list[str]) -> None:
+    """Warn about the known collapse of arPLS on low-noise data with a stiff baseline.
+
+    The width of its logistic weight comes from the points below the baseline.
+    When the misfit of a stiff baseline exceeds the noise, whole stretches of
+    real background count as peaks and are ignored.
+    """
+    edge = max(5, len(weights) // 50)
+    ends_ignored = len(weights) > 4 * edge and (
+        np.all(weights[:edge] < 0.01) or np.all(weights[-edge:] < 0.01))
+    if np.mean(weights > 0.5) < 0.25 or ends_ignored:
+        notes.append(_("arPLS treated a large part of the spectrum, or one of its ends, as peaks. This happens "
+                       "when the data have little noise and the baseline is too stiff to follow the background. "
+                       "Check the preview; if it leaves the data, reduce λ or use ALS."))
 
 
 def _airpls(x, y, used, *, lam=1e5, order=2, max_iterations=50):
@@ -274,7 +310,12 @@ def _airpls(x, y, used, *, lam=1e5, order=2, max_iterations=50):
     solver = _Whittaker(x, lam, int(order))
     data = np.where(used, y, 0.0)
     weights = used.astype(float)
-    total = float(np.sum(np.abs(data[used]))) or 1.0
+    # The reference implementation stops when the negative residuals fall below
+    # 0.001 * sum(|y|), which assumes a signal that starts near zero. On a detector
+    # pedestal that is true at once and the plain smoother, which crosses the peaks,
+    # would be returned. Measuring y from its minimum makes the result independent
+    # of a constant offset (Zhang, Chen & Liang 2010; github.com/zmzhang/airPLS).
+    total = float(np.sum(data[used] - np.min(data[used]))) or 1.0
     baseline = solver.solve(weights, data)
     indices = np.flatnonzero(used)
     for iteration in range(1, int(max_iterations) + 1):
@@ -351,8 +392,12 @@ def _rolling_ball(x, y, used, *, radius=50.0, shape="ball", smoothing=0.0):
         height = float(radius) * (float(np.ptp(values)) or 1.0) / span_x
         structure = height * np.sqrt(np.clip(1 - (offsets / half) ** 2, 0, None))
         structure -= structure.max()
-    eroded = grey_erosion(values, structure=structure, mode="nearest")
-    opened = grey_dilation(eroded, structure=structure, mode="nearest")
+    # Extend the data once, before both steps. Letting each filter extend its own
+    # input would continue the already lowered erosion past the ends, and the
+    # result would drop below a background that rises towards an end.
+    extended = np.pad(values, 2 * half, mode="edge")
+    eroded = grey_erosion(extended, structure=structure, mode="nearest")
+    opened = grey_dilation(eroded, structure=structure, mode="nearest")[2 * half:-2 * half]
     if window == 1:
         return opened
     # ...and smoothing afterwards removes the corners of the opening.
@@ -369,9 +414,9 @@ def _window_indices(x, start, end):
     return inside[0], inside[-1]
 
 
-def _end_intensity(values, index, average, toward):
-    """Mean intensity of ``average`` points starting at ``index`` going inward."""
-    count = max(1, int(average))
+def _end_intensity(values, index, average, toward, window):
+    """Mean of ``average`` points from ``index`` inward, at most half of the ``window`` points."""
+    count = max(1, min(int(average), window // 2))
     if toward > 0:
         segment = values[index:index + count]
     else:
@@ -380,16 +425,17 @@ def _end_intensity(values, index, average, toward):
 
 
 def _shirley(x, y, used, *, start=None, end=None, energy_scale="binding", average=1,
-             max_iterations=50, tolerance=1e-9):
+             max_iterations=50, tolerance=1e-9, notes=None):
     _require_points(used)
     values = _fill_excluded(x, y, used)
     first, last = _window_indices(x, start, end)
     xs = x[first:last + 1]
     ys = values[first:last + 1]
-    left = _end_intensity(values, first, average, +1)
-    right = _end_intensity(values, last, average, -1)
+    left = _end_intensity(values, first, average, +1, len(xs))
+    right = _end_intensity(values, last, average, -1, len(xs))
     background = np.full_like(ys, left)
     span = float(np.ptp(ys)) or 1.0
+    change = 0.0
     for _iteration in range(int(max_iterations)):
         signal = ys - background
         # Cumulative trapezoidal areas from each end.
@@ -398,17 +444,31 @@ def _shirley(x, y, used, *, start=None, end=None, energy_scale="binding", averag
         total = cumulative[-1]
         if total == 0:
             break
-        if energy_scale == "binding":
-            # Inelastic losses appear at higher binding energy: the background at
-            # E is proportional to the peak area at lower binding energy.
-            updated = left + (right - left) * cumulative / total
-        else:
-            # Kinetic energy: losses appear at lower kinetic energy.
-            updated = right + (left - right) * (total - cumulative) / total
+        # Losses appear at higher binding (lower kinetic) energy, and the background
+        # is proportional to the peak area on the other side. With both ends fixed
+        # to the data, the two energy scales give this same expression: the data
+        # decide on which side the step rises.
+        updated = left + (right - left) * cumulative / total
         change = float(np.max(np.abs(updated - background)))
         background = updated
         if change <= tolerance * span:
             break
+    margin = 0.05 * span
+    if not np.all((background >= ys.min() - margin) & (background <= ys.max() + margin)):
+        # The iteration divides by the net peak area, which noise can bring close to zero.
+        raise DataValidationError(
+            _("The Shirley background leaves the range of the data: the peak is too weak for this window. "
+              "Use a narrower window around the peak and average more end points."))
+    if notes is not None:
+        if change > 1e-3 * span:
+            notes.append(_("The Shirley background had not converged after {count} iterations. Use a narrower "
+                           "window, average more end points or allow more iterations.").format(
+                               count=int(max_iterations)))
+        rise = right - left if energy_scale == "binding" else left - right
+        if rise < -margin:
+            notes.append(_("The step in the data goes the opposite way to the one expected for this energy "
+                           "scale: inelastic losses raise the background at higher binding energy (lower "
+                           "kinetic energy). Check the window and the energy scale."))
     result = np.empty_like(values)
     result[:first] = left
     result[last + 1:] = right
@@ -466,7 +526,7 @@ def _tougaard_integral(xs, signal, C, D, variant, *, binding):
 
 
 def _tougaard(x, y, used, *, start=None, end=None, energy_scale="binding", variant="2",
-              B=2866.0, C=1643.0, D=1.0, fit_B=True, average=1):
+              B=2866.0, C=1643.0, D=1.0, fit_B=True, average=1, notes=None):
     _require_points(used)
     values = _fill_excluded(x, y, used)
     first, last = _window_indices(x, start, end)
@@ -474,11 +534,11 @@ def _tougaard(x, y, used, *, start=None, end=None, energy_scale="binding", varia
     ys = values[first:last + 1]
     widths = _cell_widths(xs)
     if energy_scale == "binding":
-        reference = _end_intensity(values, first, average, +1)
-        target = _end_intensity(values, last, average, -1)
+        reference = _end_intensity(values, first, average, +1, len(xs))
+        target = _end_intensity(values, last, average, -1, len(xs))
     else:
-        reference = _end_intensity(values, last, average, -1)
-        target = _end_intensity(values, first, average, +1)
+        reference = _end_intensity(values, last, average, -1, len(xs))
+        target = _end_intensity(values, first, average, +1, len(xs))
     signal = (ys - reference) * widths
     integral = _tougaard_integral(xs, signal, C, D, variant, binding=energy_scale == "binding")
     if fit_B:
@@ -487,6 +547,12 @@ def _tougaard(x, y, used, *, start=None, end=None, energy_scale="binding", varia
     else:
         scale = float(B)
     background = reference + scale * integral
+    if notes is not None and variant == "3" and D < 0.01 * C and xs[-1] - xs[0] > math.sqrt(C):
+        # Published sets have D/C between 0.02 (aluminium) and 0.8 (polymers).
+        notes.append(_("With D = {D:g} and C = {C:g} the three-parameter cross-section is a narrow resonance at an "
+                       "energy loss of {loss:.1f} eV, which adds an artificial peak to the background. Use a "
+                       "published set, for example B = 434, C = 551, D = 436 for polymers.").format(
+                           D=D, C=C, loss=math.sqrt(C)))
     result = np.empty_like(values)
     if energy_scale == "binding":
         result[:first] = reference
@@ -542,11 +608,13 @@ _ARPLS_DOC = MethodDoc(
     good_for=[
         "Raman with fluorescence when the noise is significant",
         "FTIR, NIR and UV-Vis baselines with smooth curvature",
-        "A robust default for most smooth backgrounds",
+        "A good first choice for smooth backgrounds measured with visible noise",
     ],
     avoid_when=[
         "Step-like backgrounds (XPS): use Shirley or Tougaard",
         "Very dense, overlapping peaks that leave almost no baseline points",
+        "Data with little noise and a strongly curved background: a stiff baseline then ignores real "
+        "background (a warning is shown); reduce λ or use ALS",
     ],
     parameters={
         "lam": "Smoothness λ; larger values give a stiffer baseline.",
@@ -577,7 +645,8 @@ _AIRPLS_DOC = MethodDoc(
         "max_iterations": "Maximum number of iterations.",
     },
     typical_values={"lam": "1e3 to 1e7 (start at 1e5)", "order": "2", "max_iterations": "15 to 50"},
-    notes=[_MASK_NOTE],
+    notes=[_MASK_NOTE, "The stopping rule measures the signal from its minimum, so a constant detector offset "
+                       "does not change the result."],
     references=["Z.-M. Zhang, S. Chen, Y.-Z. Liang, Baseline correction using adaptive iteratively reweighted "
                 "penalized least squares, Analyst 135 (2010) 1138-1146."],
 )
@@ -585,28 +654,30 @@ _AIRPLS_DOC = MethodDoc(
 _SNIP_DOC = MethodDoc(
     title="SNIP (statistics-sensitive non-linear iterative peak clipping)",
     summary=("Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is "
-             "lower, for p = 1 … half width. Peaks narrower than the clipping window are removed; broader "
-             "structure is kept as background."),
+             "lower, for p = 1 … half width. Peaks narrower than the clipping window are removed. The passes add "
+             "up: broader structure is lowered too, more so with a larger half width or a finer x step."),
     good_for=[
         "XRF, gamma and other counting spectra with many peaks on a continuum",
-        "XRD patterns with an amorphous hump or air-scatter background",
         "Fast estimates with a single intuitive width parameter",
     ],
     avoid_when=[
         "Peaks are broader than the background structure",
+        "A broad hump must be kept as background (amorphous XRD halo): use a rolling ball with smoothing",
+        "Spectra measured with different x steps are to be compared",
         "The background has sharp steps (XPS)",
     ],
     parameters={
         "half_width": "Clipping half-width in x units. Choose about the full width of the broadest peak "
                       "(it is converted to points with the median spacing).",
         "lls": "Apply the log-log-square-root transform first. It compresses the dynamic range of counting "
-               "data and is recommended for XRF and gamma spectra.",
+               "data and is recommended for XRF and gamma spectra. It is meant for counts: on normalised or "
+               "very small values it has almost no effect.",
         "decreasing": "Run the window from wide to narrow instead of narrow to wide (smoother result for "
                       "noisy data).",
         "smoothing": "Width of a moving average applied before clipping, in x units (0 = none). Without "
                      "it the baseline follows the lower edge of the noise.",
     },
-    typical_values={"half_width": "1 to 3 × the FWHM of the broadest peak", "lls": "on for counts",
+    typical_values={"half_width": "about 1 × the FWHM of the broadest peak", "lls": "on for counts",
                     "decreasing": "off", "smoothing": "0 to the FWHM of the narrowest peak"},
     notes=[_MASK_NOTE],
     references=[
@@ -667,9 +738,10 @@ _SHIRLEY_DOC = MethodDoc(
     parameters={
         "start": "Lower x end of the window (drag on the plot or type a value); empty = first point.",
         "end": "Upper x end of the window; empty = last point.",
-        "energy_scale": "‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. This sets on "
-                        "which side the loss step rises.",
-        "average": "Number of points averaged at each window end to reduce noise.",
+        "energy_scale": "‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. It does not "
+                        "change the background, which joins both window ends whatever the scale; it only "
+                        "serves to warn when the step goes the wrong way.",
+        "average": "Number of points averaged at each window end to reduce noise (at most half the window).",
         "max_iterations": "Maximum Shirley iterations.",
     },
     typical_values={"start": "a few eV below the peak", "end": "a few eV above the peak",
@@ -706,12 +778,15 @@ _TOUGAARD_DOC = MethodDoc(
         "C": "Cross-section parameter C in eV² (universal: 1643; polymers 3-parameter: 551).",
         "D": "Cross-section parameter D in eV² for the 3-parameter form (polymers: 436).",
         "fit_B": "Choose B so that the background meets the data at the far window end.",
-        "average": "Number of points averaged at each window end.",
+        "average": "Number of points averaged at each window end (at most half the window).",
     },
     typical_values={"B": "2866 eV² (universal)", "C": "1643 eV²", "D": "436 eV² (with C = 551)",
                     "variant": "2", "fit_B": "on"},
     notes=[_MASK_NOTE, "x must be in eV for the default C and D values to apply.",
-           "With D = 4C the three-parameter form equals the two-parameter form."],
+           "With D = 4C the three-parameter form equals the two-parameter form.",
+           "The three-parameter form needs C and D that belong together. The initial D = 1 is only a "
+           "placeholder: with C = 1643 it makes an artificial peak 40.5 eV from the line (a warning is shown). "
+           "Published sets (B, C, D in eV²): polymers 434, 551, 436; SiO₂ 325, 542, 275."],
     references=[
         "S. Tougaard, Practical algorithm for background subtraction, Surf. Sci. 216 (1989) 343-360.",
         "S. Tougaard, Universality classes of inelastic electron scattering cross-sections, "
@@ -736,7 +811,7 @@ ALGORITHMS: dict[str, BackgroundAlgorithm] = {
             AlgorithmParameter("lam", N_("Smoothness λ"), 1e6, minimum=1e-6, maximum=1e15, logarithmic=True),
             AlgorithmParameter("ratio", N_("Convergence ratio"), 1e-3, minimum=1e-12, maximum=0.5, logarithmic=True),
             AlgorithmParameter("max_iterations", N_("Maximum iterations"), 100, "int", 1, 1000),
-        ), _ARPLS_DOC),
+        ), _ARPLS_DOC, reports=True),
         BackgroundAlgorithm("airpls", N_("airPLS"), _airpls, (
             AlgorithmParameter("lam", N_("Smoothness λ"), 1e5, minimum=1e-6, maximum=1e15, logarithmic=True),
             AlgorithmParameter("order", N_("Penalty order"), 2, "int", 1, 2),
@@ -759,7 +834,7 @@ ALGORITHMS: dict[str, BackgroundAlgorithm] = {
                                choices=("binding", "kinetic")),
             AlgorithmParameter("average", N_("End points averaged"), 1, "int", 1, 1000),
             AlgorithmParameter("max_iterations", N_("Maximum iterations"), 50, "int", 1, 1000),
-        ), _SHIRLEY_DOC, uses_window=True),
+        ), _SHIRLEY_DOC, uses_window=True, reports=True),
         BackgroundAlgorithm("tougaard", N_("Tougaard (universal cross-section)"), _tougaard, (
             *_start_end(),
             AlgorithmParameter("energy_scale", N_("Energy scale"), "binding", "choice",
@@ -770,7 +845,7 @@ ALGORITHMS: dict[str, BackgroundAlgorithm] = {
             AlgorithmParameter("D", N_("D (eV²)"), 1.0, minimum=0.0),
             AlgorithmParameter("fit_B", N_("Fit B to the window end"), True, "bool"),
             AlgorithmParameter("average", N_("End points averaged"), 1, "int", 1, 1000),
-        ), _TOUGAARD_DOC, uses_window=True),
+        ), _TOUGAARD_DOC, uses_window=True, reports=True),
     )
 }
 
@@ -809,12 +884,14 @@ def estimate_background(
     method: str,
     *,
     excluded: Sequence[bool] | np.ndarray | None = None,
+    notes: list[str] | None = None,
     **parameters: Any,
 ) -> np.ndarray:
     """Return the estimated background of ``y(x)`` with ``method``.
 
     ``excluded`` marks points that must not drive the estimate (masks, points
     outside fit ranges). The result has the same length and order as ``x``.
+    ``notes``, if given, receives warnings about an estimate that needs checking.
     """
     selected = algorithm(method)
     values = normalise_parameters(selected.identifier, parameters)
@@ -836,6 +913,8 @@ def estimate_background(
     order = positions[np.argsort(x[positions], kind="stable")]
     xs = x[order]
     ys = np.where(used[order], y[order], 0.0)
+    if selected.reports:
+        values["notes"] = notes
     baseline = selected.function(xs, ys, used[order], **values)
     baseline = np.asarray(baseline, dtype=float)
     if not np.all(np.isfinite(baseline)):
@@ -916,10 +995,12 @@ def suggest_background(technique: str, background_type: str,
     if technique == "xrd":
         if background_type == "fluorescence":
             return BackgroundSuggestion(
-                "snip", {"half_width": _width_hint(grid, 0.05, 2.0), "lls": False},
-                _("An amorphous hump under Bragg peaks is removed well by SNIP with a half width a few times "
-                  "the peak width; arPLS is an alternative for very broad humps."),
-                ("arpls", "rolling_ball"))
+                "rolling_ball", {"radius": _width_hint(grid, 0.03, 1.0), "shape": "ball",
+                                 "smoothing": _width_hint(grid, 0.006, 0.2)},
+                _("An amorphous hump under Bragg peaks is followed well by a rolling ball a few times wider than "
+                  "the peaks, with some smoothing against noise. SNIP is not suggested here: it would lower "
+                  "the hump itself. arPLS is an alternative for very broad humps."),
+                ("arpls",))
         return BackgroundSuggestion(
             "rolling_ball", {"radius": _width_hint(grid, 0.03, 1.0), "shape": "ball", "smoothing": 0.0},
             _("A smooth XRD background between sharp reflections: a rolling ball slightly larger than the "
