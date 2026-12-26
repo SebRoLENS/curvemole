@@ -92,7 +92,7 @@ from curvemole.core.recovery import RecoveryManager
 from curvemole.core.registry import default_registry
 from curvemole.core.results_store import ResultKey
 from curvemole.core.serialization import ProjectLock, save_project
-from curvemole.core.state import copy_result_maps
+from curvemole.core.state import copy_result_maps, reinstate_results
 from curvemole.core.transactions import ModelEdit, restore_model_state
 from curvemole.core.uncertainty import AdaptiveReplicateSettings
 from curvemole.core.uncertainty_status import uncertainty_warning
@@ -3403,12 +3403,15 @@ class MainWindow(QMainWindow):
             model_state = model.to_dict() if model is not None else None
             records.append((curve_id, series.id, index, curve, model_state))
         active_before = self.active_curve_id
-        saved_results = copy_result_maps(self.project.results)
-        saved_states = {curve.id: curve.state for curve in self.project.curves}
+        saved: dict[str, Any] = {}
 
         def redo() -> None:
+            # Captured at each redo: analyses run since the last one are not Undo steps.
+            saved["results"] = copy_result_maps(self.project.results)
+            saved["states"] = {curve.id: curve.state for curve in self.project.curves}
             existing_ids = {curve.id for curve in self.project.curves}
             self.project.remove_curves([curve_id for curve_id, *_ in records if curve_id in existing_ids])
+            saved["remaining"] = copy_result_maps(self.project.results)
             if self.active_curve_id in selected:
                 self.active_curve_id = self.project.curves[0].id if self.project.curves else None
             self.selected_component_id = None
@@ -3423,10 +3426,11 @@ class MainWindow(QMainWindow):
                     series.add(curve, index)
                 if model_state is not None:
                     restore_model_state(self.project, curve_id, model_state)
-            self.project.results = copy_result_maps(saved_results)
+            self.project.results = reinstate_results(
+                self.project.results, saved["results"], saved["remaining"])
             for curve in self.project.curves:
-                if curve.id in saved_states:
-                    curve.state = saved_states[curve.id]
+                if curve.id in saved["states"]:
+                    curve.state = saved["states"][curve.id]
             self.active_curve_id = active_before if active_before else (self.project.curves[0].id if self.project.curves else None)
             self.selected_component_id = None
 

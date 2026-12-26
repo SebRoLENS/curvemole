@@ -230,11 +230,7 @@ def _drop_redo_transformations(snapshot):
     return snapshot
 
 
-PENDING = {"fit one", "fit global", "fit sequential"}
-
-
-@pytest.mark.parametrize("name", [
-    pytest.param(name, marks=pytest.mark.xfail(strict=True)) if name in PENDING else name for name in COMMANDS])
+@pytest.mark.parametrize("name", COMMANDS)
 def test_undo_and_redo_are_exact(fitted, name):
     window = fitted
     window._set_active_curve(cid(window))
@@ -336,3 +332,52 @@ def test_failed_copy_fit_leaves_the_project_as_it_was(fitted, monkeypatch):
     window.copy_fit()
     assert window.test_errors and not window.project.dirty
     assert not _differences(before, _snapshot(window))
+
+
+def _analyses(window):
+    return {curve_id: set(methods) for curve_id, methods in
+            window.project.results[ResultKey.UNCERTAINTY_REPORTS_BY_CURVE].items()}
+
+
+@pytest.mark.parametrize("command", ["remove spectra", "delete series", "fit other", "fit same"])
+def test_undo_keeps_uncertainty_analyses_run_after_the_command(fitted, command):
+    window = fitted
+    first, last = cid(window), cid(window, 3)
+    if command == "remove spectra":
+        select(window, 3)
+        window.remove_selected_curves()
+    elif command == "delete series":
+        _delete_selected_series(window, [sid(window, 1)])
+    else:
+        fit(window, [last if command == "fit other" else first])
+    window._set_active_curve(first)
+    window.start_uncertainty("residual_bootstrap", 20, None, "active")
+    assert not window.test_errors
+    assert "residual_bootstrap" in _analyses(window)[first]
+    window.project.results[ResultKey.MCMC_SETTINGS] = {"walkers": 40}
+    window.project.touch()
+    window.undo_stack.undo()
+    # An analysis of the undone fit goes with it, and comes back with Redo.
+    assert ("residual_bootstrap" in _analyses(window)[first]) == (command != "fit same")
+    assert _analyses(window)[last] == {"covariance"}
+    assert window.project.results[ResultKey.MCMC_SETTINGS] == {"walkers": 40}
+    window.undo_stack.redo()
+    assert "residual_bootstrap" in _analyses(window)[first]
+    assert window.project.results[ResultKey.MCMC_SETTINGS] == {"walkers": 40}
+
+
+def test_undoing_a_fit_keeps_the_project_modified_after_an_edit_during_the_fit(fitted, monkeypatch):
+    window = fitted
+    curve = window.project.curves[0]
+
+    def edited_meanwhile(operation, finished, status, partial=None):
+        result = operation(lambda *_: None)
+        window.project.results[ResultKey.MCMC_SETTINGS] = {"walkers": 40}
+        window.project.touch()
+        finished(result)
+        window._task_done()
+
+    monkeypatch.setattr(window, "_run_background", edited_meanwhile)
+    fit(window, [curve.id])
+    window.undo_stack.undo()
+    assert window.project.dirty

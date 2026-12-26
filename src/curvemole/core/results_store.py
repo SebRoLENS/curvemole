@@ -40,6 +40,12 @@ RESULT_MAPS = frozenset({
     ResultKey.GLOBAL_FIT_BASELINES,
     ResultKey.UNCERTAINTY_FAILURES_BY_CURVE,
 })
+# Project-wide values written by a fit; the other ones do not belong to a fit's Undo.
+FIT_KEYS = frozenset({
+    ResultKey.LAST_FIT,
+    ResultKey.LAST_ATTEMPT,
+    ResultKey.LAST_SEQUENTIAL_PAUSE_MESSAGE,
+})
 METHOD_MAPS = frozenset({
     ResultKey.UNCERTAINTY_BY_CURVE,
     ResultKey.UNCERTAINTY_REPORTS_BY_CURVE,

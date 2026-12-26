@@ -134,9 +134,17 @@ class UndoService(QObject):
         return self.push(text, lambda: edit.apply(project_of()), lambda: edit.revert(project_of()),
                          modified_curve_ids=edit.curve_ids)
 
-    def push_applied(self, command: QUndoCommand) -> None:
-        """Record a command whose change was already applied (its first redo is a no-op)."""
-        self._account_outside()
+    def push_applied(self, command: QUndoCommand, *, revision: int | None = None,
+                     edited: bool = False) -> None:
+        """Record a command whose change was already applied (its first redo is a no-op).
+
+        ``revision``: the project revision when the operation began. Later revisions
+        belong to the command, unless ``edited`` says that something else changed too.
+        """
+        if revision is None:
+            self._account_outside()
+        else:
+            self.discard_revisions_since(revision, edited=edited)
         self.stack.push(command)
         self._accounted_revision = self.window.project.revision
 

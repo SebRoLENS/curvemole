@@ -22,7 +22,7 @@ from curvemole.core.data import Series
 from curvemole.core.errors import ConstraintError, DataValidationError
 from curvemole.core.folder_import import IMPORT_DESTINATION_KEY, IMPORT_PROCESSOR_KEY
 from curvemole.core.models import Model
-from curvemole.core.state import copy_result_maps
+from curvemole.core.state import copy_result_maps, reinstate_results
 from curvemole.gui.colours import SERIES_PALETTES
 from curvemole.gui.main_window import CurveTree, MainWindow
 from curvemole.gui.windowing import transient_widget
@@ -100,14 +100,17 @@ def _delete_selected_series(window: MainWindow, series_ids: Iterable[str]) -> No
         for curve_id in curve_ids
         if curve_id in window.project.models
     }
-    saved_results = copy_result_maps(window.project.results)
-    saved_states = {curve.id: curve.state for curve in window.project.curves}
+    saved: dict[str, Any] = {}
     previous_active = window.active_curve_id
     previous_component = window.selected_component_id
 
     def redo() -> None:
+        # Captured at each redo: analyses run since the last one are not Undo steps.
+        saved["results"] = copy_result_maps(window.project.results)
+        saved["states"] = {curve.id: curve.state for curve in window.project.curves}
         available = {curve.id for curve in window.project.curves}
         window.project.remove_curves([identity for identity in curve_ids if identity in available])
+        saved["remaining"] = copy_result_maps(window.project.results)
         window.project.dataset.series[:] = [
             series for series in window.project.dataset.series if series.id not in selected
         ]
@@ -127,10 +130,11 @@ def _delete_selected_series(window: MainWindow, series_ids: Iterable[str]) -> No
                 min(series_index, len(window.project.dataset.series)), series
             )
         window.project.models.update(saved_models)
-        window.project.results = copy_result_maps(saved_results)
+        window.project.results = reinstate_results(
+            window.project.results, saved["results"], saved["remaining"])
         for curve in window.project.curves:
-            if curve.id in saved_states:
-                curve.state = saved_states[curve.id]
+            if curve.id in saved["states"]:
+                curve.state = saved["states"][curve.id]
         if previous_active is not None and any(
             curve.id == previous_active for curve in window.project.curves
         ):
