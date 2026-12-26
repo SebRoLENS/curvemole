@@ -513,7 +513,10 @@ def test_exact_background_mask_inversion_and_gui_unmask_undo(monkeypatch, tmp_pa
     context = PluginContext(project, curve.id, (curve.id,), ruby.OWNER)
     context.data.update({"temperature_confirmed": False})  # Legacy flag never gates pressure.
     ruby.process(context)
-    assert len(snapshots) == 2
+    # Background, peaks on the fixed line, and the check with the line free (never stored).
+    assert len(snapshots) == 3
+    np.testing.assert_array_equal(snapshots[2][0], snapshots[1][0])
+    assert snapshots[2][1] is False
     np.testing.assert_array_equal(snapshots[0][0], ~snapshots[1][0])
     assert snapshots[0][1] is False and snapshots[1][1] is True
     assert curve.metadata["ruby_monitor"]["temperature_K"] == 296
@@ -1114,3 +1117,65 @@ def test_entered_uncertainties_enter_the_combined_result_and_missing_ones_are_na
     assert ruby.recalculate_curve(context, curve).get("pressure_temperature_std_GPa") is None
     with pytest.raises(ValueError, match="negative"):
         ruby.validate(ruby.settings({"temperature_std_K": -1.0}))
+
+
+def _noisy_ruby(rng, correlation=0.0, axis=(680.0, 800.0), noise=20.0, background=None, count=2000):
+    """A doublet at 5 GPa with first-order autoregressive noise of constant variance."""
+    from scipy.signal import lfilter
+
+    x = np.linspace(*axis, count)
+    center = 694.281 * (1 + 5 * 7.665 / 1904) ** (1 / 7.665)
+    y = np.full(count, 100.0) if background is None else background(x)
+    for position, area in ((center - 1.4, 1920.0), (center, 3200.0)):
+        y += _pseudo_voigt(x, {"area": area, "center": position, "fwhm": 0.8, "eta": 0.5}, {})
+    white = rng.normal(size=count + 200)
+    noise_values = lfilter([np.sqrt(1 - correlation ** 2)], [1.0, -correlation], white)[200:]
+    return Curve("ruby noisy", x, y + noise * noise_values)
+
+
+@pytest.mark.parametrize("correlation", [0.0, 0.6])
+def test_correlated_noise_is_reported_and_its_correction_covers_the_scatter(correlation):
+    rng = np.random.default_rng(4)
+    pressures, plain, corrected, flagged = [], [], [], 0
+    for _ in range(80):
+        curve = _noisy_ruby(rng, correlation)
+        context, curve, _log = _analysed(curve)
+        first = ruby.current_result(context, curve)
+        curve.metadata["ruby_monitor"]["settings"]["correct_correlated_noise"] = True
+        second = ruby.recalculate_curve(context, curve)
+        assert second["pressure_GPa"] == first["pressure_GPa"]
+        pressures.append(first["pressure_GPa"])
+        plain.append(first["pressure_std_GPa"])
+        corrected.append(second["pressure_std_GPa"])
+        flagged += any("residuals are correlated" in warning for warning in first["warnings"])
+    scatter = np.std(pressures, ddof=1)  # Known to about 8% from 80 spectra.
+    assert np.mean(corrected) == pytest.approx(scatter, rel=0.3)
+    if correlation:
+        assert flagged == 80 and np.mean(plain) < 0.65 * scatter
+    else:
+        assert flagged <= 1 and np.mean(plain) == pytest.approx(np.mean(corrected), rel=0.02)
+
+
+def test_biased_fixed_background_is_reported_without_changing_the_pressure():
+    def curved(x):
+        return 100 + 4000 * np.exp(-0.5 * ((x - 740) / 28) ** 2)
+
+    def warned(result):
+        return any("may bias" in warning for warning in result["warnings"])
+
+    rng = np.random.default_rng(2)
+    context, curve, _log = _analysed(_noisy_ruby(rng, noise=2.0, background=curved, count=4000))
+    result = ruby.current_result(context, curve)
+    assert warned(result)
+    assert abs(result["free_background_pressure_GPa"] - 5) < 0.003 < abs(result["pressure_GPa"] - 5)
+    assert context.project.models[curve.id].components[0].parameters["slope"].fixed
+    context, curve, _log = _analysed(_noisy_ruby(rng, noise=2.0, background=curved, count=4000), background_fixed=False)
+    assert not warned(ruby.current_result(context, curve))
+    context, curve, _log = _analysed(_noisy_ruby(rng))  # A straight background raises nothing.
+    assert not ruby.current_result(context, curve)["warnings"]
+
+
+def test_fit_settings_recorded_by_a_newer_curvemole_are_accepted():
+    context, curve, _log = _analysed()
+    context.project.results["fit_by_curve"][curve.id]["plan"]["settings"]["future_option"] = 1
+    assert ruby.recorded_fit_settings(context, curve).max_nfev == 2000

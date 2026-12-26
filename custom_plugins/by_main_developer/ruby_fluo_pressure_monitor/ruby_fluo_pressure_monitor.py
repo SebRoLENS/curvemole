@@ -97,6 +97,10 @@ def show(meta, text):
 INSTRUMENT_CALIBRATION_NOTE = N_("Pressure uncertainty excludes the instrument's wavelength calibration uncertainty.")
 BACKGROUND_REPLICATES = 500
 BACKGROUND_SEED = 1729
+# Samples of the running mean that separates noise from slow background structure.
+NOISE_WINDOW = 75
+NOISE_WARNING_FACTOR = 1.2
+BACKGROUND_BIAS_WARNING_GPA = 0.001
 PRESSURE_WORKER = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ruby-pressure")
 PENDING_ACQUISITIONS = SimpleQueue()
 DEFAULTS = {
@@ -135,6 +139,7 @@ DEFAULTS = {
     "reference_std_nm": 0.0,
     "calibration_std_nm": 0.0,
     "reference_same_instrument": False,
+    "correct_correlated_noise": False,
 }
 # Standard uncertainties (1σ) the user can enter; 0 means unknown and not included.
 ENTERED_UNCERTAINTIES = {
@@ -145,7 +150,8 @@ ENTERED_UNCERTAINTIES = {
 }
 # Options added after version 1.3.0. At their default they change nothing, and they are
 # left out of the calculation fingerprint so that saved results stay current.
-LATER_OPTIONS = ("shared_reference", "x_axis_medium", *ENTERED_UNCERTAINTIES, "reference_same_instrument")
+LATER_OPTIONS = ("shared_reference", "x_axis_medium", *ENTERED_UNCERTAINTIES, "reference_same_instrument",
+                 "correct_correlated_noise")
 # Provenance of the wavelength constants (checked in 2026 on public sources):
 # - 694.281 nm at 296 K, the 0.00746 nm/K leading term (296–900 K) and the 0.00726 nm/K
 #   line (296–600 K) of Datchi et al. (2007) are quoted by arXiv:2303.01204, suppl. II.
@@ -266,6 +272,8 @@ def validate(s):
         raise RubyError(N_("Unknown pressure scale."))
     if any(s[key] < 0 for key in ENTERED_UNCERTAINTIES):
         raise RubyError(N_("Standard uncertainties cannot be negative."))
+    if not isinstance(s["correct_correlated_noise"], bool):
+        raise RubyError(N_("The correlated-noise correction must be on or off."))
     if not isinstance(s["reference_same_instrument"], bool):
         raise RubyError(N_("The same-instrument option must be on or off."))
     if s["x_axis_medium"] not in X_AXIS_MEDIA:
@@ -548,13 +556,32 @@ def evaluate_pressure(meta, center, s):
     meta["reference_note"] = reference_note(meta, s)
 
 
-def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancellation):
-    """Resample the first-stage line and refit peaks at fixed observed band intensities."""
+class BackgroundLine(NamedTuple):
+    """The separately fitted background line and its (weighted) residuals."""
+
+    component: object
+    fixed: list
+    residual: np.ndarray
+    segments: list
+    estimate: np.ndarray
+    origin: float
+
+
+def recorded_fit_settings(context, curve):
+    from dataclasses import fields
+
+    from curvemole.core.fitting import FitSettings
+
+    record = context.project.results.get("fit_by_curve", {}).get(curve.id, {}).get("plan", {})
+    known = {field.name for field in fields(FitSettings)}  # A newer CurveMole may have recorded more.
+    return FitSettings(**{key: value for key, value in record.get("settings", {"max_nfev": 2000}).items()
+                          if key in known})
+
+
+def background_line(curve, model, meta, fit_settings):
+    """Repeat the first-stage line on the recorded background points; None if it is fitted with the peaks."""
     from curvemole.core.diagnostics import contiguous_residual_segments
-    from curvemole.core.errors import CurveMoleError, FitCancelled
     from curvemole.core.expressions import SafeExpression
-    from curvemole.core.fitting import Fitter
-    from curvemole.core.uncertainty import sample_residual_blocks
 
     backgrounds = [component for component in model.components if component.enabled and component.is_background]
     if (len(backgrounds) != 1 or backgrounds[0].function_id != "linear"
@@ -568,8 +595,7 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
     fixed = [name for name in ("intercept", "slope")
              if background.parameters[name].fixed and not background.parameters[name].link]
     if not fixed:
-        return {"pressure_background_std_GPa": 0.0, "background_bootstrap_note":
-                N_("The line is fitted with the peaks, so its uncertainty is already included in fit covariance.")}
+        return None
     if curve.has_correlated_y_errors or (fit_settings.use_data_errors and curve.current_error_y_minus is not None):
         raise RubyError(N_("Background bootstrap requires working data without unknown preprocessing correlations "
                            "and symmetric Y errors if weighted."))
@@ -614,11 +640,111 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
         raise RubyError(N_("The background line cannot be identified from its available points."))
     residual = yy * precision - design @ coefficients
     residual -= np.mean(residual)
-    estimate_delta = np.linalg.pinv(design)
+    return BackgroundLine(background, fixed, residual, segments, np.linalg.pinv(design), origin)
+
+
+def correlated_noise(residual, segments):
+    """Lag-1 autocorrelation of the residuals and the factor by which it widens a fitted center.
+
+    A least-squares estimate that averages over many samples has its variance multiplied
+    by 1 + 2·Σρ(k) when neighbouring samples are correlated. Slow trends (a background
+    that is not straight, distant weak lines) are removed first with a running mean, so
+    that they are not mistaken for noise. Returns a factor of 1 if not significant.
+    """
+    from scipy.ndimage import uniform_filter1d
+
+    parts = [residual[segment] for segment in segments if segment.stop - segment.start >= 2 * NOISE_WINDOW]
+    parts = [part - uniform_filter1d(part, NOISE_WINDOW, mode="nearest") for part in parts]
+    count = sum(len(part) for part in parts)
+    power = sum(float(part @ part) for part in parts)
+    if not count or power <= 0:
+        return None, 1.0
+    limit, total, first = 3.0 / np.sqrt(count), 0.0, None
+    for lag in range(1, NOISE_WINDOW // 3):
+        value = sum(float(part[:-lag] @ part[lag:]) for part in parts) / power
+        first = value if first is None else first
+        if value < limit:
+            break
+        total += value
+    return first, float(np.sqrt(1.0 + 2.0 * total))
+
+
+def fit_diagnostics(context, curve, model, r1, meta, s, cancellation=None):
+    """Check the two assumptions of the default fit without changing its result.
+
+    Independent noise: looks for correlation in the background residuals. Exact background:
+    repeats the peak fit with the line free and compares the pressures.
+    """
+    from curvemole.core.errors import CurveMoleError, FitCancelled
+    from curvemole.core.fitting import Fitter
+
+    warnings = []
+    try:
+        fit_settings = recorded_fit_settings(context, curve)
+        line = background_line(curve, model, meta, fit_settings)
+        if line is None:
+            return warnings
+        first, factor = correlated_noise(line.residual, line.segments)
+        meta.update(background_lag1_autocorrelation=first, correlated_noise_factor=factor)
+        if factor > NOISE_WARNING_FACTOR:
+            if s["correct_correlated_noise"]:
+                for key in ("R1_std_nm", "pressure_std_GPa"):
+                    if meta.get(key) is not None:
+                        meta[key] *= factor
+                meta["correlated_noise_corrected"] = True
+                warnings.append(english(meta, N_(
+                    "Neighbouring background residuals are correlated: the 1σ fit uncertainty was multiplied by {factor}."),
+                    factor=f"{factor:.2f}"))
+            else:
+                warnings.append(english(meta, N_(
+                    "Neighbouring background residuals are correlated (lag-1 r = {r}), by the noise itself or because the "
+                    "background is not straight: the 1σ fit uncertainty, which assumes independent noise, may be about "
+                    "{factor} times too small. The settings offer a correction."),
+                    r=f"{first:.2f}", factor=f"{factor:.1f}"))
+        if r1.parameters["center"].fixed or meta.get("pressure_std_GPa") is None:
+            return warnings
+        trial_model, trial_curve = model.clone(), copy.deepcopy(curve)
+        for name in line.fixed:
+            trial_model.component(line.component.id).parameters[name].fixed = False
+        trial_settings = copy.deepcopy(fit_settings)
+        trial_settings.solver, trial_settings.workers = "local", 1
+        if not Fitter().fit_single(trial_curve, trial_model, trial_settings, cancellation=cancellation).success:
+            return warnings
+        center = trial_model.component(r1.id).parameters["center"]
+        value = pressure(center.value, s)[0]
+        error = pressure_uncertainty(center.value, center, s)["pressure_std_GPa"]
+        if error is None:
+            return warnings
+        meta["free_background_pressure_GPa"] = value
+        # The spread of the difference between the two fits is below the uncertainty of the
+        # freer one, so 2σ of it (widened for correlated noise) rarely triggers by chance.
+        if abs(value - meta["pressure_GPa"]) > max(2 * error * factor, BACKGROUND_BIAS_WARNING_GPA):
+            warnings.append(english(meta, N_(
+                "The separately fitted background may bias this result: with the line refined together with the peaks, "
+                "P = {free} GPa instead of {current} GPa. Check the background, or turn off “Fix the background” in the settings."),
+                free=f"{value:.5g}", current=f"{meta['pressure_GPa']:.5g}"))
+    except FitCancelled:
+        raise
+    except (CurveMoleError, ValueError, TypeError, np.linalg.LinAlgError):
+        pass  # These are checks only: the pressure stands without them.
+    return warnings
+
+
+def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancellation):
+    """Resample the first-stage line and refit peaks at fixed observed band intensities."""
+    from curvemole.core.errors import CurveMoleError, FitCancelled
+    from curvemole.core.fitting import Fitter
+    from curvemole.core.uncertainty import sample_residual_blocks
+
+    fitted_line = background_line(curve, model, meta, fit_settings)
+    if fitted_line is None:
+        return {"pressure_background_std_GPa": 0.0, "background_bootstrap_note":
+                N_("The line is fitted with the peaks, so its uncertainty is already included in fit covariance.")}
+    background, fixed, residual, segments, estimate_delta, origin = fitted_line
     s = settings(meta.get("settings"))
     config = s["uncertainty"]
     requested = config["replicates"]
-    block = config["block_length"] or max(2, round(len(rows) ** (1 / 3)))
+    block = config["block_length"] or max(2, round(len(residual) ** (1 / 3)))
     segment_lengths = [min(block, max(1, (segment.stop - segment.start) // 2)) for segment in segments]
     rng = np.random.default_rng(config["seed"])
     fitter = Fitter(_compute_inference=False)
@@ -672,7 +798,6 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
 def complete_pressure_uncertainty(context, curve, model, r1, meta, s, cancellation=None):
     from curvemole.core.data import CurveState
     from curvemole.core.errors import CurveMoleError, FitCancelled
-    from curvemole.core.fitting import FitSettings
 
     scale = PRESSURE_SCALES[s["pressure_scale"]]
     value = meta["pressure_GPa"]
@@ -690,8 +815,7 @@ def complete_pressure_uncertainty(context, curve, model, r1, meta, s, cancellati
         meta["full_uncertainty_note"] = N_("A current fit with an available R1 covariance is required. "
                                            "Check that R1 is free, refit the spectrum and press Recalculate.")
         return
-    record = context.project.results.get("fit_by_curve", {}).get(curve.id, {}).get("plan", {})
-    fit_settings = FitSettings(**record.get("settings", {"max_nfev": 2000}))
+    fit_settings = recorded_fit_settings(context, curve)
     if fit_settings.loss != "linear":
         meta["full_uncertainty_note"] = N_("Full uncertainty requires the linear least-squares loss for the background refit.")
         return
@@ -1058,7 +1182,15 @@ def configure_dialog(context):
     show_reference()
     fixed = QCheckBox(_("Fix the background after its initial fit (otherwise refine with the peaks)"))
     fixed.setChecked(s["background_fixed"])
+    fixed.setToolTip(_("A separately fitted line can be pulled by the peak tails or by a curved background. "
+                       "The result reports when refining it with the peaks would change the pressure."))
     form.addRow(fixed)
+    noise = QCheckBox(_("Correct the fit uncertainty for correlated noise"))
+    noise.setObjectName("correct_correlated_noise")
+    noise.setChecked(s["correct_correlated_noise"])
+    noise.setToolTip(_("Widens the 1σ fit uncertainty when neighbouring background points are correlated, for example "
+                       "by smoothing or by the detector's resolution. The pressure does not change."))
+    form.addRow(noise)
     same_instrument = QCheckBox(_("λ₀ was measured with the same instrument (its calibration error mostly cancels)"))
     same_instrument.setObjectName("reference_same_instrument")
     same_instrument.setChecked(s["reference_same_instrument"])
@@ -1095,6 +1227,7 @@ def configure_dialog(context):
             x_axis_medium=medium.currentData(),
             reference_same_instrument=same_instrument.isChecked(),
             background_fixed=fixed.isChecked(),
+            correct_correlated_noise=noise.isChecked(),
             full_pressure_uncertainty=full.isChecked(),
         )
         return current
@@ -1116,6 +1249,7 @@ def configure_dialog(context):
                 same_instrument.setChecked(current["reference_same_instrument"])
                 medium.setCurrentIndex(medium.findData(current["x_axis_medium"]))
                 fixed.setChecked(current["background_fixed"])
+                noise.setChecked(current["correct_correlated_noise"])
                 full.setChecked(current["full_pressure_uncertainty"])
             previous_tab[0] = index
         except Exception as exc:
@@ -1233,6 +1367,11 @@ def calculate_result(context, curve, cancellation=None, *, defer_uncertainty=Fal
             meta["solver_warnings"] = []
         elif record is not None:
             meta["solver_warnings"] = list(getattr(record, "warnings", []))
+        for key in ("background_lag1_autocorrelation", "correlated_noise_factor", "correlated_noise_corrected",
+                    "free_background_pressure_GPa"):
+            meta.pop(key, None)
+        diagnostics = (fit_diagnostics(context, curve, model, peaks[1], meta, s, cancellation)
+                       if curve.state == CurveState.FITTED else [])
         if s["full_pressure_uncertainty"]:
             if defer_uncertainty:
                 meta["uncertainty_pending"] = True
@@ -1241,7 +1380,7 @@ def calculate_result(context, curve, cancellation=None, *, defer_uncertainty=Fal
         meta["warnings"] = fit_warnings(meta, peaks, {
             (label, key): values[model.parameter_path(curve.id, peak.id, key)]
             for label, peak in zip(("R2", "R1"), peaks, strict=True) for key in ("center", "fwhm")})
-        meta["warnings"].extend(pressure_warnings(meta["pressure_GPa"], s, meta))
+        meta["warnings"].extend([*diagnostics, *pressure_warnings(meta["pressure_GPa"], s, meta)])
         meta["result_source"] = "Current model; acquisition-specific temperature and calibration"
     except (ValueError, KeyError) as exc:
         meta["pressure_error"] = stored_error(meta, exc)
