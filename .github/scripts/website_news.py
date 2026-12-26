@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -27,10 +27,12 @@ def git(*args):
 
 
 def check_current(metadata):
-    """Allow only generated ledgers after the validated news source."""
+    """Allow only generated ledgers after the validated news source, if there is one."""
     if git('rev-parse', 'origin/main') != metadata['source_sha']:
         raise ValueError('Stable source advanced; rebuild the website snapshot')
-    source, current = metadata['news_source_sha'], git('rev-parse', 'origin/testing')
+    source, current = metadata.get('news_source_sha'), git('rev-parse', 'origin/testing')
+    if not source:
+        return
     subprocess.run(['git', 'merge-base', '--is-ancestor', source, current], cwd=ROOT, check=True)
     for commit in git('rev-list', f'{source}..{current}').splitlines():
         files = set(git('diff-tree', '--no-commit-id', '--name-only', '-r', commit).splitlines())
@@ -78,14 +80,22 @@ def assemble(destination, *, refresh_quick_start=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, required=True, help='New directory for the complete stable snapshot')
-    parser.add_argument('--check-current', action='store_true')
+    parser.add_argument('--output', type=Path, help='New directory for the complete stable snapshot')
+    parser.add_argument('--check-current', action='store_true', help='Only reject superseded sources')
+    parser.add_argument('--source-sha', help='Stable source of the snapshot to check')
+    parser.add_argument('--news-source-sha', default='', help='Release-news source, for a news snapshot')
     parser.add_argument('--refresh-quick-start', action='store_true', help='Overlay the validated tutorial page')
     args = parser.parse_args()
     if args.check_current:
-        check_current(json.loads((args.output / 'publication.json').read_text(encoding='utf-8')))
+        if not re.fullmatch(r'[a-f0-9]{40}', args.source_sha or ''):
+            parser.error('--check-current needs the full --source-sha of the snapshot')
+        check_current({'source_sha': args.source_sha, 'news_source_sha': args.news_source_sha})
         return
+    if args.output is None:
+        parser.error('--output is required')
     metadata = assemble(args.output, refresh_quick_start=args.refresh_quick_start)
+    with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as output:
+        output.write(''.join(f'{key}={metadata[key]}\n' for key in ('source_sha', 'news_source_sha')))
     with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as summary:
         summary.write(f'Release news refreshed; stable site remains pinned to {metadata["tag"]} '
                       f'({metadata["source_sha"]}). No software release or main write.\n')

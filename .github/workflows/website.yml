@@ -32,15 +32,27 @@ permissions:
 concurrency:
   group: github-pages
   cancel-in-progress: false
+  # main and testing publish different content: a newer request must not drop a
+  # waiting one. The deploy job rejects sources superseded in the meantime.
+  queue: max
 
 env:
   PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
-  # The website figures always use the latest samplot (its main branch; it
-  # publishes no releases, and the "samplot" on PyPI is another program).
-  SAMPLOT_SOURCE: samplot @ git+https://github.com/borlongioffei/samplot@main
+  # samplot draws the website figures. It publishes no releases, and the "samplot" on
+  # PyPI is another program, so pin a reviewed commit of its main branch and update it
+  # here by hand: Dependabot does not follow it.
+  SAMPLOT_SOURCE: samplot @ git+https://github.com/borlongioffei/samplot@0ec2575cf3b44ca06f5d77acf55cfb4c36981f97
+  # Run in every path, on the finished snapshot that is uploaded.
+  PUBLICATION_TESTS: >-
+    test_website_snapshot.py test_website_publication.py test_quick_start_publication.py
+    test_quick_start_data.py test_release_news.py test_website_i18n.py
 
+# The two build jobs run third-party code (samplot and the Python dependencies) with a
+# read-only token. Only the deploy job, which runs none, may write Pages or request an
+# identity token.
 jobs:
   release-news:
+    name: Build release news
     # Published betas have already passed the app matrix. Website-only runs
     # validate site tooling on Linux and use the verified stable app.
     if: inputs.news_only && github.ref == 'refs/heads/testing' && inputs.source_ref == github.sha
@@ -49,17 +61,19 @@ jobs:
     permissions:
       contents: read
       actions: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      artifact_name: ${{ env.PAGES_ARTIFACT }}
+      artifact_id: ${{ steps.pages.outputs.artifact_id }}
+      source_sha: ${{ steps.assemble.outputs.source_sha }}
+      news_source_sha: ${{ steps.assemble.outputs.news_source_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.source_ref }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Assemble published news over the stable website
+        id: assemble
         env:
           GH_TOKEN: ${{ github.token }}
         run: python .github/scripts/website_news.py --output "$RUNNER_TEMP/curvemole-website-news" --refresh-quick-start
@@ -70,20 +84,12 @@ jobs:
           --snapshot "$RUNNER_TEMP/curvemole-website-news"
           --checkout "$RUNNER_TEMP/curvemole-stable-tutorial"
       - name: Install stable tutorial GUI libraries
-        if: inputs.website_only || steps.quickstart.outputs.required == 'true'
         run: bash .github/scripts/install_ubuntu_packages.sh fonts-dejavu-core fonts-liberation libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        if: inputs.website_only || steps.quickstart.outputs.required == 'true'
         with:
+          version: "0.14.0"
           enable-cache: false
           python-version: '3.12'
-      - name: Validate website tooling
-        if: inputs.website_only
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: |
-          uv sync --locked --no-default-groups --group test
-          uv run --no-sync pytest -q tests/test_website_publication.py tests/test_quick_start_publication.py tests/test_quick_start_data.py tests/test_release_news.py tests/test_website_i18n.py
       - name: Refresh the tutorial from the verified stable app
         if: steps.quickstart.outputs.required == 'true'
         env:
@@ -93,27 +99,22 @@ jobs:
           uv run --project "$STABLE_TUTORIAL" --no-sync python .github/scripts/quick_start_publication.py refresh --snapshot "$RUNNER_TEMP/curvemole-website-news" --checkout "$STABLE_TUTORIAL" --renderer "$GITHUB_WORKSPACE/website/scripts/render_quick_start_screenshots.py"
           uv pip install --python "$STABLE_TUTORIAL/.venv/bin/python" --reinstall-package samplot "$SAMPLOT_SOURCE"
           uv run --project "$STABLE_TUTORIAL" --no-sync python .github/scripts/refresh_website_showcase.py --snapshot "$RUNNER_TEMP/curvemole-website-news" --checkout "$STABLE_TUTORIAL"
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Test the finished snapshot
+        env:
+          QT_QPA_PLATFORM: offscreen
+          CURVEMOLE_WEBSITE_SNAPSHOT: ${{ runner.temp }}/curvemole-website-news
+        run: |
+          uv sync --locked --no-default-groups --group test
+          read -ra names <<< "$PUBLICATION_TESTS"
+          uv run --no-sync pytest -q "${names[@]/#/tests/}"
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         id: pages
         with:
           name: ${{ env.PAGES_ARTIFACT }}
           path: ${{ runner.temp }}/curvemole-website-news
-      - name: Wait for the uploaded Pages artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ steps.pages.outputs.artifact_id }}
-        run: bash .github/scripts/wait_for_pages_artifact.sh "$ARTIFACT_ID" "$PAGES_ARTIFACT"
-      - name: Reject a superseded source
-        run: |
-          git fetch origin main testing
-          python .github/scripts/website_news.py --check-current --output "$RUNNER_TEMP/curvemole-website-news"
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        id: deployment
-        with:
-          artifact_name: ${{ env.PAGES_ARTIFACT }}
 
-  deploy:
+  build:
+    name: Build website
     if: >-
       (github.event_name == 'workflow_dispatch' &&
        (github.ref == 'refs/heads/main' ||
@@ -130,23 +131,45 @@ jobs:
     permissions:
       contents: read
       actions: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      ready: ${{ steps.readiness.outputs.ready }}
+      artifact_name: ${{ env.PAGES_ARTIFACT }}
+      artifact_id: ${{ steps.pages.outputs.artifact_id }}
+      source_sha: ${{ steps.snapshot.outputs.source_sha }}
+    env:
+      # Stable recovery from testing: main's site, checked and rendered by testing's tools.
+      PUBLICATION_SOURCE: ${{ github.ref == 'refs/heads/testing' && 'publication-checks' || '.' }}
     steps:
       - name: Checkout current main
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
+          persist-credentials: false
+      - name: Checkout updated publication tooling for stable recovery
+        if: github.ref == 'refs/heads/testing'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: publication-checks
+          persist-credentials: false
+      - name: Use the updated tutorial page before the website is assembled
+        if: github.ref == 'refs/heads/testing'
+        run: cp publication-checks/website/dist/quick-start.html website/dist/quick-start.html
       - name: Check publication prerequisites
         id: readiness
         env:
           GH_TOKEN: ${{ github.token }}
           WEBSITE_PUBLICATION_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'integrated' }}
         run: python .github/scripts/website_release.py
+      - name: Separate the assembled snapshot from the source checkout
+        if: steps.readiness.outputs.ready == 'true'
+        id: snapshot
+        run: |
+          mv website/dist "$RUNNER_TEMP/website-snapshot"
+          git checkout --quiet HEAD -- website
+          echo "path=$RUNNER_TEMP/website-snapshot" >> "$GITHUB_OUTPUT"
+          echo "source_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Install GUI libraries
         if: steps.readiness.outputs.ready == 'true'
         run: |
@@ -154,58 +177,79 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.readiness.outputs.ready == 'true'
         with:
+          version: "0.14.0"
           enable-cache: false
           python-version: '3.12'
-      - name: Checkout updated publication tooling for stable recovery
-        if: steps.readiness.outputs.ready == 'true' && github.ref == 'refs/heads/testing'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-          path: publication-checks
-          persist-credentials: false
       - name: Generate screenshots for this exact website snapshot
         if: steps.readiness.outputs.ready == 'true'
         env:
           QT_QPA_PLATFORM: offscreen
           PYTHONPATH: src
-          PUBLICATION_TESTS: ${{ github.ref == 'refs/heads/testing' && 'publication-checks/tests/test_website_publication.py' || 'tests/test_website_publication.py' }}
-          PUBLICATION_SOURCE: ${{ github.ref == 'refs/heads/testing' && 'publication-checks' || '.' }}
+          SNAPSHOT: ${{ steps.snapshot.outputs.path }}
         run: |
           uv sync --locked --no-default-groups --group screenshots --group test
-          uv run --no-sync pytest -q "$PUBLICATION_TESTS"
           uv pip install --python .venv/bin/python --reinstall-package samplot "$SAMPLOT_SOURCE"
-          uv run --no-sync python "$PUBLICATION_SOURCE/.github/scripts/refresh_website_showcase.py" --snapshot website/dist --checkout .
-          flags=()
-          if [[ "$PUBLICATION_SOURCE" == publication-checks ]]; then
-            cp "$PUBLICATION_SOURCE/website/dist/quick-start.html" website/dist/quick-start.html
-            flags+=(--renderer "$PUBLICATION_SOURCE/website/scripts/render_quick_start_screenshots.py")
-          fi
-          uv run --no-sync python "$PUBLICATION_SOURCE/.github/scripts/quick_start_publication.py" refresh --snapshot website/dist --checkout . "${flags[@]}"
-      - name: Configure Pages
+          uv run --no-sync python "$PUBLICATION_SOURCE/.github/scripts/refresh_website_showcase.py" --snapshot "$SNAPSHOT" --checkout .
+          uv run --no-sync python "$PUBLICATION_SOURCE/.github/scripts/quick_start_publication.py" refresh --snapshot "$SNAPSHOT" --checkout . --renderer "$PUBLICATION_SOURCE/website/scripts/render_quick_start_screenshots.py"
+      - name: Test the finished snapshot
         if: steps.readiness.outputs.ready == 'true'
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+        env:
+          QT_QPA_PLATFORM: offscreen
+          PYTHONPATH: src
+          CURVEMOLE_WEBSITE_SNAPSHOT: ${{ steps.snapshot.outputs.path }}
+        run: |
+          read -ra names <<< "$PUBLICATION_TESTS"
+          uv run --no-sync pytest -q "${names[@]/#/$PUBLICATION_SOURCE/tests/}"
       - name: Upload complete website snapshot
         if: steps.readiness.outputs.ready == 'true'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         id: pages
         with:
           name: ${{ env.PAGES_ARTIFACT }}
-          path: website/dist
+          path: ${{ steps.snapshot.outputs.path }}
+
+  deploy:
+    name: Deploy website
+    needs: [release-news, build]
+    # Exactly one of the two build jobs runs; the other one is skipped.
+    if: >-
+      !cancelled() &&
+      (needs.release-news.result == 'success' ||
+       (needs.build.result == 'success' && needs.build.outputs.ready == 'true'))
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    env:
+      # Job outputs, not this attempt's name: a rerun of only this job reuses the
+      # artifact built by the earlier attempt.
+      ARTIFACT_NAME: ${{ needs.release-news.outputs.artifact_name || needs.build.outputs.artifact_name }}
+      ARTIFACT_ID: ${{ needs.release-news.outputs.artifact_id || needs.build.outputs.artifact_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Wait for the uploaded Pages artifact
-        if: steps.readiness.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          ARTIFACT_ID: ${{ steps.pages.outputs.artifact_id }}
-          PUBLICATION_SOURCE: ${{ github.ref == 'refs/heads/testing' && 'publication-checks' || '.' }}
-        run: bash "$PUBLICATION_SOURCE/.github/scripts/wait_for_pages_artifact.sh" "$ARTIFACT_ID" "$PAGES_ARTIFACT"
+        run: bash .github/scripts/wait_for_pages_artifact.sh "$ARTIFACT_ID" "$ARTIFACT_NAME"
       - name: Reject a superseded snapshot
-        if: steps.readiness.outputs.ready == 'true'
+        env:
+          SOURCE_SHA: ${{ needs.release-news.outputs.source_sha || needs.build.outputs.source_sha }}
+          NEWS_SOURCE_SHA: ${{ needs.release-news.outputs.news_source_sha }}
         run: |
-          git fetch origin main
-          test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
-      - name: Deploy website
-        if: steps.readiness.outputs.ready == 'true'
+          git fetch origin main testing
+          python .github/scripts/website_news.py --check-current --source-sha "$SOURCE_SHA" --news-source-sha "$NEWS_SOURCE_SHA"
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
-          artifact_name: ${{ env.PAGES_ARTIFACT }}
+          artifact_name: ${{ env.ARTIFACT_NAME }}

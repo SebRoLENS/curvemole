@@ -188,21 +188,87 @@ def test_deploy_cannot_race_screenshots_or_bypass_readiness():
     workflow = yaml.load((ROOT / '.github/workflows/website.yml').read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     assert 'push' not in workflow['on']
     assert set(workflow['on']['workflow_run']['workflows']) == {'CI', 'Automatic release'}
-    condition = workflow['jobs']['deploy']['if']
+    condition = workflow['jobs']['build']['if']
     assert "github.event.workflow_run.event == 'push'" in condition
     assert "github.event.workflow_run.head_branch == 'main'" in condition
     assert "github.event.workflow_run.event == 'workflow_dispatch'" in condition
     assert "github.event.workflow_run.path == '.github/workflows/automatic-release.yml'" in condition
     assert 'workflow_run.name' not in condition
-    steps = workflow['jobs']['deploy']['steps']
+    steps = workflow['jobs']['build']['steps']
+    ready = next(i for i, s in enumerate(steps) if s.get('id') == 'readiness')
     render = next(i for i, s in enumerate(steps) if 'refresh_website_showcase.py' in s.get('run', ''))
-    deploy = next(i for i, s in enumerate(steps) if s.get('id') == 'deployment')
-    assert render < deploy
-    for step in steps[render:]:
+    test = next(i for i, s in enumerate(steps) if 'pytest' in s.get('run', ''))
+    upload = next(i for i, s in enumerate(steps) if s.get('id') == 'pages')
+    assert ready < render < test < upload
+    for step in steps[ready + 1:]:
         assert step.get('if') == "steps.readiness.outputs.ready == 'true'"
     legacy = yaml.load((ROOT / '.github/workflows/website-screenshots.yml').read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
     assert 'push' not in legacy['on']
     assert 'raw.githubusercontent.com' not in (ROOT / 'website/dist/citation.js').read_text(encoding="utf-8")
+
+
+def website_workflow():
+    return yaml.load((ROOT / '.github/workflows/website.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+
+
+def test_only_the_job_without_third_party_code_can_publish_or_request_identity_tokens():
+    workflow = website_workflow()
+    assert workflow['permissions'] == {'contents': 'read', 'actions': 'read'}
+    jobs = workflow['jobs']
+    assert set(jobs) == {'release-news', 'build', 'deploy'}
+    for name in ('release-news', 'build'):
+        assert jobs[name]['permissions'] == {'contents': 'read', 'actions': 'read'}
+        assert 'environment' not in jobs[name]
+        rendering = next(step for step in jobs[name]['steps'] if 'SAMPLOT_SOURCE' in step.get('run', ''))
+        assert 'GH_TOKEN' not in rendering.get('env', {})
+    deploy = jobs['deploy']
+    assert deploy['permissions'] == {'contents': 'read', 'actions': 'read', 'pages': 'write', 'id-token': 'write'}
+    commands = '\n'.join(step.get('run', '') for step in deploy['steps'])
+    assert not re.search(r'\b(?:uvx?|pip|pytest|install\w*)\b', commands)
+    for job in jobs.values():
+        for step in job['steps']:
+            if step.get('uses', '').startswith('actions/checkout@'):
+                assert step['with']['persist-credentials'] == 'false'
+    # samplot is third-party code: only a reviewed commit may draw the figures.
+    assert re.search(r'samplot@[0-9a-f]{40}$', workflow['env']['SAMPLOT_SOURCE'])
+
+
+@pytest.mark.parametrize('news,build,ready,cancelled,expected', [
+    ('success', 'skipped', '', False, True),
+    ('failure', 'skipped', '', False, False),
+    ('skipped', 'success', 'true', False, True),
+    ('skipped', 'success', 'false', False, False),  # waiting for CI, the release or its DOI
+    ('skipped', 'failure', 'true', False, False),  # the snapshot tests failed
+    ('skipped', 'skipped', '', False, False),  # an unrelated workflow_run
+    ('cancelled', 'skipped', '', True, False),
+    ('success', 'skipped', '', True, False),
+])
+def test_deployment_requires_the_one_successful_ready_build(news, build, ready, cancelled, expected):
+    deploy = website_workflow()['jobs']['deploy']
+    assert set(deploy['needs']) == {'release-news', 'build'}
+    condition = ' '.join(deploy['if'].split()).replace('release-news', 'release_news')
+    condition = condition.replace('&&', ' and ').replace('||', ' or ').replace('!cancelled()', 'not cancelled()')
+    needs = SimpleNamespace(
+        release_news=SimpleNamespace(result=news),
+        build=SimpleNamespace(result=build, outputs=SimpleNamespace(ready=ready)))
+    assert eval(condition, {'__builtins__': {}}, {'needs': needs, 'cancelled': lambda: cancelled}) is expected
+
+
+def test_every_publication_path_tests_the_finished_snapshot():
+    workflow = website_workflow()
+    names = workflow['env']['PUBLICATION_TESTS'].split()
+    assert 'test_website_snapshot.py' in names and 'test_website_publication.py' in names
+    assert all((ROOT / 'tests' / name).is_file() for name in names)
+    for job, snapshot in (('release-news', '${{ runner.temp }}/curvemole-website-news'),
+                          ('build', '${{ steps.snapshot.outputs.path }}')):
+        steps = workflow['jobs'][job]['steps']
+        test = next(step for step in steps if 'pytest' in step.get('run', ''))
+        upload = next(step for step in steps if step.get('id') == 'pages')
+        # The same directory is rendered, tested and uploaded, with nothing in between.
+        assert test['env']['CURVEMOLE_WEBSITE_SNAPSHOT'] == upload['with']['path'] == snapshot
+        assert steps.index(upload) == steps.index(test) + 1
+        assert '$PUBLICATION_TESTS' in test['run']
+        assert test.get('if') == upload.get('if')
 
 
 def test_doi_publication_requires_changed_metadata_and_preserves_ci_gate():
@@ -220,9 +286,9 @@ def test_doi_publication_requires_changed_metadata_and_preserves_ci_gate():
     metadata_sync = workflow['jobs']['sync-testing']['steps'][-1]
     assert 'isDraft == false and .isPrerelease == false' in metadata_sync['run']
     assert 'promote_testing.py sync' in metadata_sync['run']
-    website = yaml.load((ROOT / '.github/workflows/website.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
+    website = website_workflow()
     assert website['on']['workflow_dispatch']['inputs']['mode']['default'] == 'standalone'
-    check = next(s for s in website['jobs']['deploy']['steps'] if s.get('id') == 'readiness')
+    check = next(s for s in website['jobs']['build']['steps'] if s.get('id') == 'readiness')
     assert check['env']['WEBSITE_PUBLICATION_MODE'] == "${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'integrated' }}"
 
 
@@ -249,7 +315,7 @@ def test_website_event_gate_accepts_named_promotions_and_rejects_unrelated_runs(
                              event_name='workflow_run', event=SimpleNamespace(workflow_run=run))
     # Evaluate the actual YAML boolean guard against realistic event fields.
     # A run's display name is dynamic; workflow path identifies its definition.
-    condition = ' '.join(workflow['jobs']['deploy']['if'].split()).replace('&&', ' and ').replace('||', ' or ')
+    condition = ' '.join(workflow['jobs']['build']['if'].split()).replace('&&', ' and ').replace('||', ' or ')
     assert eval(condition, {'__builtins__': {}}, {'github': github}) is expected
 
 
@@ -261,12 +327,12 @@ def test_website_event_gate_accepts_named_promotions_and_rejects_unrelated_runs(
 ])
 def test_manual_website_recovery_from_testing_uses_standalone_mode(ref, mode, expected):
     workflow = yaml.load((ROOT / '.github/workflows/website.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
-    condition = workflow['jobs']['deploy']['if'].replace('&&', ' and ').replace('||', ' or ')
+    condition = workflow['jobs']['build']['if'].replace('&&', ' and ').replace('||', ' or ')
     github = SimpleNamespace(ref=f'refs/heads/{ref}', event_name='workflow_dispatch',
                              event=SimpleNamespace(workflow_run=None))
     inputs = SimpleNamespace(mode=mode)
     assert eval(' '.join(condition.split()), {'__builtins__': {}}, {'github': github, 'inputs': inputs}) is expected
-    checkout = workflow['jobs']['deploy']['steps'][0]
+    checkout = workflow['jobs']['build']['steps'][0]
     assert checkout['with']['ref'] == 'main'
 
 
