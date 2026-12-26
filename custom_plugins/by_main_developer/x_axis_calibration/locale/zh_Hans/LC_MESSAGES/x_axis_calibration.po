@@ -100,6 +100,9 @@ msgstr "载入校准物光谱…"
 msgid "Read fitted peak centres"
 msgstr "读取拟合峰中心"
 
+msgid "Take all known positions from the same kind of source: for wavelengths, all in air or all in vacuum."
+msgstr "所有已知位置应来自同类数据：对于波长，应全部为空气中的值或全部为真空中的值。"
+
 msgid "Add reference"
 msgstr "添加参考点"
 
@@ -175,9 +178,6 @@ msgstr "已知位置"
 msgid "Residual"
 msgstr "残差"
 
-msgid "Use references spanning the spectrum."
-msgstr "使用覆盖整个光谱范围的参考点。"
-
 msgid "Original X"
 msgstr "原始 X"
 
@@ -211,6 +211,10 @@ msgstr "{name}：请先撤销校准之后所做的变换。"
 #, python-brace-format
 msgid "Project spectra: {counts}"
 msgstr "项目光谱：{counts}"
+
+#, python-brace-format
+msgid "Standard deviation allowing for the fitted coefficients: {deviation} {unit}; standard uncertainty of the calibration within the range: up to {uncertainty} {unit}, larger outside it."
+msgstr "考虑拟合系数后的标准差：{deviation} {unit}；校准在参考范围内的标准不确定度：最大 {uncertainty} {unit}，范围之外更大。"
 
 msgid "Select a spectrum first."
 msgstr "请先选择一条光谱。"

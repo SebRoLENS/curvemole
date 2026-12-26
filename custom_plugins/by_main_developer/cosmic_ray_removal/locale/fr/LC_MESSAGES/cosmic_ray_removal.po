@@ -150,6 +150,12 @@ msgstr "Effacer toute sélection de candidats sans modifier le spectre."
 msgid "Remove the highlighted candidate from this review list."
 msgstr "Supprimer le candidat mis en évidence de cette liste d’examen."
 
+msgid "Mask repaired points"
+msgstr "Masquer les points réparés"
+
+msgid "Repaired points are interpolated, not measured, and keep the uncertainty of the spike. Unless they are masked, a fit counts them as independent data."
+msgstr "Les points réparés sont interpolés, et non mesurés, et conservent l'incertitude du pic parasite. S'ils ne sont pas masqués, l'ajustement les compte comme des données indépendantes."
+
 msgid "Accept modifications"
 msgstr "Accepter les modifications"
 
@@ -172,6 +178,12 @@ msgstr ""
 
 msgid "Manual candidate added; review and accept it if appropriate."
 msgstr "Candidat manuel ajouté ; examinez-le et acceptez-le s’il y a lieu."
+
+#, python-brace-format
+msgid "The spectrum has {count} point without a finite x or y value. Remove it first."
+msgid_plural "The spectrum has {count} points without a finite x or y value. Remove them first."
+msgstr[0] "Le spectre a {count} point sans valeur x ou y finie. Supprimez-le d'abord."
+msgstr[1] "Le spectre a {count} points sans valeur x ou y finie. Supprimez-les d'abord."
 
 #, python-brace-format
 msgid "{name}: x range does not cover the selected spectrum."
@@ -209,6 +221,12 @@ msgstr "Score"
 
 msgid "Source"
 msgstr "Source"
+
+msgid "Exclude the repaired points from fits through the active mask. They stay visible, and the same Undo step restores them."
+msgstr "Exclure les points réparés des ajustements au moyen du masque actif. Ils restent visibles et la même étape d'annulation les rétablit."
+
+msgid "Requires CurveMole 1.7.2 or later. Mask the repaired intervals yourself before fitting."
+msgstr "Nécessite CurveMole 1.7.2 ou une version ultérieure. Masquez vous-même les intervalles réparés avant l'ajustement."
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
 msgstr "Cliquez sur les points touchés par des rayons cosmiques dans le graphique principal, puis examinez et acceptez les candidats."
@@ -257,15 +275,11 @@ msgstr ""
 "correction. Glisser avec le bouton droit déplace la vue ; la molette zoome. "
 "Terminé ou Échap met fin à la détection."
 
-#, python-brace-format
-msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
-msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
-msgstr[0] ""
-"{count} correction acceptée. Utilisez Annuler pour restaurer le spectre "
-"d’origine."
-msgstr[1] ""
-"{count} corrections acceptées. Utilisez Annuler pour restaurer le spectre "
-"d’origine."
+msgid "The repaired points are masked."
+msgstr "Les points réparés sont masqués."
+
+msgid "The repaired points are not masked: mask them before fitting if they matter."
+msgstr "Les points réparés ne sont pas masqués : masquez-les avant l'ajustement s'ils ont une influence."
 
 msgid "No spectrum selected"
 msgstr "Aucun spectre sélectionné"
@@ -275,6 +289,16 @@ msgstr "Le spectre a changé ; relancez la détection."
 
 msgid "manual"
 msgstr "manuel"
+
+#, python-brace-format
+msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
+msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
+msgstr[0] ""
+"{count} correction acceptée. Utilisez Annuler pour restaurer le spectre "
+"d’origine."
+msgstr[1] ""
+"{count} corrections acceptées. Utilisez Annuler pour restaurer le spectre "
+"d’origine."
 
 #, python-brace-format
 msgid "{confidence} cosmic-ray candidate; measured peak width: not available"

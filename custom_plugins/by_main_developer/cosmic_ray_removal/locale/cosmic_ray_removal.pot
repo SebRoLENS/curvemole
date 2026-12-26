@@ -131,6 +131,12 @@ msgstr ""
 msgid "Remove the highlighted candidate from this review list."
 msgstr ""
 
+msgid "Mask repaired points"
+msgstr ""
+
+msgid "Repaired points are interpolated, not measured, and keep the uncertainty of the spike. Unless they are masked, a fit counts them as independent data."
+msgstr ""
+
 msgid "Accept modifications"
 msgstr ""
 
@@ -145,6 +151,12 @@ msgstr ""
 
 msgid "Manual candidate added; review and accept it if appropriate."
 msgstr ""
+
+#, python-brace-format
+msgid "The spectrum has {count} point without a finite x or y value. Remove it first."
+msgid_plural "The spectrum has {count} points without a finite x or y value. Remove them first."
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid "{name}: x range does not cover the selected spectrum."
@@ -175,6 +187,12 @@ msgid "Score"
 msgstr ""
 
 msgid "Source"
+msgstr ""
+
+msgid "Exclude the repaired points from fits through the active mask. They stay visible, and the same Undo step restores them."
+msgstr ""
+
+msgid "Requires CurveMole 1.7.2 or later. Mask the repaired intervals yourself before fitting."
 msgstr ""
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
@@ -213,11 +231,11 @@ msgstr ""
 msgid "Detect manually: click a measured point to mark a correction candidate. Right-drag pans; the wheel zooms. Done or Esc ends detection."
 msgstr ""
 
-#, python-brace-format
-msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
-msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
-msgstr[0] ""
-msgstr[1] ""
+msgid "The repaired points are masked."
+msgstr ""
+
+msgid "The repaired points are not masked: mask them before fitting if they matter."
+msgstr ""
 
 msgid "No spectrum selected"
 msgstr ""
@@ -227,6 +245,12 @@ msgstr ""
 
 msgid "manual"
 msgstr ""
+
+#, python-brace-format
+msgid "Accepted {count} correction. Use Undo to restore the original spectrum."
+msgid_plural "Accepted {count} corrections. Use Undo to restore the original spectrum."
+msgstr[0] ""
+msgstr[1] ""
 
 #, python-brace-format
 msgid "{confidence} cosmic-ray candidate; measured peak width: not available"

@@ -105,12 +105,38 @@ def evaluate(profile, values):
 
 def validate_profile(value):
     """Rebuild from reference pairs; never execute file-supplied expressions."""
-    if not isinstance(value, dict):
+    def numbers(items):
+        return isinstance(items, list) and all(type(item) in (int, float) for item in items)
+
+    if (not isinstance(value, dict) or not isinstance(value.get("name"), str)
+            or type(value.get("degree")) is not int
+            or not numbers(value.get("measured")) or not numbers(value.get("reference"))):
         raise ValueError(_("Invalid calibration record."))
-    profile = make_profile(value["name"], value["measured"], value["reference"],
-                           degree=value["degree"], unit=value.get("unit", ""),
-                           source=value.get("source", ""))
-    return profile
+    return make_profile(value["name"], value["measured"], value["reference"],
+                        degree=value["degree"], unit=value.get("unit", ""),
+                        source=value.get("source", ""))
+
+
+def calibration_uncertainty(profile):
+    """(residual standard deviation, largest standard error within the reference range).
+
+    None without redundant references. Unlike the RMS, the residual standard
+    deviation allows for the fitted coefficients: with few references the RMS
+    understates the error. Equal, independent reference errors are assumed.
+    """
+    measured, reference = np.asarray(profile["measured"], float), np.asarray(profile["reference"], float)
+    degree = int(profile["degree"])
+    coefficients = max(degree, 0) + 1  # an offset fits one coefficient, like a constant
+    free = len(measured) - coefficients
+    if free < 1:
+        return None
+    residuals = evaluate(profile, measured) - reference
+    deviation = float(np.sqrt(np.sum(residuals**2) / free))
+    z = (measured - profile["origin"]) / profile["scale"]
+    design = np.vander(z, coefficients, increasing=True)
+    covariance = np.linalg.inv(design.T @ design)
+    grid = np.vander(np.linspace(z.min(), z.max(), 201), coefficients, increasing=True)
+    return deviation, deviation * float(np.sqrt(np.max(np.einsum("ij,jk,ik->i", grid, covariance, grid))))
 
 
 def export_profile(profile, path):
@@ -126,9 +152,10 @@ def import_profile(path):
     if Path(path).stat().st_size > 1_000_000:
         raise ValueError(_("Calibration file exceeds 1 MB."))
     content = json.loads(Path(path).read_text(encoding="utf-8"))
-    if content.get("format") != "curvemole-x-calibration" or content.get("version") != 1:
+    if (not isinstance(content, dict) or content.get("format") != "curvemole-x-calibration"
+            or content.get("version") != 1):
         raise ValueError(_("Unsupported calibration file format/version."))
-    return validate_profile(content["calibration"])
+    return validate_profile(content.get("calibration"))
 
 
 def profiles(project):
@@ -161,19 +188,31 @@ def calibrated_curve(curve, profile):
     """Return a detached replacement. Reapplication always starts before calibration."""
     candidate = _uncalibrated(curve)
     base_x = candidate.x.copy()
-    new_x = base_x if profile is None else evaluate(profile, base_x)
+    if profile is not None:
+        evaluate(profile, base_x)  # validates the calibration over this spectrum
     old_x = curve.x
     order = np.argsort(old_x)
     if np.any(np.diff(old_x[order]) <= 0):
         raise ValueError(_("{name}: X positions must be distinct.").format(name=curve.name))
-    # Fit intervals and mask annotations stay attached to the same data points.
-    def map_ranges(ranges):
-        return [tuple(float(v) for v in np.interp(pair, old_x[order], new_x[order]))
-                for pair in ranges]
-    candidate.fit_ranges = map_ranges(curve.fit_ranges)
-    for name, mask in candidate.masks.items():
-        mask.ranges = map_ranges(curve.masks[name].ranges)
     prior = curve.metadata.get(TAG, {})
+    known = prior.get("ranges", {})
+
+    # Fit intervals and mask annotations stay attached to the same data points.
+    # Their positions before calibration are kept, so that restoring X also
+    # restores limits that lay beyond the data.
+    def uncalibrated_ranges(ranges, saved):
+        result = []
+        for pair in ranges:
+            pair = [float(value) for value in pair]
+            source = next((before for before, after in saved if list(after) == pair), None)
+            if source is None:
+                source = pair if not prior else np.interp(pair, old_x[order], base_x[order])
+            result.append([float(value) for value in source])
+        return result
+
+    base_ranges = {"fit": uncalibrated_ranges(curve.fit_ranges, known.get("fit", [])),
+                   "masks": {name: uncalibrated_ranges(mask.ranges, known.get("masks", {}).get(name, []))
+                             for name, mask in curve.masks.items()}}
     original_unit = prior.get("original_unit", curve.x_unit)
     original_label = prior.get("original_label", curve.x_label)
     original_sigma = prior.get("original_sigma_x", None if curve.sigma_x is None else curve.sigma_x.tolist())
@@ -192,6 +231,28 @@ def calibrated_curve(curve, profile):
                                    "original_unit": original_unit, "original_label": original_label,
                                    "original_sigma_x": original_sigma,
                                    "raw_sigma_preserved": True}
+    # The transformed axis itself, not evaluate(): a different rounding would
+    # leave the point on the edge of a fit interval outside it.
+    new_x = candidate.x
+
+    def calibrated_ranges(ranges):
+        if profile is None:
+            return [tuple(pair) for pair in ranges]
+        return [tuple(float(value) for value in np.interp(pair, base_x[order], new_x[order]))
+                for pair in ranges]
+
+    candidate.fit_ranges = calibrated_ranges(base_ranges["fit"])
+    for name, mask in candidate.masks.items():
+        mask.ranges = calibrated_ranges(base_ranges["masks"][name])
+    if profile is not None:
+        def pairs(before, after):
+            return [[pair, list(mapped)] for pair, mapped in zip(before, after, strict=True)
+                    if np.all(np.isfinite(pair))]
+
+        candidate.metadata[TAG]["ranges"] = {
+            "fit": pairs(base_ranges["fit"], candidate.fit_ranges),
+            "masks": {name: pairs(base_ranges["masks"][name], mask.ranges)
+                      for name, mask in candidate.masks.items()}}
     candidate.redo_transformations.clear()
     candidate.state = CurveState.MODIFIED if curve.state == CurveState.FITTED else curve.state
     return candidate
@@ -200,6 +261,7 @@ def calibrated_curve(curve, profile):
 def apply_to_project(project, curve_ids, profile):
     """Validate the entire batch before touching any curve."""
     replacements = {cid: calibrated_curve(project.dataset.curve(cid), profile) for cid in curve_ids}
+    project.invalidate_fits(replacements)  # also spectra linked to the calibrated ones
     for series in project.dataset.series:
         series.curves[:] = [replacements.get(c.id, c) for c in series.curves]
     for cid in replacements:
@@ -246,29 +308,65 @@ def commit_calibration(window, curve_ids, profile):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes):
         return False
-    snapshots = getattr(getattr(window, "plugin_host", None), "_snapshots", None)
-    if snapshots is not None:
-        before = snapshots.capture(window.project)
-        changed = before.restore()
-        apply_to_project(changed, curve_ids, profile)
-        after = snapshots.capture(changed)
+    curve_ids = list(dict.fromkeys(curve_ids))
+    # Only the calibrated spectra are changed and restored. Replacing the whole
+    # project would also bring back its earlier file name: after Save as and
+    # Undo, Save would overwrite the original file.
+    after = {curve.id: _axis_state(calibrated_curve(curve, profile)) for curve in curves}
+    before = {curve.id: _axis_state(curve) for curve in curves}
+    results = {cid: window.project.results[cid] for cid in curve_ids if cid in window.project.results}
+    new_profile = profile is not None and profile["id"] not in profiles(window.project)
 
-        def restore(project):
-            window.project = project.restore()
-    else:
-        before = copy.deepcopy(window.project)
-        after = copy.deepcopy(before)
-        apply_to_project(after, curve_ids, profile)
+    def redo():
+        for cid, state in after.items():
+            _set_axis_state(window.project.dataset.curve(cid), state)
+            window.project.results.pop(cid, None)
+        if profile is not None:
+            add_profile(window.project, profile)
 
-        def restore(project):
-            window.project = copy.deepcopy(project)
+    def undo():
+        for cid, state in before.items():
+            _set_axis_state(window.project.dataset.curve(cid), state)
+        window.project.results.update(results)
+        if new_profile:
+            profiles(window.project).pop(profile["id"], None)
+
     window._push_change(_("Apply X calibration") if profile else _("Restore uncalibrated X"),
-                        lambda: restore(after), lambda: restore(before), modified_curve_ids=set())
+                        redo, undo, modified_curve_ids=set(curve_ids))
     return True
 
 
+def _axis_state(curve):
+    """Everything a calibration changes in a spectrum."""
+    return {
+        "transformations": list(curve.transformations),
+        "redo_transformations": list(curve.redo_transformations),
+        "fit_ranges": list(curve.fit_ranges),
+        "mask_ranges": {name: list(mask.ranges) for name, mask in curve.masks.items()},
+        "sigma_x": None if curve.sigma_x is None else curve.sigma_x.copy(),
+        "x_unit": curve.x_unit, "x_label": curve.x_label,
+        "record": copy.deepcopy(curve.metadata.get(TAG)),
+    }
+
+
+def _set_axis_state(curve, state):
+    curve.transformations[:] = state["transformations"]
+    curve.redo_transformations[:] = state["redo_transformations"]
+    curve.sigma_x = None if state["sigma_x"] is None else state["sigma_x"].copy()
+    curve._recompute()
+    curve.fit_ranges = list(state["fit_ranges"])
+    for name, ranges in state["mask_ranges"].items():
+        if name in curve.masks:
+            curve.masks[name].ranges = list(ranges)
+    curve.x_unit, curve.x_label = state["x_unit"], state["x_label"]
+    if state["record"] is None:
+        curve.metadata.pop(TAG, None)
+    else:
+        curve.metadata[TAG] = copy.deepcopy(state["record"])
+
+
 def create_panel(context):
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import Qt, QTimer
     from PySide6.QtWidgets import (
         QAbstractItemView,
         QComboBox,
@@ -318,7 +416,12 @@ def create_panel(context):
             self.table = QTableWidget(0, 3)
             self.table.setHorizontalHeaderLabels([_("Measured centre"), _("Known position"), _("Residual")])
             self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+            self.table.itemChanged.connect(self.reference_edited)
             layout.addWidget(self.table)
+            advice = QLabel(_("Take all known positions from the same kind of source: for wavelengths, "
+                              "all in air or all in vacuum."))
+            advice.setWordWrap(True)
+            layout.addWidget(advice)
             row = QHBoxLayout()
             self.button(row, _("Add reference"), lambda: self.table.insertRow(self.table.rowCount()))
             self.button(row, _("Remove selected references"), self.remove_rows)
@@ -326,6 +429,7 @@ def create_panel(context):
             self.button(layout, _("Calculate and save calibration"), self.save_profile)
             self.quality = QLabel(_("Use references spanning the spectrum. Residuals use output X units."))
             self.quality.setWordWrap(True)
+            self.quality.setTextFormat(Qt.TextFormat.PlainText)  # names can come from a file
             layout.addWidget(self.quality)
             self.saved = QComboBox()
             layout.addWidget(self.saved)
@@ -353,7 +457,7 @@ def create_panel(context):
                     self.services._window()
                     callback()
                 except Exception as exc:
-                    QMessageBox.warning(self, "X calibration", str(exc))
+                    QMessageBox.warning(self, _("X-axis calibration"), str(exc))
             button.clicked.connect(guarded)
             layout.addWidget(button)
 
@@ -380,7 +484,6 @@ def create_panel(context):
             self.signature = signature
             if self.project_id != project.id:
                 self.table.setRowCount(0)
-                self.quality.setText(_("Use references spanning the spectrum."))
                 self.project_id = project.id
             previous = self.spectrum.currentData()
             self.spectrum.clear()
@@ -395,6 +498,7 @@ def create_panel(context):
                 self.saved.addItem(f"{profile['name']} [{profile['unit']}] ({profile['id'][:8]})", profile["id"])
             self.saved.setCurrentIndex(max(0, self.saved.findData(previous)))
             self.saved.blockSignals(False)
+            self.show_profile()
             counts = {}
             for c in project.curves:
                 name = c.metadata.get(TAG, {}).get("profile", {}).get("name") or _("Original X")
@@ -422,17 +526,27 @@ def create_panel(context):
             if curve.state != CurveState.FITTED:
                 raise ValueError(_("The calibrant needs an up-to-date successful fit before reading centres."))
             centres = sorted(values[f"{curve_id}.{c.id}.center"] for c in peaks)
+            self.clear_residuals()
             self.table.setRowCount(len(centres))
             for row, centre in enumerate(centres):
                 self.table.setItem(row, 0, QTableWidgetItem(f"{centre:.12g}"))
                 self.table.setItem(row, 1, QTableWidgetItem(""))
 
+        def reference_edited(self, item):
+            # Residuals describe the saved calibration, not the edited positions.
+            if item.column() != 2:
+                self.clear_residuals()
+
+        def clear_residuals(self):
+            for row in range(self.table.rowCount()):
+                self.table.takeItem(row, 2)
+
         def remove_rows(self):
             for row in sorted({i.row() for i in self.table.selectedIndexes()}, reverse=True):
                 self.table.removeRow(row)
+            self.clear_residuals()
 
         def save_profile(self):
-            from PySide6.QtCore import Qt
             measured, reference = [], []
             for row in range(self.table.rowCount()):
                 try:
@@ -465,6 +579,7 @@ def create_panel(context):
 
         def show_profile(self, *_args):
             if self.saved.currentData() is None:
+                self.quality.setText(_("Use references spanning the spectrum. Residuals use output X units."))
                 return
             p = self.profile()
             count = len(p["measured"])
@@ -475,6 +590,12 @@ def create_panel(context):
                                           low=f"{min(p['measured']):.6g}", high=f"{max(p['measured']):.6g}")
             if count == free:
                 text += " " + _("No redundant references: zero residual does not validate accuracy.")
+            else:
+                deviation, uncertainty = calibration_uncertainty(p)
+                text += " " + _("Standard deviation allowing for the fitted coefficients: {deviation} {unit}; "
+                                "standard uncertainty of the calibration within the range: up to "
+                                "{uncertainty} {unit}, larger outside it.").format(
+                                    deviation=f"{deviation:.6g}", uncertainty=f"{uncertainty:.6g}", unit=p["unit"])
             self.quality.setText(text)
 
         def apply(self, scope):
