@@ -12,6 +12,7 @@ import platform
 import re
 import sys
 from pathlib import Path
+from typing import Any
 
 from PySide6.QtCore import QUrl
 
@@ -34,6 +35,13 @@ def trusted_download_url(url: str) -> bool:
     parsed = QUrl(url)
     return (parsed.isValid() and parsed.scheme() == "https" and parsed.port(443) == 443
             and not parsed.userInfo() and parsed.host().lower() in DOWNLOAD_HOSTS)
+
+
+def update_blocked(window: Any) -> bool:
+    """A running fit, analysis or automation: CurveMole refuses to close until it ends."""
+    runner = getattr(window, "automation_runner", None)
+    return bool(getattr(window, "task_running", False)
+                or (runner is not None and runner.process is not None))
 
 
 def running_appimage() -> Path | None:

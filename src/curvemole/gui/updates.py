@@ -13,11 +13,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QObject, QSettings, QTimer, QUrl
+from PySide6.QtCore import QCoreApplication, QObject, QSettings, QTimer, QUrl
 from PySide6.QtGui import QAction
 from PySide6.QtNetwork import QNetworkAccessManager, QNetworkReply, QNetworkRequest
 from PySide6.QtWidgets import QMessageBox, QToolButton
 
+from curvemole.core.process import process_alive
 from curvemole.core.release_channels import ReleaseVersion, default_channel, select_release
 from curvemole.gui.app_settings import settings_for
 from curvemole.gui.legacy_updates import asset_suffix  # noqa: F401
@@ -107,7 +108,20 @@ from curvemole.gui.update_platform import (  # noqa: E402,F401
     _sha256,
     safe_asset_name,
     trusted_download_url,
+    update_blocked,
 )
+
+
+def _cleanup_partial_downloads(current: Path | None) -> None:
+    """Delete downloads left beside the AppImage by a CurveMole process that no longer runs."""
+    if current is None:
+        return
+    for path in current.parent.glob(".CurveMole-*.download-*"):
+        pid = path.name.rpartition("-")[2]
+        with suppress(OSError):
+            # The age protects a download of another computer sharing this folder.
+            if pid.isdigit() and not process_alive(int(pid)) and time.time() - path.stat().st_mtime > 3600:
+                path.unlink(missing_ok=True)
 
 
 class UpdateController(QObject):
@@ -127,6 +141,11 @@ class UpdateController(QObject):
         if platform.system() == "Windows":
             from curvemole.gui.updates_windows import _cleanup_stale_update_files
             _cleanup_stale_update_files(_running_desktop_binary())
+        elif platform.system() == "Linux":
+            _cleanup_partial_downloads(_running_desktop_binary())
+        app = QCoreApplication.instance()
+        if app is not None:
+            app.aboutToQuit.connect(self.cancel_download)
         self.window = window
         self.settings = settings_for(window, factory=QSettings)
         channel = str(self.settings.value("updates/channel", default_channel(__version__)))
@@ -145,11 +164,6 @@ class UpdateController(QObject):
         self._latest_payload: dict[str, Any] | None = None
         self._latest_version: ReleaseVersion | None = None
 
-        # MainWindow versions before this controller had a separate checker. Stop
-        # its periodic timer and make its already-scheduled startup callback a no-op.
-        legacy_timer = getattr(window, "update_check_timer", None)
-        if legacy_timer is not None:
-            legacy_timer.stop()
         self.settings.setValue("updates/last_check", time.time())
 
         self.badge = QToolButton(window)
@@ -438,14 +452,10 @@ class UpdateController(QObject):
                 self.window._open_external(str(payload.get("html_url") or RELEASE_PAGE))
 
     def _download_update(self, asset: ReleaseAsset, latest: str) -> None:
-        if platform.system() == "Windows":
-            from curvemole.gui.updates_windows import _download_windows_update
-            _download_windows_update(self, asset, latest)
-            return
         if self._download_reply is not None:
             self.window._notify(self.window.tr("An update download is already in progress."))
             return
-        if getattr(self.window, "task_running", False):
+        if update_blocked(self.window):
             QMessageBox.warning(
                 self.window,
                 self.window.tr("Update CurveMole"),
@@ -473,7 +483,16 @@ class UpdateController(QObject):
             QMessageBox.warning(self.window, self.window.tr("Update CurveMole"),
                                 self.window.tr("The release download is not a trusted GitHub release file."))
             return
-        download_path = current.parent / f".{asset.name}.download-{os.getpid()}"
+        if platform.system() == "Windows":
+            # Keep partial downloads outside the application directory.
+            from curvemole.gui.updates_windows import (
+                _cleanup_stale_update_files,
+                _windows_temp_download_path,
+            )
+            _cleanup_stale_update_files(current)
+            download_path = _windows_temp_download_path(asset)
+        else:
+            download_path = current.parent / f".{asset.name}.download-{os.getpid()}"
         try:
             download_path.unlink(missing_ok=True)
             handle = download_path.open("wb")
@@ -501,7 +520,22 @@ class UpdateController(QObject):
         )
         reply.readyRead.connect(self._drain_download)
         reply.downloadProgress.connect(self._download_progress)
-        reply.finished.connect(lambda reply=reply: self._download_finished(reply))
+        reply.finished.connect(lambda reply=reply: self._download_reply is reply and self._download_finished(reply))
+
+    def cancel_download(self) -> None:
+        """Stop a running download and delete its partial file, without messages."""
+        reply, self._download_reply = self._download_reply, None
+        if reply is None:
+            return
+        reply.abort()
+        reply.deleteLater()
+        if self._download_handle is not None:
+            self._download_handle.close()
+            self._download_handle = None
+        if self._download_path is not None:
+            with suppress(OSError):
+                self._download_path.unlink(missing_ok=True)
+            self._download_path = None
 
     def _drain_download(self) -> None:
         if self._download_reply is None or self._download_handle is None:
@@ -548,12 +582,10 @@ class UpdateController(QObject):
                 raise RuntimeError(self.window.tr(
                     "The release has no supported SHA-256 digest. "
                     "Download it manually from the release page instead."))
-            if expected.startswith("sha256:"):
-                actual = _sha256(path)
-                if actual != expected.split(":", 1)[1]:
-                    raise RuntimeError(
-                        self.window.tr("The downloaded update failed SHA-256 verification.")
-                    )
+            if _sha256(path) != expected.split(":", 1)[1]:
+                raise RuntimeError(
+                    self.window.tr("The downloaded update failed SHA-256 verification.")
+                )
             if path.stat().st_size != asset.size:
                 raise RuntimeError(self.window.tr("The downloaded update does not have the size the release declares."))
             if not trusted_download_url(reply.url().toString()):
