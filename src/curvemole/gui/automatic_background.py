@@ -37,7 +37,6 @@ from PySide6.QtWidgets import (
     QMenu,
     QPushButton,
     QRadioButton,
-    QSpinBox,
     QSplitter,
     QToolBar,
     QToolButton,
@@ -55,6 +54,7 @@ from curvemole.core.background_estimation import (
     suggest_background,
 )
 from curvemole.core.errors import CurveMoleError
+from curvemole.core.number_parsing import parse_number
 from curvemole.core.tabulated_background import (
     component_status,
     describe,
@@ -66,6 +66,7 @@ from curvemole.core.tabulated_background import (
 )
 from curvemole.core.transactions import ModelEdit, model_state
 from curvemole.gui.method_help import MethodHelpPane
+from curvemole.gui.number_input import IntegerSpinBox, numbers_accepted
 from curvemole.gui.windowing import transient_widget
 from curvemole.i18n import N_, _
 
@@ -363,7 +364,7 @@ class AutomaticBackgroundDialog(QDialog):
             editor.currentIndexChanged.connect(self.schedule_preview)
             return editor
         if parameter.kind == "int":
-            editor = QSpinBox()
+            editor = IntegerSpinBox()
             editor.setRange(int(parameter.minimum if parameter.minimum is not None else -10**9),
                             int(parameter.maximum if parameter.maximum is not None else 10**9))
             editor.setValue(int(parameter.default))
@@ -396,7 +397,7 @@ class AutomaticBackgroundDialog(QDialog):
                 values[parameter.name] = editor.isChecked()
             elif isinstance(editor, QComboBox):
                 values[parameter.name] = editor.currentData()
-            elif isinstance(editor, QSpinBox):
+            elif isinstance(editor, IntegerSpinBox):
                 values[parameter.name] = editor.value()
             elif isinstance(editor, QLineEdit):
                 text = editor.text().strip()
@@ -416,7 +417,7 @@ class AutomaticBackgroundDialog(QDialog):
                     editor.setChecked(bool(value))
                 elif isinstance(editor, QComboBox):
                     editor.setCurrentIndex(max(0, editor.findData(str(value))))
-                elif isinstance(editor, QSpinBox):
+                elif isinstance(editor, IntegerSpinBox):
                     editor.setValue(int(value))
                 elif isinstance(editor, QLineEdit):
                     editor.setText(_format_number(value))
@@ -483,7 +484,7 @@ class AutomaticBackgroundDialog(QDialog):
             editor = self._editors.get(name)
             try:
                 text = editor.text().strip() if isinstance(editor, QLineEdit) else ""
-                bounds.append(float(text) if text else float(fallback(curve.x)) if curve is not None else 0.0)
+                bounds.append(parse_number(text) if text else float(fallback(curve.x)) if curve is not None else 0.0)
             except ValueError:
                 return
         workspace = self.window.plot_workspace
@@ -599,6 +600,8 @@ class AutomaticBackgroundDialog(QDialog):
 
     # -- apply -----------------------------------------------------------
     def apply(self) -> bool:
+        if not numbers_accepted(self):
+            return False
         window = self.window
         try:
             parameters = self.parameters()

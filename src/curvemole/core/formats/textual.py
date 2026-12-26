@@ -7,6 +7,12 @@ import re
 import numpy as np
 
 from curvemole.core.formats.base import FormatError, check_size
+from curvemole.core.number_parsing import (
+    ColumnNumbers,
+    ambiguous_reading,
+    plain_spelling,
+    rows_evidence,
+)
 from curvemole.i18n import _, ngettext
 
 
@@ -17,14 +23,17 @@ def fields(line: str, delimiter: str | None = None) -> list[str]:
     return [item.strip() for item in line.split(delimiter)]
 
 
-def number(text: str, decimal_comma: bool = False) -> float | None:
+def number(text: str, decimal_comma: bool = False, *, thousands: str = "") -> float | None:
+    """A table cell as a number; ``thousands`` is the grouping separator of the table, if any."""
     text = text.strip().strip('"')
-    if not text:
+    if not text or "_" in text:  # float() accepts "1_000".
         return None
-    if decimal_comma:
-        text = text.replace(",", ".")
     try:
-        return float(text)
+        return float(text.replace(",", ".") if decimal_comma else text)
+    except ValueError:
+        pass
+    try:
+        return float(plain_spelling(text, "," if decimal_comma else ".", thousands))
     except ValueError:
         return None
 
@@ -62,8 +71,17 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
     """
     rows: list[list[float]] = []
     delimiter = guess_delimiter(lines) if delimiter is None else delimiter
+    unclear, thousands = "", ""
     if decimal_comma is None:
-        decimal_comma = delimiter != "," and any(re.search(r"\d,\d", line) for line in lines[:20])
+        decimal_comma = False
+        if delimiter != "," and any("," in line for line in lines):
+            evidence = rows_evidence(lines, delimiter)
+            decimal_comma = evidence.decimal == "," or (evidence.decimal is None and bool(
+                evidence.comma_unclear or any(re.search(r"\d,\d", line) for line in lines[:20])))
+            if evidence.decimal is None and evidence.comma_unclear:
+                unclear = evidence.comma_unclear
+            elif evidence.decimal == ".":
+                thousands = ","
     width = None
     pending_skipped: list[str] = []
     skipped: list[str] = []
@@ -76,7 +94,7 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
         parts = fields(line, delimiter)
         while parts and parts[-1] == "":
             parts.pop()
-        values = [number(part, decimal_comma) for part in parts]
+        values = [number(part, decimal_comma, thousands=thousands) for part in parts]
         complete = len(values) >= min_columns and all(value is not None for value in values)
         if width is None:
             if not complete:
@@ -107,6 +125,9 @@ def numeric_table(lines: list[str], *, delimiter: str | None = None, decimal_com
     if not rows:
         raise FormatError(_("No numeric data rows were found."))
     if warnings is not None:
+        if unclear:
+            value, other = ColumnNumbers(np.empty(0), ",", unclear).readings or (0.0, 0.0)
+            warnings.append(ambiguous_reading(unclear, value, other))
         if skipped:
             warnings.append(ngettext(
                 "Skipped {count} non-numeric row inside the data table (first: '{line}').",

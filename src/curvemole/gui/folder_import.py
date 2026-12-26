@@ -15,7 +15,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFileDialog,
     QFormLayout,
     QHBoxLayout,
@@ -24,7 +23,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
-    QSpinBox,
     QVBoxLayout,
 )
 
@@ -40,6 +38,7 @@ from curvemole.core.folder_import import (
 from curvemole.core.importers import ColumnMapping, import_file
 from curvemole.core.plugin_identity import contribution_tooltip
 from curvemole.core.project import Project
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.gui.plugin_host import ImportProcessorContext
 
 
@@ -149,9 +148,9 @@ class FolderImportDialog(QDialog):
                                            Qt.ItemDataRole.ToolTipRole)
         self.processor.currentIndexChanged.connect(self.processor_changed)
         form.addRow(self.tr("Automatic workflow"), self.processor)
-        self.x_column = QSpinBox()
+        self.x_column = IntegerSpinBox()
         self.x_column.setRange(1, 10000)
-        self.y_column = QSpinBox()
+        self.y_column = IntegerSpinBox()
         self.y_column.setRange(1, 10000)
         self.y_column.setValue(2)
         columns = QHBoxLayout()
@@ -160,7 +159,7 @@ class FolderImportDialog(QDialog):
         columns.addWidget(QLabel("Y"))
         columns.addWidget(self.y_column)
         form.addRow(self.tr("Columns (1-based; SPE: wavelength, intensity)"), columns)
-        self.settle = QDoubleSpinBox()
+        self.settle = NumberSpinBox()
         self.settle.setRange(0.5, 60)
         self.settle.setValue(2)
         self.settle.setSuffix(" s")
@@ -219,6 +218,8 @@ class FolderImportDialog(QDialog):
                 self.contains.setText(data["filename_contains"])
 
     def start(self):
+        if not numbers_accepted(self):
+            return
         try:
             self.controller.start(
                 self.folder.text(),

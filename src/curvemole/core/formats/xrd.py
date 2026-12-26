@@ -34,6 +34,7 @@ from curvemole.core.formats.base import (
     safe_xml,
     suffix_matches,
     to_float,
+    zip_names,
 )
 from curvemole.core.formats.registry import register
 from curvemole.core.formats.textual import numeric_table
@@ -255,17 +256,9 @@ def read_raw(path: Path, config: Any = None) -> FormatResult:
 # Bruker BRML
 
 
-def _zip_names(path: Path) -> list[str]:
-    try:
-        with zipfile.ZipFile(path) as archive:
-            return archive.namelist()
-    except (zipfile.BadZipFile, OSError):
-        return []
-
-
 def sniff_brml(head: bytes, path: Path) -> bool:
     return head.startswith(b"PK\x03\x04") and any(
-        re.fullmatch(r"Experiment\d+/RawData\d+\.xml", name) for name in _zip_names(path))
+        re.fullmatch(r"Experiment\d+/RawData\d+\.xml", name) for name in zip_names(path))
 
 
 def _read_member(archive: zipfile.ZipFile, name: str) -> bytes:
@@ -379,7 +372,7 @@ def read_ras(path: Path, config: Any = None) -> FormatResult:
 
 def sniff_rasx(head: bytes, path: Path) -> bool:
     return head.startswith(b"PK\x03\x04") and any(
-        re.fullmatch(r"Data\d+/Profile\d+\.txt", name) for name in _zip_names(path))
+        re.fullmatch(r"Data\d+/Profile\d+\.txt", name) for name in zip_names(path))
 
 
 def read_rasx(path: Path, config: Any = None) -> FormatResult:

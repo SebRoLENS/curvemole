@@ -116,6 +116,7 @@ from curvemole.gui.dialogs import (
 from curvemole.gui.dock_collapse import DockCollapseControls, DockViewport
 from curvemole.gui.external import open_with_host_application
 from curvemole.gui.legacy_updates import _update_notification_due  # noqa: F401
+from curvemole.gui.number_input import get_number
 from curvemole.gui.panels import (
     CalculatorPanel,
     DiagnosticsPanel,
@@ -2851,7 +2852,7 @@ class MainWindow(QMainWindow):
                           modified_curve_ids=set(after))
 
     def set_mask_tolerance(self) -> None:
-        value, ok = QInputDialog.getDouble(
+        value, ok = get_number(
             self,
             self.tr("Mask transfer tolerance"),
             self.tr("Maximum |x_target − x_source| for point-mask transfer:"),

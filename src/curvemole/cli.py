@@ -15,7 +15,7 @@ from typing import Any
 from curvemole.core.errors import CurveMoleError, DataValidationError, FitError, ProjectFormatError
 from curvemole.core.export import export_bundle
 from curvemole.core.fitting import FitMode, FitPlan, FitSettings, Fitter
-from curvemole.core.importers import ColumnMapping, import_file, inspect_file
+from curvemole.core.importers import ColumnMapping, import_file, inspect_file, non_numeric_summary
 from curvemole.core.initialization import component_from_suggestion, find_peak_suggestions
 from curvemole.core.models import Component
 from curvemole.core.project import Project
@@ -358,6 +358,8 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
         curves = import_file(input_path, ColumnMapping(x=x_column, y=[y_column], sigma_y=sigma_column,
                                                        sigma_x=sigma_x_column),
                              _import_config(args, input_path))
+        if (issues := non_numeric_summary(curves)) is not None:
+            warnings.append(f"{input_path.name}: {issues}")
         for curve in curves:
             project.add_curve(curve)
             model = project.model_for(curve.id)

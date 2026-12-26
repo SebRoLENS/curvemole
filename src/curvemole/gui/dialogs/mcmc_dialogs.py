@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.fit_method_docs import UNCERTAINTY_DOCS
 from curvemole.core.mcmc import GaussianPrior
+from curvemole.core.number_parsing import NumberFormatError, format_number, parse_number
 
 
 class GaussianPriorsDialog(QDialog):
@@ -65,8 +66,8 @@ class GaussianPriorsDialog(QDialog):
             self.table.setItem(row, 1, name)
             mean = prior.mean if prior else value
             sigma = prior.sigma if prior else (error if error and math.isfinite(error) and error > 0 else None)
-            self.table.setItem(row, 2, QTableWidgetItem(f"{mean:.10g}"))
-            self.table.setItem(row, 3, QTableWidgetItem("" if sigma is None else f"{sigma:.10g}"))
+            self.table.setItem(row, 2, QTableWidgetItem(format_number(mean)))
+            self.table.setItem(row, 3, QTableWidgetItem("" if sigma is None else format_number(sigma)))
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -86,12 +87,13 @@ class GaussianPriorsDialog(QDialog):
             path = str(use.data(Qt.ItemDataRole.UserRole))
             label = self.table.item(row, 1).text()
             try:
-                prior = GaussianPrior(float(self.table.item(row, 2).text()),
-                                      float(self.table.item(row, 3).text()))
+                prior = GaussianPrior(parse_number(self.table.item(row, 2).text()),
+                                      parse_number(self.table.item(row, 3).text()))
                 prior.validate(path)
             except Exception as exc:
-                raise ValueError(self.tr("Enter a finite mean and a positive standard deviation for {parameter}.")
-                                 .format(parameter=label)) from exc
+                message = self.tr("Enter a finite mean and a positive standard deviation for {parameter}.").format(
+                    parameter=label)
+                raise ValueError(f"{message}\n{exc}" if isinstance(exc, NumberFormatError) else message) from exc
             priors[path] = prior
         return priors
 

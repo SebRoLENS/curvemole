@@ -10,7 +10,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -24,6 +23,7 @@ from PySide6.QtWidgets import (
 from curvemole.core.errors import ExpressionError
 from curvemole.core.expressions import SafeExpression
 from curvemole.core.project import Project
+from curvemole.gui.number_input import NumberSpinBox, numbers_accepted
 from curvemole.gui.series_groups import SourceSpectrumComboBox
 
 _REFERENCE = re.compile(r"\$\{([^{}]+)\}")
@@ -45,9 +45,9 @@ class ExpressionEdit(QPlainTextEdit):
         self.setTextCursor(cursor)
 
 
-class ToleranceSpinBox(QDoubleSpinBox):
-    def textFromValue(self, value: float) -> str:
-        return self.locale().toString(value, "f", self.decimals()).rstrip("0").rstrip(self.locale().decimalPoint())
+class ToleranceSpinBox(NumberSpinBox):
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent, trim_zeros=True)
 
 
 class ParameterLinkDialog(QDialog):
@@ -482,6 +482,8 @@ class ParameterLinkDialog(QDialog):
         self.accept()
 
     def _accept(self) -> None:
+        if not numbers_accepted(self):
+            return
         try:
             link = self.link_expression()
             if not link:

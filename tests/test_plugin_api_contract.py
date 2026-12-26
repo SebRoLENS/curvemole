@@ -31,6 +31,48 @@ def test_semantic_api_compatibility():
     assert parse_api_version(PLUGIN_API_VERSION)[0] == 1
 
 
+def test_number_helpers_are_public_since_api_1_4(tmp_path):
+    import re
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    from curvemole import plugin_api
+
+    assert is_compatible("1.4") and is_compatible("1.3")
+    assert plugin_api.parse_number("532,1 nm", suffix="nm") == 532.1
+    assert plugin_api.parse_column(["0", "0,125"]).values.tolist() == [0, 0.125]
+    with pytest.raises(AttributeError):
+        plugin_api.missing_name  # noqa: B018
+    # The command line runs plugins without Qt.
+    code = "import sys; from curvemole.plugin_api import parse_number; sys.exit('PySide6' in sys.modules)"
+    assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
+
+    # The fallback printed in the guide agrees with the real function.
+    guide = (Path(__file__).resolve().parents[1] / "docs" / "plugins.md").read_text(encoding="utf-8")
+    block = re.search(r"except ImportError:  # CurveMole older than 1\.7\.2\n(.*?)```", guide, re.S)[1]
+    import textwrap
+    namespace = {}
+    exec(textwrap.dedent(block), namespace)
+    for text in ("532,1 nm", "1e-3", "\u22124,5", "0,125", "1,234", "1x5", "", "5,", "1.2.3", "532.1234"):
+        results = []
+        for function in (plugin_api.parse_number, namespace["parse_number"]):
+            try:
+                results.append(function(text, suffix="nm"))
+            except ValueError:
+                results.append(None)
+        assert results[0] == results[1], text
+
+
+def test_number_widgets_are_public():
+    pytest.importorskip("PySide6.QtWidgets")
+    from curvemole.gui import number_input
+    from curvemole.plugin_api import IntegerSpinBox, NumberSpinBox, numbers_accepted
+
+    assert (IntegerSpinBox, NumberSpinBox, numbers_accepted) == (
+        number_input.IntegerSpinBox, number_input.NumberSpinBox, number_input.numbers_accepted)
+
+
 def test_newer_or_other_major_api_is_refused(tmp_path):
     item = _plugin(tmp_path, "def register(api):\n pass\n", api="2")
     with pytest.raises(Exception, match="targets API 2"):

@@ -7,6 +7,7 @@ from PySide6.QtCore import QT_TR_NOOP
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QWidget
 
 from curvemole.core.fitting import FitSettings
+from curvemole.core.number_parsing import NumberFormatError, parse_integer, parse_number
 
 MS = {"multistart"}
 BH = {"basinhopping"}
@@ -117,7 +118,8 @@ class SolverOptions(QWidget):
                     elif name == "x_scale" and text == "jac":
                         value = text
                     else:
-                        value = int(text) if name in INT_FIELDS else float(text)
+                        value = parse_integer(text) if name in INT_FIELDS else parse_number(text, allow_infinite=True)
             except (ValueError, TypeError) as exc:
-                raise ValueError(self.tr("Invalid value for {label}.").format(label=self.tr(label))) from exc
+                message = self.tr("Invalid value for {label}.").format(label=self.tr(label))
+                raise ValueError(f"{message} {exc}" if isinstance(exc, NumberFormatError) else message) from exc
             setattr(settings, name, value)
