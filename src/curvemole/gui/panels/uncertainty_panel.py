@@ -118,6 +118,10 @@ class UncertaintyPanel(QWidget):
         self.block_length.setRange(0, 1_000_000)
         self.block_length.setSpecialValueText(self.tr("Automatic"))
         self.parameter = QComboBox()
+        #: (path, function name, parameter name) of the entries and of the chosen one.
+        self._profile_entries: list[tuple[str, str, str]] = []
+        self._profile_choice: tuple[str, str, str] | None = None
+        self.parameter.currentIndexChanged.connect(self._profile_parameter_changed)
         self.profile_points = IntegerSpinBox()
         self.profile_points.setRange(5, 1001)
         self.profile_points.setValue(31)
@@ -186,6 +190,7 @@ class UncertaintyPanel(QWidget):
         self.mcmc_walkers = IntegerSpinBox()
         self.mcmc_walkers.setRange(0, 100_000)
         self.mcmc_walkers.setSingleStep(2)
+        self.mcmc_walkers.setParity(0)
         self.mcmc_walkers.setSpecialValueText(self.tr("Automatic"))
         self.mcmc_walkers.setValue(defaults.walkers)
         self.mcmc_walkers.setToolTip(doc.parameter_tooltip("walkers"))
@@ -247,7 +252,7 @@ class UncertaintyPanel(QWidget):
 
     def mcmc_settings(self) -> McmcSettings:
         return McmcSettings(
-            walkers=self.mcmc_walkers.value() + self.mcmc_walkers.value() % 2,
+            walkers=self.mcmc_walkers.value(),
             max_steps=self.mcmc_steps.value(),
             check_interval=min(500, max(10, self.mcmc_steps.value() // 10)),
             stop_when_converged=self.mcmc_stop.isChecked(),
@@ -275,11 +280,21 @@ class UncertaintyPanel(QWidget):
                 project.touch()
 
     def edit_priors(self) -> None:
+        from curvemole.core.mcmc import prior_state
+        from curvemole.core.uncertainty_summary import parameter_label
         from curvemole.gui.dialogs.mcmc_dialogs import GaussianPriorsDialog
         from curvemole.gui.windowing import transient_widget
 
         project, curve_id = self.results.project, self.results.curve_id
         parameters = []
+        others = {}
+        if project is not None:
+            for path in self.mcmc_priors:
+                spectrum, function, name = parameter_label(project, path)
+                label = " · ".join((_(spectrum), _(function), name))
+                if prior_state(project, path) != "active":
+                    label = self.tr("{parameter} — not free: this prior is not used").format(parameter=label)
+                others[path] = label
         if project is not None and curve_id:
             model = project.model_for(curve_id)
             for component in model.components:
@@ -289,9 +304,8 @@ class UncertaintyPanel(QWidget):
                     if parameter.fixed:
                         continue
                     path = model.parameter_path(curve_id, component.id, name)
-                    parameters.append((path, f"{component.name} · {name}", parameter.value,
-                                       parameter.standard_error))
-        with transient_widget(GaussianPriorsDialog(parameters, self.mcmc_priors, self)) as dialog:
+                    parameters.append((path, f"{component.name} · {name}", parameter.value))
+        with transient_widget(GaussianPriorsDialog(parameters, self.mcmc_priors, self, others=others)) as dialog:
             if not dialog.exec():
                 return
             self.mcmc_priors = dialog.priors()
@@ -333,8 +347,7 @@ class UncertaintyPanel(QWidget):
                 self.load_mcmc_settings(McmcSettings())
         self.results.set_project(project, curve_id)
         self._update_delete_button()
-        current = self.parameter.currentData()
-        self.parameter.clear()
+        entries = []
         if curve_id:
             model = project.model_for(curve_id)
             for component in model.components:
@@ -344,9 +357,38 @@ class UncertaintyPanel(QWidget):
                     if not parameter.is_free:
                         continue
                     path = model.parameter_path(curve_id, component.id, name)
-                    self.parameter.addItem(f"{component.name} · {name}", path)
-        index = self.parameter.findData(current)
-        self.parameter.setCurrentIndex(max(0, index))
+                    entries.append((path, component.name, name))
+        self._profile_entries = entries
+        with QSignalBlocker(self.parameter):
+            self.parameter.clear()
+            for path, function, name in entries:
+                self.parameter.addItem(f"{function} · {name}", path)
+            self.parameter.setCurrentIndex(self._matching_profile_entry(entries))
+        self._profile_parameter_changed()
+
+    def _matching_profile_entry(self, entries: list[tuple[str, str, str]]) -> int:
+        """The entry of the chosen parameter, or of the same parameter in another spectrum."""
+        if self._profile_choice is not None:
+            path, function, name = self._profile_choice
+            component = path.split(".", 2)[1]
+            for matches in (lambda entry: entry[0] == path,
+                            lambda entry: entry[0].split(".", 2)[1:] == [component, name],
+                            lambda entry: entry[1:] == (function, name)):
+                index = next((i for i, entry in enumerate(entries) if matches(entry)), None)
+                if index is not None:
+                    return index
+        return 0 if entries else -1
+
+    def _profile_parameter_changed(self, *_args: object) -> None:
+        """Typed scan limits belong to one parameter of one spectrum."""
+        index = self.parameter.currentIndex()
+        if not 0 <= index < len(self._profile_entries):
+            return
+        choice = self._profile_entries[index]
+        if self._profile_choice is not None and choice[0] != self._profile_choice[0]:
+            self.profile_lower.clear()
+            self.profile_upper.clear()
+        self._profile_choice = choice
 
     def _mark_replicates_edited(self) -> None:
         self._replicates_edited = True
@@ -370,7 +412,6 @@ class UncertaintyPanel(QWidget):
         self.profile_points.setEnabled(method == "profile_likelihood")
         self.profile_lower.setEnabled(method == "profile_likelihood")
         self.profile_upper.setEnabled(method == "profile_likelihood")
-        self.confidence.setEnabled(method != "covariance")
         self.block_length.setEnabled(method == "block_bootstrap")
         self.parameter.setEnabled(method == "profile_likelihood")
         self.scope.setEnabled(method != "profile_likelihood")
@@ -387,7 +428,6 @@ class UncertaintyPanel(QWidget):
             (self.profile_points, method == "profile_likelihood"),
             (self.profile_lower, method == "profile_likelihood"),
             (self.profile_upper, method == "profile_likelihood"),
-            (self.confidence, method != "covariance"),
             (self.mcmc_walkers, mcmc), (self.mcmc_steps, mcmc), (self.mcmc_stop, mcmc),
             (self.mcmc_burn_in, mcmc), (self.mcmc_thin, mcmc), (self.mcmc_seed, mcmc),
             (self.mcmc_noise, mcmc), (self.mcmc_priors_row, mcmc), (self.mcmc_plots_row, mcmc),

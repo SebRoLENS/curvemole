@@ -228,8 +228,21 @@ class IntegerSpinBox(_TypedNumber, QSpinBox):
         super().__init__(parent)
         self._start()
 
+    _parity: int | None = None
+
+    def setParity(self, parity: int) -> None:  # noqa: N802
+        """Accept only odd (1) or even (0) numbers: the others become the next one."""
+        self._parity = parity
+        self.setValue(super().value())
+
+    def _paired(self, value: int) -> int:
+        return value if self._parity is None else value + (value + self._parity) % 2
+
+    def setValue(self, value: int) -> None:  # noqa: N802
+        super().setValue(self._paired(int(value)))
+
     def _parse(self, text: str) -> int:
-        return parse_integer(text)
+        return self._paired(parse_integer(text))
 
     def valueFromText(self, text: str) -> int:  # noqa: N802
         try:

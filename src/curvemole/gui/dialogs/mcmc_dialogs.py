@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping, Sequence
+from typing import Any
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QPixmap
@@ -31,14 +31,21 @@ from curvemole.core.number_parsing import NumberFormatError, format_number, pars
 class GaussianPriorsDialog(QDialog):
     """Edit optional Gaussian priors 'mean ± sigma' for the free parameters of a spectrum."""
 
-    def __init__(self, parameters: Sequence[tuple[str, str, float, float | None]],
-                 priors: Mapping[str, GaussianPrior], parent: QWidget | None = None) -> None:
-        """``parameters`` are (path, label, current value, standard error or None)."""
+    def __init__(self, parameters: Sequence[Sequence[Any]],
+                 priors: Mapping[str, GaussianPrior], parent: QWidget | None = None, *,
+                 others: Mapping[str, str] | None = None) -> None:
+        """``parameters`` are (path, label, current value); a fit's standard error is never proposed as a prior.
+
+        Priors on any other parameter follow, with their label in ``others``:
+        clearing their tick deletes them.
+        """
         super().__init__(parent)
         self.setWindowTitle(self.tr("Gaussian priors"))
         self.resize(560, 360)
-        self._other_priors = {path: prior for path, prior in priors.items()
-                              if path not in {item[0] for item in parameters}}
+        shown = {item[0] for item in parameters}
+        others = others or {}
+        rows = [(item[0], item[1], item[2]) for item in parameters]
+        rows += [(path, others.get(path, path), prior.mean) for path, prior in priors.items() if path not in shown]
         layout = QVBoxLayout(self)
         explanation = QLabel(self.tr(
             "Every parameter has a uniform prior within its bounds. Tick a parameter to multiply it by a "
@@ -46,14 +53,20 @@ class GaussianPriorsDialog(QDialog):
             "position. Priors are stored with the project and recorded in each analysis."))
         explanation.setWordWrap(True)
         layout.addWidget(explanation)
-        self.table = QTableWidget(len(parameters), 4)
+        source = QLabel(self.tr(
+            "Take the prior from an independent source: a calibration, another measurement or the literature. "
+            "A value and error fitted to these same data would count the data twice and make the "
+            "uncertainties too small."))
+        source.setWordWrap(True)
+        layout.addWidget(source)
+        self.table = QTableWidget(len(rows), 4)
         self.table.setHorizontalHeaderLabels([self.tr("Use"), self.tr("Function / parameter"),
                                               self.tr("Mean"), self.tr("Standard deviation")])
         self.table.verticalHeader().hide()
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         doc = UNCERTAINTY_DOCS["mcmc"]
         self.table.setToolTip(doc.parameter_tooltip("priors"))
-        for row, (path, label, value, error) in enumerate(parameters):
+        for row, (path, label, value) in enumerate(rows):
             prior = priors.get(path)
             use = QTableWidgetItem()
             use.setFlags(use.flags() | Qt.ItemFlag.ItemIsUserCheckable)
@@ -65,9 +78,8 @@ class GaussianPriorsDialog(QDialog):
             name.setToolTip(path)
             self.table.setItem(row, 1, name)
             mean = prior.mean if prior else value
-            sigma = prior.sigma if prior else (error if error and math.isfinite(error) and error > 0 else None)
             self.table.setItem(row, 2, QTableWidgetItem(format_number(mean)))
-            self.table.setItem(row, 3, QTableWidgetItem("" if sigma is None else format_number(sigma)))
+            self.table.setItem(row, 3, QTableWidgetItem(format_number(prior.sigma) if prior else ""))
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
@@ -79,7 +91,7 @@ class GaussianPriorsDialog(QDialog):
         self._priors: dict[str, GaussianPrior] = dict(priors)
 
     def _read(self) -> dict[str, GaussianPrior]:
-        priors = dict(self._other_priors)
+        priors: dict[str, GaussianPrior] = {}
         for row in range(self.table.rowCount()):
             use = self.table.item(row, 0)
             if use.checkState() != Qt.CheckState.Checked:

@@ -1636,7 +1636,8 @@ to recover additional columns.
 
 ### 7.6 Curve-to-curve calculations
 
-The calculator can add, subtract, multiply, or divide by another curve. The operand
+No operand is chosen in advance, and the panel warns when it is also a spectrum to
+change. The calculator can add, subtract, multiply, or divide by another curve. The operand
 is aligned to the target x grid by:
 
 - linear interpolation;
@@ -4648,7 +4649,8 @@ F reference that is exact for an unconstrained linear model. Bounds and nonlinea
 models can change coverage. A refit that materially improves the baseline invalidates
 the profile and prompts the user to refit. At an active parameter bound the scan
 shows exploratory regions and leaves calibrated confidence limits unavailable. The grid
-size, confidence level and lower/upper scan limits can be changed in the panel;
+size, confidence level and lower/upper scan limits can be changed in the panel
+(the limits must contain the fitted value and are cleared when the parameter changes);
 blank limits select the automatic range, and explicit limits must respect parameter
 bounds. Failed grid points are counted. The desktop profile currently requires a
 single-spectrum baseline; it does not profile a global multi-spectrum fit.
@@ -4703,7 +4705,9 @@ free-parameter vector, so links and constraints are respected.
 - **Priors**: uniform within the parameter bounds (flat and improper where a bound
   is infinite; set bounds for poorly constrained parameters). **Gaussian priors…**
   adds an optional normal prior per parameter, for example `center = 520.5 ± 0.3`
-  from a calibration. Priors are saved with the project and recorded in each result.
+  from a calibration. Take it from an independent source: the value and error of a fit
+  of the same data would count the data twice. Priors are saved with the project; each
+  analysis uses, and records, those of its own free parameters.
 - **Convergence**: every few hundred steps the integrated autocorrelation time `tau`
   is estimated. With **Stop when the chain has converged** the run ends once the
   chain is longer than 50 `tau` and the estimate changed by less than 1 %; burn-in
