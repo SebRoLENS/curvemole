@@ -115,6 +115,24 @@ def _label(name: str, unit: str) -> str:
     return f"{name} [{unit}]" if unit else name
 
 
+def _plain_if_not_math(text) -> None:
+    """Show ``text`` literally when its "$...$" is not valid mathematical notation.
+
+    Spectrum, function and axis names may contain valid notation ("TiO$_2$") or
+    any other dollar sign, which must not make the export fail.
+    """
+    from matplotlib import cbook
+    from matplotlib.mathtext import MathTextParser
+
+    for line in text.get_text().split("\n"):
+        if cbook.is_math_text(line):
+            try:
+                MathTextParser("path").parse(line)
+            except ValueError:
+                text.set_parse_math(False)
+                return
+
+
 def _palette(theme: str) -> dict:
     if theme not in _THEMES:
         raise ValueError(_("Figure theme must be 'light' or 'dark'."))
@@ -214,13 +232,14 @@ def _valid_range(values: tuple[float, float] | None, *, logarithmic=False):
     return values
 
 
-def _draw_legend(axis, traces: list[PlotTrace], palette: dict) -> str:
+def _draw_legend(axis, traces: list[PlotTrace], lines: list, palette: dict) -> str:
     from matplotlib.lines import Line2D
 
-    handles, labels = axis.get_legend_handles_labels()
-    if not handles:
+    if not traces:
         return ""
-    unique = dict(zip(labels, handles, strict=True))
+    unique = {trace.label: line for trace, line in zip(traces, lines, strict=True) if trace.label}
+    if not unique:
+        return ""
     note = ""
     if len(unique) > 20:
         # An exhaustive legend for a large overlay can exceed the entire canvas.
@@ -249,13 +268,15 @@ def _draw_legend(axis, traces: list[PlotTrace], palette: dict) -> str:
         # snapshot; wrapping only affects their printed legend representation.
         labels = ["\n".join(textwrap.wrap(label if len(label) <= 68 else label[:65] + "...", width=36))
                   for label in unique]
+    # Matplotlib hides labels that start with "_": set the real text afterwards.
     legend = axis.legend(
-        handles, labels, loc="best", fontsize=8,
+        handles, ["label"] * len(handles), loc="best", fontsize=8,
         frameon=True, facecolor=palette["paper"], edgecolor="none",
         framealpha=.88, labelcolor=palette["text"], ncol=2 if len(handles) > 7 else 1,
         handlelength=2.5, borderpad=.65, labelspacing=.45,
     )
-    for text in legend.get_texts():
+    for text, label in zip(legend.get_texts(), labels, strict=True):
+        text.set_text(label)
         text.set_fontfamily("DejaVu Sans")
     return note
 
@@ -276,8 +297,9 @@ def _draw_snapshot(figure, snapshot: PlotSnapshot, *, caption_y=.012):
     if snapshot.log_y:
         axis.set_yscale("log")
     component_index = 0
+    lines = []
     for trace in snapshot.traces:
-        _draw_trace(axis, trace, palette, component_index, log_x=snapshot.log_x, log_y=snapshot.log_y)
+        lines.append(_draw_trace(axis, trace, palette, component_index, log_x=snapshot.log_x, log_y=snapshot.log_y))
         if trace.kind == "component":
             component_index += 1
     for lower, upper in snapshot.masked_ranges:
@@ -298,10 +320,11 @@ def _draw_snapshot(figure, snapshot: PlotSnapshot, *, caption_y=.012):
         axis.set_xlim(*limits)
     if (limits := _valid_range(snapshot.y_range, logarithmic=snapshot.log_y)) is not None:
         axis.set_ylim(*limits)
+    title = None
     if snapshot.title:
-        axis.set_title("\n".join(textwrap.wrap(snapshot.title, 85)), loc="left", pad=13,
+        title = axis.set_title("\n".join(textwrap.wrap(snapshot.title, 85)), loc="left", pad=13,
                        color=palette["text"], fontsize=14, fontfamily="DejaVu Sans")
-    legend_note = _draw_legend(axis, snapshot.traces, palette)
+    legend_note = _draw_legend(axis, snapshot.traces, lines, palette)
     caption = "\n".join(item for item in (snapshot.caption, legend_note) if item)
     if caption:
         caption = "\n".join(textwrap.fill(line, width=112) for line in caption.splitlines())
@@ -310,6 +333,11 @@ def _draw_snapshot(figure, snapshot: PlotSnapshot, *, caption_y=.012):
         # Reserve real space for multi-line operator/statistics notes.
         bottom = caption_y + .025 + .03 * len(caption.splitlines())
         figure.get_layout_engine().set(rect=(0, bottom, 1, 1 - bottom))
+    legend = axis.get_legend()
+    for text in (*([] if title is None else [title]), *figure.texts, *([] if legend is None else legend.get_texts()),
+                 *(label for item in (axis, residual_axis) if item is not None
+                   for label in (item.xaxis.label, item.yaxis.label))):
+        _plain_if_not_math(text)
     return axis, residual_axis
 
 
@@ -390,7 +418,7 @@ def _snapshot_for_curves(
         if include_error_bars:
             minus, plus = curve.current_error_y_minus, curve.current_error_y_plus
             if minus is not None:
-                data_label += f" ({curve.error_confidence_level:.0%} interval)"
+                data_label += f" ({100 * curve.error_confidence_level:.6g}% interval)"
             elif curve.current_sigma_y is not None:
                 minus = plus = curve.current_sigma_y
                 data_label += " ±1σ"

@@ -5126,7 +5126,9 @@ never contain whitespace so they remain safe for whitespace parsers. A function
 that does not simply add to the model has its operator at the end of its header
 (`_subtract`, `_multiply`, `_divide` or `_convolve`): its column holds the raw
 function, not an additive trace. Numbers use the shortest text that reads back
-exactly. An unknown original extension is preserved.
+exactly. An unknown original extension is preserved, except `.spe`: a text table is
+never named like a detector file. Characters that a file system cannot store are
+replaced by `_`, and very long spectrum names are shortened and completed with a code.
 **File format** chooses the layout: *Same as the imported text file* (default),
 *CSV (comma-separated)* or *Excel workbook (XLSX)* (one workbook per spectrum with a
 Data sheet and a Provenance sheet holding axis units, source and instrument

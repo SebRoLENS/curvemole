@@ -297,7 +297,7 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
                         planned, previous_owned, include_uncertainty_samples):
     import pandas as pd
 
-    base = _safe_name(project.name) or "curvemole"
+    base = _safe_name(project.name)[:100] or "curvemole"
     stems = _curve_export_stems(project)
     parameter_values = project.resolved_parameter_values()
 
@@ -541,7 +541,7 @@ def _bundle_paths(
     selection: BundleExportSelection,
     *, current_view: Any | None = None,
 ) -> list[str]:
-    base = _safe_name(project.name) or "curvemole"
+    base = _safe_name(project.name)[:100] or "curvemole"
     paths: list[str] = []
     stems = _curve_export_stems(project)
     if selection.spectra:
