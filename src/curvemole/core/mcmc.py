@@ -367,7 +367,7 @@ def run_mcmc(
     """Sample the posterior of the free parameters of a successful fit ``baseline``."""
     import emcee
 
-    from curvemole.core.fitting import CancellationToken, Fitter, _Problem
+    from curvemole.core.fitting import CancellationToken, FitMode, Fitter, _Problem
     from curvemole.core.parameters import resolve_parameter_values
     from curvemole.core.process_pool import managed_process_pool
     from curvemole.core.uncertainty import (
@@ -409,6 +409,12 @@ def run_mcmc(
             raise FitError(_("A Gaussian prior on the fixed parameter {path} has no effect; remove it.").format(
                 path=path))
     sample_noise = not _noise_is_known(settings, baseline, plan, curves)
+    if sample_noise and len(plan.curve_ids) > 1 and plan.mode != FitMode.GLOBAL:
+        # One sampled factor for all spectra is the noise model of a global fit;
+        # independent fits estimate one scale per spectrum.
+        raise FitError(_("Independent spectra with an unknown noise level need one MCMC run each, because "
+                         "each has its own noise scale. Pass baseline_for_curve(result, curve_id) and a "
+                         "plan of that spectrum."))
     posterior = _Posterior(problem, settings.priors, sample_noise, settings.x_error_model)
     centre = np.clip(problem.initial, posterior.lower, posterior.upper)
     size = len(centre)
