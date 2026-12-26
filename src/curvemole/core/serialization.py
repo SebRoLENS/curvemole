@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import errno
 import hashlib
 import io
 import json
@@ -10,7 +11,6 @@ import math
 import os
 import socket
 import sys
-import tempfile
 import uuid
 import zipfile
 import zlib
@@ -24,11 +24,13 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.archive_validation import (
+    TRUSTED_LIMITS,
     ArchiveLimits,
     preflight_archive,
     read_array_header,
     validate_manifest,
 )
+from curvemole.core.atomic_files import copy_permissions, open_staged, real_destination
 from curvemole.core.data import (
     Curve,
     CurveState,
@@ -44,6 +46,7 @@ from curvemole.core.errors import (
     ExpressionError,
     ProjectFormatError,
 )
+from curvemole.core.file_names import with_extension
 from curvemole.core.fitting import FitResult
 from curvemole.core.history import CompactHistory
 from curvemole.core.matrices import BlockDiagonalMatrix
@@ -72,6 +75,8 @@ class ProjectSaveSnapshot:
         return self.metadata
 
 
+# Everything a damaged ZIP member or NumPy header can raise while it is read.
+_READ_ERRORS = (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error, ProjectFormatError)
 _ARRAY_REF = "__curvemole_array__"
 _LITERAL_DICT = "__curvemole_literal_dict__"
 # Results spell non-finite floats as "Infinity"/"-Infinity" (as older releases
@@ -207,7 +212,7 @@ def _archive_values(value, archive, cache, *, floats=False, key=None):
             if name not in cache:
                 try:
                     cache[name] = _read_array(archive, name)
-                except (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error) as exc:
+                except _READ_ERRORS as exc:
                     raise ProjectFormatError(_("Cannot read result array: {name}").format(name=name)) from exc
             return cache[name]
         return {name: _archive_values(item, archive, cache, floats=floats, key=name)
@@ -274,7 +279,7 @@ def _load_history(value, archive, schema, *, partial_recovery=False, failures=No
                     problem(_("Invalid fit-history record."))
                     continue
                 history.append_record(record)
-    except (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error) as exc:
+    except _READ_ERRORS as exc:
         problem(_("Cannot read fit history: {exc}").format(exc=exc))
     if len(history) != value.get("count"):
         problem(_("Fit-history record count does not match its descriptor."))
@@ -349,8 +354,7 @@ def project_file_path(path: str | Path) -> Path:
 
     Callers that must not overwrite a project check this path, not the one typed.
     """
-    destination = Path(path)
-    return destination if destination.suffix.lower() == ".fitproj" else destination.with_suffix(".fitproj")
+    return with_extension(path, ".fitproj")
 
 
 def save_project(
@@ -385,15 +389,11 @@ def save_project(
             if key not in {"directory", "last_export_path", "local_paths"}
         }
     if portable or strip_source_paths:
-        metadata["curves"] = {key: dict(value) for key, value in metadata["curves"].items()}
-        for curve in metadata["curves"].values():
-            curve["source"] = _source_file_name(curve.get("source"))
+        metadata = without_source_folders(metadata)
 
-    file_descriptor, temporary_name = tempfile.mkstemp(
-        prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent
-    )
+    target = real_destination(destination)
+    file_descriptor, temporary = open_staged(target)
     os.close(file_descriptor)
-    temporary = Path(temporary_name)
     checksums: dict[str, str] = {}
     try:
         with zipfile.ZipFile(
@@ -422,11 +422,12 @@ def save_project(
         # Make the bytes durable before the rename can publish them: otherwise a
         # power cut may leave a renamed but empty or truncated project.
         _fsync_file(temporary)
-        validate_project_archive(temporary)
+        validate_project_archive(temporary, limits=TRUSTED_LIMITS)
         if pre_commit_check is not None:
             pre_commit_check()
-        os.replace(temporary, destination)
-        fsync_directory(destination.parent)
+        copy_permissions(temporary, target)
+        os.replace(temporary, target)
+        fsync_directory(target.parent)
         if update_project_path:
             project.mark_saved(destination)
         return destination
@@ -436,7 +437,15 @@ def save_project(
 
 
 def load_project(path: str | Path, *, partial_recovery: bool = False,
-                 limits: ArchiveLimits | None = None, cancellation=None) -> Project:
+                 limits: ArchiveLimits | None = None, cancellation=None,
+                 problems: list[str] | None = None) -> Project:
+    """Load a ``.fitproj``.
+
+    ``partial_recovery`` opens a damaged archive read-only with everything that
+    is still readable, and appends one message per damaged or lost item to
+    ``problems``. A spectrum that lost data its fit depends on is marked as
+    modified: its recorded uncertainties are not presented as current.
+    """
     source = Path(path)
     if not source.is_file():
         raise ProjectFormatError(_("Project does not exist: {source}").format(source=source))
@@ -479,10 +488,22 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
             history = _load_history(metadata.get("fit_history", []), archive, schema,
                                     partial_recovery=partial_recovery, failures=failures)
             column_cache = {}
-            def read_columns(prefix, keys):
+            recorded = manifest.get("checksums") or {}
+
+            def lost(name, item, exc):
+                failures.append(_("Spectrum '{name}': {item} could not be recovered: {exc}").format(
+                    name=name, item=item, exc=exc))
+
+            def read_columns(prefix, keys, name):
                 columns = {}
                 for index, key in enumerate(keys):
-                    array = _read_array(archive, f"{prefix}/columns/{index}.npy")
+                    try:
+                        array = _read_array(archive, f"{prefix}/columns/{index}.npy")
+                    except _READ_ERRORS as exc:
+                        if not partial_recovery:
+                            raise
+                        lost(name, _("column '{key}'").format(key=key), exc)
+                        continue
                     digest = (array.dtype.str, array.shape, hashlib.sha256(array.tobytes()).digest())
                     if digest not in column_cache:
                         column_cache[digest] = ImmutableColumns({key: array})[key]
@@ -492,25 +513,44 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
             curve_values: dict[str, Curve] = {}
             for curve_id, curve_meta in metadata.get("curves", {}).items():
                 prefix = f"data/{curve_id}"
+                refit = []  # Lost items that the recorded fit depends on.
+                curve_name = str(curve_meta.get("name", curve_id))
                 try:
                     original_x = _read_array(archive, f"{prefix}/original_x.npy")
                     original_y = _read_array(archive, f"{prefix}/original_y.npy")
-                except (KeyError, ValueError, EOFError, OSError, zipfile.BadZipFile, zlib.error) as exc:
+                except _READ_ERRORS as exc:
                     if partial_recovery:
+                        lost(curve_name, _("the experimental data"), exc)
                         continue
                     raise ProjectFormatError(_("Cannot recover data for curve '{curve_id}': {exc}").format(curve_id=curve_id, exc=exc)) from exc
-                optional = {
-                    name: _try_array(archive, f"{prefix}/{name}.npy")
-                    for name in ("sigma_x", "sigma_y", "weights", "error_y_minus", "error_y_plus")
-                }
+                optional: dict[str, np.ndarray | None] = {}
+                for name in ("sigma_x", "sigma_y", "weights", "error_y_minus", "error_y_plus"):
+                    try:
+                        optional[name] = _try_array(archive, f"{prefix}/{name}.npy")
+                        if partial_recovery and optional[name] is None and f"{prefix}/{name}.npy" in recorded:
+                            raise KeyError(name)
+                    except _READ_ERRORS as exc:
+                        if not partial_recovery:
+                            raise
+                        optional[name] = None
+                        refit.append(name)
+                        lost(curve_name, name, exc)
+                if (optional["error_y_minus"] is None) != (optional["error_y_plus"] is None):
+                    optional["error_y_minus"] = optional["error_y_plus"] = None
                 masks: dict[str, Mask] = {}
                 for mask_meta in curve_meta.get("masks", []):
                     mask_path = f"{prefix}/masks/{mask_meta['id']}.npy"
-                    excluded = _try_array(archive, mask_path)
-                    if excluded is None:
-                        if partial_recovery:
-                            continue
-                        raise ProjectFormatError(_("Missing mask data: {mask_path}").format(mask_path=mask_path))
+                    try:
+                        excluded = _try_array(archive, mask_path)
+                        if excluded is None:
+                            raise ProjectFormatError(_("Missing mask data: {mask_path}").format(mask_path=mask_path))
+                    except _READ_ERRORS as exc:
+                        if not partial_recovery:
+                            raise
+                        # Keep the mask, excluding nothing, so the user sees which one to redo.
+                        excluded = np.zeros(len(original_x), dtype=bool)
+                        refit.append("mask")
+                        lost(curve_name, _("mask '{name}' (no point is excluded now)").format(name=mask_meta["name"]), exc)
                     mask = Mask(
                         id=str(mask_meta["id"]),
                         name=str(mask_meta["name"]),
@@ -519,12 +559,22 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                                 for value in mask_meta.get("ranges", [])],
                     )
                     masks[mask.name] = mask
-                transformations = _load_transformations(
-                    archive, prefix, "transformations", curve_meta.get("transformations", [])
-                )
-                redo = _load_transformations(
-                    archive, prefix, "redo_transformations", curve_meta.get("redo_transformations", [])
-                )
+                stacks: dict[str, list[Transformation]] = {}
+                for stack_name in ("transformations", "redo_transformations"):
+                    try:
+                        stacks[stack_name] = _load_transformations(
+                            archive, prefix, stack_name, curve_meta.get(stack_name, []))
+                    except _READ_ERRORS as exc:
+                        if not partial_recovery:
+                            raise
+                        # The steps depend on each other: keep the original data untouched.
+                        stacks[stack_name] = []
+                        if stack_name == "transformations":
+                            refit.append(stack_name)
+                            lost(curve_name, _("the transformations (the original data are shown)"), exc)
+                        else:
+                            lost(curve_name, _("the undone transformations"), exc)
+                transformations, redo = stacks["transformations"], stacks["redo_transformations"]
                 # Early X-calibration plugin builds saved a scaled sigma as
                 # raw input even though replay already applies the derivative.
                 calibration = curve_meta.get("metadata", {}).get("curvemole_x_calibration")
@@ -533,12 +583,13 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                     raw_sigma = calibration["original_sigma_x"]
                     if raw_sigma is None or (isinstance(raw_sigma, list) and len(raw_sigma) == len(original_x)):
                         optional["sigma_x"] = None if raw_sigma is None else np.asarray(raw_sigma, dtype=float)
+                state = CurveState(curve_meta.get("state", CurveState.NOT_FITTED.value))
                 curve = Curve(
                     id=str(curve_meta.get("id", curve_id)),
                     name=str(curve_meta["name"]),
                     original_x=original_x,
                     original_y=original_y,
-                    original_columns=read_columns(prefix, curve_meta.get("column_keys", [])),
+                    original_columns=read_columns(prefix, curve_meta.get("column_keys", []), curve_name),
                     column_labels=dict(curve_meta.get("column_labels", {})),
                     column_axes=dict(curve_meta.get("column_axes", {})),
                     sigma_x=optional["sigma_x"],
@@ -557,7 +608,7 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                     source=curve_meta.get("source"),
                     visible=bool(curve_meta.get("visible", True)),
                     colour=str(curve_meta.get("colour", "#0072B2")),
-                    state=CurveState(curve_meta.get("state", CurveState.NOT_FITTED.value)),
+                    state=CurveState.MODIFIED if refit and state == CurveState.FITTED else state,
                     transformations=transformations,
                     redo_transformations=redo,
                     masks=masks,
@@ -567,6 +618,8 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
                     metadata=dict(curve_meta.get("metadata", {})),
                 )
                 curve_values[curve_id] = curve
+            if metadata.get("curves") and not curve_values:
+                raise ProjectFormatError(_("No spectrum of this project could be recovered."))
             series_values: list[Series] = []
             for series_meta in metadata.get("series", []):
                 curves = [
@@ -613,11 +666,15 @@ def load_project(path: str | Path, *, partial_recovery: bool = False,
             restore_uncertainty_reports(project)
             from curvemole.core.background_status import restore_background_history
             restore_background_history(project)
+            if problems is not None:
+                problems.extend(failures)
             return project
     except zipfile.BadZipFile as exc:
         raise ProjectFormatError(_("'{source}' is not a valid .fitproj ZIP archive.").format(source=source)) from exc
     except (KeyError, TypeError, ValueError, AttributeError, OverflowError, RecursionError) as exc:
         raise ProjectFormatError(_("Invalid project structure: {exc}").format(exc=exc)) from exc
+    except (EOFError, zlib.error) as exc:
+        raise ProjectFormatError(_("Cannot read '{source}': {exc}").format(source=source, exc=exc)) from exc
 
 
 def validate_project_archive(
@@ -693,9 +750,7 @@ def save_fitmodel(
     *,
     custom_functions: list[dict[str, Any]] | None = None,
 ) -> Path:
-    destination = Path(path)
-    if destination.suffix.lower() != ".fitmodel":
-        destination = destination.with_suffix(".fitmodel")
+    destination = with_extension(path, ".fitmodel")
     payload = {
         "format": "CurveMole fit model",
         "schema_version": FITMODEL_SCHEMA_VERSION,
@@ -786,6 +841,8 @@ class ProjectLock(AbstractContextManager["ProjectLock"]):
     project_path: Path
     acquired: bool = False
     lock_path: Path | None = None
+    #: Why no lock can be written here (read-only folder or medium), if so.
+    unavailable: OSError | None = None
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     takeover_from: str | None = None
     _payload: dict[str, Any] = field(default_factory=dict, repr=False)
@@ -813,12 +870,19 @@ class ProjectLock(AbstractContextManager["ProjectLock"]):
             "project": str(self.project_path.resolve()),
         }
         self.acquired = False
+        self.unavailable = None
         for _unused in range(2):
             try:
-                descriptor = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                descriptor = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
             except FileExistsError:
                 if self._discard_stale_lock() or self._discard_authorized_transfer_lock():
                     continue
+                return self
+            except OSError as exc:
+                if not isinstance(exc, PermissionError) and exc.errno != errno.EROFS:
+                    raise
+                # Read-only folder or medium: the project can still be consulted.
+                self.unavailable = exc
                 return self
             try:
                 with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
@@ -1026,6 +1090,25 @@ def _load_model_candidates(value, curve_values, *, partial_recovery=False, failu
         return {}
 
 
+#: Items of ``curve.metadata["import"]`` that may hold the full path of the source.
+IMPORT_PATH_KEYS = frozenset({"path", "file_path", "source"})
+
+
+def without_source_folders(metadata: dict[str, Any]) -> dict[str, Any]:
+    """Project metadata where spectrum sources keep only their file names."""
+    curves = {}
+    for curve_id, curve in metadata["curves"].items():
+        curve = {**curve, "source": _source_file_name(curve.get("source"))}
+        details = curve.get("metadata")
+        imported = details.get("import") if isinstance(details, dict) else None
+        if isinstance(imported, dict):
+            curve["metadata"] = {**details, "import": {
+                key: _source_file_name(value) if key in IMPORT_PATH_KEYS and isinstance(value, str) else value
+                for key, value in imported.items()}}
+        curves[curve_id] = curve
+    return {**metadata, "curves": curves}
+
+
 def _source_file_name(source: str | None) -> str | None:
     if not source:
         return None
@@ -1058,17 +1141,19 @@ def math_is_nan(value: float) -> bool:
 
 def _atomic_json(path: Path, payload: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    path = real_destination(path)
+    descriptor, temporary = open_staged(path)
     try:
         with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as stream:
             json.dump(_json_safe(payload), stream, indent=2, sort_keys=True, allow_nan=False)
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary_name, path)
+        copy_permissions(temporary, path)
+        os.replace(temporary, path)
         fsync_directory(path.parent)
     except Exception:
         with suppress(OSError):
             os.close(descriptor)
-        Path(temporary_name).unlink(missing_ok=True)
+        temporary.unlink(missing_ok=True)
         raise

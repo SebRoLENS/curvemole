@@ -9,6 +9,7 @@ import re
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import asdict
+from functools import cached_property
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -80,7 +81,7 @@ def wide_dataframe(
                     if label in component_labels:
                         label += f" | {component.id}"
                     component_labels.add(label)
-                    columns[label] = components[component.id]
+                    columns.add(label, components[component.id], role=("component", component.id))
     if selection.sigma_y and curve.current_sigma_x is not None:
         # The selection covers data uncertainties; X errors belong with them.
         columns["sigma_x"] = curve.current_sigma_x
@@ -124,12 +125,22 @@ def tidy_dataframe(
             roles = wide.attrs.get("column_roles", {})
             x_column = roles.get("x")
             x_values = curve.x if x_column is None else wide[x_column].to_numpy()
+            model = project.models.get(curve.id)
+            names = [component.name for component in model.components] if model is not None else []
+            identities = {}
+            for component in model.components if model is not None else ():
+                column = roles.get(("component", component.id))
+                if column is not None:
+                    # Two functions with the same name stay apart by their ID.
+                    identities[column] = (component.name if names.count(component.name) == 1
+                                          else f"{component.name} | {component.id}")
             for column in wide.columns:
                 if column in {x_column, roles.get("original_x")}:
                     continue
                 if column == "masked" and wide[column].dtype == bool:
                     continue  # the per-row "masked" column already carries the flag
-                component, quantity = _tidy_column(column)
+                component, quantity = ((identities[column], "component") if column in identities
+                                       else _tidy_column(column))
                 frames.append(
                     pd.DataFrame(
                         {
@@ -279,6 +290,10 @@ def analysis_dataframes(
     return observations_frame, components_frame, curves_frame
 
 
+#: Observation columns in the X or Y unit of their spectrum.
+X_UNIT_COLUMNS = ("x", "x_original", "sigma_x")
+Y_UNIT_COLUMNS = ("y", "y_original", "model_y", "residual", "background", "model_y_standard_error",
+                  "model_y_lower", "model_y_upper", "sigma_y", "error_y_minus", "error_y_plus")
 OBSERVATION_COLUMNS = [
     "curve_id", "point_index", "original_row_index", "x", "y", "x_original", "y_original",
     "model_y", "residual", "standardized_residual", "background", "model_y_standard_error",
@@ -296,7 +311,6 @@ CURVE_COLUMNS = [
     "y_label", "y_unit", "points", "error_confidence_level", "weights_are_inverse_variance", "visible",
     "colour", "model_expression", "operation_order", "fit_ranges", "transformations",
 ]
-GRID_POINTS_MIN, GRID_POINTS_MAX = 650, 4000
 
 
 def model_grid_dataframes(
@@ -310,7 +324,7 @@ def model_grid_dataframes(
     import pandas as pd
 
     from curvemole.core.export.records import FitCurrency, model_band, recorded_fit
-    from curvemole.core.figure_export import _component_trace
+    from curvemole.core.figure_export import _component_trace, dense_grid
 
     registry = registry or _registry_for_project(project)
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
@@ -327,9 +341,7 @@ def model_grid_dataframes(
         if any(c.enabled and c.operator == "convolve" for c in model.components):
             grid = np.asarray(curve.x, dtype=float)
         else:
-            measured = curve.x[finite]
-            grid = np.linspace(float(np.min(measured)), float(np.max(measured)),
-                               max(GRID_POINTS_MIN, min(GRID_POINTS_MAX, len(measured) * 4)))
+            grid = dense_grid(curve.x[finite])
         total, evaluated = model.evaluate(grid, curve_id=curve.id, values=values, registry=registry,
                                           components=True)
         background = model.background(grid, curve_id=curve.id, values=values, registry=registry,
@@ -416,9 +428,47 @@ def fit_statistics_dataframe(project: Project, result: FitResult | None = None) 
                         columns=["curve_id", "curve", "scope", "statistic", "value"])
 
 
+class AnalysisTables:
+    """Tables of one export, each computed once and shared by its CSV, XLSX and HDF5 files.
+
+    Valid only while the project does not change; the frames must not be modified.
+    """
+
+    def __init__(self, project: Project, result: FitResult | None, registry: FunctionRegistry | None) -> None:
+        self._project, self._result, self._registry = project, result, registry
+
+    @cached_property
+    def analysis(self) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+        return analysis_dataframes(self._project, registry=self._registry, result=self._result)
+
+    @cached_property
+    def model_grid(self) -> tuple[pd.DataFrame, pd.DataFrame]:
+        return model_grid_dataframes(self._project, registry=self._registry, result=self._result)
+
+    @cached_property
+    def parameters(self) -> pd.DataFrame:
+        return parameter_dataframe(self._project, self._result, registry=self._registry)
+
+    @cached_property
+    def peaks(self) -> pd.DataFrame:
+        return peaks_dataframe(self._project, registry=self._registry, result=self._result)
+
+    @cached_property
+    def statistics(self) -> pd.DataFrame:
+        return fit_statistics_dataframe(self._project, self._result)
+
+    @cached_property
+    def statistics_by_spectrum(self) -> pd.DataFrame:
+        from curvemole.core.fit_statistics import fit_statistics_table
+
+        return fit_statistics_table(self._project, self._result)
+
+
 def curve_metadata_dataframe(project: Project) -> pd.DataFrame:
     """Import and instrument metadata of every curve: one row per scalar item."""
     import pandas as pd
+
+    from curvemole.core.serialization import IMPORT_PATH_KEYS
 
     rows = []
     for curve in project.curves:
@@ -428,7 +478,7 @@ def curve_metadata_dataframe(project: Project) -> pd.DataFrame:
             if not isinstance(content, Mapping):
                 continue
             for key, value in _flatten(content):
-                if section == "import" and key in {"path", "file_path", "source"}:
+                if section == "import" and key in IMPORT_PATH_KEYS:
                     value = _source_name(str(value))
                 rows.append({"curve_id": curve.id, "curve": curve.name, "section": section,
                              "key": key, "value": value})
@@ -466,7 +516,6 @@ def parameter_dataframe(
 
     currency = FitCurrency(project, parameter_values)
     fit = result if isinstance(result, FitResult) else None
-    incompatible: set[str] = currency.incompatible(fit) if fit is not None else set()
     for series in project.dataset.series:
         for curve in series.curves:
             model = project.models.get(curve.id)
@@ -475,23 +524,20 @@ def parameter_dataframe(
             derived = model.derived_quantities(
                 curve_id=curve.id, values=parameter_values, registry=registry
             )
-            compatible_data = curve.id not in incompatible
-            # Uncertainties stored on the parameters belong to the fit that set
-            # them; after an edit they no longer describe the current values.
+            # Uncertainties belong to the fit that produced them, whether read from
+            # ``result`` or stored on the parameters; after an edit they no longer
+            # describe the current values.
             stored_current = parameter_uncertainty_is_current(project, curve, result=fit, currency=currency)
             for component in model.display_components:
                 definition = registry.get(component.function_id)
                 component_derived = derived.get(component.id, {})
                 for name, parameter in component.parameters.items():
                     path = model.parameter_path(curve.id, component.id, name)
-                    estimate = estimates.get(path)
+                    estimate = estimates.get(path) if stored_current else None
                     value = float(parameter_values.get(path, parameter.value))
-                    compatible = compatible_data and (estimate is None or value == estimate.value)
-                    if not compatible:
-                        estimate = None
                     if estimate is not None:
                         error, ci_low, ci_high = estimate.standard_error, estimate.ci_low, estimate.ci_high
-                    elif compatible and stored_current:
+                    elif stored_current:
                         error, ci_low, ci_high = parameter.standard_error, parameter.ci_low, parameter.ci_high
                     else:
                         error = ci_low = ci_high = None
@@ -569,6 +615,7 @@ def export_function_parameters(
 ) -> Path:
     """Write fit errors and, when selected, separate analysis error bounds."""
     from curvemole.core.analysis_errors import DISPLAY_METHODS, analysis_error, selected_method
+    from curvemole.core.export.records import FitCurrency, parameter_uncertainty_is_current
 
     include_analysis = any(selected_method(project, curve.id) for curve in project.curves)
     # Logical column identities are independent of text labels. A literal
@@ -576,6 +623,7 @@ def export_function_parameters(
     columns = {}
     values = []
     resolved = project.resolved_parameter_values()
+    currency = FitCurrency(project, resolved)
     reserved = {component.name for model in project.models.values() for component in model.components}
     component_labels = {}
     used_fields = {}
@@ -583,6 +631,7 @@ def export_function_parameters(
         cells = {}
         model = project.models.get(curve.id)
         occurrences: dict[str, int] = {}
+        errors_current = parameter_uncertainty_is_current(project, curve, currency=currency)
         if model is not None:
             for component in model.display_components:
                 count = occurrences[component.name] = occurrences.get(component.name, 0) + 1
@@ -614,10 +663,10 @@ def export_function_parameters(
                         value = resolved.get(parameter_path, parameter.value)
                         error = parameter.standard_error
                         cells[identity, name, "value"] = _number(value)
-                        if error is not None and math.isfinite(error) and error >= 0:
+                        if errors_current and error is not None and math.isfinite(error) and error >= 0:
                             cells[identity, name, "err"] = _number(error)
                         if include_analysis:
-                            offsets = analysis_error(project, curve.id, parameter_path)
+                            offsets = analysis_error(project, curve.id, parameter_path) if errors_current else None
                             if offsets:
                                 cells[identity, name, "analysis_err_minus"] = _number(offsets[0])
                                 cells[identity, name, "analysis_err_plus"] = _number(offsets[1])
@@ -666,6 +715,8 @@ def export_parameter_covariances(
     Profile intervals are not covariance estimates and therefore have no matrix.
     """
     from curvemole.core.analysis_errors import selected_method
+    from curvemole.core.export.records import FitCurrency
+    from curvemole.core.fitting import FitMode
 
     destination = Path(parameter_path)
     directory = destination.with_name(destination.stem + "_covariance")
@@ -675,6 +726,7 @@ def export_parameter_covariances(
     manifest: list[tuple[str, str, str, str, str, str, int]] = []
     seen: set[tuple[str, str]] = set()
     names = {curve.id: curve.name for curve in project.curves}
+    currency = FitCurrency(project)
 
     def write_matrix(paths: list[str], matrix: np.ndarray, source: str,
                      method: str, scope: str, samples: int = 0) -> None:
@@ -710,12 +762,23 @@ def export_parameter_covariances(
                 if curve.id in curve_outputs:
                     fit = latest
                     key = "legacy-fit"
+        if isinstance(fit, FitResult) and not currency.is_current(curve, fit):
+            continue
         if fit is not None and (key, "fit") not in seen:
             seen.add((key, "fit"))
             paths = fit.free_parameter_paths if isinstance(fit, FitResult) else fit.get("free_parameter_paths", [])
-            covariance = fit.covariance if isinstance(fit, FitResult) else fit.get("covariance")
+            covariance = matrix_from_value(fit.covariance if isinstance(fit, FitResult) else fit.get("covariance"))
+            if covariance is not None and isinstance(fit, FitResult) and fit.mode != FitMode.GLOBAL:
+                # Each spectrum of a batch is described by its own block.
+                current = {item.id for item in project.curves
+                           if item.id in fit.curve_outputs and currency.is_current(item, fit)}
+                if len(current) < len(fit.curve_outputs):
+                    keep = [index for index, path in enumerate(paths) if path.rsplit(".", 2)[0] in current]
+                    paths = [paths[index] for index in keep]
+                    covariance = (covariance.submatrix(keep) if isinstance(covariance, BlockDiagonalMatrix)
+                                  else covariance[np.ix_(keep, keep)])
             if covariance is not None:
-                write_matrix(paths, matrix_from_value(covariance), "fit", "covariance",
+                write_matrix(paths, covariance, "fit", "covariance",
                              "global fit" if global_key is not None else
                              "batch fit" if len({path.split(".", 1)[0] for path in paths}) > 1 else "spectrum")
         method = selected_method(project, curve.id)
@@ -809,7 +872,7 @@ def fit_settings_dataframe(result: FitResult | None) -> pd.DataFrame:
 def uncertainty_dataframe(project: Project) -> pd.DataFrame:
     import pandas as pd
 
-    from curvemole.core.uncertainty_summary import summarize
+    from curvemole.core.uncertainty_summary import SUMMARY_COLUMNS, summarize
     rows = []
     by_curve = project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {})
     for curve_id, reports in by_curve.items():
@@ -821,7 +884,7 @@ def uncertainty_dataframe(project: Project) -> pd.DataFrame:
         rows.extend(row for row in summarize(project, record["baseline"], record["analysis"], method,
                                                        translate=False)
                     if method not in by_curve.get(row["path"].split(".", 1)[0], {}))
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows) if rows else pd.DataFrame(columns=SUMMARY_COLUMNS)
 
 
 def mcmc_dataframe(project: Project) -> pd.DataFrame:

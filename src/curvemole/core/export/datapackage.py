@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import csv
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -100,7 +101,7 @@ _KNOWN: dict[str, dict[str, tuple[str, str]]] = {
     },
     "python/fit_statistics.csv": {
         "curve_id": ("string", "Curve key; empty for whole-fit statistics."), "curve": ("string", "Curve name."),
-        "scope": ("string", "last fit, last fit (<mode>) or recorded fit."),
+        "scope": ("string", "last fit, last fit (<mode>), recorded fit, or recorded fit (<mode>, <timestamp>) for the joint statistics of an earlier global fit."),
         "statistic": ("string", "Statistic name (N, k, chi_square, R_squared, AIC, BIC, ...)."),
         "value": ("number", "Statistic value."),
     },
@@ -138,7 +139,7 @@ _KNOWN: dict[str, dict[str, tuple[str, str]]] = {
         "value": ("string", "Metadata value as text."),
     },
     "python/model_grid.csv": {
-        "curve_id": ("string", "Curve key."), "grid_index": ("integer", "Zero-based grid position (ascending x)."),
+        "curve_id": ("string", "Curve key."), "grid_index": ("integer", "Zero-based grid position (ascending x; measured order for models with a convolution)."),
         "x": ("number", "Dense model grid. " + _PER_CURVE_X), "model_y": ("number", "Current total model. " + _PER_CURVE_Y),
         "background": ("number", "Current background. " + _PER_CURVE_Y),
         "model_y_standard_error": ("number", "Delta-method standard error of model_y."),
@@ -225,6 +226,15 @@ def _unit_of(column: str) -> str | None:
     return match.group(1) if match else None
 
 
+_FIT_RESULTS_NOTES = {
+    "standard_error": "One standard error from the recorded fit; empty when it does not describe the current value.",
+    **dict.fromkeys(
+        ("confidence_interval_low", "confidence_interval_high"),
+        "Bound of the interval at the confidence_level set for the spectrum's recorded fit (python/results.json; "
+        "fit_settings.csv for the last fit). Empty when the fit does not describe the current value."),
+}
+
+
 def _fit_results_type(column: str) -> str:
     if column in {"enabled", "is_background", "fixed"}:
         return "boolean"
@@ -237,7 +247,26 @@ def _fit_results_type(column: str) -> str:
     return "string"
 
 
-def _resource(root: Path, relative: str, delimiter: str) -> dict[str, Any] | None:
+def _resource_names(paths: list[str]) -> dict[str, str]:
+    """Unique resource name of every path, as the Data Package standard requires.
+
+    Names that differ only in characters the standard does not allow ("α", "β")
+    get a number.
+    """
+    names: dict[str, str] = {}
+    used: set[str] = set()
+    for relative in sorted(paths, key=lambda item: item not in _KNOWN):  # Fixed tables keep their plain name.
+        base = name = _resource_name(relative)
+        number = 2
+        while name in used:
+            name = f"{base}-{number}"
+            number += 1
+        used.add(name)
+        names[relative] = name
+    return names
+
+
+def _resource(root: Path, relative: str, delimiter: str, resource_names: Mapping[str, str]) -> dict[str, Any] | None:
     path = root / relative
     file_delimiter = delimiter
     if relative.startswith("spectra/"):
@@ -263,6 +292,8 @@ def _resource(root: Path, relative: str, delimiter: str) -> dict[str, Any] | Non
                 field.update(trueValues=_TRUE, falseValues=_FALSE)
         elif relative == "fit_results.csv":
             field["type"] = _fit_results_type(name)
+            if name in _FIT_RESULTS_NOTES:
+                field["description"] = _FIT_RESULTS_NOTES[name]
             if field["type"] == "boolean":
                 field.update(trueValues=_TRUE, falseValues=_FALSE)
         elif header_rows == 2:
@@ -279,8 +310,8 @@ def _resource(root: Path, relative: str, delimiter: str) -> dict[str, Any] | Non
     if relative in _KEYS:
         primary, foreign = _KEYS[relative]
         schema["primaryKey"] = primary
-        foreign_keys = [{"fields": local, "reference": {"resource": _resource_name(target), "fields": remote}}
-                        for local, target, remote in foreign if (root / target).is_file()]
+        foreign_keys = [{"fields": local, "reference": {"resource": resource_names[target], "fields": remote}}
+                        for local, target, remote in foreign if target in resource_names and (root / target).is_file()]
         if foreign_keys:
             schema["foreignKeys"] = foreign_keys
     dialect: dict[str, Any] = {"delimiter": file_delimiter, "lineTerminator": "\n", "quoteChar": '"',
@@ -288,7 +319,7 @@ def _resource(root: Path, relative: str, delimiter: str) -> dict[str, Any] | Non
     if header_rows == 2:
         dialect.update(headerRows=[1, 2], headerJoin=" ")
     return {
-        "name": _resource_name(relative), "path": relative, "type": "table", "format": "csv",
+        "name": resource_names[relative], "path": relative, "type": "table", "format": "csv",
         "mediatype": "text/csv", "encoding": "utf-8", "dialect": dialect, "schema": schema,
     }
 
@@ -296,13 +327,14 @@ def _resource(root: Path, relative: str, delimiter: str) -> dict[str, Any] | Non
 def datapackage_descriptor(project: Project, root: Path, paths: list[str], delimiter: str) -> dict[str, Any]:
     """Describe every CSV table among ``paths`` (relative to ``root``)."""
     resources = []
+    names = _resource_names(paths)
     for relative in paths:
         if not relative.endswith(".csv") or not (root / relative).is_file():
             continue
-        resource = _resource(root, relative, delimiter)
+        resource = _resource(root, relative, delimiter, names)
         if resource is not None:
             resources.append(resource)
-    others = [{"name": _resource_name(relative), "path": relative}
+    others = [{"name": names[relative], "path": relative}
               for relative in paths if not relative.endswith(".csv") and (root / relative).is_file()]
     return {
         "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",

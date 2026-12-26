@@ -7,8 +7,11 @@ copies and synchronization partitions cannot provide distributed mutual exclusio
 
 from __future__ import annotations
 
+import contextlib
+import glob
 import hashlib
 import json
+import re
 import socket
 import time
 import uuid
@@ -66,11 +69,36 @@ def reply_path(project_path: str | Path, request_id: str) -> Path:
     return path.with_name(f"{path.name}.lock.reply-{request_id}.json")
 
 
+def withdraw_request(project_path: str | Path, request: dict) -> None:
+    """Delete the requester's own request once it is answered, cancelled or expired.
+
+    The reply stays: only its writer may know when synchronization delivered it.
+    """
+    with contextlib.suppress(OSError):  # Left-overs are harmless and swept later.
+        request_path(project_path, request["request_id"]).unlink(missing_ok=True)
+
+
+def _sweep_expired(path: Path) -> None:
+    """Delete this project's requests and replies that nobody can be waiting for.
+
+    Twice the lifetime leaves a margin for computers whose clocks disagree.
+    """
+    name = re.compile(re.escape(path.name) + r"\.lock\.(?:request|reply)-[0-9a-f]{32}\.json")
+    for file in path.parent.glob(f"{glob.escape(path.name)}.lock.re*-*.json"):
+        try:
+            if (name.fullmatch(file.name) and not file.is_symlink()
+                    and time.time() - file.stat().st_mtime > 2 * REQUEST_TTL_SECONDS):
+                file.unlink()
+        except OSError:
+            continue
+
+
 def pending_requests(project_path: str | Path, owner_session: str) -> list[dict]:
     path = Path(project_path)
+    _sweep_expired(path)
     now = time.time()
     requests = []
-    for file in path.parent.glob(f"{path.name}.lock.request-*.json"):
+    for file in path.parent.glob(f"{glob.escape(path.name)}.lock.request-*.json"):
         request = _read_json(file)
         if request is None or request.get("owner_session") != owner_session:
             continue

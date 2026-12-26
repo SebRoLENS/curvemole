@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import socket
 import time
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 
-from curvemole.core.errors import FitCancelled
+from curvemole.core.errors import FitCancelled, ProjectFormatError
 from curvemole.core.project import Project
 from curvemole.core.project_handoff import (
     file_digest,
@@ -31,8 +32,10 @@ from curvemole.core.project_handoff import (
     read_reply,
     reply_to_request,
     request_control,
+    withdraw_request,
 )
-from curvemole.core.serialization import ProjectLock, load_project
+from curvemole.core.recovery import copy_key
+from curvemole.core.serialization import ProjectLock, load_project, project_file_path
 from curvemole.gui.dialogs import (
     BackgroundComponentsDialog,  # noqa: F401
     )
@@ -84,7 +87,14 @@ class ProjectSession(QObject):
             if not same:
                 lock.__enter__()
             from curvemole.gui.project_loading import load_project_responsive
-            project, digest = load_project_responsive(window, path, load_project, snapshot=True)
+            problems: list[str] = []
+            try:
+                project, digest = load_project_responsive(window, path, load_project, snapshot=True)
+            except ProjectFormatError as exc:
+                if not self._accept_partial_recovery(path, exc):
+                    return
+                project, digest = load_project_responsive(
+                    window, path, partial(load_project, partial_recovery=True, problems=problems), snapshot=True)
             window.registry.copy().set_project_functions(project.custom_functions)
             window._cancel_project_transfer()
             if not same:
@@ -94,7 +104,10 @@ class ProjectSession(QObject):
             adopted = True
             if not lock.acquired:
                 project.read_only = True
-                window._notify(window.tr("Project is already open elsewhere; opened read-only."), warning=True)
+                window._notify(
+                    window.tr("This folder cannot be written; project opened read-only.")
+                    if lock.unavailable is not None else
+                    window.tr("Project is already open elsewhere; opened read-only."), warning=True)
                 owner = ProjectLock.owner(path)
                 if (owner and isinstance(owner.get("session_id"), str)
                         and owner.get("host") != socket.gethostname()):
@@ -125,6 +138,8 @@ class ProjectSession(QObject):
             window._normalise_spectrum_colours()
             window.refresh_all()
             window._notify(window.tr("Project opened."))
+            if problems:
+                self._report_partial_recovery(problems)
             window._remember_recent_project(project.path)
             if window._transfer_request is not None:
                 window._transfer_monitor.start()
@@ -136,6 +151,35 @@ class ProjectSession(QObject):
         finally:
             if lock is not None and not adopted and lock is not window._project_lock:
                 lock.__exit__(None, None, None)
+
+    def _accept_partial_recovery(self, path: str | Path, error: ProjectFormatError) -> bool:
+        window = self.window
+        if not Path(path).is_file():
+            raise error
+        details = str(error)
+        answer = QMessageBox.warning(
+            window, window.tr("Damaged project"),
+            window.tr(
+                "This project is damaged and cannot be opened normally:\n{error}\n\n"
+                "Open what can still be read? The recovered project is read-only: check it, "
+                "then use Save As to keep it. The damaged file is not changed."
+            ).format(error=details if len(details) <= 600 else details[:600] + "…"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _report_partial_recovery(self, problems: list[str]) -> None:
+        window = self.window
+        for problem in problems:
+            window._log(problem)
+        box = QMessageBox(QMessageBox.Icon.Warning, window.tr("Damaged project"), window.tr(
+            "The project was opened read-only without %n damaged item(s). "
+            "Check the list before using the results.", "", len(problems)),
+            QMessageBox.StandardButton.Ok, window)
+        box.setDetailedText("\n".join(problems))
+        with transient_widget(box):
+            box.exec()
 
     def _can_replace_project(self) -> bool:
         window = self.window
@@ -232,19 +276,21 @@ class ProjectSession(QObject):
             if startup:
                 crashed = getattr(window, "_crashed_recovery_projects", set())
                 if not warning:
-                    paths = [path for path in paths if path.name.split(".recovery-", 1)[0] in crashed]
+                    paths = [path for path in paths if copy_key(path) in crashed]
             if not paths:
                 if not startup:
                     window._notify(window.tr("No recoverable sessions are available."))
                 return
             def scan():
+                from curvemole.core.archive_validation import TRUSTED_LIMITS
                 from curvemole.core.serialization import validate_project_archive
                 descriptions = {}
                 for path in paths:
                     if window._session_finished:
                         break
                     info = window.recovery.description(path)
-                    info["valid"] = info["readable"] and not validate_project_archive(path, raise_on_error=False)
+                    info["valid"] = info["readable"] and not validate_project_archive(
+                        path, raise_on_error=False, limits=TRUSTED_LIMITS)
                     if path.exists():
                         descriptions[path] = info
                 return descriptions
@@ -314,6 +360,8 @@ class ProjectSession(QObject):
     def _cancel_project_transfer(self) -> None:
         window = self.window
         window._transfer_monitor.stop()
+        if window._transfer_request is not None and window._transfer_path is not None:
+            withdraw_request(window._transfer_path, window._transfer_request)
         window._transfer_request = None
         window._transfer_path = None
         window._transfer_timeout_warned = False
@@ -329,9 +377,7 @@ class ProjectSession(QObject):
     def _prepare_project_save_lock(self, path: Path):
         window = self.window
         """Acquire a destination lock before a worker writes, including Save As."""
-        path = Path(path)
-        if path.suffix.lower() != ".fitproj":
-            path = path.with_suffix(".fitproj")
+        path = project_file_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         existing = window._project_lock
         if existing is not None and existing.acquired and existing.project_path == path:
@@ -343,6 +389,8 @@ class ProjectSession(QObject):
 
         proposed = ProjectLock(path)
         proposed.__enter__()
+        if proposed.unavailable is not None:
+            raise proposed.unavailable
         if not proposed.acquired:
             raise RuntimeError(window.tr("Cannot save '{name}': another session holds its lock.").format(name=path.name))
         expected = file_digest(path)
@@ -379,7 +427,8 @@ class ProjectSession(QObject):
             requests = pending_requests(lock.project_path, lock.session_id)
             if requests:
                 # Never release ownership while a fit or save is in progress.
-                if window.task_running or window._manual_save_controller.busy:
+                if (window.task_running or window._manual_save_controller.busy
+                        or getattr(window, "_project_loading", False)):
                     lock.heartbeat()
                     return
                 request = requests[0]

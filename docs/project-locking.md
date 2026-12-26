@@ -42,6 +42,10 @@ expire after 24 hours. After 3 minutes without a reply, the requesting computer
 shows a non-blocking notice; it may continue waiting, remain read-only, or use
 Save As to create an independent copy.
 
+The requesting computer deletes its request once it is answered, cancelled or
+expired. The owning computer deletes requests and replies older than 48 hours,
+when nobody can still be waiting for them.
+
 ## Saving and Save As
 
 A normal save verifies that the current session still owns its lock and that
@@ -67,6 +71,7 @@ copies do not change ownership of the original project.
 | File changed externally before save | Cancel overwrite and offer Save As. |
 | Lock changed externally during a session | Local CurveMole switches to read-only on its next poll; a save checks earlier. |
 | Save As to an already locked destination | Refuse overwriting that project. |
+| Folder or medium that cannot be written | No lock can be created: open read-only; use Save As elsewhere to keep changes. |
 | Corrupt or ambiguous lock | Prefer read-only and explicit recovery to unsafe deletion. |
 
 ### Limits: eventual synchronization is not distributed mutual exclusion

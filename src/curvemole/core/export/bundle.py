@@ -7,6 +7,7 @@ import json
 import os
 import shutil
 import tempfile
+from collections.abc import Callable
 from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
@@ -46,18 +47,14 @@ from curvemole.core.export.common import (
 from curvemole.core.export.figures import _export_figure, _release_export_figure, export_figure
 from curvemole.core.export.reports import generate_html_report, generate_pdf_report
 from curvemole.core.export.tables import (
+    AnalysisTables,
     _write_labeled_matrix,
-    analysis_dataframes,
     curve_metadata_dataframe,
     export_dataframe,
     export_function_parameters,
     export_parameter_covariances,
     fit_settings_dataframe,
-    fit_statistics_dataframe,
     mcmc_dataframe,
-    model_grid_dataframes,
-    parameter_dataframe,
-    peaks_dataframe,
     uncertainty_dataframe,
     wide_dataframe,
 )
@@ -79,7 +76,13 @@ def export_bundle(
     include_uncertainty_samples: bool = True,
     selection: BundleExportSelection | None = None,
     current_view: Any | None = None,
+    progress: Callable[[int, int, str], object] | None = None,
 ) -> ExportSummary:
+    """Write the selected files; nothing is published until all of them are ready.
+
+    ``progress(done, total, relative_path)`` is called before each file or group
+    of files. An exception it raises cancels the export: no file is published.
+    """
     selection = selection or BundleExportSelection()
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
         result = project.results[ResultKey.LAST_FIT]
@@ -98,6 +101,7 @@ def export_bundle(
     # Ownership remains in the project; the readable manifest is documentation,
     # never sufficient authority to overwrite somebody else's files.
     previous_owned: set[str] = set()
+    previous_hashes: dict[str, str] = {}
     stored_directory = project.export_config.get("directory")
     if stored_directory:
         try:
@@ -109,6 +113,9 @@ def export_bundle(
                 _normalise_owned_path(relative)
                 for relative in project.export_config.get("owned_files", [])
             )
+            hashes = project.export_config.get("owned_hashes")
+            if isinstance(hashes, dict):
+                previous_hashes = {str(relative): str(digest) for relative, digest in hashes.items()}
 
     legacy_manifest = root / ".curvemole-export.json"
     if legacy_manifest.exists():
@@ -172,14 +179,18 @@ def export_bundle(
         stage.mkdir()
         written, config = _write_bundle_files(
             project, stage, root, result, selection, delimiter, current_view, registry,
-            planned, previous_owned, include_uncertainty_samples,
+            planned, previous_owned, previous_hashes, include_uncertainty_samples, _Progress(progress, planned),
         )
         updated = {relative for relative in written
                    if relative not in before or before[relative] != _sha256(stage / relative)}
         _publish_bundle(stage, root, written, before, updated)
         removed = _remove_stale_covariances(root, selection, previous_owned, written)
+        removed |= _remove_superseded(root, selection, previous_owned - removed, previous_hashes, written)
         if removed:
-            config = {**config, "owned_files": sorted(set(config["owned_files"]) - removed)}
+            config = {**config, "owned_files": sorted(set(config["owned_files"]) - removed),
+                      "owned_hashes": {relative: digest for relative, digest in config["owned_hashes"].items()
+                                       if relative not in removed}}
+            summary.removed.extend(root / relative for relative in sorted(removed))
         project.export_config.update(config)
     except _BundleRollbackError:
         preserve_staging = True
@@ -240,6 +251,60 @@ def _remove_stale_covariances(root: Path, selection, previous_owned: set[str], w
     return removed
 
 
+#: Files written as a family by each choice of the export: when the choice is
+#: exported again, members it no longer writes describe an earlier state.
+#: Project copies, reports and the current view are never in this list.
+_REGENERATED_FAMILIES = {
+    "spectra": r"spectra/[^/]+",
+    "wide_tables": r"data/[^/]+_wide\.csv",
+    "fitmodel": r"models/[^/]+\.fitmodel",
+    "main_plot_png": r"figures/png/(?!current_view\.)[^/]+\.png",
+    "main_plot_svg": r"figures/svg/(?!current_view\.)[^/]+\.svg",
+    "pdf_summary": r"figures/pdf/(?!current_view\.)[^/]+\.pdf",
+    "fit_settings": r"fit_settings\.csv",
+    "model_grid": r"python/model_grid(?:_components)?\.csv",
+    "uncertainty": r"uncertainty/(?:(?:covariance|correlation|parameter_assessments|mcmc_summary)\.csv|mcmc/[^/]+\.png)",
+    "diagnostics": r"diagnostics/[^/]+_autocorrelation\.csv",
+}
+
+
+def _remove_superseded(root: Path, selection, previous_owned: set[str], previous_hashes: dict[str, str],
+                       written: list[str]) -> set[str]:
+    """Delete files of the previous export that a regenerated family no longer contains.
+
+    Only files recorded by the project as its own, whose content is still exactly
+    what CurveMole wrote. Anything modified, or exported before contents were
+    recorded, stays.
+    """
+    import re
+
+    enabled = selection.to_dict()
+    patterns = [re.compile(pattern) for name, pattern in _REGENERATED_FAMILIES.items() if enabled.get(name)]
+    # A file system that ignores case may hold a renamed file under its old name.
+    current = {relative.casefold() for relative in written}
+    removed = set()
+    for relative in sorted(previous_owned):
+        if relative.casefold() in current or relative not in previous_hashes:
+            continue
+        if not any(pattern.fullmatch(relative) for pattern in patterns):
+            continue
+        target = root / relative
+        parents = [root.joinpath(*Path(relative).parts[:depth]) for depth in range(len(Path(relative).parts) + 1)]
+        try:
+            if (any(path.is_symlink() for path in parents) or not target.is_file()
+                    or not target.resolve(strict=True).is_relative_to(root.resolve(strict=True))
+                    or _sha256(target) != previous_hashes[relative]):
+                continue
+            target.unlink()
+        except OSError:
+            continue
+        removed.add(relative)
+        with suppress(OSError):
+            if target.parent != root:
+                target.parent.rmdir()  # only when now empty
+    return removed
+
+
 def _publish_bundle(stage, root, written, before, updated):
     """Publish only after staging succeeds, backing up in-place updates for rollback."""
     backup = stage.parent / "previous"
@@ -293,37 +358,53 @@ def _publish_bundle(stage, root, written, before, updated):
         raise
 
 
+class _Progress:
+    """Report the position of the file being written among the planned ones."""
+
+    def __init__(self, callback, planned: list[str]) -> None:
+        self._callback, self._total, self._done = callback, len(planned), 0
+        self._position = {relative: index for index, relative in enumerate(planned)}
+
+    def __call__(self, relative: str) -> None:
+        if self._callback is not None:
+            # Files are not written exactly in the planned order: never go back.
+            self._done = max(self._done, self._position.get(relative, 0))
+            self._callback(self._done, self._total, relative)
+
+
 def _write_bundle_files(project, root, destination, result, selection, delimiter, current_view, registry,
-                        planned, previous_owned, include_uncertainty_samples):
+                        planned, previous_owned, previous_hashes, include_uncertainty_samples, step):
     import pandas as pd
 
-    base = _safe_name(project.name) or "curvemole"
+    base = _safe_name(project.name)[:100] or "curvemole"
     stems = _curve_export_stems(project)
     parameter_values = project.resolved_parameter_values()
+    shared = AnalysisTables(project, result, registry)
 
     if selection.spectra and project.curves:
         from curvemole.core.spectrum_export import export_spectra
 
+        step(planned[0])
         export_spectra(project, root / "spectra", [curve.id for curve in project.curves],
                        registry=registry, overwrite=False)
 
     parameter_path = root / "function_parameters.csv"
     if selection.function_parameters:
+        step("function_parameters.csv")
         export_function_parameters(project, parameter_path, delimiter=delimiter)
     if selection.parameter_covariances:
         export_parameter_covariances(project, parameter_path, delimiter=delimiter)
 
     if selection.fit_results:
+        step("fit_results.csv")
         export_dataframe(
-            parameter_dataframe(project, result, registry=registry),
+            shared.parameters,
             root / "fit_results.csv",
             delimiter=delimiter,
         )
 
     if selection.fit_statistics:
-        from curvemole.core.fit_statistics import fit_statistics_table
-
-        export_dataframe(fit_statistics_table(project, result), root / "fit_statistics_by_spectrum.csv",
+        export_dataframe(shared.statistics_by_spectrum, root / "fit_statistics_by_spectrum.csv",
                          delimiter=delimiter)
 
     if selection.fit_settings and result is not None:
@@ -332,10 +413,12 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     if selection.workbook and project.curves:
         from curvemole.core.export.xlsx import export_results_workbook
 
-        export_results_workbook(project, root / "workbook.xlsx", result=result, registry=registry)
+        step("workbook.xlsx")
+        export_results_workbook(project, root / "workbook.xlsx", result=result, registry=registry, shared=shared)
 
     if selection.wide_tables:
         for curve in project.curves:
+            step(f"data/{stems[curve.id]}_wide.csv")
             frame = wide_dataframe(
                 curve,
                 project.models.get(curve.id),
@@ -350,11 +433,12 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
             )
 
     if selection.tidy_table:
-        observations, components, curves = analysis_dataframes(project, registry=registry, result=result)
+        step("python/observations.csv")
+        observations, components, curves = shared.analysis
         tables = {
             "observations.csv": observations, "components.csv": components, "curves.csv": curves,
-            "peaks.csv": peaks_dataframe(project, registry=registry, result=result),
-            "fit_statistics.csv": fit_statistics_dataframe(project, result),
+            "peaks.csv": shared.peaks,
+            "fit_statistics.csv": shared.statistics,
             "curve_metadata.csv": curve_metadata_dataframe(project),
         }
         for name in PYTHON_TABLES:
@@ -362,14 +446,16 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
         (root / "python" / "replot.py").write_text(_replot_script(delimiter), encoding="utf-8")
 
     if selection.model_grid and _has_models(project):
-        for name, frame in zip(MODEL_GRID_TABLES,
-                               model_grid_dataframes(project, registry=registry, result=result), strict=True):
+        step("python/model_grid.csv")
+        for name, frame in zip(MODEL_GRID_TABLES, shared.model_grid, strict=True):
             export_dataframe(frame, root / "python" / name, delimiter=delimiter)
 
     if selection.hdf5 and project.curves:
         from curvemole.core.export.hdf5 import export_hdf5
 
-        export_hdf5(project, root / "analysis.h5", result=result, registry=registry)
+        step("analysis.h5")
+        export_hdf5(project, root / "analysis.h5", result=result, registry=registry, shared=shared)
+    del shared  # The figures and the project copy do not need these tables in memory.
 
     if selection.results_json:
         results_path = root / "python" / "results.json"
@@ -398,10 +484,12 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
 
     if selection.main_plot_png:
         for curve in project.curves:
+            step(f"figures/png/{stems[curve.id]}.png")
             export_figure([curve], project.models, root / "figures" / "png" / f"{stems[curve.id]}.png", registry=registry)
 
     if selection.main_plot_svg:
         for curve in project.curves:
+            step(f"figures/svg/{stems[curve.id]}.svg")
             export_figure([curve], project.models, root / "figures" / "svg" / f"{stems[curve.id]}.svg", registry=registry)
 
     if selection.current_view and current_view is not None:
@@ -411,6 +499,7 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
             export_plot_snapshot(current_view, root / relative)
 
     if selection.html_summary:
+        step("summary_report.html")
         generate_html_report(
             project,
             root / "summary_report.html",
@@ -429,7 +518,9 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
 
     if selection.pdf_summary:
         for curve in project.curves:
+            step(f"figures/pdf/{stems[curve.id]}.pdf")
             export_figure([curve], project.models, root / "figures" / "pdf" / f"{stems[curve.id]}.pdf", registry=registry)
+        step("report/summary.pdf")
         generate_pdf_report(
             project,
             root / "report" / "summary.pdf",
@@ -456,6 +547,7 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
         from curvemole.core.mcmc_plots import draw_corner, draw_trace
 
         for relative, kind, analysis, labels in _mcmc_figure_jobs(project, stems):
+            step(relative)
             figure = _export_figure(figsize=(8, 8) if kind == "corner" else (8, 6), constrained_layout=True)
             try:
                 (draw_corner if kind == "corner" else draw_trace)(figure, analysis, labels=labels)
@@ -495,9 +587,12 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     data_paths = sorted(relative for relative in planned if relative not in metadata_files
                         and ((root / relative).is_file() or selection.project_copy and relative == f"{base}.fitproj"))
     owned = sorted(previous_owned | set(planned))
-    config = {**project.export_config, "directory": str(destination), "owned_files": owned,
+    hashes = {relative: digest for relative, digest in previous_hashes.items() if relative in owned}
+    hashes.update((relative, _sha256(root / relative)) for relative in data_paths if (root / relative).is_file())
+    config = {**project.export_config, "directory": str(destination), "owned_files": owned, "owned_hashes": hashes,
               "selection": selection.to_dict()}
     if selection.project_copy:
+        step(f"{base}.fitproj")
         export_project = copy.copy(project)
         export_project.export_config = config
         # Like every other bundle file, the copy names source files without the
@@ -510,6 +605,7 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     from curvemole.core.export.datapackage import datapackage_descriptor
 
     if "datapackage.json" in planned:
+        step("datapackage.json")
         (root / "datapackage.json").write_text(_strict_json_dumps(
             datapackage_descriptor(project, root, data_paths, delimiter)), encoding="utf-8")
     documented = [*data_paths, *(name for name in ("datapackage.json", "README.txt") if name in planned)]
@@ -541,7 +637,7 @@ def _bundle_paths(
     selection: BundleExportSelection,
     *, current_view: Any | None = None,
 ) -> list[str]:
-    base = _safe_name(project.name) or "curvemole"
+    base = _safe_name(project.name)[:100] or "curvemole"
     paths: list[str] = []
     stems = _curve_export_stems(project)
     if selection.spectra:
@@ -702,7 +798,7 @@ def _bundle_file_description(relative: str) -> str:
     descriptions = {
         "fit_results.csv": "Current parameter values, units, bounds and links, with recorded fit errors. One row per parameter.",
         "fit_statistics_by_spectrum.csv": "One row per spectrum with χ², reduced χ², R², AIC, AICc, BIC, N, k and convergence; global fits add one row with their joint statistics.",
-        "workbook.xlsx": "Excel workbook: data and model, components, parameters with uncertainties, fit statistics (long and by spectrum), curves and provenance (units in the headers).",
+        "workbook.xlsx": "Excel workbook: data and model, components, parameters with uncertainties, fit statistics (long and by spectrum), curves and provenance (units in the headers). Tables longer than an Excel sheet continue in 'Data (2)' and so on.",
         "fit_settings.csv": "Solver and loss settings recorded for the last fit.",
         "function_parameters.csv": "Quick-export parameter table: one row per spectrum, with function and parameter names in two header rows.",
         "index.csv": "Look up each spectrum's name, source, axis units and exported filenames using its stable ID.",
@@ -723,7 +819,7 @@ def _bundle_file_description(relative: str) -> str:
         "summary_report.html": "Open in a browser to read the project, parameter and last-fit statistics summary.",
         "report/full_reproducibility.html": "Extended browser report with recorded fit settings and project metadata.",
         "report/summary.pdf": "Combined PDF report, with one page for each spectrum.",
-        "laboratory_notebook.txt": "Project notes and recorded analysis history.",
+        "laboratory_notebook.txt": "Project notes and the descriptions of series, spectra and functions.",
         "uncertainty/covariance.csv": "Last-fit parameter covariance matrix, including relationships across jointly fitted spectra.",
         "uncertainty/correlation.csv": "Last-fit parameter correlation matrix, labeled by parameter path.",
         "uncertainty/parameter_assessments.csv": "Recorded uncertainty estimates, methods, bounds and diagnostic information for parameters.",
@@ -894,7 +990,7 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
     if "function_parameters.csv" in available:
         start.append("function_parameters.csv is the Quick export function parameters table. The first two rows name the function and parameter/error; spectra follow project order. Parameter cells are empty unless the spectrum is in the Fitted state.")
     if any(path.endswith(".csv") for path in paths):
-        start.append("All CSV files use UTF-8 without BOM, the same delimiter, empty cells for missing values, true/false for flags and the shortest decimal text that reproduces each number exactly. The per-spectrum tables in spectra/ and data/ are fully numeric: their flags are 1/0. Units appear as 'name [unit]'.")
+        start.append("All CSV files use UTF-8 without BOM, the same delimiter (except spectra/, which follows each source file), empty cells for missing values, true/false for flags and the shortest decimal text that reproduces each number exactly. The per-spectrum tables in spectra/ and data/ are fully numeric: their flags are 1/0. Units appear as 'name [unit]'.")
     section("Using these files", start)
 
     interpretation = []
@@ -902,7 +998,7 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
            or path.startswith("figures/") and Path(path).stem != "current_view" for path in paths):
         interpretation.append("Data tables and per-spectrum figures use the CURRENT model and CURRENT transformed observations, even if a model is unfitted or has changed. A model curve is not proof of a converged or up-to-date fit. Background subtraction is not applied to the exported observations.")
     if "fit_results.csv" in available:
-        interpretation.append("fit_results.csv gives current resolved parameter values. Its error and confidence columns may retain recorded fit estimates; these are not uncertainties of a model changed since fitting. Check curve_state/state for the spectrum's fit status.")
+        interpretation.append("fit_results.csv gives current resolved parameter values. Its error and confidence columns come from the recorded fit and are empty when that fit no longer describes the current spectrum; the confidence level is that of the fit (confidence_level in the fit settings).")
     if "fit_statistics_by_spectrum.csv" in available:
         interpretation.append("fit_statistics_by_spectrum.csv has one row per spectrum with the statistics of its recorded fit, computed from that spectrum's own residuals; fit_current=false marks a fit that no longer matches the current data, model or values. In a global fit, k, degrees of freedom, reduced chi-square and the information criteria are given only on the extra 'global fit' row (empty curve_id), because parameters are shared.")
     recorded = {"fit_settings.csv", "python/results.json", "summary_report.html",
@@ -960,9 +1056,12 @@ SEPARATOR = ''' + repr(delimiter) + '''
 
 def load():
     """Return observations, components and curve metadata; join by IDs, never X."""
-    observations = pd.read_csv(ROOT / "observations.csv", sep=SEPARATOR)
-    components = pd.read_csv(ROOT / "components.csv", sep=SEPARATOR)
-    curves = pd.read_csv(ROOT / "curves.csv", sep=SEPARATOR, keep_default_na=False)
+    # Only the empty cell is missing ("NA" may be a name); numbers are read back exactly.
+    options = dict(sep=SEPARATOR, keep_default_na=False, na_values=[""], float_precision="round_trip",
+                   dtype=dict.fromkeys(("curve_id", "component_id", "component"), str))
+    observations = pd.read_csv(ROOT / "observations.csv", **options)
+    components = pd.read_csv(ROOT / "components.csv", **options)
+    curves = pd.read_csv(ROOT / "curves.csv", sep=SEPARATOR, keep_default_na=False, dtype={"curve_id": str})
     return observations, components, curves
 
 

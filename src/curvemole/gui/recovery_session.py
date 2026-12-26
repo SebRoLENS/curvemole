@@ -6,6 +6,8 @@ from contextlib import suppress
 
 from PySide6.QtCore import QLockFile
 
+from curvemole.core.recovery import copy_key, recovery_key
+
 
 class RecoverySession:
     def __init__(self, directory):
@@ -57,29 +59,30 @@ class RecoverySession:
 
     @staticmethod
     def _read(marker):
-        """Project ids of a session record, or None when its contents are damaged."""
+        """Project keys of a session record, or None when its contents are damaged."""
         try:
             projects = json.loads(marker.read_text(encoding="utf-8"))
         except ValueError:
             return None
         if not isinstance(projects, list) or not all(isinstance(p, str) for p in projects):
             return None
-        return projects
+        return [recovery_key(project_id) for project_id in projects]
 
     def _projects_with_copies(self):
-        return {path.name.split(".recovery-", 1)[0]
+        return {copy_key(path)
                 for path in self.directory.glob("*.recovery-*.fitproj")}
 
     def record(self, project_id=None):
         if self._finished:
             return
         if project_id is not None:
-            self.projects.add(project_id)
+            self.projects.add(recovery_key(project_id))
         temporary = self.marker.with_suffix(".tmp")
         temporary.write_text(json.dumps(sorted(self.projects)), encoding="utf-8")
         temporary.replace(self.marker)
 
     def resolve(self, project_id):
+        project_id = recovery_key(project_id)
         self.projects.discard(project_id)
         self.crashed_projects.discard(project_id)
         self.record()

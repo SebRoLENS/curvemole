@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from curvemole.core.notebook import Description, export_notebook
 from curvemole.core.project import Project
+from curvemole.gui.save_paths import chosen_save_path
 
 
 class DescriptionDialog(QDialog):
@@ -183,6 +184,9 @@ class LaboratoryNotebookDialog(QDialog):
         path, _ = QFileDialog.getSaveFileName(self, self.tr("Save laboratory notebook"),
                                              "laboratory_notebook.txt", self.tr("Text files (*.txt)"))
         if not path:
+            return
+        path = chosen_save_path(self, path, ".txt", (".md", ".text"))
+        if path is None:
             return
         try:
             export_notebook(self.project, path)

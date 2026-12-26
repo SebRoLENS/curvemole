@@ -1074,8 +1074,8 @@ Import from `curvemole.core.serialization`:
 
 | Callable | Return/behavior |
 | --- | --- |
-| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and normalizes suffix |
-| `load_project(path, *, partial_recovery=False, limits=None, cancellation=None)` | Restored `Project` |
+| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and appends a missing extension |
+| `load_project(path, *, partial_recovery=False, limits=None, cancellation=None, problems=None)` | Restored `Project`; with `partial_recovery` damaged items are listed in `problems` |
 | `validate_project_archive(path, *, raise_on_error=True, limits=None)` | `list[str]` failures; raises by default when nonempty |
 | `capture_project_snapshot(project)` | Detached `ProjectSaveSnapshot` |
 | `save_fitmodel(model, path, *, custom_functions=None)` | `Path` to JSON `.fitmodel` |
@@ -1200,7 +1200,8 @@ complete runnable examples.
 
 ## 16. Tables, exports, figures, and notebooks
 
-Import from `curvemole.core.export`:
+Import from `curvemole.core.export`; the `xlsx.` functions need
+`from curvemole.core.export import xlsx`:
 
 | Callable | Return |
 | --- | --- |
@@ -1220,7 +1221,7 @@ Import from `curvemole.core.export`:
 | `peaks_dataframe(project, *, registry=None, result=None)` | Derived quantities (area, FWHM, ...) with delta-method `standard_error` |
 | `fit_statistics_dataframe(project, result=None)` / `curve_metadata_dataframe(project)` | Long-format fit statistics / import and instrument metadata |
 | `value_with_error(value, error)` | Formatted value/error string |
-| `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists |
+| `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None, progress=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists. `progress(done, total, relative_path)` is called before each file; an exception it raises cancels the export and no file is published |
 
 `ExportSelection` defaults all fields True except `original_x=False`: `x`, `y`,
 `total_fit`, `residual`, `background`, `components`, `sigma_y`, `weights`,
@@ -1246,6 +1247,9 @@ GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`
 `versioned=True` uses a timestamped subdirectory. Default export refuses
 collisions; `overwrite=True` updates CurveMole-owned files and preserves external
 files. Keep the project's ownership metadata when rerunning.
+Of the selected items, it also removes files of the previous export that are no
+longer written (for example after renaming a spectrum), if the project recorded
+their contents and nobody has modified them; `ExportSummary.removed` lists them.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
 UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use

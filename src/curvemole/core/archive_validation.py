@@ -34,6 +34,12 @@ class ArchiveLimits:
             raise ValueError(_("Archive limits must be positive integers."))
 
 
+#: For archives written by CurveMole itself (a save being verified, the recovery
+#: cache): the budgets protect against untrusted files, and must not prevent
+#: saving a large project. Checksums and structure are verified all the same.
+TRUSTED_LIMITS = ArchiveLimits(*[2**63 - 1] * 4)
+
+
 def preflight_archive(archive, limits: ArchiveLimits) -> None:
     members = archive.infolist()
     sizes = {"members": len(members), "expanded_bytes": sum(m.file_size for m in members)}

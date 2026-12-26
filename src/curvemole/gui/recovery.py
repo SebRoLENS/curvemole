@@ -18,6 +18,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
+from curvemole.core.recovery import copy_key
+
 
 class RecoveryDialog(QDialog):
     def __init__(self, manager, paths, parent=None, *, descriptions=None):
@@ -37,7 +39,7 @@ class RecoveryDialog(QDialog):
         self.sessions.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         groups = {}
         for path in paths:
-            project_id = path.name.split(".recovery-", 1)[0]
+            project_id = copy_key(path)
             groups.setdefault(project_id, []).append(path)
         for project_id, copies in groups.items():
             first_valid = next((p for p in copies if self._descriptions[p].get("valid", self._descriptions[p]["readable"])), copies[0])

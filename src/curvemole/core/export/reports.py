@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from curvemole.core.fitting import FitResult
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry
+from curvemole.core.serialization import without_source_folders
 from curvemole.identifiers import CONCEPT_DOI, CONCEPT_DOI_URL, RRID, RRID_URL
 from curvemole.version import __version__
 
@@ -54,7 +55,7 @@ def generate_html_report(
          "These statistics cover only this recorded fit, which may contain a subset of the project spectra.</p>") if result else "",
         pd.DataFrame([statistics]).to_html(index=False, border=0) if statistics else "<p>No fit result.</p>",
         "<h2>Parameters</h2>",
-        "<p>Current resolved model values. Recorded errors can be stale for modified or unfitted models; check curve_state.</p>",
+        "<p>Current resolved model values. Errors come from the recorded fit and are empty when it no longer describes the current spectrum.</p>",
         parameters.to_html(index=False, border=0, float_format=lambda value: f"{value:.12g}"),
         "<h2>Warnings</h2>",
         "<ul>" + "".join(f"<li>{_escape(item)}</li>" for item in warnings) + "</ul>" if warnings else "<p>None.</p>",
@@ -76,7 +77,7 @@ def generate_html_report(
                 "<h2>Recorded solver and loss settings</h2>",
                 fit_settings_dataframe(result).to_html(index=False, border=0),
                 "<h2>Reproducibility</h2>",
-                f"<pre>{_escape(json.dumps(_reproducibility_record(project.to_metadata()), indent=2))}</pre>",
+                f"<pre>{_escape(json.dumps(_reproducibility_record(without_source_folders(project.to_metadata())), indent=2))}</pre>",
             ]
         )
     html = """<!doctype html><html lang="en"><head><meta charset="utf-8">

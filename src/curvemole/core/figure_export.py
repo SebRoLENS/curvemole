@@ -15,12 +15,11 @@ from pathlib import Path
 
 import numpy as np
 
-from curvemole.core.data import Curve, CurveState
+from curvemole.core.data import Curve
 from curvemole.core.fitting import FitResult
 from curvemole.core.models import Model
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry, default_registry
-from curvemole.core.results_store import ResultKey
 from curvemole.i18n import _
 from curvemole.identifiers import CONCEPT_DOI, RRID
 from curvemole.version import __version__
@@ -112,8 +111,32 @@ def _release_export_figure(figure):
     figure.set_canvas(None)
 
 
-def _label(name: str, unit: str) -> str:
-    return f"{name} [{unit}]" if unit else name
+#: Points of the dense X grid on which figures and exported tables draw a model.
+GRID_POINTS_MIN, GRID_POINTS_MAX = 650, 4000
+
+
+def dense_grid(x: np.ndarray) -> np.ndarray:
+    """Evenly spaced points over finite, measured ``x``: four per measurement, within limits."""
+    return np.linspace(float(np.min(x)), float(np.max(x)),
+                       max(GRID_POINTS_MIN, min(GRID_POINTS_MAX, len(x) * 4)))
+
+
+def _plain_if_not_math(text) -> None:
+    """Show ``text`` literally when its "$...$" is not valid mathematical notation.
+
+    Spectrum, function and axis names may contain valid notation ("TiO$_2$") or
+    any other dollar sign, which must not make the export fail.
+    """
+    from matplotlib import cbook
+    from matplotlib.mathtext import MathTextParser
+
+    for line in text.get_text().split("\n"):
+        if cbook.is_math_text(line):
+            try:
+                MathTextParser("path").parse(line)
+            except ValueError:
+                text.set_parse_math(False)
+                return
 
 
 def _palette(theme: str) -> dict:
@@ -215,13 +238,14 @@ def _valid_range(values: tuple[float, float] | None, *, logarithmic=False):
     return values
 
 
-def _draw_legend(axis, traces: list[PlotTrace], palette: dict) -> str:
+def _draw_legend(axis, traces: list[PlotTrace], lines: list, palette: dict) -> str:
     from matplotlib.lines import Line2D
 
-    handles, labels = axis.get_legend_handles_labels()
-    if not handles:
+    if not traces:
         return ""
-    unique = dict(zip(labels, handles, strict=True))
+    unique = {trace.label: line for trace, line in zip(traces, lines, strict=True) if trace.label}
+    if not unique:
+        return ""
     note = ""
     if len(unique) > 20:
         # An exhaustive legend for a large overlay can exceed the entire canvas.
@@ -250,13 +274,15 @@ def _draw_legend(axis, traces: list[PlotTrace], palette: dict) -> str:
         # snapshot; wrapping only affects their printed legend representation.
         labels = ["\n".join(textwrap.wrap(label if len(label) <= 68 else label[:65] + "...", width=36))
                   for label in unique]
+    # Matplotlib hides labels that start with "_": set the real text afterwards.
     legend = axis.legend(
-        handles, labels, loc="best", fontsize=8,
+        handles, ["label"] * len(handles), loc="best", fontsize=8,
         frameon=True, facecolor=palette["paper"], edgecolor="none",
         framealpha=.88, labelcolor=palette["text"], ncol=2 if len(handles) > 7 else 1,
         handlelength=2.5, borderpad=.65, labelspacing=.45,
     )
-    for text in legend.get_texts():
+    for text, label in zip(legend.get_texts(), labels, strict=True):
+        text.set_text(label)
         text.set_fontfamily("DejaVu Sans")
     return note
 
@@ -277,8 +303,9 @@ def _draw_snapshot(figure, snapshot: PlotSnapshot, *, caption_y=.012):
     if snapshot.log_y:
         axis.set_yscale("log")
     component_index = 0
+    lines = []
     for trace in snapshot.traces:
-        _draw_trace(axis, trace, palette, component_index, log_x=snapshot.log_x, log_y=snapshot.log_y)
+        lines.append(_draw_trace(axis, trace, palette, component_index, log_x=snapshot.log_x, log_y=snapshot.log_y))
         if trace.kind == "component":
             component_index += 1
     for lower, upper in snapshot.masked_ranges:
@@ -299,10 +326,11 @@ def _draw_snapshot(figure, snapshot: PlotSnapshot, *, caption_y=.012):
         axis.set_xlim(*limits)
     if (limits := _valid_range(snapshot.y_range, logarithmic=snapshot.log_y)) is not None:
         axis.set_ylim(*limits)
+    title = None
     if snapshot.title:
-        axis.set_title("\n".join(textwrap.wrap(snapshot.title, 85)), loc="left", pad=13,
+        title = axis.set_title("\n".join(textwrap.wrap(snapshot.title, 85)), loc="left", pad=13,
                        color=palette["text"], fontsize=14, fontfamily="DejaVu Sans")
-    legend_note = _draw_legend(axis, snapshot.traces, palette)
+    legend_note = _draw_legend(axis, snapshot.traces, lines, palette)
     caption = "\n".join(item for item in (snapshot.caption, legend_note) if item)
     if caption:
         caption = "\n".join(textwrap.fill(line, width=112) for line in caption.splitlines())
@@ -311,6 +339,11 @@ def _draw_snapshot(figure, snapshot: PlotSnapshot, *, caption_y=.012):
         # Reserve real space for multi-line operator/statistics notes.
         bottom = caption_y + .025 + .03 * len(caption.splitlines())
         figure.get_layout_engine().set(rect=(0, bottom, 1, 1 - bottom))
+    legend = axis.get_legend()
+    for text in (*([] if title is None else [title]), *figure.texts, *([] if legend is None else legend.get_texts()),
+                 *(label for item in (axis, residual_axis) if item is not None
+                   for label in (item.xaxis.label, item.yaxis.label))):
+        _plain_if_not_math(text)
     return axis, residual_axis
 
 
@@ -372,6 +405,8 @@ def _snapshot_for_curves(
         return snapshot
     first = curves[0]
     # Spectra with different axes must not all be labelled with the first one's.
+    from curvemole.core.export.common import _label
+
     snapshot.x_label = " / ".join(dict.fromkeys(_label(curve.x_label, curve.x_unit) for curve in curves))
     snapshot.y_label = " / ".join(dict.fromkeys(_label(curve.y_label, curve.y_unit) for curve in curves))
     snapshot.residual_label = _label("Residual (data - fit)",
@@ -391,7 +426,7 @@ def _snapshot_for_curves(
         if include_error_bars:
             minus, plus = curve.current_error_y_minus, curve.current_error_y_plus
             if minus is not None:
-                data_label += f" ({curve.error_confidence_level:.0%} interval)"
+                data_label += f" ({100 * curve.error_confidence_level:.6g}% interval)"
             elif curve.current_sigma_y is not None:
                 minus = plus = curve.current_sigma_y
                 data_label += " ±1σ"
@@ -416,10 +451,7 @@ def _snapshot_for_curves(
         # Numerical convolution is defined on the sampled grid, so keep its grid
         # rather than changing the convolution domain and therefore the model.
         convolution = any(c.enabled and c.operator == "convolve" for c in model.components)
-        if convolution:
-            dense_x = np.asarray(curve.x)
-        else:
-            dense_x = np.linspace(float(np.min(x)), float(np.max(x)), max(650, min(4000, len(x) * 4)))
+        dense_x = np.asarray(curve.x) if convolution else dense_grid(x)
         total, parts = model.evaluate(dense_x, curve_id=curve.id, values=parameter_values,
                                       registry=registry, components=True)
         snapshot.traces.append(PlotTrace(prefix + "Total model", dense_x, total, kind="fit"))
@@ -465,38 +497,6 @@ def export_figure(
     return export_plot_snapshot(snapshot, path, dpi=dpi, width=width, height=height, transparent=transparent)
 
 
-def _curve_fit_result(
-    project: Project, curve: Curve, result: FitResult | None, *,
-    registry: FunctionRegistry, parameter_values: Mapping[str, float],
-) -> FitResult | None:
-    if curve.state != CurveState.FITTED:
-        return None
-    by_curve = project.results.get(ResultKey.FIT_BY_CURVE, {}).get(curve.id, {})
-    candidates = [result, project.results.get("fit:" + curve.id)]
-    if isinstance(by_curve, Mapping):
-        candidates.append(by_curve.get("baseline"))
-        if by_curve.get("global_key"):
-            candidates.append(project.results.get(ResultKey.GLOBAL_FIT_BASELINES, {}).get(by_curve["global_key"]))
-    candidates.append(project.results.get(ResultKey.LAST_FIT))
-    for candidate in candidates:
-        if not isinstance(candidate, FitResult) or curve.id not in candidate.curve_outputs:
-            continue
-        output = candidate.curve_outputs[curve.id]
-        indices = np.asarray(output.indices)
-        if np.any(indices < 0) or np.any(indices >= len(curve)):
-            continue
-        if not np.array_equal(output.x, curve.x[indices]) or not np.array_equal(output.observed, curve.y[indices]):
-            continue
-        model = project.models.get(curve.id)
-        if model is None:
-            continue
-        current = model.evaluate(curve.x, curve_id=curve.id, values=parameter_values, registry=registry)
-        if not np.allclose(output.fitted, current[indices], rtol=1e-8, atol=1e-10):
-            continue
-        return candidate
-    return None
-
-
 def _statistics_caption(result: FitResult | None, curve: Curve) -> str:
     if result is None:
         return ""
@@ -518,12 +518,14 @@ def generate_pdf_report(
     from matplotlib.backends.backend_pdf import PdfPages
 
     from curvemole.core.export.common import _registry_for_project
+    from curvemole.core.export.records import FitCurrency, recorded_fit
 
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     selected = list(project.curves if curves is None else curves)
     registry = registry or _registry_for_project(project)
     parameter_values = project.resolved_parameter_values()
+    currency = FitCurrency(project, parameter_values)
     with PdfPages(destination, metadata={"Title": title or project.name, "Creator": f"CurveMole {__version__}", "Subject": f"RRID:{RRID}; Concept DOI: {CONCEPT_DOI}"}) as pdf:
         for index, curve in enumerate(selected or [None], 1):
             figure = _export_figure(figsize=(9.0, 6.3), constrained_layout=True)
@@ -534,7 +536,8 @@ def generate_pdf_report(
                     include_residuals=True, include_error_bars=True, theme="light",
                 )
                 if curve is not None:
-                    statistic_text = _statistics_caption(_curve_fit_result(project, curve, result, registry=registry, parameter_values=parameter_values), curve)
+                    fit = recorded_fit(project, curve.id, result)
+                    statistic_text = _statistics_caption(fit if currency.is_current(curve, fit) else None, curve)
                     if statistic_text:
                         snapshot.caption += "\n" + statistic_text
                 _draw_snapshot(figure, snapshot, caption_y=.042)

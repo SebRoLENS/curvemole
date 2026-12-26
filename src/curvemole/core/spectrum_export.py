@@ -6,7 +6,6 @@ import errno
 import os
 import re
 import shutil
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -18,9 +17,11 @@ from curvemole.i18n import _
 if TYPE_CHECKING:
     import pandas as pd
 
+from curvemole.core.atomic_files import copy_permissions, open_staged
 from curvemole.core.data import Curve
 from curvemole.core.errors import CurveMoleError
 from curvemole.core.export_columns import ExportColumns
+from curvemole.core.file_names import safe_file_stem
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry, default_registry
 
@@ -196,8 +197,7 @@ def export_spectra(
                 registry=registry,
                 _context=context,
             )
-            descriptor, name = tempfile.mkstemp(prefix=".curvemole-export-", dir=root)
-            temporary = Path(name)
+            descriptor, temporary = open_staged(destination, prefix=".curvemole-export-")
             staged.append((temporary, destination))
             if options.file_format == "xlsx":
                 os.close(descriptor)
@@ -213,6 +213,7 @@ def export_spectra(
             if destination.is_symlink():
                 raise CurveMoleError(_("Refusing a symbolic-link export destination: {destination}").format(destination=destination))
             if overwrite:
+                copy_permissions(temporary, destination)
                 os.replace(temporary, destination)
             else:
                 # Atomic exclusive publication when supported by the filesystem.
@@ -262,23 +263,25 @@ def spectrum_export_filename(curve: Curve, file_format: str = "source") -> str:
     if file_format not in {"source", "csv", "xlsx"}:
         raise CurveMoleError(_("Unknown spectrum export format '{file_format}'.").format(file_format=file_format))
     suffix = {"csv": ".csv", "xlsx": ".xlsx"}.get(file_format) or _source_suffix(curve) or ".txt"
-    safe_name = re.sub(r"[\\/:*?\"<>|]+", "_", curve.name).strip().rstrip(".")
-    safe_name = safe_name or "spectrum"
-    return f"{safe_name}_curvemole{suffix}"
+    return f"{safe_file_stem(curve.name, 'spectrum')}_curvemole{suffix}"
 
 
 def _source_suffix(curve: Curve) -> str:
     imported = curve.metadata.get("import", {}) if isinstance(curve.metadata, dict) else {}
-    if isinstance(imported, dict) and imported.get("format_key") not in (None, "spe"):
+    imported = imported if isinstance(imported, dict) else {}
+    if imported.get("format_key") is not None:
         # Instrument/binary formats: the export is a text table, not that format.
-        return ".csv" if imported.get("format_key") in {"cary", "excel"} else ".txt"
-    if curve.source:
-        suffix = Path(curve.source).suffix
-        if suffix:
-            return suffix
-    imported = curve.metadata.get("import", {}) if isinstance(curve.metadata, dict) else {}
-    filename = imported.get("file_name") if isinstance(imported, dict) else None
-    return Path(str(filename)).suffix if filename else ""
+        return ".csv" if imported["format_key"] in {"cary", "excel"} else ".txt"
+    for name in (curve.source, imported.get("file_name")):
+        if name:
+            suffix = Path(str(name)).suffix
+            # A text table called ".spe" would be taken for a detector file when
+            # reopened, and "scan 0.5" has no extension at all.
+            if suffix.lower() == ".spe":
+                return ".txt"
+            if re.fullmatch(r"\.(?=.*[A-Za-z])[A-Za-z0-9_-]{1,16}", suffix):
+                return suffix
+    return ""
 
 
 def _source_delimiter(curve: Curve) -> str:

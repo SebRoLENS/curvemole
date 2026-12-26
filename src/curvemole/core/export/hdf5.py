@@ -30,9 +30,8 @@ from curvemole.version import __version__
 if TYPE_CHECKING:
     import pandas as pd
 
-_X_COLUMNS = {"x", "x_original", "sigma_x"}
-_Y_COLUMNS = {"y", "y_original", "model_y", "residual", "background", "model_y_standard_error",
-              "model_y_lower", "model_y_upper", "sigma_y", "error_y_minus", "error_y_plus"}
+    from curvemole.core.export.tables import AnalysisTables
+
 
 
 def _write_column(group: Any, name: str, values: pd.Series) -> None:
@@ -72,22 +71,16 @@ def _rows_by_curve(frame: pd.DataFrame):
 
 
 def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None = None,
-                registry: FunctionRegistry | None = None) -> Path:
+                registry: FunctionRegistry | None = None, shared: AnalysisTables | None = None) -> Path:
     import h5py
 
-    from curvemole.core.export.tables import (
-        analysis_dataframes,
-        fit_statistics_dataframe,
-        model_grid_dataframes,
-        parameter_dataframe,
-        peaks_dataframe,
-    )
-    from curvemole.core.fit_statistics import fit_statistics_table
+    from curvemole.core.export.tables import X_UNIT_COLUMNS, Y_UNIT_COLUMNS, AnalysisTables
 
+    shared = shared or AnalysisTables(project, result, registry)
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    observations, components, curves = analysis_dataframes(project, registry=registry, result=result)
-    grid, grid_components = model_grid_dataframes(project, registry=registry, result=result)
+    observations, components, curves = shared.analysis
+    grid, grid_components = shared.model_grid
     stems = _curve_export_stems(project)
     observations_of, components_of = _rows_by_curve(observations), _rows_by_curve(components)
     grid_of, grid_components_of = _rows_by_curve(grid), _rows_by_curve(grid_components)
@@ -107,8 +100,8 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
             points = observations_of(curve_id).drop(columns=["curve_id"])
             for column in points.columns:
                 _write_column(group, column, points[column].reset_index(drop=True))
-                unit = (record["x_unit"] if column in _X_COLUMNS else
-                        record["y_unit"] if column in _Y_COLUMNS else "")
+                unit = (record["x_unit"] if column in X_UNIT_COLUMNS else
+                        record["y_unit"] if column in Y_UNIT_COLUMNS else "")
                 if unit:
                     group[column].attrs["unit"] = unit
             parts = components_of(curve_id)
@@ -139,10 +132,10 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
         tables = handle.create_group("tables", track_order=True)
         for name, frame in (
             ("curves", curves),
-            ("fit_results", parameter_dataframe(project, result, registry=registry)),
-            ("peaks", peaks_dataframe(project, registry=registry, result=result)),
-            ("fit_statistics", fit_statistics_dataframe(project, result)),
-            ("fit_statistics_by_spectrum", fit_statistics_table(project, result)),
+            ("fit_results", shared.parameters),
+            ("peaks", shared.peaks),
+            ("fit_statistics", shared.statistics),
+            ("fit_statistics_by_spectrum", shared.statistics_by_spectrum),
         ):
             _write_table(tables.create_group(name, track_order=True), frame)
     return destination

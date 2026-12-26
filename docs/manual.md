@@ -4868,6 +4868,9 @@ for confidential data.
 
 ### 13.5 Autosave recovery
 
+A missing `.fitproj` extension is appended to the name you type: `Cu 0.5` is saved as
+`Cu 0.5.fitproj`. If that file already exists, CurveMole asks before replacing it.
+
 Manual Save, Save As and portable-copy writing also run on a background worker.
 The status bar identifies the file being saved while the plot and controls remain
 available. Edits made during writing remain unsaved; a completed snapshot does
@@ -4986,9 +4989,9 @@ unit, human-readable value with uncertainty, and derived area/FWHM where defined
 This format makes the association between every data curve, its model functions,
 and parameter values explicit in a single table.
 
-Values describe the current model. Error and confidence columns can retain recorded
-fit estimates after a model edit; inspect `curve_state` before interpreting them as
-uncertainties of the current values. Refit an edited model to obtain current errors.
+Values describe the current model. Error and confidence columns come from the
+recorded fit and are empty when that fit no longer describes the spectrum, for example
+after a model edit. Refit an edited model to obtain current errors.
 
 ### 14.3 Bundle contents
 
@@ -5211,7 +5214,9 @@ never contain whitespace so they remain safe for whitespace parsers. A function
 that does not simply add to the model has its operator at the end of its header
 (`_subtract`, `_multiply`, `_divide` or `_convolve`): its column holds the raw
 function, not an additive trace. Numbers use the shortest text that reads back
-exactly. An unknown original extension is preserved.
+exactly. An unknown original extension is preserved, except `.spe`: a text table is
+never named like a detector file. Characters that a file system cannot store are
+replaced by `_`, and very long spectrum names are shortened and completed with a code.
 **File format** chooses the layout: *Same as the imported text file* (default),
 *CSV (comma-separated)* or *Excel workbook (XLSX)* (one workbook per spectrum with a
 Data sheet and a Provenance sheet holding axis units, source and instrument
@@ -7389,8 +7394,8 @@ Import from `curvemole.core.serialization`:
 
 | Callable | Return/behavior |
 | --- | --- |
-| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and normalizes suffix |
-| `load_project(path, *, partial_recovery=False, limits=None, cancellation=None)` | Restored `Project` |
+| `save_project(project, path, *, include_uncertainty_samples=True, portable=False, update_project_path=True, pre_commit_check=None, strip_source_paths=False)` | `Path`; atomic, durable (fsync) `.fitproj`, creates parent and appends a missing extension |
+| `load_project(path, *, partial_recovery=False, limits=None, cancellation=None, problems=None)` | Restored `Project`; with `partial_recovery` damaged items are listed in `problems` |
 | `validate_project_archive(path, *, raise_on_error=True, limits=None)` | `list[str]` failures; raises by default when nonempty |
 | `capture_project_snapshot(project)` | Detached `ProjectSaveSnapshot` |
 | `save_fitmodel(model, path, *, custom_functions=None)` | `Path` to JSON `.fitmodel` |
@@ -7515,7 +7520,8 @@ complete runnable examples.
 
 ### 16. Tables, exports, figures, and notebooks
 
-Import from `curvemole.core.export`:
+Import from `curvemole.core.export`; the `xlsx.` functions need
+`from curvemole.core.export import xlsx`:
 
 | Callable | Return |
 | --- | --- |
@@ -7535,7 +7541,7 @@ Import from `curvemole.core.export`:
 | `peaks_dataframe(project, *, registry=None, result=None)` | Derived quantities (area, FWHM, ...) with delta-method `standard_error` |
 | `fit_statistics_dataframe(project, result=None)` / `curve_metadata_dataframe(project)` | Long-format fit statistics / import and instrument metadata |
 | `value_with_error(value, error)` | Formatted value/error string |
-| `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists |
+| `export_bundle(project, directory, *, result=None, delimiter=",", versioned=False, overwrite=False, include_uncertainty_samples=True, selection=None, current_view=None, progress=None)` | `ExportSummary`: directory and the `created`, `updated`, `unchanged`, `preserved_external` path lists. `progress(done, total, relative_path)` is called before each file; an exception it raises cancels the export and no file is published |
 
 `ExportSelection` defaults all fields True except `original_x=False`: `x`, `y`,
 `total_fit`, `residual`, `background`, `components`, `sigma_y`, `weights`,
@@ -7561,6 +7567,9 @@ GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`
 `versioned=True` uses a timestamped subdirectory. Default export refuses
 collisions; `overwrite=True` updates CurveMole-owned files and preserves external
 files. Keep the project's ownership metadata when rerunning.
+Of the selected items, it also removes files of the previous export that are no
+longer written (for example after renaming a spectrum), if the project recorded
+their contents and nobody has modified them; `ExportSummary.removed` lists them.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
 UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use
@@ -8799,7 +8808,7 @@ Rerunning YAML or fitting the current optimum is a new calculation.
 
 | Key in `export` | Default | Meaning |
 | --- | --- | --- |
-| `project` | Absent | Save the generated project; parent directories are created and suffix becomes `.fitproj` |
+| `project` | Absent | Save the generated project; parent directories are created and `.fitproj` is appended when missing (`Cu 0.5` becomes `Cu 0.5.fitproj`) |
 | `project_overwrite` | `true`; 1.2.0+ | Allow replacing `export.project`; false refuses an existing project |
 | `bundle` | Absent | Export the standard analysis bundle with its default selections |
 | `versioned` | `false` | Add UTC `export-YYYYMMDD-HHMMSS` subdirectory under the bundle directory |

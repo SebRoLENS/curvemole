@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from curvemole import Project
 from curvemole.core.recovery import RecoveryManager
 
@@ -47,3 +49,59 @@ def test_recover_returns_unsaved_copy_and_keeps_backup(tmp_path):
     assert recovered.notebook.notes == "Before crash"
     assert path.exists()
     assert manager.autosave(recovered)
+
+
+@pytest.mark.parametrize("identifier", ["*", "../out/x", "a/b", "[a-z]", "..\\out\\x", "x" * 400, "C:evil", "nul"])
+def test_project_identifier_never_acts_as_a_path_or_pattern(tmp_path, identifier):
+    directory = tmp_path / "recovery"
+    outside = tmp_path / "out"
+    outside.mkdir()
+    manager = RecoveryManager(directory)
+    other, crafted = Project("Other"), Project("Crafted", id=identifier)
+    for project in (other, crafted):
+        project.touch()
+        assert manager.autosave(project).parent == directory
+    assert not list(outside.iterdir())
+    assert len(manager.candidates(identifier)) == 1
+    crafted.touch()
+    assert manager.autosave(crafted)
+    assert len(manager.candidates(identifier)) == 2
+    manager.clear(identifier)
+    assert not manager.files(identifier)
+    assert len(manager.files(other.id)) == 1
+
+
+def test_ordinary_identifiers_keep_their_existing_copies(tmp_path):
+    from curvemole.core.recovery import recovery_key
+
+    for identifier in (Project("a").id, "my project", "caffè.1", "run_[2]"):
+        assert recovery_key(identifier) == identifier
+        path = tmp_path / f"{identifier}.recovery-20260101T000000000000Z.fitproj"
+        path.write_bytes(b"old copy")
+        assert RecoveryManager(tmp_path).files(identifier) == [path]
+
+
+def test_crashed_session_finds_copies_of_an_unusual_identifier(tmp_path):
+    from curvemole.core.recovery import copy_key
+    from curvemole.gui.recovery_session import RecoverySession
+
+    project = Project("Crafted", id="a/b")
+    project.touch()
+    session = RecoverySession(tmp_path)
+    session.record(project.id)
+    copy = RecoveryManager(tmp_path).autosave(project)
+    session.finish(preserve=True)
+    crashed = RecoverySession(tmp_path)
+    assert copy_key(copy) in crashed.crashed_projects
+    crashed.resolve(project.id)
+    assert not crashed.projects
+    crashed.finish()
+
+
+def test_clearing_an_empty_identifier_keeps_every_copy(tmp_path):
+    project = Project("Other")
+    project.touch()
+    manager = RecoveryManager(tmp_path)
+    copy = manager.autosave(project)
+    manager.clear("")
+    assert manager.files() == [copy]

@@ -11,7 +11,6 @@ as CSV or Excel with the machine-readable column names of the core table.
 
 from __future__ import annotations
 
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from PySide6.QtCore import QObject, Qt, QTimer
@@ -20,6 +19,7 @@ from PySide6.QtWidgets import QDockWidget, QFileDialog
 
 from curvemole.core.errors import CurveMoleError
 from curvemole.gui import window_extensions
+from curvemole.gui.save_paths import chosen_save_path
 
 if TYPE_CHECKING:  # pragma: no cover
     import pandas as pd
@@ -180,8 +180,10 @@ class FitStatisticsController(QObject):
                                                        "fit_statistics.csv", ";;".join((csv_filter, xlsx_filter)))
             if not path:
                 return None
-            if not Path(path).suffix:
-                path += ".xlsx" if chosen == xlsx_filter else ".csv"
+            path = chosen_save_path(window, path, ".xlsx" if chosen == xlsx_filter else ".csv",
+                                    (".csv", ".xlsx", ".txt", ".tsv", ".dat"))
+            if path is None:
+                return None
         from curvemole.core.export.tables import export_dataframe
 
         try:

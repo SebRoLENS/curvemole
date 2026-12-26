@@ -1396,18 +1396,12 @@ def covariance_at_confidence_level(result: FitResult, confidence_level: float) -
     old_level = result.settings.confidence_level
     if confidence_level == old_level:
         return result
-    from scipy.special import ndtri
-    from scipy.stats import t
+    from curvemole.core.fitting import curve_coverage_factor
 
-    def critical(level):
-        probability = 0.5 + level / 2
-        dof = result.statistics.get("degrees_of_freedom") or 0
-        known = all(output.statistics.get("noise_scale_known", 0) for output in result.curve_outputs.values())
-        if result.settings.loss == "linear" and not known and dof > 0:
-            return float(t.ppf(probability, dof))
-        return float(ndtri(probability))
-
-    factor = critical(confidence_level)
+    factors = {curve_id: curve_coverage_factor(result, curve_id, confidence_level)
+               for curve_id in result.curve_outputs}
+    # Longest identifier first: a curve id may itself contain a dot.
+    identifiers = sorted(factors, key=len, reverse=True)
     rescaled = copy.copy(result)
     rescaled.settings = copy.deepcopy(result.settings)
     rescaled.settings.confidence_level = confidence_level
@@ -1417,6 +1411,13 @@ def covariance_at_confidence_level(result: FitResult, confidence_level: float) -
         if error is not None and estimate.ci_low is not None and estimate.ci_high is not None:
             low = estimate.global_minimum if estimate.global_minimum is not None else estimate.minimum
             high = estimate.global_maximum if estimate.global_maximum is not None else estimate.maximum
+            owner = path.rsplit(".", 2)[0]
+            if owner not in factors:
+                owner = next((item for item in identifiers if path.startswith(item + ".")), None)
+            if owner is None:
+                rescaled.parameters[path] = estimate
+                continue
+            factor = factors[owner]
             estimate = copy.copy(estimate)
             estimate.ci_low = max(low, estimate.value - factor * error)
             estimate.ci_high = min(high, estimate.value + factor * error)

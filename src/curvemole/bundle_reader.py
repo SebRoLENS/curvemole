@@ -30,6 +30,8 @@ _BOOLEAN_COLUMNS = {
     "peaks": ("enabled", "is_background"),
     "statistics_by_spectrum": ("fit_current", "converged"),
 }
+#: Names and keys of every table: never numbers, even when they look like one ("001").
+_KEY_COLUMNS = ("series_id", "curve_id", "component_id", "curve", "component")
 _TEXT_COLUMNS = {
     "curves": ("x_label", "x_unit", "y_label", "y_unit", "source", "series", "curve", "model_expression"),
     "components": ("x_unit", "y_unit", "component", "display_label"),
@@ -119,8 +121,10 @@ def _read_table(root: Path, relative: str, delimiter: str, table: str) -> pd.Dat
     if not path.is_file():
         return None
     text_columns = _TEXT_COLUMNS.get(table, ())
-    frame = pd.read_csv(path, sep=delimiter, encoding="utf-8-sig",
-                        dtype=dict.fromkeys(text_columns, str), keep_default_na=True)
+    # Only the empty cell is a missing value: "NA" (sodium) and "None" are names.
+    # round_trip reads back exactly the double that was written.
+    frame = pd.read_csv(path, sep=delimiter, encoding="utf-8-sig", dtype=dict.fromkeys((*_KEY_COLUMNS, *text_columns), str),
+                        keep_default_na=False, na_values=[""], float_precision="round_trip")
     for column in text_columns:
         if column in frame:
             frame[column] = frame[column].fillna("")

@@ -1,4 +1,4 @@
-# `.fitproj` format version 4
+# `.fitproj` format version 5
 
 A project is an ordinary ZIP archive:
 
@@ -71,8 +71,14 @@ CurveMole version that supports schema 5 model candidates. Model and YAML workfl
 at schema 2. No project archive contains or executes Python pickles.
 
 CRC and SHA-256 checks read ZIP members in bounded chunks. Partial recovery can
-retain intact experimental spectra if a numerical result or history member is
-damaged; recovered archives open read-only for inspection and Save As.
+retain everything that is still readable: a damaged result, history, uncertainty,
+weight, mask, column or transformation array never hides the intact spectra.
+The desktop application offers it when a project cannot be opened normally and lists
+what was lost, as does `curvemole inspect`; from Python use
+`load_project(path, partial_recovery=True, problems=messages)`. Recovered archives open
+read-only for inspection and Save As. A spectrum that lost sigma values, weights, masks or
+transformations keeps its original data and is marked as modified, because its
+recorded fit used the lost data.
 
 ## Retained import columns
 
