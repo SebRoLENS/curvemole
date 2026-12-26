@@ -26,7 +26,12 @@ from curvemole.core.formats.base import (
     check_size,
     check_spectra,
 )
-from curvemole.core.formats.containers import MAX_COLUMNS, unpacked, unpacked_message
+from curvemole.core.formats.containers import (
+    MAX_COLUMNS,
+    complex_message,
+    unpacked,
+    unpacked_message,
+)
 from curvemole.core.formats.registry import register
 from curvemole.i18n import N_, _
 
@@ -71,6 +76,8 @@ def _strings(value: Any) -> list[str]:
     if isinstance(value, np.ndarray):
         return [text(item) for item in value.reshape(-1)]
     raw = text(value)
+    if raw.startswith("[") and raw.endswith("]"):
+        raw = raw[1:-1]  # Older NeXus files write axes="[x,y]".
     for separator in (":", ","):
         if separator in raw:
             return [item.strip() for item in raw.split(separator)]
@@ -204,8 +211,12 @@ def _physical(dataset: Any, notes: _Notes) -> np.ndarray:
     values, applied = unpacked(_values(dataset), {
         name: dataset.attrs.get(name) for name in ("_FillValue", "missing_value", "scale_factor", "add_offset")
         if name in dataset.attrs})
+    name = str(dataset.name).rsplit("/", 1)[-1]
     if applied:
-        notes.info.append(unpacked_message(str(dataset.name).rsplit("/", 1)[-1], applied))
+        notes.info.append(unpacked_message(name, applied))
+    if values.dtype.kind == "c":
+        notes.data.append(complex_message(name))
+        values = values.real
     return values
 
 
@@ -409,6 +420,10 @@ def _nxdata_spectra(handle: Any, group_path: str, notes: _Notes) -> list[Spectru
 
     last = rank - 1
     points = shape[last]
+    declared = next((name for name in axes[last:last + 1] if name and name != "."), None)
+    if declared is not None and last not in axis_for:
+        notes.data.append(_("The NeXus axis '{axis}' declared for '{signal}' was not found: the point index is used "
+                            "as X.").format(axis=declared, signal=signal_name))
     if last in axis_for:
         axis_data = group[axis_for[last]]
         x = axis_values(axis_for[last])
@@ -420,8 +435,9 @@ def _nxdata_spectra(handle: Any, group_path: str, notes: _Notes) -> list[Spectru
     if len(x) != points:
         raise FormatError(_("NeXus axis '{axis}' does not match the signal length.").format(axis=axis_for.get(last)))
     errors = None
-    for name in (f"{signal_name}_errors", "errors"):
-        if name in group and tuple(group[name].shape) == shape:
+    # "uncertainties" is the attribute used before the _errors suffix (NIAC2014-2018).
+    for name in (f"{signal_name}_errors", "errors", text(signal.attrs.get("uncertainties", ""))):
+        if name and name in group and hasattr(group[name], "shape") and tuple(group[name].shape) == shape:
             errors = np.asarray(_physical(group[name], notes), dtype=float)
             errors, own_scale = _nexus_scaled(group, name, errors, notes, fields=used)
             if scaled and not own_scale:
@@ -459,8 +475,6 @@ def _generic_frame(handle: Any, kind: str, names: list[str], notes: _Notes):
     columns: dict[str, np.ndarray] = {}
     if kind == "2d":
         values = np.squeeze(np.asarray(_physical(handle[names[0]], notes)))
-        if values.dtype.kind == "c":
-            values = values.real
         if values.ndim == 1:
             values = values[:, None]
         if values.shape[0] < values.shape[1]:
@@ -472,8 +486,6 @@ def _generic_frame(handle: Any, kind: str, names: list[str], notes: _Notes):
     else:
         for name in names:
             values = np.asarray(_physical(handle[name], notes)).reshape(-1)
-            if values.dtype.kind == "c":
-                values = values.real
             columns[name.rsplit("/", 1)[-1] if len(names) > 1 else name] = values.astype(float)
         check_size(sum(len(values) for values in columns.values()))
     if len(columns) == 1:

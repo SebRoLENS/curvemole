@@ -25,6 +25,10 @@ def numeric(array: Any) -> np.ndarray | None:
     return values
 
 
+def complex_message(name: str) -> str:
+    return _("'{name}' holds complex numbers: only the real part was imported.").format(name=name)
+
+
 def _numeric_attribute(value: Any) -> np.ndarray | None:
     values = np.asarray(value).reshape(-1)
     return values if values.size and values.dtype.kind in "biuf" else None
@@ -102,7 +106,9 @@ def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
 
 def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str | None, *,
                  metadata: dict[str, Any] | None = None, default: str | None = None,
-                 kind: str = "dataset", warnings: Sequence[str] = ()) -> FormatResult:
+                 kind: str = "dataset", warnings: Sequence[str] = (),
+                 arrays: Mapping[str, Any] | None = None) -> FormatResult:
+    """One table as a result; ``arrays`` are the source arrays, to report what a column lost."""
     import pandas as pd
 
     if not tables:
@@ -115,4 +121,7 @@ def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str 
     check_size(sum(len(values) for values in columns.values()))
     frame = pd.DataFrame({key: np.asarray(values, dtype=float) for key, values in columns.items()})
     return FormatResult(frame=frame, tables=names, table=name, metadata={**(metadata or {}), kind: name},
-                        warnings=list(warnings))
+                        warnings=list(warnings),
+                        data_warnings=[complex_message(source) for source, values in (arrays or {}).items()
+                                       if np.iscomplexobj(values)
+                                       and any(key == source or key.startswith(source + "[") for key in columns)])

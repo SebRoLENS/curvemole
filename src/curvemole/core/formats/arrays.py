@@ -134,7 +134,7 @@ def read_mat(path: Path, config: Any = None) -> FormatResult:
         if not name.startswith("__"):
             _flatten(name, value, arrays)
     metadata = {"matlab_header": decode_text(header) if isinstance(header, bytes) else str(header)}
-    return table_result(array_tables(arrays), table, metadata=metadata, kind="variable")
+    return table_result(array_tables(arrays), table, metadata=metadata, kind="variable", arrays=arrays)
 
 
 def list_mat(path: Path) -> list[str]:
@@ -211,7 +211,7 @@ def read_npy(path: Path, config: Any = None) -> FormatResult:
         if "pickle" in str(exc).casefold():
             raise FormatError(_("NumPy files containing Python objects (pickles) are refused for safety.")) from exc
         raise
-    return table_result(array_tables(arrays), getattr(config, "table", None), kind="array")
+    return table_result(array_tables(arrays), getattr(config, "table", None), kind="array", arrays=arrays)
 
 
 def list_npy(path: Path) -> list[str]:

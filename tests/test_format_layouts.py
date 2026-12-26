@@ -108,3 +108,37 @@ def test_nexus_scaling_factor_and_offset(tmp_path):
     # A field named "offset" may also be the axis itself.
     axis = nexus("c.nxs", axes="offset", offset=np.arange(5.0))
     np.testing.assert_allclose(axis.y, np.arange(5))
+
+
+def test_nexus_old_axes_uncertainties_and_unresolved_axes(tmp_path):
+    h5py = pytest.importorskip("h5py")
+
+    def nexus(name, axes, **attributes):
+        path = tmp_path / name
+        with h5py.File(path, "w") as handle:
+            group = handle.create_group("entry/data")
+            group.attrs.update({"NX_class": "NXdata", "signal": "counts", "axes": axes})
+            group["counts"], group["en"], group["err"] = np.arange(5.0), np.arange(5.0) + 100, np.full(5, 0.2)
+            group["counts"].attrs.update(attributes)
+        return curves(path)[0]
+
+    old = nexus("a.nxs", "[en]", uncertainties="err")
+    np.testing.assert_array_equal(old.x, np.arange(5) + 100)
+    np.testing.assert_array_equal(old.sigma_y, np.full(5, 0.2))
+    assert non_numeric_summary([old]) is None
+    lost = nexus("b.nxs", "energy")
+    np.testing.assert_array_equal(lost.x, np.arange(5))
+    assert "energy" in non_numeric_summary([lost])
+    assert non_numeric_summary([nexus("c.nxs", ".")]) is None  # "." declares that there is no axis.
+
+
+def test_complex_values_are_reported(tmp_path):
+    h5py = pytest.importorskip("h5py")
+    x, y = np.arange(4.0), np.arange(4) + 2j
+    np.savez(tmp_path / "c.npz", a=x, b=y)
+    with h5py.File(tmp_path / "c.h5", "w") as handle:
+        handle["a"], handle["b"] = x, y
+    for name in ("c.npz", "c.h5"):
+        curve = curves(tmp_path / name)[0]
+        np.testing.assert_array_equal(curve.y, x)
+        assert "real part" in non_numeric_summary([curve])
