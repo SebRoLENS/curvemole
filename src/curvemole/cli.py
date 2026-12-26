@@ -21,6 +21,7 @@ from curvemole.core.models import Component
 from curvemole.core.project import Project
 from curvemole.core.registry import default_registry
 from curvemole.core.results_store import ResultKey
+from curvemole.core.sequential_fit import fit_series_from_first
 from curvemole.core.serialization import (
     load_fitmodel,
     load_project,
@@ -352,6 +353,7 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
     sigma_column = None if args.sigma_y is None else _column_value(args.sigma_y)
     sigma_x_column = None if getattr(args, "sigma_x", None) is None else _column_value(args.sigma_x)
     warnings: list[str] = []
+    mode = FitMode(getattr(args, "mode", "independent"))
     width_name = ("sigma" if args.function in {"gaussian", "voigt"}
                   else "gamma" if args.function == "lorentzian" else "fwhm")
     for input_path in inputs:
@@ -360,6 +362,8 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
                              _import_config(args, input_path))
         for curve in curves:
             project.add_curve(curve)
+            if mode == FitMode.SEQUENTIAL and len(project.curves) > 1:
+                continue  # receives the fitted functions of the previous spectrum
             model = project.model_for(curve.id)
             suggestions = find_peak_suggestions(curve, sign="positive")
             if len(suggestions) > args.peaks:
@@ -388,11 +392,11 @@ def _fit_files(inputs: list[Path], args: argparse.Namespace) -> dict[str, Any]:
         loss=args.loss,
         x_uncertainty=getattr(args, "x_uncertainty", "effective_variance"),
     )
-    mode = FitMode(getattr(args, "mode", "independent"))
     plan = FitPlan([curve.id for curve in project.curves], mode, settings)
     if args.output and args.output.exists() and not args.force:
         raise FileExistsError(f"Output exists; use --force to replace: {args.output}")
-    result = Fitter().fit(plan, {curve.id: curve for curve in project.curves}, project.models)
+    fit = fit_series_from_first if mode == FitMode.SEQUENTIAL else Fitter().fit
+    result = fit(plan, {curve.id: curve for curve in project.curves}, project.models)
     project.results[ResultKey.LAST_FIT] = result
     if args.output:
         save_project(project, args.output)

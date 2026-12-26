@@ -5226,7 +5226,11 @@ curvemole fit-series scan_01.csv scan_02.csv scan_03.csv \
   --output series.fitproj
 ```
 
-Modes are `independent`, `sequential`, and `global`. Use `--global-search` to request
+Modes are `independent`, `sequential`, and `global`. In sequential mode, peak
+suggestions and initial values apply to the first file only: it is fitted first, and
+each following spectrum then starts from the fitted functions of the previous one. If
+the first fit fails, or a sequence safety check asks for a review, the command stops
+with exit code 4 and reports the spectrum concerned. Use `--global-search` to request
 Differential Evolution. Missing finite bounds are generated from current parameter
 values; use a YAML workflow or the Python API to customize percentages or explicit
 parameter bounds.
