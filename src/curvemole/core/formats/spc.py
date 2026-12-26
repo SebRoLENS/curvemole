@@ -195,6 +195,7 @@ def _read_old(data: bytes) -> FormatResult:
         raise FormatError(_("The SPC header is truncated."))
     (flags, _unused, exponent, npts, first, last, xtype, ytype, year, month, day, hour, minute, resolution,
      _peak, scans, _spare, comment, catxt) = struct.unpack_from(OLD_HEADER, data)
+    year &= 0x0FFF  # The four high bits are the Z type (oyear in Galactic's SPC.H).
     count = int(npts)
     check_size(count)
     x_label, x_unit, y_label = _labels(flags, xtype, ytype, catxt)

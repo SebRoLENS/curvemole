@@ -258,6 +258,7 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
         attributes = {key: _attribute(value) for key, value in handle._attributes.items()}
         variables = handle.variables
         special: dict[str, list[Spectrum]] = {}
+        andi_warnings: list[str] = []
         metadata = clean_metadata(attributes)
         common = {
             "date": attributes.get("experiment_date_time_stamp") or attributes.get("injection_date_time_stamp"),
@@ -275,6 +276,9 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
                 if "actual_delay_time" in variables else 0.0
             x = delay + interval * np.arange(len(y))
             unit = str(attributes.get("retention_unit", "") or "s")
+            if "actual_sampling_interval" not in variables:
+                andi_warnings.append(_("The chromatogram declares no sampling interval: X was computed with an "
+                                       "interval of 1 {unit}.").format(unit=unit))
             special[ANDI_CHROMATOGRAM] = [Spectrum(
                 x, y, name=str(common["sample"] or path.stem), x_label="Retention time", x_unit=unit,
                 y_label="Detector signal", y_unit=str(attributes.get("detector_unit", "") or ""))]
@@ -294,7 +298,8 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
         raise FormatError(_("The NetCDF file has no numeric variables."))
     selected = table if table is not None else names[0]
     if selected in special:
-        return FormatResult(special[selected], metadata=metadata, tables=names, table=selected, warnings=notes)
+        return FormatResult(special[selected], metadata=metadata, tables=names, table=selected, warnings=notes,
+                            data_warnings=andi_warnings if selected == ANDI_CHROMATOGRAM else [])
     if selected not in generic:
         raise TableNotFoundError(_("The NetCDF file has no variable table '{selected}'.").format(selected=selected))
     result = table_result(generic, selected, metadata=metadata, kind="variable", warnings=notes)

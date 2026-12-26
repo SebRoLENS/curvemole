@@ -1,6 +1,8 @@
 """Layout details of instrument formats, checked against public specifications or open readers."""
 from __future__ import annotations
 
+import struct
+
 import format_writers as writers
 import numpy as np
 import pytest
@@ -199,3 +201,53 @@ def test_archive_members_are_read_in_numeric_order(tmp_path):
         for index in (0, 10, 2):
             archive.writestr(f"Data{index}/Profile0.txt", "".join(f"{x}\t{index}\t1\n" for x in range(5)))
     assert [curve.name for curve in curves(path)] == ["Data0", "Data2", "Data10"]
+
+
+def test_perkinelmer_member_codes_match_real_files():
+    """Codes seen in the .sp file distributed with specio (BSD), decoded by its sp.py as uint16."""
+    from curvemole.core.formats import perkinelmer
+
+    assert [code & 0xFFFF for code in (perkinelmer.ABSCISSA_RANGE, perkinelmer.INTERVAL, perkinelmer.POINTS,
+                                       perkinelmer.DATA)] == [35698, 35700, 35701, 35708]
+
+
+def test_perkinelmer_interval_label_and_name(tmp_path):
+    x, y = np.linspace(4000, 3991, 10), np.arange(10.0)
+    curve = curves(writers.write_perkinelmer(tmp_path / "s.sp", x, y))[0]
+    np.testing.assert_allclose(curve.x, x)
+    np.testing.assert_array_equal(curve.y, y)
+    assert (curve.x_unit, curve.y_label) == ("cm⁻¹", "%T")
+    assert curve.metadata["instrument"]["sample"] == "Sample"
+
+
+def test_old_spc_year_ignores_the_z_type_bits(tmp_path):
+    path = writers.write_spc_old(tmp_path / "old.spc", 400.0, 409.0, np.arange(10.0))
+    data = bytearray(path.read_bytes())
+    assert struct.unpack_from("<H", data, 18)[0] == 2026
+    struct.pack_into("<H", data, 18, 2026 | 5 << 12)
+    path.write_bytes(data)
+    assert curves(path)[0].metadata["instrument"]["date"].startswith("2026-11-28")
+
+
+def test_omnic_group_with_missing_headers_is_reported(tmp_path):
+    x = np.linspace(400, 409, 10)
+    path = writers.write_spa(tmp_path / "g.spg", x, [np.arange(10.0), np.arange(10.0) + 1])
+    assert non_numeric_summary(curves(path)) is None
+    data = bytearray(path.read_bytes())
+    entry = 304 + 32
+    assert data[entry] == 2
+    data[entry] = 99  # The header of the second spectrum is no longer recognised.
+    path.write_bytes(data)
+    assert "first header" in non_numeric_summary(curves(path))
+
+
+def test_andi_chromatogram_without_sampling_interval_is_reported(tmp_path):
+    from scipy.io import netcdf_file
+
+    path = tmp_path / "c.cdf"
+    with netcdf_file(path, "w") as handle:
+        handle.createDimension("n", 5)
+        handle.createVariable("ordinate_values", "f", ("n",))[:] = np.arange(5)
+    curve = curves(path)[0]
+    np.testing.assert_array_equal(curve.x, np.arange(5))
+    assert "sampling interval" in non_numeric_summary([curve])

@@ -28,8 +28,11 @@ from curvemole.core.formats.registry import register
 from curvemole.i18n import N_, _
 
 DATA_SET = 120
-ABSCISSA_RANGE, INTERVAL, POINTS = -29835, -29833, -29832
-X_LABEL, Y_LABEL, DATA, NAME, ALIAS = -29830, -29829, -29825, -29824, -29820
+# Checked with specio (https://github.com/paris-saclay-cds/specio, plugins/sp.py,
+# which writes the codes as uint16: 35698, 35700, 35701, 35708) and with the
+# instrument file spectra.sp that it distributes.
+ABSCISSA_RANGE, INTERVAL, POINTS = -29838, -29836, -29835
+X_LABEL, Y_LABEL, DATA, NAME, ALIAS = -29833, -29832, -29828, -29827, -29823
 _STRINGS = {X_LABEL: "x_label", Y_LABEL: "y_label", NAME: "name", ALIAS: "alias"}
 
 
@@ -99,7 +102,7 @@ def read(path: Path, config: Any = None) -> FormatResult:
     name = found.get("alias") or found.get("name") or path.stem
     spectrum = Spectrum(x, y, name=name, x_label=x_label, x_unit=x_unit,
                         y_label=found.get("y_label") or "Intensity")
-    metadata = {"title": description, "sample": found.get("name") or found.get("alias"),
+    metadata = {"title": description, "sample": found.get("alias") or found.get("name"),
                 "x_axis_label": x_text}
     return FormatResult([spectrum], metadata=metadata)
 
