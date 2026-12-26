@@ -230,8 +230,7 @@ def _drop_redo_transformations(snapshot):
     return snapshot
 
 
-PENDING = {"copy fit", "mask point", "mask range", "subtract background",
-           "fit one", "fit global", "fit sequential"}
+PENDING = {"fit one", "fit global", "fit sequential"}
 
 
 @pytest.mark.parametrize("name", [
@@ -288,3 +287,52 @@ def test_reverting_a_background_after_a_refit_leaves_the_fit_outdated(fitted):
     assert curve.state == CurveState.MODIFIED
     window.undo_stack.undo()
     assert curve.state == CurveState.FITTED
+
+
+def test_a_mask_without_points_keeps_the_fit(fitted):
+    window = fitted
+    window._set_active_curve(cid(window))
+    window.mask_range(20, 30)
+    assert window.project.curves[0].state == CurveState.FITTED
+    window.undo_stack.undo()
+    index = window.undo_stack.index()
+    window.mask_range(1, 2, unmask=True)
+    assert window.project.curves[0].state == CurveState.FITTED
+    assert window.undo_stack.index() == index
+
+
+def test_subtracting_all_backgrounds_outdates_spectra_of_the_same_global_fit(fitted):
+    window = fitted
+    first, second = window.project.curves[:2]
+    for index in (0, 2, 3):
+        window.project.model_for(cid(window, index)).components[2].enabled = False
+    fit(window, [first.id, second.id], FitMode.GLOBAL)
+    before = _snapshot(window)
+    window.subtract_all_backgrounds()
+    assert not first.transformations and second.transformations
+    assert first.state == second.state == CurveState.MODIFIED
+    after = _snapshot(window)
+    window.undo_stack.undo()
+    assert first.state == second.state == CurveState.FITTED
+    assert not _differences(_drop_redo_transformations(before), _drop_redo_transformations(_snapshot(window)))
+    window.undo_stack.redo()
+    assert not _differences(_drop_redo_transformations(after), _drop_redo_transformations(_snapshot(window)))
+    # Reverting restores the data of the global fit, hence both spectra.
+    window.revert_backgrounds([second.id])
+    assert first.state == second.state == CurveState.FITTED
+    window.undo_stack.undo()
+    assert first.state == second.state == CurveState.MODIFIED
+
+
+def test_failed_copy_fit_leaves_the_project_as_it_was(fitted, monkeypatch):
+    window = fitted
+    window._set_active_curve(cid(window))
+    before = _snapshot(window)
+
+    def fail():
+        raise ValueError("broken link")
+
+    monkeypatch.setattr(window, "_validate_all_links", fail)
+    window.copy_fit()
+    assert window.test_errors and not window.project.dirty
+    assert not _differences(before, _snapshot(window))

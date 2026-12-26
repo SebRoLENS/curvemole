@@ -2627,14 +2627,16 @@ class MainWindow(QMainWindow):
 
             before = capture()
             try:
-                self.project.copy_fit(self.active_curve_id, targets, **choices)
-                self._validate_all_links()
+                with self.undo_service.trial():
+                    try:
+                        self.project.copy_fit(self.active_curve_id, targets, **choices)
+                        self._validate_all_links()
+                        after = capture()
+                    finally:
+                        restore(before)
             except Exception as exc:
-                restore(before)
                 self._show_error(self.tr("Copy fit"), exc)
                 return
-            after = capture()
-            restore(before)
 
             self._push_change(
                 self.tr("Copy fit"),
@@ -2828,16 +2830,12 @@ class MainWindow(QMainWindow):
         targets = self._mask_targets()
         if not targets:
             return
-        before = {
-            curve.id: {name: (mask.excluded.copy(), list(mask.ranges)) for name, mask in curve.masks.items()}
-            for curve in targets
-        }
-        for curve in targets:
-            operation(curve, curve.id != self.active_curve_id)
-        after = {
-            curve.id: {name: (mask.excluded.copy(), list(mask.ranges)) for name, mask in curve.masks.items()}
-            for curve in targets
-        }
+
+        def capture() -> dict[str, dict[str, Any]]:
+            return {
+                curve.id: {name: (mask.excluded.copy(), list(mask.ranges)) for name, mask in curve.masks.items()}
+                for curve in targets
+            }
 
         def restore(snapshot: dict[str, Any]) -> None:
             for curve_id, masks in snapshot.items():
@@ -2846,9 +2844,27 @@ class MainWindow(QMainWindow):
                     curve.masks[name].excluded[:] = excluded
                     curve.masks[name].ranges = list(ranges)
 
-        restore(before)
+        before = capture()
+        with self.undo_service.trial():
+            try:
+                for curve in targets:
+                    operation(curve, curve.id != self.active_curve_id)
+                after = capture()
+            finally:
+                restore(before)
+        # A range without points stays recorded (it applies when the mask is copied to
+        # another spectrum), but only spectra whose points changed need a new fit.
+        changed = {
+            curve_id for curve_id, masks in after.items()
+            if any(not np.array_equal(excluded, before[curve_id][name][0])
+                   for name, (excluded, _ranges) in masks.items())
+        }
+        if not changed and all(ranges == before[curve_id][name][1]
+                               for curve_id, masks in after.items()
+                               for name, (_excluded, ranges) in masks.items()):
+            return
         self._push_change(self.tr("Edit mask"), lambda: restore(after), lambda: restore(before),
-                          modified_curve_ids=set(after))
+                          modified_curve_ids=changed)
 
     def set_mask_tolerance(self) -> None:
         value, ok = QInputDialog.getDouble(

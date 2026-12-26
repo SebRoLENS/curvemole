@@ -55,6 +55,25 @@ class UndoService(QObject):
         finally:
             self._accounted_revision = self.window.project.revision
 
+    @contextmanager
+    def trial(self):
+        """Compute a change on the live project before pushing it.
+
+        The caller puts the changed data back. The fit states and the modified flag
+        are put back here: otherwise the command would record the state left behind
+        by its own trial, and Undo could not return the spectra to "Fitted".
+        """
+        project = self.window.project
+        dirty = project.dirty
+        states = {curve.id: curve.state for curve in project.curves}
+        with self.executing():
+            try:
+                yield
+            finally:
+                for curve in project.curves:
+                    curve.state = states.get(curve.id, curve.state)
+                project.dirty = dirty
+
     def guarded(self, operation: Callable[[], None]) -> Callable[[], None]:
         def run() -> None:
             with self.executing():

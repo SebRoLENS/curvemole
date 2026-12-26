@@ -64,13 +64,14 @@ def _restore_component_states(model: Any, states: dict[str, tuple[bool, bool]]) 
             component.enabled = enabled
 
 
-def _touch_and_refresh(window: Any, operation: Any) -> None:
-    operation()
-    try:
-        window.project.touch()
-    except PermissionError as exc:
-        window._show_error(window.tr("Read-only project"), exc)
-    window.refresh_all()
+def _dependent_states(project: Any, curve_ids: set[str]) -> dict[str, str]:
+    """Fitted spectra outdated by changing ``curve_ids`` (links, shared global fits).
+
+    Stored with the subtraction, so that reverting it can also restore them.
+    """
+    affected = project.affected_curve_ids(curve_ids) - set(curve_ids)
+    return {curve.id: curve.state.value for curve in project.curves
+            if curve.id in affected and curve.state == CurveState.FITTED}
 
 
 def _subtract_current_background(window: Any, dialog_type: Any = BackgroundComponentsDialog) -> None:
@@ -133,21 +134,24 @@ def _subtract_current_background(window: Any, dialog_type: Any = BackgroundCompo
         }
         states_after = {component.id: (True, False) for component in selected}
         state_before = curve.state
-        transformation = apply_background_subtraction(
-            curve,
-            background,
-            method="model_components",
-            description="Subtract marked model background",  # project data: English,
-            parameters={
-                "component_ids": list(component_ids),
-                "component_names": [component.name for component in selected],
-                "component_functions": {component.id: component.function_id for component in selected},
-                "source": "background_button",
-                "component_states_before": _states_payload(states_before),
-                "curve_state_before": state_before.value,
-            },
-        )
-        curve.undo_transformation()
+        dependents = _dependent_states(window.project, {curve_id})
+        with window.undo_service.trial():
+            transformation = apply_background_subtraction(
+                curve,
+                background,
+                method="model_components",
+                description="Subtract marked model background",  # project data: English,
+                parameters={
+                    "component_ids": list(component_ids),
+                    "component_names": [component.name for component in selected],
+                    "component_functions": {component.id: component.function_id for component in selected},
+                    "source": "background_button",
+                    "component_states_before": _states_payload(states_before),
+                    "curve_state_before": state_before.value,
+                    "dependent_states_before": dependents,
+                },
+            )
+            curve.undo_transformation()
 
         def redo() -> None:
             current = window.project.dataset.curve(curve_id)
@@ -158,7 +162,6 @@ def _subtract_current_background(window: Any, dialog_type: Any = BackgroundCompo
             current = window.project.dataset.curve(curve_id)
             undo_transformation(current, transformation)
             _restore_component_states(window.project.model_for(curve_id), states_before)
-            current.state = state_before
 
         window._push_change(window.tr("Subtract background"), redo, undo,
                             modified_curve_ids={curve_id})
@@ -243,55 +246,49 @@ def _subtract_all_backgrounds(
             Transformation,
             dict[str, tuple[bool, bool]],
             dict[str, tuple[bool, bool]],
-            CurveState,
         ]
     ] = []
     try:
+        dependents = _dependent_states(window.project, {curve.id for curve, *_ in prepared})
         for curve, _model, marked, background, states_before, state_before in prepared:
             component_ids = [component.id for component in marked]
-            transformation = apply_background_subtraction(
-                curve,
-                background,
-                method="model_components_global",
-                description="Subtract marked model background (all spectra)",  # project data: English,
-                parameters={
-                    "component_ids": component_ids,
-                    "component_names": [component.name for component in marked],
-                    "component_functions": {component.id: component.function_id for component in marked},
-                    "source": "background_button",
-                    "component_states_before": _states_payload(states_before),
-                    "curve_state_before": state_before.value,
-                },
-            )
-            curve.undo_transformation()
+            with window.undo_service.trial():
+                transformation = apply_background_subtraction(
+                    curve,
+                    background,
+                    method="model_components_global",
+                    description="Subtract marked model background (all spectra)",  # project data: English,
+                    parameters={
+                        "component_ids": component_ids,
+                        "component_names": [component.name for component in marked],
+                        "component_functions": {component.id: component.function_id for component in marked},
+                        "source": "background_button",
+                        "component_states_before": _states_payload(states_before),
+                        "curve_state_before": state_before.value,
+                        "dependent_states_before": dependents,
+                    },
+                )
+                curve.undo_transformation()
             states_after = {component.id: (True, False) for component in marked}
-            records.append(
-                (curve.id, transformation, states_before, states_after, state_before)
-            )
+            records.append((curve.id, transformation, states_before, states_after))
     except Exception as exc:
         window._show_error(window.tr("Subtract backgrounds"), exc)
         return
 
     def redo() -> None:
-        for curve_id, transformation, _before, after, _state_before in records:
+        for curve_id, transformation, _before, after in records:
             current = window.project.dataset.curve(curve_id)
             redo_transformation(current, transformation)
             _restore_component_states(window.project.model_for(curve_id), after)
 
     def undo() -> None:
-        for curve_id, transformation, before, _after, state_before in reversed(records):
+        for curve_id, transformation, before, _after in reversed(records):
             current = window.project.dataset.curve(curve_id)
             undo_transformation(current, transformation)
             _restore_component_states(window.project.model_for(curve_id), before)
-            current.state = state_before
 
-    window.undo_service.push(
-        window.tr("Subtract backgrounds from all spectra"),
-        lambda: _touch_and_refresh(window, redo),
-        lambda: _touch_and_refresh(window, undo),
-        refresh=False,
-        check_editable=False,
-    )
+    window._push_change(window.tr("Subtract backgrounds from all spectra"), redo, undo,
+                        modified_curve_ids={record[0] for record in records})
     window._notify(
         window.tr("Background subtracted from %n spectrum/spectra. Marked background functions were disabled.",
                   "", len(records))
@@ -513,11 +510,20 @@ def _revert_backgrounds(
                 "after_redo": [],
                 "after_state": _state_before_backgrounds(curve.state, removed, remaining),
                 "after_components": component_after,
+                "fully_reverted": not remaining,
             }
         )
 
     if not records:
         return
+    present = {curve.id for curve in window.project.curves}
+    dependents = {
+        curve_id for record in records if record["fully_reverted"]
+        for transformation in record["before_transformations"]
+        if _is_background_button_transformation(transformation)
+        for curve_id, state in (transformation.parameters.get("dependent_states_before") or {}).items()
+        if curve_id in present and state == CurveState.FITTED.value
+    }
 
     def redo() -> None:
         for record in records:
@@ -528,7 +534,15 @@ def _revert_backgrounds(
                 record["after_state"],
             )
             _restore_component_states(window.project.model_for(record["curve_id"]), record["after_components"])
-        _demote_unmatched_fits(window.project, [record["curve_id"] for record in records])
+        project = window.project
+        for curve in project.curves:
+            if curve.id in dependents and curve.state == CurveState.MODIFIED:
+                curve.state = CurveState.FITTED
+        reverted = {record["curve_id"] for record in records}
+        _demote_unmatched_fits(project, list(reverted | dependents))
+        restored = {curve.id for curve in project.curves
+                    if curve.id in reverted | dependents and curve.state == CurveState.FITTED}
+        project.invalidate_fits(reverted, preserve=restored)
 
     def undo() -> None:
         for record in records:
@@ -540,13 +554,8 @@ def _revert_backgrounds(
             )
             _restore_component_states(window.project.model_for(record["curve_id"]), record["before_components"])
 
-    window.undo_service.push(
-        window.tr("Revert background subtraction"),
-        lambda: _touch_and_refresh(window, redo),
-        lambda: _touch_and_refresh(window, undo),
-        refresh=False,
-        check_editable=False,
-    )
+    # redo() already decides which fits apply to the restored data.
+    window._push_change(window.tr("Revert background subtraction"), redo, undo, modified_curve_ids=set())
     window._notify(window.tr("Background subtraction reverted for %n spectrum/spectra.", "", len(records)))
 
 
