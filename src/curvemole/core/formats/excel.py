@@ -8,12 +8,19 @@ from __future__ import annotations
 
 import datetime as _dt
 import math
-import zipfile
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from curvemole.core.formats.base import FormatError, FormatReader, FormatResult, TableNotFoundError
+from curvemole.core.formats.base import (
+    FormatError,
+    FormatReader,
+    FormatResult,
+    TableNotFoundError,
+    zip_names,
+)
 from curvemole.core.formats.registry import register
+from curvemole.core.number_parsing import SeparatorEvidence, column_evidence, is_number
 from curvemole.i18n import N_, _
 
 MAX_ROWS = 2_000_000
@@ -22,12 +29,7 @@ MAX_ROWS = 2_000_000
 def sniff(head: bytes, path: Path) -> bool:
     if not head.startswith(b"PK\x03\x04"):
         return False
-    try:
-        with zipfile.ZipFile(path) as archive:
-            names = set(archive.namelist())
-    except (zipfile.BadZipFile, OSError):
-        return False
-    return "xl/workbook.xml" in names
+    return "xl/workbook.xml" in zip_names(path)
 
 
 def _workbook(path: Path):
@@ -60,7 +62,9 @@ def _cell_text(value: Any) -> str:
     return str(value).strip()
 
 
-def _rows(path: Path, table: str | None) -> tuple[list[list[str]], str, list[str]]:
+def _rows(path: Path, table: str | None,
+          texts: dict[int, list[str]] | None = None) -> tuple[list[list[str]], str, list[str]]:
+    """The sheet as text. ``texts`` receives, per column, the cells stored as text."""
     workbook = _workbook(path)
     try:
         names = [sheet.title for sheet in workbook.worksheets]
@@ -72,6 +76,10 @@ def _rows(path: Path, table: str | None) -> tuple[list[list[str]], str, list[str
         rows = []
         for row in workbook[name].iter_rows(values_only=True):
             rows.append([_cell_text(value) for value in row])
+            if texts is not None:
+                for column, value in enumerate(row):
+                    if isinstance(value, str):
+                        texts.setdefault(column, []).append(value.strip())
             if len(rows) > MAX_ROWS:
                 raise FormatError(_("Sheet '{name}' exceeds {limit:,} rows.").format(name=name, limit=MAX_ROWS))
     finally:
@@ -82,17 +90,9 @@ def _rows(path: Path, table: str | None) -> tuple[list[list[str]], str, list[str
     return [row[:width] + [""] * (width - len(row)) for row in rows], name, names
 
 
-def _is_number(text: str) -> bool:
-    try:
-        float(text)
-    except ValueError:
-        return False
-    return True
-
-
 def _numeric_row(row: list[str]) -> bool:
     filled = [cell for cell in row if cell]
-    return len(filled) >= 2 and all(_is_number(cell) for cell in filled)
+    return len(filled) >= 2 and all(is_number(cell) or is_number(cell, ",") for cell in filled)
 
 
 def configure(path: Path, table: str | None = None) -> dict[str, Any]:
@@ -114,7 +114,8 @@ def read(path: Path, config: Any = None) -> FormatResult:
     import pandas as pd
 
     table = getattr(config, "table", None)
-    rows, name, names = _rows(path, table)
+    texts: dict[int, list[str]] = {}
+    rows, name, names = _rows(path, table, texts)
     if getattr(config, "header", None) is None:  # Explicit header/skip rows win, with or without a sheet.
         layout = _layout(rows)
         header, skip = layout["header"], layout["skip_rows"]
@@ -133,6 +134,12 @@ def read(path: Path, config: Any = None) -> FormatResult:
     from curvemole.core.importers import _unique_columns
 
     frame = pd.DataFrame(body, columns=_unique_columns(columns), dtype=str)
+    # Real numbers are written with a point whatever the user's convention: only
+    # the cells stored as text say what a comma means. Their points are not
+    # taken as thousands separators, which would also change the real numbers.
+    frame.attrs["number_evidence"] = {
+        column: replace(column_evidence(texts[index]), point_groups=False, point_unclear="")
+        if index in texts else SeparatorEvidence() for index, column in enumerate(frame.columns)}
     warnings = [f"Ignored {skip} leading row(s)."] if skip else []
     return FormatResult(frame=frame, tables=names, table=name, warnings=warnings,
                         metadata={"sheet": name})

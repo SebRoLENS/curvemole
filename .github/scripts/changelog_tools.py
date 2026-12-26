@@ -28,7 +28,6 @@ SKIP_RE = re.compile(
     r"^(?:prepare v\d|start next beta cycle|sync (?:released|stable) |"
     r"update missing zenodo metadata|update development documentation|"
     r"fix (?:ruff|lint|website publication script lint)|"
-    r"(?:style|test|tests|ci|build|chore):|"
     r"document synchronized project handoff and conflict policy|"
     r"exercise automatic owner release|"
     r"cover crash recovery|"
@@ -42,6 +41,13 @@ SKIP_RE = re.compile(
     re.I,
 )
 ORDER = ("Added", "Changed", "Fixed", "Documentation")
+# Conventional commits: "fix(plot)!: Keep the axis range". Other words before a
+# colon are ordinary subjects.
+CONVENTIONAL_RE = re.compile(
+    r"^(fix|feat|docs|perf|refactor|revert|style|tests?|ci|build|chore)(?:\(([^()]*)\))?!?:\s*(?=\S)", re.I)
+INTERNAL_TYPES = {"style", "test", "tests", "ci", "build", "chore"}
+INTERNAL_SCOPES = {"test", "tests", "ci"}
+TRANSLATION_SCOPES = {"l10n", "i18n"}
 # One historical commit may contain changes in more than one user-facing category.
 # Preserve its immutable identity while making each change explicit in the notes.
 COMMIT_NOTES = {
@@ -118,12 +124,27 @@ def commits(base: str, head: str) -> list[tuple[str, str]]:
     ]
 
 
+def conventional(subject: str) -> tuple[str, str, str]:
+    """Split "type(scope)!: description"; type and scope are empty for other subjects."""
+    match = CONVENTIONAL_RE.match(subject)
+    if not match:
+        return "", "", subject
+    scope = (match[2] or "").strip().lower()
+    description = subject[match.end():]
+    if scope == "website" and "website" not in description.lower():
+        description = f"Website: {description}"  # readers must not take it for the application
+    return match[1].lower(), scope, description[0].upper() + description[1:]
+
+
 def classify(subject: str) -> str:
     lower = subject.lower()
-    if lower.startswith(("docs:", "document ", "explain ", "clarify ", "unify software citations")):
+    kind = conventional(subject)[0]
+    if kind == "docs" or lower.startswith(("document ", "explain ", "clarify ", "unify software citations")):
         return "Documentation"
     if "website" in lower or "citation" in lower or "doi" in lower or "rrid" in lower:
         return "Documentation"
+    if kind:
+        return {"fix": "Fixed", "feat": "Added"}.get(kind, "Changed")
     if lower.startswith(("fix ", "correct ", "resolve ", "repair ", "prevent ", "avoid ",
                          "guard ", "restore ", "harden ", "handle ", "retain ", "preserve ",
                          "stop ", "reject ")):
@@ -134,9 +155,14 @@ def classify(subject: str) -> str:
     return "Changed"
 
 
+def changelog_line(note: str, sha: str) -> str:
+    return f"- {note}. ([`{sha[:8]}`](https://github.com/SebRoLENS/curvemole/commit/{sha}))"
+
+
 def change_groups(base: str, head: str) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = defaultdict(list)
     seen: set[str] = set()
+    translations = ""
     for sha, original in commits(base, head):
         subject = MARKER_RE.sub("", original).strip().rstrip(".")
         # Build plumbing, CI tests, and generated changelog commits are not
@@ -150,15 +176,21 @@ def change_groups(base: str, head: str) -> dict[str, list[str]]:
                     "full tag history", "automatic history snapshots",
                 ))):
             continue
-        key = subject.casefold()
+        kind, scope, description = conventional(subject)
+        if kind == "chore" and scope in TRANSLATION_SCOPES:
+            translations = sha  # Weblate commits once per language: one line is enough.
+            continue
+        if sha not in COMMIT_NOTES and (kind in INTERNAL_TYPES or scope in INTERNAL_SCOPES):
+            continue
+        key = description.casefold()
         if key in seen:
             continue
         seen.add(key)
-        entries = COMMIT_NOTES.get(sha, ((classify(subject), subject),))
-        for group, description in entries:
-            groups[group].append(
-                f"- {description}. ([`{sha[:8]}`](https://github.com/SebRoLENS/curvemole/commit/{sha}))"
-            )
+        entries = COMMIT_NOTES.get(sha, ((classify(subject), description),))
+        for group, note in entries:
+            groups[group].append(changelog_line(note, sha))
+    if translations:
+        groups["Changed"].append(changelog_line("Updated translations", translations))
     return groups
 
 
@@ -252,12 +284,15 @@ def _published_beta_dates() -> dict[str, str] | None:
         return None
     try:
         raw = subprocess.check_output(
-            ["gh", "api", f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100"],
-            cwd=ROOT, text=True, timeout=30,
+            # Every page: older betas must not vanish from the history after 100 releases.
+            ["gh", "api", "--paginate", "--slurp",
+             f"repos/{os.environ['GITHUB_REPOSITORY']}/releases?per_page=100"],
+            cwd=ROOT, text=True, timeout=120,
         )
-        releases = json.loads(raw)
-        if not isinstance(releases, list):
+        pages = json.loads(raw)
+        if not isinstance(pages, list) or not all(isinstance(page, list) for page in pages):
             return None
+        releases = [entry for page in pages for entry in page]
         return {
             entry["tag_name"]: entry["published_at"][:10]
             for entry in releases

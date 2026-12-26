@@ -70,7 +70,7 @@ def test_multistart_reports_distinct_minima_and_counts_starts():
     assert distinct_minima(result, "other-curve") == []
 
 
-def test_swapped_peaks_are_flagged_as_ambiguous():
+def test_the_same_solution_with_two_equal_peaks_swapped_is_not_ambiguous():
     y = _gaussian(X, 4, 3, 0.4) + _gaussian(X, 4, 7, 0.4)
     y = y + np.random.default_rng(2).normal(0, 0.02, X.size)
     curve = Curve("two", X, y)
@@ -86,8 +86,10 @@ def test_swapped_peaks_are_flagged_as_ambiguous():
         component.parameters["area"].minimum, component.parameters["area"].maximum = 0, 10
     result = Fitter().fit_single(curve, model, FitSettings(solver="multistart", ms_starts=32))
     minima = distinct_minima(result)
-    assert any(row["ambiguous"] for row in minima)
-    assert any("ambiguous" in warning for warning in result.warnings)
+    # Interchangeable functions: which one is called first says nothing about the data.
+    assert minima[0]["count"] > 1
+    assert not any(row["ambiguous"] for row in minima)
+    assert not any("ambiguous" in warning for warning in result.warnings)
 
 
 def test_cluster_minima_groups_by_parameter_distance():

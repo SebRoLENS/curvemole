@@ -503,8 +503,11 @@ def test_beta_publisher_can_retry_and_still_rejects_unexpected_assets(tmp_path, 
         (tmp_path / name).write_bytes(b'package')
     monkeypatch.setenv('GITHUB_REPOSITORY', 'audit/placeholder')
     monkeypatch.setenv('GITHUB_SHA', 'audit-sha')
-    monkeypatch.setattr(runpy, 'run_path', lambda *a, **k: {
-        'beta_changes': lambda *a, **k: ('v1.2.2', 'Audit')})
+    # Replace only the changelog, which needs real Git history.
+    real_run_path = runpy.run_path
+    monkeypatch.setattr(runpy, 'run_path', lambda path, *a, **k: {
+        'beta_changes': lambda *a, **k: ('v1.2.2', 'Audit')}
+        if Path(path).name == 'changelog_tools.py' else real_run_path(path, *a, **k))
     calls = []
     def run(args, **kwargs):
         calls.append(args)

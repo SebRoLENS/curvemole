@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 RELEASE_PATHS = (
@@ -30,9 +31,17 @@ PLUGIN_PATHS = (
     "src/curvemole/plugin_fingerprint.py",
     ".github/workflows/community-plugins.yml",
 )
-# Plugin folders that the application's own test suite does not read. The TSV
-# exporter is excluded: tests/test_startup_imports.py benchmarks it.
+# A change limited to these folders skips the source matrix. The few source tests that
+# read them (plugin catalogs and API contract) are in the quick job of validate.yml,
+# which always runs.
 PLUGIN_ONLY_PATHS = ("custom_plugins/by_community/", "custom_plugins/by_main_developer/")
+# Text, pages and workflow definitions that behave the same on every platform. Scripts,
+# tests, plugins and anything not listed keep the full matrix.
+PLATFORM_NEUTRAL_PATHS = (
+    "docs/", "website/dist/", "website/locale/", "website/README.md",
+    ".github/workflows/", ".github/ISSUE_TEMPLATE/", ".github/dependabot.yml", ".github/zizmor.yml",
+    "README.md", "CHANGELOG.md", "CITATION.cff", "CONTRIBUTING.md",
+)
 
 
 def touches(paths: list[str], patterns: tuple[str, ...]) -> bool:
@@ -43,6 +52,15 @@ def touches(paths: list[str], patterns: tuple[str, ...]) -> bool:
 def plugins_only(paths: list[str]) -> bool:
     """True when a change touches only plugin folders, so source tests cannot change."""
     return bool(paths) and all(touches([path], PLUGIN_ONLY_PATHS) for path in paths)
+
+
+def platforms(paths: list[str], event: str, message: str) -> str:
+    """Test only Linux for a testing push that builds no beta and changes no code.
+
+    A beta push and every stable promotion always run the full matrix.
+    """
+    neutral = bool(paths) and all(touches([path], PLATFORM_NEUTRAL_PATHS) for path in paths)
+    return "linux" if event == "push" and "[skip release]" in message and neutral else "all"
 
 
 def plan(paths: list[str], event: str, message: str, actor: str) -> dict[str, bool]:
@@ -133,26 +151,40 @@ def merge_base_parent(merge_sha: str) -> str:
     return subprocess.check_output(["git", "rev-parse", f"{merge_sha}^1"], text=True).strip()
 
 
-def main() -> None:
-    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
-    name = os.environ["GITHUB_EVENT_NAME"]
-    after = os.environ["GITHUB_SHA"]
-    before = merge_base_parent(after) if name == "pull_request" else event.get("before")
+def changed_paths(before: str | None, after: str, name: str) -> list[str]:
     if not before or set(before) == {"0"}:
         command = ["git", "ls-files", "-z"]
     else:
         if name != "pull_request":
             subprocess.run(["git", "fetch", "--no-tags", "--depth=1", "origin", before], check=True)
         command = ["git", "diff", "--name-only", "--no-renames", "-z", before, after]
-    paths = [path for path in subprocess.check_output(command, text=True).split("\0") if path]
-    if name == "pull_request":
-        check_plugin_submission(paths, event, before, after)
-    result = plan(paths, name, (event.get("head_commit") or {}).get("message", ""),
-                  os.environ["GITHUB_ACTOR"])
+    return [path for path in subprocess.check_output(command, text=True).split("\0") if path]
+
+
+def write_outputs(result: dict[str, bool | str]) -> None:
     with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
         for key, value in result.items():
             output.write(f"{key}={str(value).lower()}\n")
     print(json.dumps(result))
+
+
+def main() -> None:
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    name = os.environ["GITHUB_EVENT_NAME"]
+    after = os.environ["GITHUB_SHA"]
+    message = (event.get("head_commit") or {}).get("message", "")
+    if sys.argv[1:] == ["platforms"]:
+        try:
+            paths = changed_paths(event.get("before"), after, name)
+        except subprocess.CalledProcessError:
+            paths = []  # The previous tip is gone (a forced push): test everything.
+        write_outputs({"platforms": platforms(paths, name, message)})
+        return
+    before = merge_base_parent(after) if name == "pull_request" else event.get("before")
+    paths = changed_paths(before, after, name)
+    if name == "pull_request":
+        check_plugin_submission(paths, event, before, after)
+    write_outputs(plan(paths, name, message, os.environ["GITHUB_ACTOR"]))
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import importlib.util
+import json
 import subprocess
 from pathlib import Path
 
@@ -163,3 +164,51 @@ def test_withdrawn_betas_do_not_reappear_in_offline_history(changelog_repo):
     tool.sync_beta_history(path=history)
     assert "1.1.1-beta.50" in history.read_text()
     assert "1.1.1-beta.86" not in history.read_text()
+
+
+def test_conventional_commit_prefixes_are_classified_and_internal_ones_excluded(changelog_repo):
+    tool, repo, _ = changelog_repo
+    for number, subject in enumerate((
+        "fix: crash on open", "fix(plot)!: keep the axis range", "feat: add a ruler",
+        "docs: explain masks", "docs(api): list solvers", "perf(core): speed up masks",
+        "fix(website): show the manual link", "feat(website): add website search",
+        "test: x1", "test(i18n): x2", "ci: x3", "ci(release): x4", "build(deps): x5", "style: x6",
+        "chore: x7", "chore(deps): x8", "fix(ci): x9",
+        "Note: ordinary subject with a colon",
+        "chore(l10n): update French translation", "chore(l10n): update Italian translation [skip release]",
+    )):
+        last = commit(repo, f"file{number}", subject)
+    groups = tool.change_groups("v1.1.0", "HEAD")
+    listed = {group: [entry.split(". ([")[0] for entry in entries] for group, entries in groups.items()}
+    assert listed == {
+        "Fixed": ["- Crash on open", "- Keep the axis range"],
+        "Added": ["- Add a ruler"],
+        "Documentation": ["- Explain masks", "- List solvers", "- Website: show the manual link",
+                          "- Add website search"],
+        "Changed": ["- Speed up masks", "- Note: ordinary subject with a colon", "- Updated translations"],
+    }
+    assert last[:8] in groups["Changed"][-1]
+
+
+def test_beta_history_keeps_betas_beyond_the_first_page_of_releases(changelog_repo, monkeypatch):
+    tool, repo, _ = changelog_repo
+    commit(repo, "a", "Add automatic spectrum preview")
+    command(repo, "tag", "v1.1.1-beta.2")
+    monkeypatch.setenv("GH_TOKEN", "token")
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/example")
+    newer = [{"tag_name": f"v9.0.{i}", "prerelease": False, "draft": False} for i in range(100)]
+    older = [{"tag_name": "v1.1.1-beta.2", "prerelease": True, "draft": False,
+              "published_at": "2026-11-02T12:00:00Z"}]
+    real = subprocess.check_output
+
+    def check_output(arguments, **kwargs):
+        if arguments[0] != "gh":
+            return real(arguments, **kwargs)
+        paginated = "--paginate" in arguments and "--slurp" in arguments
+        return json.dumps([newer, older] if paginated else newer)
+
+    monkeypatch.setattr(tool.subprocess, "check_output", check_output)
+    history = repo / "beta-history.md"
+    tool.sync_beta_history(path=history)
+    assert "1.1.1-beta.2" in history.read_text(encoding="utf-8")
+    assert "published 2026-11-02" in history.read_text(encoding="utf-8")

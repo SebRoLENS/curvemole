@@ -227,6 +227,15 @@ class DynamicParameterCoordinates:
             )
         return lo, hi
 
+    def _coordinate(self, path: str, value: float, lo: float, hi: float) -> float:
+        """Solver coordinate of a physical value within its current bounds."""
+        kind = self.coordinate_kinds[path]
+        if kind == "fraction":
+            return (value - lo) / (hi - lo) if hi > lo else 0.5
+        if kind == "lower_gap":
+            return value - lo
+        return hi - value if kind == "upper_gap" else value
+
     def initial(self) -> np.ndarray:
         """Encode starting values after projecting them into the feasible domains."""
         vector = np.zeros(len(self.free_paths), dtype=float)
@@ -243,16 +252,7 @@ class DynamicParameterCoordinates:
                 value = float(parameter.value)
                 if path in self.free_index:
                     value = min(max(value, lo), hi)
-                    kind = self.coordinate_kinds[path]
-                    if kind == "fraction":
-                        coordinate = (value - lo) / (hi - lo) if hi > lo else 0.5
-                    elif kind == "lower_gap":
-                        coordinate = value - lo
-                    elif kind == "upper_gap":
-                        coordinate = hi - value
-                    else:
-                        coordinate = value
-                    vector[self.free_index[path]] = coordinate
+                    vector[self.free_index[path]] = self._coordinate(path, value, lo, hi)
             self._check_value(path, value, values)
             values[path] = value
         return vector
@@ -313,16 +313,7 @@ class DynamicParameterCoordinates:
             self._check_value(path, value, values)
             if path in self.free_index:
                 lo, hi = self._current_bounds(path, values)
-                kind = self.coordinate_kinds[path]
-                if kind == "fraction":
-                    coordinate = (value - lo) / (hi - lo) if hi > lo else .5
-                elif kind == "lower_gap":
-                    coordinate = value - lo
-                elif kind == "upper_gap":
-                    coordinate = hi - value
-                else:
-                    coordinate = value
-                vector[self.free_index[path]] = coordinate
+                vector[self.free_index[path]] = self._coordinate(path, value, lo, hi)
             values[path] = value
         return vector
 

@@ -13,7 +13,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QDoubleSpinBox,
     QFormLayout,
     QGridLayout,
     QGroupBox,
@@ -24,7 +23,6 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
-    QSpinBox,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -42,6 +40,7 @@ from curvemole.gui.dialogs._shared import (
     _name_accept,
     _set_list_checked,
 )
+from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.gui.parameter_link import ParameterLinkDialog  # noqa: E402, F401
 
 
@@ -129,7 +128,7 @@ class ImportMappingDialog(QDialog):
         settings_layout.addWidget(self.header)
         self.skip_rows_label = QLabel(self.tr("Ignore first rows:"))
         settings_layout.addWidget(self.skip_rows_label)
-        self.skip_rows = QSpinBox()
+        self.skip_rows = IntegerSpinBox()
         self.skip_rows.setRange(0, 1_000_000)
         self.skip_rows.setValue(int(self.inspection.config.skip_rows))
         self.skip_rows.setToolTip(self.tr(
@@ -183,7 +182,7 @@ class ImportMappingDialog(QDialog):
         mapping.addWidget(self.asymmetric_error, 3, 0, 1, 2)
         self.error_plus_column = QComboBox()
         self.error_minus_column = QComboBox()
-        self.error_confidence = QDoubleSpinBox()
+        self.error_confidence = NumberSpinBox()
         self.error_confidence.setRange(0.001, 99.999)
         self.error_confidence.setDecimals(3)
         self.error_confidence.setValue(95)
@@ -542,12 +541,14 @@ class ImportMappingDialog(QDialog):
             self.y_columns.addItem(item)
         self.y_columns.blockSignals(False)
         for combo in (self.sigma_x, self.uncertainty_column, self.error_plus_column, self.error_minus_column):
-            old = combo.currentData()
+            old, position = combo.currentData(), combo.currentIndex()
             combo.clear()
             combo.addItem(self.tr("None"), None)
             for column in columns:
                 combo.addItem(column, column)
             selected = combo.findData(old)
+            if selected < 0 and retain_positions:
+                selected = position  # Only the names changed, for example with the header option.
             combo.setCurrentIndex(max(0, selected))
         if len(columns) <= 2:
             self.separated_files.setChecked(False)
@@ -567,6 +568,8 @@ class ImportMappingDialog(QDialog):
         self.series_form.setRowVisible(self.series_name, new_series)
 
     def _accept(self) -> None:
+        if not numbers_accepted(self):
+            return
         name = self.series_name.text().strip()
         if self.destination_series.currentData() is None and (not name or name in self.existing_series_names):
             QMessageBox.warning(

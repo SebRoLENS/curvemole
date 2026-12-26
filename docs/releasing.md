@@ -19,6 +19,13 @@ Write descriptive, user-facing commit subjects (e.g. "Fix stale lock takeover")
 because these provide the automatic summaries. CI-only/test/import-formatting
 commits are filtered out; they remain traceable in full Git history.
 
+A conventional prefix is recognised, with or without a scope, and removed from the
+entry: `fix:` goes under Fixed, `feat:` under Added, `docs:` under Documentation,
+`perf:` and `refactor:` under Changed. `test`, `ci`, `build`, `style` and `chore`
+commits, and any commit with a `ci` or `test` scope, are excluded. All
+`chore(l10n):` commits, including Weblate's, become the single line
+"Updated translations". Website changes stay under Documentation.
+
 Reviewed descriptions for historical commits are keyed by their full SHA in
 `COMMIT_NOTES` in `.github/scripts/changelog_tools.py`. Each commit can contribute
 separate entries to different categories, for example a new menu under Added and
@@ -118,7 +125,8 @@ neither branch has changed. It then prepares the stable version, manuals and
 screenshots, validates them, builds all desktop/Python packages and publishes the
 verified stable release. The release commit can only add generated metadata,
 manuals and screenshots to the snapshot just validated on every platform, so after
-a promotion it is validated on Linux only (Python 3.12-3.14 and lint); the desktop
+a promotion it is validated on Linux only (Python 3.12-3.14 and lint, without measuring coverage
+again); the desktop
 packages are still built and smoke-tested on every platform. Releases started from
 `main` keep the full matrix. The existing website/DOI publication flow is notified.
 After successful publication it merges the released metadata back into `testing`,
@@ -320,7 +328,7 @@ If Zenodo takes longer, the job reports the pending version in its summary rathe
 than inventing or reusing a DOI. To retry, run **Sync Zenodo DOI**, select the
 **testing** branch, choose channel **beta**, and enter a version such as
 `1.0.2-beta.8` or `1.0.2b8`. Selecting Beta skips stable citation and website jobs.
-The workflow also contains an hourly beta backfill; GitHub activates scheduled
+The workflow also contains a beta backfill every six hours; GitHub activates scheduled
 workflow changes only after a normal stable promotion brings them to the default
 branch. Until then, beta publication and manual runs on testing provide the sync.
 
@@ -418,7 +426,7 @@ with `v` remain artifact builds. Untagged manual builds retain a Linux artifact
 alongside the other platform artifacts. Stable AppImages still upload directly
 to the draft. Beta/Linux and other package artifacts expire after seven days.
 
-Hourly or infrastructure-triggered beta DOI backfills skip notes already carrying
+Scheduled or infrastructure-triggered beta DOI backfills skip notes already carrying
 a version DOI and make one attempt for pending archives. An explicit version
 rechecks Zenodo and can repair a stale DOI; newly published betas retain the ten
 poll attempts. Stable discovery and website readiness paginate the release catalog
@@ -435,6 +443,68 @@ regenerate the GUI screenshots, tutorial and worked scientific examples using
 the verified stable app. The cross-platform application matrix runs for beta
 builds and stable promotions. See
 [website publication](../website/README.md#release-news-publication).
+
+### Validation order and platforms
+
+`validate.yml` runs two short Linux jobs first: lint, and the translation catalog,
+plugin contract and website tests. The long matrix (Python 3.12-3.14 on Linux,
+Windows and macOS) starts only when both succeed and repeats those tests. Pull
+requests that change only plugin folders skip the matrix, not the two short jobs.
+
+Pushes to `testing` marked `[skip release]` whose files are all documentation,
+website pages, translations of the website or workflow definitions run the matrix on
+Linux only (`PLATFORM_NEUTRAL_PATHS` in `workflow_plan.py`). Any other file, every
+beta push and the first validation of a promotion use all platforms. A green
+Linux-only run therefore says nothing about an earlier Windows or macOS failure:
+check the last full run before promoting.
+
+The beta manual is built while validation runs; packages still wait for both.
+
+### Jobs that receive no runner
+
+GitHub cancels a job that gets no hosted runner within about fifteen minutes. This
+happens mostly on macOS and stopped several promotions. When CI, Testing builds or
+Automatic release finishes unsuccessfully, **Retry jobs without a runner** examines
+every failed or cancelled job. It reruns the failed jobs, on the same commit, only if
+all of them are macOS or Windows jobs that never started and carry GitHub's "not
+acquired by Runner" annotation, no newer run exists for that branch and event, and the
+run had fewer than three attempts. A failed job that executed any step is never repeated
+automatically, and neither is a job that can publish: those run on Linux. The jobs that
+were waiting for the missing one, publication included, then continue as usual. GitHub uses the copy of this
+workflow on `main`, so a change takes effect after the next stable promotion. To do
+the same by hand, choose **Re-run failed jobs** on the run page.
+
+If a retried promotion finishes but the website does not follow, run **Publish
+CurveMole website** on `main`: GitHub may not notify other workflows about a run
+restarted by a workflow token.
+
+### Website publication
+
+The website is built by a job with a read-only token, because it runs third-party
+code (samplot and the Python dependencies). A second job, which runs none, checks that
+the source is still current and deploys the uploaded artifact; only it may write Pages
+or request an identity token. If only the deployment fails, **Re-run failed jobs**
+reuses the artifact already built.
+
+Every path (main, recovery from testing, release news) runs the website tests on the
+finished snapshot, the same files that are uploaded. CI assembles a snapshot offline
+and runs the same checks (`tests/test_website_snapshot.py`), so a change that would
+break publication fails before a release.
+
+The DOI synchronisation requests a website publication only when it has changed the
+stable citation or the release's DOI. It never republishes an unchanged `main`, which
+used to replace website content published from `testing`. If a publication was
+skipped or failed for another reason, start **Publish CurveMole website** by hand.
+
+### Pinned tools
+
+Dependabot updates the pinned actions, including those in `.github/actions`. It does
+not follow two other pins, which are changed by hand:
+
+- uv: the `version` of every `setup-uv` step and `prepare-build-source/action.yml`
+  must be the same; a test checks it.
+- samplot: the commit in `SAMPLOT_SOURCE` of `website.yml`. Read the changes since the
+  pinned commit before moving it.
 
 See the [detailed workflow audit of 3 November 2026](github-workflows-audit-2026-11-03.md)
 for findings, tradeoffs, verification and remaining operational checks.

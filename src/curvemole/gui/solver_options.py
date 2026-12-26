@@ -7,6 +7,7 @@ from PySide6.QtCore import QT_TR_NOOP
 from PySide6.QtWidgets import QCheckBox, QComboBox, QFormLayout, QLineEdit, QWidget
 
 from curvemole.core.fitting import FitSettings
+from curvemole.core.number_parsing import NumberFormatError, parse_integer, parse_number
 
 MS = {"multistart"}
 BH = {"basinhopping"}
@@ -43,8 +44,8 @@ FIELDS = (
     ("da_maxfun", QT_TR_NOOP("Annealing evaluations"), DA, QT_TR_NOOP("Maximum objective evaluations of the annealing phase.")),
     ("da_initial_temp", QT_TR_NOOP("Initial temperature"), DA, QT_TR_NOOP("Higher values explore more widely (0.01 to 50000).")),
     ("minimize_maxiter", QT_TR_NOOP("Maximum iterations"), NM | POWELL | LB, QT_TR_NOOP("0 keeps the algorithm's automatic iteration limit; the evaluation limit still applies.")),
-    ("nm_xatol", QT_TR_NOOP("Parameter tolerance (xatol)"), NM, QT_TR_NOOP("Absolute simplex parameter convergence tolerance.")),
-    ("nm_fatol", QT_TR_NOOP("Objective tolerance (fatol)"), NM, QT_TR_NOOP("Absolute simplex objective convergence tolerance.")),
+    ("nm_xatol", QT_TR_NOOP("Parameter tolerance (xatol)"), NM, QT_TR_NOOP("Simplex parameter tolerance, relative to each parameter's scale.")),
+    ("nm_fatol", QT_TR_NOOP("Objective tolerance (fatol)"), NM, QT_TR_NOOP("Simplex objective tolerance, on residuals divided by the data range.")),
     ("nm_adaptive", QT_TR_NOOP("Adaptive simplex"), NM, QT_TR_NOOP("Adapt simplex coefficients to the number of dimensions.")),
     ("nm_initial_simplex", QT_TR_NOOP("Initial simplex (optional)"), NM, QT_TR_NOOP("Leave blank for automatic initialization. JSON matrix with N+1 rows and N columns in free-parameter order; vertices must respect bounds.")),
     ("powell_xtol", QT_TR_NOOP("Parameter tolerance (xtol)"), POWELL, QT_TR_NOOP("Relative parameter convergence tolerance.")),
@@ -117,7 +118,8 @@ class SolverOptions(QWidget):
                     elif name == "x_scale" and text == "jac":
                         value = text
                     else:
-                        value = int(text) if name in INT_FIELDS else float(text)
+                        value = parse_integer(text) if name in INT_FIELDS else parse_number(text, allow_infinite=True)
             except (ValueError, TypeError) as exc:
-                raise ValueError(self.tr("Invalid value for {label}.").format(label=self.tr(label))) from exc
+                message = self.tr("Invalid value for {label}.").format(label=self.tr(label))
+                raise ValueError(f"{message} {exc}" if isinstance(exc, NumberFormatError) else message) from exc
             setattr(settings, name, value)
