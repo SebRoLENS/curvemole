@@ -20,7 +20,7 @@ PlotViewState = tuple[
     tuple[float, float],
 ]
 
-_MASK_REGION_Z = -20.0
+_MASK_REGION_Z = -20.0  # historical import path (app.py); no filled regions are drawn
 _MASK_BOUNDARY_Z = -10.0
 
 
@@ -69,11 +69,7 @@ def _optimise_plot_rendering(workspace: PlotWorkspace) -> None:
 
 
 def _render_lightweight_mask_boundaries(workspace: PlotWorkspace) -> None:
-    """Replace filled mask overlays with cheap, non-ranging dashed boundary lines."""
-    for item in tuple(workspace.plot.items):
-        if isinstance(item, pg.LinearRegionItem) and np.isclose(item.zValue(), _MASK_REGION_Z):
-            workspace.plot.removeItem(item)
-
+    """Mark masked regions with cheap, non-ranging dashed boundary lines."""
     project = workspace._project
     if project is None or not project.curves:
         return
@@ -133,7 +129,6 @@ class RenderController:
 
     def refresh(self, *args):
         from curvemole.gui.background_display import (
-            _apply_background_aware_display,
             _background_cache,
             _masked_sample_renderer,
         )
@@ -148,7 +143,6 @@ class RenderController:
         preserve = bool(getattr(workspace, "_preserve_view_on_refresh", True))
         workspace.__dict__.pop("_preserve_view_on_refresh", None)
         state = _capture_plot_view(workspace) if preserve else None
-        workspace._lightweight_masks = True
         options = getattr(workspace, "view_options_controller", None)
         if options is not None:
             options.prepare()
@@ -157,7 +151,6 @@ class RenderController:
         try:
             workspace._refresh_scene(*args)
             _masked_sample_renderer(workspace)
-            _apply_background_aware_display(workspace, backgrounds)
             _render_lightweight_mask_boundaries(workspace)
             _optimise_plot_rendering(workspace)
             _restore_plot_view(workspace, state)

@@ -29,21 +29,6 @@ from curvemole.gui.point_initialisation import (  # noqa: E402,F401 - compatibil
 from curvemole.i18n import _
 
 
-def _preview_x(workspace: PlotWorkspace, point_x: np.ndarray) -> np.ndarray:
-    curve = workspace._project.dataset.curve(workspace._active_curve_id)
-    finite = np.asarray(curve.x[np.isfinite(curve.x)], dtype=float)
-    if not len(finite):
-        return point_x
-    lower = float(min(np.min(finite), np.min(point_x)))
-    upper = float(max(np.max(finite), np.max(point_x)))
-    if math.isclose(lower, upper):
-        span = max(abs(lower) * 0.1, 1.0)
-        lower -= span
-        upper += span
-    count = max(400, min(4000, len(finite) * 2))
-    return np.linspace(lower, upper, count)
-
-
 def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
     workspace._clear_placement_items()
     workspace._manual_points_error = ""
@@ -76,7 +61,7 @@ def _render_live_manual_preview(workspace: PlotWorkspace) -> None:
     if component is None:
         return
 
-    preview_x = _preview_x(workspace, node_x)
+    preview_x = workspace.placement.preview_x(node_x)
     if component.function_id == "cubic_spline" and len(selected) == 1:
         preview_y = np.full_like(preview_x, node_y[0], dtype=float)
     else:

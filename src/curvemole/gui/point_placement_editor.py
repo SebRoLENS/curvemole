@@ -79,15 +79,9 @@ class PointPlacementEditor:
     def data_position(self, position: QPointF, *, scene: bool = True) -> tuple[float, float]:
         w = self.workspace
         point = w.view_box.mapSceneToView(position) if scene else position
-        x, y = float(point.x()), float(point.y())
-        try:
-            if w.plot.ctrl.logXCheck.isChecked():
-                x = 10.0 ** x
-            if w.plot.ctrl.logYCheck.isChecked():
-                y = 10.0 ** y
-        except OverflowError:
+        x, y = w._from_display_coordinates(w._data_x(point.x()), w._data_y(point.y()))
+        if not (math.isfinite(x) and math.isfinite(y)):
             return math.nan, math.nan
-        x, y = w._from_display_coordinates(x, y)
         # Points hold the function's own values, without the background below it.
         return x, w.placement.function_value(x, y)
 
@@ -101,17 +95,9 @@ class PointPlacementEditor:
         x_offset, y_offset = w._active_display_offsets()
         nearest, distance = None, radius ** 2
         for index, (x, y) in enumerate(w.placement.shown_points(w._spline_points)):
-            x, y = x + x_offset, y + y_offset
+            x, y = w._view_x(x + x_offset), w._view_y(y + y_offset)
             if not (math.isfinite(x) and math.isfinite(y)):
                 continue
-            if w.plot.ctrl.logXCheck.isChecked():
-                if x <= 0:
-                    continue
-                x = math.log10(x)
-            if w.plot.ctrl.logYCheck.isChecked():
-                if y <= 0:
-                    continue
-                y = math.log10(y)
             point = w.view_box.mapViewToScene(QPointF(x, y))
             delta = point - position
             candidate = delta.x() ** 2 + delta.y() ** 2

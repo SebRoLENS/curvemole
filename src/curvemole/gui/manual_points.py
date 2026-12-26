@@ -132,7 +132,6 @@ def _install_plot_workspace() -> None:
         return
     original_begin_spline = PlotWorkspace.begin_spline_placement
     original_update_instruction = PlotWorkspace._update_spline_instruction
-    original_render = PlotWorkspace._render_placement_preview
     original_finish = PlotWorkspace.finish_placement
     original_cancel = PlotWorkspace.cancel_placement
     original_refresh = PlotWorkspace.refresh
@@ -183,28 +182,6 @@ def _install_plot_workspace() -> None:
         workspace.undo_point_button.setEnabled(workspace.placement_editor.can_undo)
         workspace.finish_placement_button.setEnabled(count >= required and not error)
 
-    def render(workspace: PlotWorkspace) -> None:
-        if not getattr(workspace, "_manual_points_active", False):
-            original_render(workspace)
-            return
-        workspace._clear_placement_items()
-        if workspace._project is None or not workspace._active_curve_id or not workspace._spline_points:
-            return
-        x_offset, y_offset = workspace._active_display_offsets()
-        ordered = sorted(workspace._spline_points)
-        node_x = np.asarray([point[0] for point in ordered], dtype=float)
-        node_y = np.asarray([point[1] for point in ordered], dtype=float)
-        markers = workspace.plot.plot(
-            node_x + x_offset,
-            node_y + y_offset,
-            pen=pg.mkPen("#009E73", width=1, style=Qt.PenStyle.DashLine),
-            symbol="o",
-            symbolSize=9,
-            symbolBrush=pg.mkBrush("#009E73"),
-            symbolPen=pg.mkPen("#ffffff", width=1),
-        )
-        workspace._placement_items.append(markers)
-
     def finish(workspace: PlotWorkspace) -> None:
         if not getattr(workspace, "_manual_points_active", False):
             original_finish(workspace)
@@ -226,7 +203,6 @@ def _install_plot_workspace() -> None:
     PlotWorkspace.refresh = refresh
     PlotWorkspace.begin_manual_point_placement = begin_manual_point_placement
     PlotWorkspace._update_spline_instruction = update_instruction
-    PlotWorkspace._render_placement_preview = render
     PlotWorkspace.finish_placement = finish
     PlotWorkspace.cancel_placement = cancel
     PlotWorkspace._curvemole_general_manual_points = True

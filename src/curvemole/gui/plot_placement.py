@@ -110,6 +110,21 @@ class PlacementController(QObject):
         if workspace._placement_mode == "spline":
             workspace.placement_editor.undo()
 
+    def preview_x(self, point_x: np.ndarray) -> np.ndarray:
+        """Positions of a function preview: the whole spectrum and every placed point."""
+        workspace = self.workspace
+        curve = workspace._project.dataset.curve(workspace._active_curve_id)
+        finite = np.asarray(curve.x[np.isfinite(curve.x)], dtype=float)
+        if not len(finite):
+            return point_x
+        lower = float(min(np.min(finite), np.min(point_x)))
+        upper = float(max(np.max(finite), np.max(point_x)))
+        if math.isclose(lower, upper):
+            span = max(abs(lower) * 0.1, 1.0)
+            lower -= span
+            upper += span
+        return np.linspace(lower, upper, max(400, min(4000, len(finite) * 2)))
+
     def _pending(self) -> Any:
         return getattr(self.workspace.window(), "_pending_component", None)
 
@@ -271,15 +286,7 @@ class PlacementController(QObject):
         workspace._placement_items.append(markers)
         if len(ordered) < 2:
             return
-        curve = workspace._project.dataset.curve(workspace._active_curve_id)
-        finite = np.isfinite(curve.x)
-        if not np.any(finite):
-            return
-        data_x = np.asarray(curve.x[finite], dtype=float)
-        lower = float(min(np.min(data_x), np.min(node_x)))
-        upper = float(max(np.max(data_x), np.max(node_x)))
-        preview_count = max(400, min(4000, len(data_x) * 2))
-        preview_x = np.linspace(lower, upper, preview_count)
+        preview_x = self.preview_x(node_x)
         metadata = {"x_nodes": node_x.tolist()}
         values = {f"y{index}": value for index, value in enumerate(node_y)}
         preview = workspace.registry.get("cubic_spline").evaluate(preview_x, values, metadata)

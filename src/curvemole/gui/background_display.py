@@ -9,7 +9,6 @@ importing the main window, which formed an 11-module import cycle.
 from __future__ import annotations
 
 import copy
-import math
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -215,23 +214,6 @@ def _masked_sample_renderer(workspace: PlotWorkspace) -> None:
             item.setZValue(4.0)
 
 
-def _label_position(x: np.ndarray, y: np.ndarray) -> tuple[float, float] | None:
-    finite = np.isfinite(x) & np.isfinite(y)
-    if not np.any(finite):
-        return None
-    finite_indices = np.flatnonzero(finite)
-    values = y[finite]
-    maximum = float(np.nanmax(values))
-    tolerance = max(abs(maximum) * 1e-10, np.finfo(float).eps)
-    maxima = finite_indices[np.isclose(values, maximum, rtol=1e-10, atol=tolerance)]
-    index = (
-        int(maxima[len(maxima) // 2])
-        if len(maxima)
-        else int(finite_indices[np.nanargmax(values)])
-    )
-    return float(x[index]), float(y[index])
-
-
 def resolved_component(workspace: PlotWorkspace, curve_id: str, component: Component) -> Component:
     """Copy of a component with linked values resolved, as its curve is drawn.
 
@@ -301,50 +283,3 @@ def component_baseline(
         baseline = np.concatenate([
             component_baseline(workspace, component, value, points=points)[0] for value in x])
     return np.where(np.isfinite(baseline), baseline, np.nan), sign
-
-
-def _apply_background_aware_display(
-    workspace: PlotWorkspace,
-    backgrounds: dict[str, np.ndarray],
-) -> None:
-    project = workspace._project
-    curves, x_step, y_step = _displayed_curves(workspace)
-    if project is None or not curves:
-        return
-
-    # Data traces.
-    # Re-anchor component labels after moving the dashed curves.
-    if workspace._show_component_labels and workspace._component_labels:
-        specs: list[tuple[Any, float, float]] = []
-        for curve in curves:
-            subtract = background_removed(workspace, curve.id)
-            model = project.models.get(curve.id)
-            if model is None:
-                continue
-            for component in model.components:
-                key = (curve.id, component.id)
-                if not component.enabled or key not in workspace._component_items:
-                    continue
-                label = workspace._component_labels_by_key.get(key)
-                if label is None:
-                    continue
-                item = workspace._component_items[key]
-                if subtract and component.is_background:
-                    label.hide()
-                    continue
-                label.show()
-                x_data, y_data = item.getOriginalDataset()
-                if x_data is None or y_data is None:
-                    continue
-                position = _label_position(np.asarray(x_data), np.asarray(y_data))
-                if position is None:
-                    continue
-                # Labels are placed in view coordinates (log10 on log axes).
-                position = (workspace._view_x(position[0]), workspace._view_y(position[1]))
-                if not all(math.isfinite(value) for value in position):
-                    label.hide()
-                    continue
-                label.setPos(*position)
-                specs.append((label, position[0], position[1]))
-        workspace._component_label_specs = specs
-        workspace._layout_component_labels()

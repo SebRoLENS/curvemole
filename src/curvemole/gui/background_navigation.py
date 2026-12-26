@@ -10,11 +10,9 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import QTreeWidgetItem
 
 from curvemole.gui.background_display import (  # noqa: E402,F401 - compatibility re-exports
-    _apply_background_aware_display,
     _background_array,
     _background_cache,
     _displayed_curves,
-    _label_position,
     _masked_sample_renderer,
     background_removed,
 )
