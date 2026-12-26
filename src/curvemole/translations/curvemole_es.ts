@@ -375,19 +375,8 @@
         <translation>Fin del intervalo de datos</translation>
     </message>
     <message>
-        <source>Waterfall</source>
-        <translation>Cascada</translation>
-    </message>
-    <message>
         <source>Import a spectrum before estimating its background.</source>
         <translation>Importa un espectro antes de estimar su fondo.</translation>
-    </message>
-    <message numerus="yes">
-        <source>Automatic background added to %n spectrum/spectra.</source>
-        <translation>
-            <numerusform>Fondo automático añadido a %n espectro.</numerusform>
-            <numerusform>Fondo automático añadido a %n espectros.</numerusform>
-        </translation>
     </message>
     <message>
         <source>The selected spectra have no automatic background to recompute.</source>
@@ -406,8 +395,35 @@
         <translation>Vista previa del fondo</translation>
     </message>
     <message>
+        <source>Warning: {message}</source>
+        <translation>Advertencia: {message}</translation>
+    </message>
+    <message numerus="yes">
+        <source>Automatic background added to %n spectrum/spectra.</source>
+        <translation>
+            <numerusform>Fondo automático añadido a %n espectro.</numerusform>
+            <numerusform>Fondo automático añadido a %n espectros.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Preview on: {name}</source>
         <translation>Vista previa en: {name}</translation>
+    </message>
+    <message>
+        <source>⚠ This spectrum already has the active background {names}. The estimate covers the whole background, so together they count it twice: disable or delete the existing one.</source>
+        <translation>⚠ Este espectro ya tiene el fondo activo {names}. La estimación abarca todo el fondo, por lo que juntos lo cuentan dos veces: desactive o elimine el existente.</translation>
+    </message>
+    <message>
+        <source>⚠ Other chosen spectra with an active background: {count}.</source>
+        <translation>⚠ Otros espectros elegidos con un fondo activo: {count}.</translation>
+    </message>
+    <message>
+        <source>Another background is active in {spectra}: together they count it twice.</source>
+        <translation>Hay otro fondo activo en {spectra}: juntos lo cuentan dos veces.</translation>
+    </message>
+    <message>
+        <source>The replaced background was disabled in {spectra} and stays disabled.</source>
+        <translation>El fondo sustituido estaba desactivado en {spectra} y sigue desactivado.</translation>
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra; some failed:
@@ -428,16 +444,26 @@
         <translation>«{name}» ({method}) se ha restado; se añadirá un fondo nuevo junto a él.</translation>
     </message>
     <message>
+        <source>{name}: {error}</source>
+        <translation>{name}: {error}</translation>
+    </message>
+    <message numerus="yes">
+        <source>Automatic background added to %n spectrum/spectra; check the result:
+{notes}</source>
+        <translation>
+            <numerusform>Fondo automático añadido a %n espectro(s); compruebe el resultado:
+{notes}</numerusform>
+            <numerusform>Fondo automático añadido a %n espectro(s); compruebe el resultado:
+{notes}</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>‘{name}’ ({method}) was estimated on different data; adding replaces it.</source>
         <translation>«{name}» ({method}) se estimó con datos diferentes; al añadirlo se sustituye.</translation>
     </message>
     <message>
         <source>This spectrum already has ‘{name}’ ({method}).</source>
         <translation>Este espectro ya tiene «{name}» ({method}).</translation>
-    </message>
-    <message>
-        <source>{name}: {error}</source>
-        <translation>{name}: {error}</translation>
     </message>
     <message>
         <source>‘{name}’ in {spectrum} has been subtracted; revert it first.</source>
@@ -504,16 +530,24 @@ Elige una automatización YAML en la primera ejecución</translation>
         <translation>El ajuste no convergió. Revisa sus resultados.</translation>
     </message>
     <message>
-        <source>No output files configured in this automation.</source>
-        <translation>No hay archivos de salida configurados en esta automatización.</translation>
-    </message>
-    <message>
         <source>The automation process terminated unexpectedly.</source>
         <translation>El proceso de automatización terminó inesperadamente.</translation>
     </message>
     <message>
         <source>Processed spectra: {count}</source>
         <translation>Espectros procesados: {count}</translation>
+    </message>
+    <message>
+        <source>No output files configured in this automation.</source>
+        <translation>No hay archivos de salida configurados en esta automatización.</translation>
+    </message>
+    <message>
+        <source>Warnings: {count}</source>
+        <translation>Advertencias: {count}</translation>
+    </message>
+    <message>
+        <source>WARNING: {message}</source>
+        <translation>ADVERTENCIA: {message}</translation>
     </message>
     <message>
         <source>Recovery saved: {name}</source>
@@ -604,14 +638,6 @@ Espectro actual de forma predeterminada. Marca «Aplicar a todos los espectros»
         <translation>Elige uno o más espectros modificados anteriormente con Restar el fondo y restaura sus datos anteriores a esa resta. Se conservan las demás transformaciones.</translation>
     </message>
     <message>
-        <source>&amp;View</source>
-        <translation>&amp;Ver</translation>
-    </message>
-    <message>
-        <source>Read-only project</source>
-        <translation>Proyecto de solo lectura</translation>
-    </message>
-    <message>
         <source>Select at least one background function.</source>
         <translation>Selecciona al menos una función de fondo.</translation>
     </message>
@@ -628,8 +654,8 @@ Espectro actual de forma predeterminada. Marca «Aplicar a todos los espectros»
         <translation>Un fondo marcado contiene valores no válidos; no se modificó ningún espectro.</translation>
     </message>
     <message>
-        <source>&amp;Data</source>
-        <translation>&amp;Datos</translation>
+        <source>Waterfall</source>
+        <translation>Cascada</translation>
     </message>
     <message>
         <source>The background returned invalid values.</source>
@@ -761,6 +787,120 @@ Espectro actual de forma predeterminada. Marca «Aplicar a todos los espectros»
     <message>
         <source>{function} — {operator} (disabled)</source>
         <translation>{function} — {operator} (desactivada)</translation>
+    </message>
+    <message>
+        <source>Uncertainty analysed</source>
+        <translation>Incertidumbre analizada</translation>
+    </message>
+    <message>
+        <source>Uncertainty analysis outdated</source>
+        <translation>Análisis de incertidumbre desactualizado</translation>
+    </message>
+    <message>
+        <source>{state}  ·  ⚠ Uncertainty analysis failed (timeout)</source>
+        <translation>{state}  ·  ⚠ El análisis de incertidumbre falló (tiempo de espera agotado)</translation>
+    </message>
+    <message>
+        <source>{state}  ·  ⚠ Uncertainty analysis failed</source>
+        <translation>{state}  ·  ⚠ El análisis de incertidumbre falló</translation>
+    </message>
+    <message>
+        <source>Fit covariance</source>
+        <translation>Covarianza del ajuste</translation>
+    </message>
+    <message>
+        <source>Saved uncertainty analyses: {methods}</source>
+        <translation>Análisis de incertidumbre guardados: {methods}</translation>
+    </message>
+    <message>
+        <source>Separate uncertainty analysis</source>
+        <translation>Análisis de incertidumbre separado</translation>
+    </message>
+    <message>
+        <source>⚠ Uncertainty warning</source>
+        <translation>⚠ Advertencia de incertidumbre</translation>
+    </message>
+    <message>
+        <source>Merge selected series into</source>
+        <translation>Fusionar las series seleccionadas en</translation>
+    </message>
+    <message>
+        <source>Merge series into</source>
+        <translation>Fusionar la serie en</translation>
+    </message>
+    <message>
+        <source>Selected uncertainty method: {method}.
+{details}</source>
+        <translation>Método de incertidumbre seleccionado: {method}.
+{details}</translation>
+    </message>
+    <message>
+        <source>{state}  ·  {analysis_state}</source>
+        <translation>{state}  ·  {analysis_state}</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation>Visible</translation>
+    </message>
+    <message>
+        <source>Series / Curve</source>
+        <translation>Serie / curva</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <source>{analysis_state}  ·  ⚠ Uncertainty warning</source>
+        <translation>{analysis_state}  ·  ⚠ Advertencia de incertidumbre</translation>
+    </message>
+    <message>
+        <source>Unnamed spectrum</source>
+        <translation>Espectro sin nombre</translation>
+    </message>
+    <message>
+        <source>{method}: not analysed.
+{details}</source>
+        <translation>{method}: no analizado.
+{details}</translation>
+    </message>
+    <message>
+        <source>Checked: show this spectrum in Overlay and Waterfall.
+Unchecked: hide it from these views without deleting its data or fit.
+Click the coloured square to choose the spectrum colour without changing visibility. Row highlighting selects spectra for operations; the checkbox controls visibility. Hidden spectra are excluded from fit plans. Up/Down navigation skips hidden spectra.</source>
+        <translation>Marcado: muestra este espectro en Superposición y Cascada.
+Sin marcar: ocúltalo de estas vistas sin eliminar sus datos ni su ajuste.
+Haz clic en el cuadrado de color para elegir el color del espectro sin cambiar la visibilidad. El resaltado de filas selecciona espectros para las operaciones; la casilla controla la visibilidad. Los espectros ocultos se excluyen de los planes de ajuste. La navegación Arriba/Abajo omite los espectros ocultos.</translation>
+    </message>
+    <message>
+        <source>Function Builder</source>
+        <translation>Constructor de funciones</translation>
+    </message>
+    <message>
+        <source>Function added.</source>
+        <translation>Función añadida.</translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by {spectra}. Changing its formula changes these models and marks their fits as outdated. Undo restores the previous formula in the project. Change it?</source>
+        <translation>&apos;{function}&apos; se usa en {spectra}. Cambiar su fórmula modifica estos modelos y marca sus ajustes como desactualizados. Deshacer restaura la fórmula anterior en el proyecto. ¿Cambiarla?</translation>
+    </message>
+    <message>
+        <source>Redefine function</source>
+        <translation>Redefinir función</translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
+        <translation>&apos;{function}&apos; se usa en modelos candidatos guardados de {spectra}. Sus resultados corresponden a la fórmula actual: elija otro identificador para la nueva.</translation>
+    </message>
+    <message>
+        <source>Function added and saved in the reusable library:
+{path}</source>
+        <translation>Función añadida y guardada en la biblioteca reutilizable:
+{path}</translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by {spectra} with the parameters {parameters}. Choose another identifier for a function with different parameters.</source>
+        <translation>&apos;{function}&apos; se usa en {spectra} con los parámetros {parameters}. Elija otro identificador para una función con parámetros diferentes.</translation>
     </message>
     <message>
         <source>Constrain changes to X, Y or both data coordinates.</source>
@@ -983,12 +1123,24 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation>Marca esta función como parte del fondo del espectro.</translation>
     </message>
     <message>
+        <source>Initialize from manually selected points on the graph</source>
+        <translation>Inicializar a partir de puntos seleccionados manualmente en el gráfico</translation>
+    </message>
+    <message>
+        <source>When enabled, click explicit graph points to initialize the function. Parameters created from those points are locked by default.</source>
+        <translation>Cuando está activado, haz clic en puntos explícitos del gráfico para inicializar la función. Los parámetros creados a partir de esos puntos están bloqueados de forma predeterminada.</translation>
+    </message>
+    <message>
         <source>Spline x nodes</source>
         <translation>Nodos x de la spline</translation>
     </message>
     <message>
-        <source>For manual initialization, select nodes on the graph after pressing OK. Otherwise edit the node values below.</source>
-        <translation>Para la inicialización manual, selecciona los nodos en el gráfico después de pulsar Aceptar. En caso contrario, edita los valores de los nodos a continuación.</translation>
+        <source>Separate the nodes with semicolons, for example 0; 2.5; 10. A comma inside a number is a decimal comma.</source>
+        <translation>Separe los nodos con punto y coma, por ejemplo 0; 2.5; 10. Una coma dentro de un número es una coma decimal.</translation>
+    </message>
+    <message>
+        <source>For manual initialization, select nodes on the graph after pressing Add. Otherwise edit the node values below.</source>
+        <translation>Para la inicialización manual, seleccione los nodos en el gráfico tras pulsar Añadir. Si no, edite los valores de los nodos a continuación.</translation>
     </message>
     <message>
         <source>Function</source>
@@ -1453,6 +1605,13 @@ Are you sure? This will also unload all data in this series from the project. Th
         <source>Restore recommended solver and loss parameters. Keep the selected algorithm, loss, spectra and fit mode.</source>
         <translation>Restaura los parámetros recomendados del solucionador y de la pérdida. Conserva el algoritmo, la pérdida, los espectros y el modo de ajuste seleccionados.</translation>
     </message>
+    <message numerus="yes">
+        <source>%n ticked spectrum(s) of other series are hidden and will not be fitted: choose All series to include them.</source>
+        <translation>
+            <numerusform>%n espectro marcado de otra serie está oculto y no se ajustará: elija Todas las series para incluirlo.</numerusform>
+            <numerusform>%n espectros marcados de otras series están ocultos y no se ajustarán: elija Todas las series para incluirlos.</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Use</source>
         <translation>Usar</translation>
@@ -1582,8 +1741,20 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation>Suprime fuertemente los residuos muy grandes; puede dificultar la optimización.</translation>
     </message>
     <message>
+        <source>⚠ The algorithm “{solver}” used before is not available (is its plugin enabled?): “{replacement}” is selected instead.</source>
+        <translation>⚠ El algoritmo «{solver}» usado antes no está disponible (¿está activado su plugin?): en su lugar se ha seleccionado «{replacement}».</translation>
+    </message>
+    <message>
         <source>Fit plan</source>
         <translation>Plan de ajuste</translation>
+    </message>
+    <message>
+        <source>The spectrum weight of “{name}” must be finite and positive.</source>
+        <translation>El peso del espectro «{name}» debe ser finito y positivo.</translation>
+    </message>
+    <message>
+        <source>Spectrum weight of “{name}”: {error}</source>
+        <translation>Peso del espectro «{name}»: {error}</translation>
     </message>
     <message>
         <source>A linked parameter depends on another spectrum that is not selected. Select both the source and target spectra.</source>
@@ -1822,6 +1993,10 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation>Cada parámetro tiene una distribución a priori uniforme dentro de sus límites. Marca un parámetro para multiplicarla por una distribución a priori gaussiana con la media y la desviación estándar indicadas, por ejemplo una posición de pico calibrada. Las distribuciones a priori se guardan con el proyecto y se registran en cada análisis.</translation>
     </message>
     <message>
+        <source>Take the prior from an independent source: a calibration, another measurement or the literature. A value and error fitted to these same data would count the data twice and make the uncertainties too small.</source>
+        <translation>Tome el prior de una fuente independiente: una calibración, otra medida o la bibliografía. Un valor y un error ajustados a estos mismos datos contarían los datos dos veces y harían las incertidumbres demasiado pequeñas.</translation>
+    </message>
+    <message>
         <source>Save PNG…</source>
         <translation>Guardar PNG…</translation>
     </message>
@@ -1964,10 +2139,6 @@ Trust and execute this plugin now?</source>
         <translation>Plugin cargado: {plugin}</translation>
     </message>
     <message>
-        <source>Plugin panel was already closed.</source>
-        <translation>El panel de plugins ya estaba cerrado.</translation>
-    </message>
-    <message>
         <source>Apply alternative minimum</source>
         <translation>Aplicar un mínimo alternativo</translation>
     </message>
@@ -1986,6 +2157,10 @@ Trust and execute this plugin now?</source>
     <message>
         <source>Each row is a distinct local minimum found by the global search, best first. Highlighted rows fit the data about as well as the best one although their parameters are clearly different: the data may not decide between these solutions. Applying a minimum sets its parameter values (Undo restores the previous values); refit with a local solver to update errors and statistics.</source>
         <translation>Cada fila es un mínimo local distinto encontrado por la búsqueda global, del mejor al peor. Las filas resaltadas ajustan los datos casi tan bien como la mejor, aunque sus parámetros son claramente diferentes: los datos pueden no decidir entre estas soluciones. Al aplicar un mínimo se establecen sus valores de parámetros (Deshacer restaura los valores anteriores); vuelve a ajustar con un solucionador local para actualizar errores y estadísticas.</translation>
+    </message>
+    <message>
+        <source>⚠ The data or the model have changed since this fit: these minima may no longer apply.</source>
+        <translation>⚠ Los datos o el modelo han cambiado desde este ajuste: es posible que estos mínimos ya no sean válidos.</translation>
     </message>
     <message>
         <source>Apply selected minimum</source>
@@ -2092,6 +2267,32 @@ Trust and execute this plugin now?</source>
         <translation>Editar los puntos de la función y actualizar el fondo</translation>
     </message>
     <message>
+        <source>Exporting analysis…</source>
+        <translation>Exportando el análisis…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Exporting {file}</source>
+        <translation>Exportando {file}</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ignored %n other project(s): only one project can be open at a time.</source>
+        <translation>
+            <numerusform>Se ignoró %n proyecto más: solo puede haber un proyecto abierto a la vez.</numerusform>
+            <numerusform>Se ignoraron %n proyectos más: solo puede haber un proyecto abierto a la vez.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The project was not opened, so %n data file(s) were not imported.</source>
+        <translation>
+            <numerusform>El proyecto no se abrió, por lo que no se importó %n archivo de datos.</numerusform>
+            <numerusform>El proyecto no se abrió, por lo que no se importaron %n archivos de datos.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Open files</source>
         <translation>Abrir archivos</translation>
     </message>
@@ -2194,10 +2395,6 @@ Trust and execute this plugin now?</source>
         </translation>
     </message>
     <message>
-        <source>WARNING: {message}</source>
-        <translation>ADVERTENCIA: {message}</translation>
-    </message>
-    <message>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
@@ -2220,6 +2417,10 @@ Trust and execute this plugin now?</source>
     <message>
         <source>Fit statistics exported to {path}.</source>
         <translation>Estadísticas del ajuste exportadas a {path}.</translation>
+    </message>
+    <message>
+        <source>The chosen X and Y columns contain no numeric pairs. Check the column numbers.</source>
+        <translation>Las columnas X e Y elegidas no contienen pares numéricos. Compruebe los números de columna.</translation>
     </message>
     <message>
         <source>File exceeds the 256 MiB automatic import limit.</source>
@@ -2261,8 +2462,8 @@ Trust and execute this plugin now?</source>
         <translation>Flujo de trabajo automático</translation>
     </message>
     <message>
-        <source>Columns (1-based; SPE: wavelength, intensity)</source>
-        <translation>Columnas (desde 1; SPE: longitud de onda, intensidad)</translation>
+        <source>Columns of text tables (1-based)</source>
+        <translation>Columnas de las tablas de texto (desde 1)</translation>
     </message>
     <message>
         <source>Wait for stable file</source>
@@ -2335,6 +2536,10 @@ WARNING: {issues}</source>
 ADVERTENCIA: {issues}</translation>
     </message>
     <message>
+        <source>Used for text tables and worksheets. Instrument formats, SPE included, use their own axes and import every spectrum.</source>
+        <translation>Se usan para tablas de texto y hojas de cálculo. Los formatos de instrumento, incluido SPE, usan sus propios ejes e importan todos los espectros.</translation>
+    </message>
+    <message>
         <source>Closing this panel keeps import running. Use Stop to end the session.</source>
         <translation>Cerrar este panel mantiene la importación en marcha. Usa Detener para terminar la sesión.</translation>
     </message>
@@ -2397,6 +2602,14 @@ ADVERTENCIA: {issues}</translation>
     <message>
         <source>{file}: {error} — retry after correcting the file/settings.</source>
         <translation>{file}: {error} — reinténtalo tras corregir el archivo o los ajustes.</translation>
+    </message>
+    <message>
+        <source>The folder is available again: {folder}</source>
+        <translation>La carpeta vuelve a estar disponible: {folder}</translation>
+    </message>
+    <message>
+        <source>The folder is not available: {folder}. The import resumes when it is back.</source>
+        <translation>La carpeta no está disponible: {folder}. La importación se reanudará cuando vuelva a estarlo.</translation>
     </message>
     <message>
         <source>Multiply</source>
@@ -2855,46 +3068,6 @@ Con Inicializar con puntos marcado, coloca los picos haciendo clic y arrastrando
         <translation>Tema</translation>
     </message>
     <message>
-        <source>Uncertainty analysed</source>
-        <translation>Incertidumbre analizada</translation>
-    </message>
-    <message>
-        <source>Uncertainty analysis outdated</source>
-        <translation>Análisis de incertidumbre desactualizado</translation>
-    </message>
-    <message>
-        <source>{state}  ·  ⚠ Uncertainty analysis failed (timeout)</source>
-        <translation>{state}  ·  ⚠ El análisis de incertidumbre falló (tiempo de espera agotado)</translation>
-    </message>
-    <message>
-        <source>{state}  ·  ⚠ Uncertainty analysis failed</source>
-        <translation>{state}  ·  ⚠ El análisis de incertidumbre falló</translation>
-    </message>
-    <message>
-        <source>Fit covariance</source>
-        <translation>Covarianza del ajuste</translation>
-    </message>
-    <message>
-        <source>Saved uncertainty analyses: {methods}</source>
-        <translation>Análisis de incertidumbre guardados: {methods}</translation>
-    </message>
-    <message>
-        <source>Separate uncertainty analysis</source>
-        <translation>Análisis de incertidumbre separado</translation>
-    </message>
-    <message>
-        <source>⚠ Uncertainty warning</source>
-        <translation>⚠ Advertencia de incertidumbre</translation>
-    </message>
-    <message>
-        <source>Merge selected series into</source>
-        <translation>Fusionar las series seleccionadas en</translation>
-    </message>
-    <message>
-        <source>Merge series into</source>
-        <translation>Fusionar la serie en</translation>
-    </message>
-    <message>
         <source>Ready</source>
         <translation>Listo</translation>
     </message>
@@ -2933,10 +3106,6 @@ Con Inicializar con puntos marcado, coloca los picos haciendo clic y arrastrando
     <message>
         <source>Diagnostics</source>
         <translation>Diagnóstico</translation>
-    </message>
-    <message>
-        <source>Function Builder</source>
-        <translation>Constructor de funciones</translation>
     </message>
     <message>
         <source>Uncertainty Analysis</source>
@@ -3001,10 +3170,6 @@ Con Inicializar con puntos marcado, coloca los picos haciendo clic y arrastrando
     <message>
         <source>Quit</source>
         <translation>Salir</translation>
-    </message>
-    <message>
-        <source>Undo</source>
-        <translation>Deshacer</translation>
     </message>
     <message>
         <source>Redo</source>
@@ -3189,12 +3354,20 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
         <translation>&amp;Editar</translation>
     </message>
     <message>
+        <source>&amp;Data</source>
+        <translation>&amp;Datos</translation>
+    </message>
+    <message>
         <source>&amp;Model</source>
         <translation>&amp;Modelo</translation>
     </message>
     <message>
         <source>&amp;Fit</source>
         <translation>A&amp;juste</translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
+        <translation>&amp;Ver</translation>
     </message>
     <message>
         <source>Axes</source>
@@ -3333,6 +3506,10 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
         <translation>Fusionar las series</translation>
     </message>
     <message>
+        <source>Rename series</source>
+        <translation>Renombrar la serie</translation>
+    </message>
+    <message>
         <source>🔒 This parameter is fixed. Hold Ctrl and drag to change the fixed value.</source>
         <translation>🔒 Este parámetro está fijo. Mantén pulsado Ctrl y arrastra para cambiar el valor fijo.</translation>
     </message>
@@ -3343,28 +3520,6 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
     <message>
         <source> [read-only]</source>
         <translation> [solo lectura]</translation>
-    </message>
-    <message>
-        <source>Selected uncertainty method: {method}.
-{details}</source>
-        <translation>Método de incertidumbre seleccionado: {method}.
-{details}</translation>
-    </message>
-    <message>
-        <source>{state}  ·  {analysis_state}</source>
-        <translation>{state}  ·  {analysis_state}</translation>
-    </message>
-    <message>
-        <source>Visible</source>
-        <translation>Visible</translation>
-    </message>
-    <message>
-        <source>Series / Curve</source>
-        <translation>Serie / curva</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>Estado</translation>
     </message>
     <message numerus="yes">
         <source>Imported %n curve(s).</source>
@@ -3510,10 +3665,6 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
         <translation>Los espectros solo se pueden reordenar juntos cuando pertenecen a la misma serie.</translation>
     </message>
     <message>
-        <source>Rename series</source>
-        <translation>Renombrar la serie</translation>
-    </message>
-    <message>
         <source>Task cancelled; the previous valid result was retained.</source>
         <translation>Tarea cancelada; se conservó el resultado válido anterior.</translation>
     </message>
@@ -3528,6 +3679,10 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
     <message>
         <source>Stop or wait for the running fit or analysis before editing.</source>
         <translation>Detén el ajuste o análisis en ejecución, o espera a que termine, antes de editar.</translation>
+    </message>
+    <message>
+        <source>Read-only project</source>
+        <translation>Proyecto de solo lectura</translation>
     </message>
     <message>
         <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
@@ -3550,14 +3705,6 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
         <translation>Cancela la tarea en ejecución antes de salir.</translation>
     </message>
     <message>
-        <source>{analysis_state}  ·  ⚠ Uncertainty warning</source>
-        <translation>{analysis_state}  ·  ⚠ Advertencia de incertidumbre</translation>
-    </message>
-    <message>
-        <source>Unnamed spectrum</source>
-        <translation>Espectro sin nombre</translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation>Biblioteca de funciones actualizada.</translation>
     </message>
@@ -3566,8 +3713,8 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
         <translation>Confirmar la actualización de la exportación</translation>
     </message>
     <message>
-        <source>CurveMole will overwrite only files previously recorded as belonging to this project export. Unrelated files will be preserved. Continue?</source>
-        <translation>CurveMole sobrescribirá solo los archivos registrados anteriormente como pertenecientes a la exportación de este proyecto. Los archivos no relacionados se conservarán. ¿Continuar?</translation>
+        <source>CurveMole will overwrite only files previously recorded as belonging to this project export, and remove those that are no longer part of it if nobody has modified them. Unrelated files will be preserved. Continue?</source>
+        <translation>CurveMole solo sobrescribirá los archivos registrados anteriormente como pertenecientes a esta exportación del proyecto y eliminará los que ya no formen parte de ella si nadie los ha modificado. Los demás archivos se conservarán. ¿Continuar?</translation>
     </message>
     <message>
         <source>Export current view</source>
@@ -3584,10 +3731,6 @@ Encuadra solo los datos experimentales sin enmascarar.</translation>
     <message>
         <source>Place peak</source>
         <translation>Colocar el pico</translation>
-    </message>
-    <message>
-        <source>Place spline background</source>
-        <translation>Colocar el fondo spline</translation>
     </message>
     <message>
         <source>Parameter constraint</source>
@@ -3644,12 +3787,6 @@ Edit the relation in the parameter table.</source>
 Edita la relación en la tabla de parámetros.</translation>
     </message>
     <message>
-        <source>{method}: not analysed.
-{details}</source>
-        <translation>{method}: no analizado.
-{details}</translation>
-    </message>
-    <message>
         <source>Scroll tabs left</source>
         <translation>Desplazar las pestañas a la izquierda</translation>
     </message>
@@ -3662,6 +3799,10 @@ Edita la relación en la tabla de parámetros.</translation>
         <translation>Los encabezados de columna de {file} no coinciden con la asignación del lote.</translation>
     </message>
     <message>
+        <source>Export cancelled. No file was changed.</source>
+        <translation>Exportación cancelada. No se ha modificado ningún archivo.</translation>
+    </message>
+    <message>
         <source>Export analysis</source>
         <translation>Exportar el análisis</translation>
     </message>
@@ -3670,12 +3811,16 @@ Edita la relación en la tabla de parámetros.</translation>
         <translation>Vista actual exportada: {path}</translation>
     </message>
     <message>
-        <source>Click the peak centre and drag horizontally to set its initial FWHM.</source>
-        <translation>Haz clic en el centro del pico y arrastra horizontalmente para establecer su FWHM inicial.</translation>
+        <source>Select explicit graph points, then press Finish. The resulting parameters will be locked by default.</source>
+        <translation>Selecciona puntos explícitos del gráfico y pulsa Terminar. Los parámetros resultantes estarán bloqueados de forma predeterminada.</translation>
     </message>
     <message>
-        <source>Click background points anywhere on the graph, including masked regions; finish after at least two points. Spline nodes are locked by default.</source>
-        <translation>Haz clic en puntos del fondo en cualquier parte del gráfico, incluidas las regiones enmascaradas; termina después de al menos dos puntos. Los nodos de la spline están bloqueados de forma predeterminada.</translation>
+        <source>Manual-point initialization</source>
+        <translation>Inicialización con puntos manuales</translation>
+    </message>
+    <message>
+        <source>Place spline background</source>
+        <translation>Colocar el fondo spline</translation>
     </message>
     <message>
         <source>{parameter} is controlled by an equality link and cannot be fixed to a value. Remove the link in the Link column first, then set the value and select Fixed.</source>
@@ -3696,16 +3841,12 @@ Edita la relación en la tabla de parámetros.</translation>
         <translation>Este color es casi idéntico al color de la suma del modelo (%1). Elige un tono ligeramente diferente.</translation>
     </message>
     <message>
-        <source>Checked: show this spectrum in Overlay and Waterfall.
-Unchecked: hide it from these views without deleting its data or fit.
-Click the coloured square to choose the spectrum colour without changing visibility. Row highlighting selects spectra for operations; the checkbox controls visibility. Hidden spectra are excluded from fit plans. Up/Down navigation skips hidden spectra.</source>
-        <translation>Marcado: muestra este espectro en Superposición y Cascada.
-Sin marcar: ocúltalo de estas vistas sin eliminar sus datos ni su ajuste.
-Haz clic en el cuadrado de color para elegir el color del espectro sin cambiar la visibilidad. El resaltado de filas selecciona espectros para las operaciones; la casilla controla la visibilidad. Los espectros ocultos se excluyen de los planes de ajuste. La navegación Arriba/Abajo omite los espectros ocultos.</translation>
-    </message>
-    <message>
         <source>Imported spectra contain duplicate identifiers.</source>
         <translation>Los espectros importados contienen identificadores duplicados.</translation>
+    </message>
+    <message>
+        <source>Columns not present in the first file were not imported: {files}. Import these files separately to choose their columns.</source>
+        <translation>No se importaron las columnas ausentes en el primer archivo: {files}. Importe estos archivos por separado para elegir sus columnas.</translation>
     </message>
     <message>
         <source>Export complete: {created} created, {updated} updated.</source>
@@ -3749,26 +3890,6 @@ Haz clic en el cuadrado de color para elegir el color del espectro sin cambiar l
 {detail}</translation>
     </message>
     <message>
-        <source>Initialize from manually selected points on the graph</source>
-        <translation>Inicializar a partir de puntos seleccionados manualmente en el gráfico</translation>
-    </message>
-    <message>
-        <source>When enabled, click explicit graph points to initialize the function. Parameters created from those points are locked by default.</source>
-        <translation>Cuando está activado, haz clic en puntos explícitos del gráfico para inicializar la función. Los parámetros creados a partir de esos puntos están bloqueados de forma predeterminada.</translation>
-    </message>
-    <message>
-        <source>Use manual-point initialization by default</source>
-        <translation>Usar la inicialización con puntos manuales de forma predeterminada</translation>
-    </message>
-    <message>
-        <source>Users can still override this in Add component. Manual-point initialization locks the resulting parameters by default.</source>
-        <translation>Aun así se puede cambiar en Añadir un componente. La inicialización con puntos manuales bloquea los parámetros resultantes de forma predeterminada.</translation>
-    </message>
-    <message>
-        <source>Default insertion</source>
-        <translation>Inserción predeterminada</translation>
-    </message>
-    <message>
         <source>Place explicit points for {name}: {instruction}The mouse wheel zooms. The curve updates live. {progress}</source>
         <translation>Coloca puntos explícitos para {name}: {instruction}La rueda del ratón hace zoom. La curva se actualiza en tiempo real. {progress}</translation>
     </message>
@@ -3781,16 +3902,12 @@ Haz clic en el cuadrado de color para elegir el color del espectro sin cambiar l
         <translation>{count}/{required} puntos mínimos. Pulsa Terminar al acabar; Esc cancela. El clic con el botón derecho elimina el punto más cercano.</translation>
     </message>
     <message>
-        <source>Manual-point initialization</source>
-        <translation>Inicialización con puntos manuales</translation>
-    </message>
-    <message>
-        <source>Select explicit graph points, then press Finish. The resulting parameters will be locked by default.</source>
-        <translation>Selecciona puntos explícitos del gráfico y pulsa Terminar. Los parámetros resultantes estarán bloqueados de forma predeterminada.</translation>
-    </message>
-    <message>
         <source>Drag manual control point</source>
         <translation>Arrastrar el punto de control manual</translation>
+    </message>
+    <message>
+        <source>Drag manual control point and update background</source>
+        <translation>Arrastrar punto de control manual y actualizar el fondo</translation>
     </message>
     <message>
         <source>Manual control point</source>
@@ -3978,14 +4095,6 @@ Haz clic en el cuadrado de color para elegir el color del espectro sin cambiar l
         <translation>Duplicar el componente</translation>
     </message>
     <message>
-        <source>Delete the selected component? This action can be undone.</source>
-        <translation>¿Eliminar el componente seleccionado? Esta acción se puede deshacer.</translation>
-    </message>
-    <message>
-        <source>Delete the selected components? This action can be undone.</source>
-        <translation>¿Eliminar los componentes seleccionados? Esta acción se puede deshacer.</translation>
-    </message>
-    <message>
         <source>Reorder components</source>
         <translation>Reordenar los componentes</translation>
     </message>
@@ -4022,12 +4131,24 @@ Haz clic en el cuadrado de color para elegir el color del espectro sin cambiar l
         <translation>Desmarcar los fondos</translation>
     </message>
     <message>
+        <source>Delete {function} from {spectrum}? This action can be undone.</source>
+        <translation>¿Eliminar {function} de {spectrum}? Esta acción se puede deshacer.</translation>
+    </message>
+    <message>
+        <source>Delete the selected components? This action can be undone.</source>
+        <translation>¿Eliminar los componentes seleccionados? Esta acción se puede deshacer.</translation>
+    </message>
+    <message>
         <source>Mark background</source>
         <translation>Marcar como fondo</translation>
     </message>
     <message>
         <source>Unmark background</source>
         <translation>Desmarcar el fondo</translation>
+    </message>
+    <message>
+        <source>Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}.</source>
+        <translation>Solo las funciones compuestas con Add o Subtract pueden ser fondos. No marcadas: {functions}.</translation>
     </message>
     <message>
         <source>Copy parameter</source>
@@ -4126,6 +4247,22 @@ Haz clic en el cuadrado de color para elegir el color del espectro sin cambiar l
     <message>
         <source>Spectrum description</source>
         <translation>Descripción del espectro</translation>
+    </message>
+    <message>
+        <source>Number not accepted</source>
+        <translation>Número no aceptado</translation>
+    </message>
+    <message>
+        <source>Enter a number between {minimum} and {maximum}.</source>
+        <translation>Introduzca un número entre {minimum} y {maximum}.</translation>
+    </message>
+    <message>
+        <source>{problem}
+
+The field is back to {value}.</source>
+        <translation>{problem}
+
+El campo ha vuelto a {value}.</translation>
     </message>
     <message>
         <source>Restore original data
@@ -4234,6 +4371,10 @@ Las opciones de vista solo cambian la visualización.</translation>
     <message>
         <source>Load formula</source>
         <translation>Cargar una fórmula</translation>
+    </message>
+    <message>
+        <source>Choose a spectrum…</source>
+        <translation>Elegir un espectro…</translation>
     </message>
     <message>
         <source>Allow extrapolation (advanced)</source>
@@ -4454,6 +4595,10 @@ Las opciones de vista solo cambian la visualización.</translation>
         </translation>
     </message>
     <message>
+        <source>Choose the operand spectrum.</source>
+        <translation>Elija el espectro operando.</translation>
+    </message>
+    <message>
         <source>Modifies the chosen spectra. The step is added to their history: it can be undone and the original data are kept.</source>
         <translation>Modifica los espectros elegidos. El paso se añade a su historial: se puede deshacer y los datos originales se conservan.</translation>
     </message>
@@ -4511,6 +4656,10 @@ Las opciones de vista solo cambian la visualización.</translation>
         <translation>Aplicar a 1 espectro</translation>
     </message>
     <message>
+        <source>⚠ The operand “{name}” is also a spectrum to change: it is combined with itself.</source>
+        <translation>⚠ El operando «{name}» es también un espectro que se va a cambiar: se combina consigo mismo.</translation>
+    </message>
+    <message>
         <source>Apply to {count} spectra</source>
         <translation>Aplicar a {count} espectros</translation>
     </message>
@@ -4529,6 +4678,18 @@ Las opciones de vista solo cambian la visualización.</translation>
     <message>
         <source>No fitted residuals are available.</source>
         <translation>No hay residuos del ajuste disponibles.</translation>
+    </message>
+    <message>
+        <source>Durbin–Watson statistic: {value}</source>
+        <translation>Estadístico de Durbin–Watson: {value}</translation>
+    </message>
+    <message>
+        <source>Lag-1 autocorrelation: {value}</source>
+        <translation>Autocorrelación de retardo 1: {value}</translation>
+    </message>
+    <message>
+        <source>Potential outliers: {count}</source>
+        <translation>Posibles valores atípicos: {count}</translation>
     </message>
     <message>
         <source>The spectrum changed after this fit; refit to update.</source>
@@ -4647,8 +4808,8 @@ Las opciones de vista solo cambian la visualización.</translation>
         <translation>N: número de puntos de datos ajustados.</translation>
     </message>
     <message>
-        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra.</source>
-        <translation>k: número de parámetros libres. En un ajuste global solo se muestra en la fila del ajuste global, porque los parámetros se comparten entre espectros.</translation>
+        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra. AIC, AICc and BIC use k + 1 when the noise scale is estimated from the residuals.</source>
+        <translation>k: número de parámetros libres. En un ajuste global solo se muestra en la fila del ajuste global, porque los parámetros se comparten entre espectros. AIC, AICc y BIC usan k + 1 cuando la escala del ruido se estima a partir de los residuos.</translation>
     </message>
     <message>
         <source>Degrees of freedom: N − k. For a global fit it is shown only on the global-fit row.</source>
@@ -4663,8 +4824,8 @@ Las opciones de vista solo cambian la visualización.</translation>
         <translation>RMSE: residuo cuadrático medio.</translation>
     </message>
     <message>
-        <source>χ²: sum of squared residuals weighted by the data uncertainties.</source>
-        <translation>χ²: suma de los cuadrados de los residuos ponderados por las incertidumbres de los datos.</translation>
+        <source>χ²: sum of squared residuals weighted by the data uncertainties. Without uncertainties it equals the RSS. After a fit with a robust loss it is still this sum, not the quantity that was minimised.</source>
+        <translation>χ²: suma de los cuadrados de los residuos ponderada con las incertidumbres de los datos. Sin incertidumbres es igual a la RSS. Tras un ajuste con una pérdida robusta sigue siendo esta suma, no la cantidad minimizada.</translation>
     </message>
     <message>
         <source>Reduced χ²: χ² divided by the degrees of freedom; about 1 when the model and the uncertainties are adequate. For a global fit it is shown only on the global-fit row.</source>
@@ -4798,6 +4959,18 @@ Las opciones de vista solo cambian la visualización.</translation>
         <translation>Las funciones con forma de pico admiten la colocación gráfica del pico.</translation>
     </message>
     <message>
+        <source>Use manual-point initialization by default</source>
+        <translation>Usar la inicialización con puntos manuales de forma predeterminada</translation>
+    </message>
+    <message>
+        <source>Users can still override this in Add component. Manual-point initialization locks the resulting parameters by default.</source>
+        <translation>Aun así se puede cambiar en Añadir un componente. La inicialización con puntos manuales bloquea los parámetros resultantes de forma predeterminada.</translation>
+    </message>
+    <message>
+        <source>Optional — only for peak functions. Assigning a meaning to parameters helps CurveMole place the peak correctly, initialise automatic peak searches, and interpret the function. Leave a role as Not specified when it is not applicable.</source>
+        <translation>Opcional: solo para funciones de pico. Asignar un significado a los parámetros ayuda a CurveMole a colocar correctamente el pico, inicializar búsquedas automáticas de picos e interpretar la función. Deja un papel como No especificado cuando no sea aplicable.</translation>
+    </message>
+    <message>
         <source>Validate formula</source>
         <translation>Validar la fórmula</translation>
     </message>
@@ -4818,12 +4991,20 @@ Las opciones de vista solo cambian la visualización.</translation>
         <translation>Comportamiento gráfico</translation>
     </message>
     <message>
+        <source>Default insertion</source>
+        <translation>Inserción predeterminada</translation>
+    </message>
+    <message>
         <source>Formula in x</source>
         <translation>Fórmula en x</translation>
     </message>
     <message>
         <source>Detected parameters</source>
         <translation>Parámetros detectados</translation>
+    </message>
+    <message>
+        <source>Peak parameter roles</source>
+        <translation>Papeles de los parámetros del pico</translation>
     </message>
     <message>
         <source>Derived area formula (optional)</source>
@@ -4834,12 +5015,20 @@ Las opciones de vista solo cambian la visualización.</translation>
         <translation>Fórmula derivada de la FWHM (opcional)</translation>
     </message>
     <message>
+        <source>Meaning for CurveMole</source>
+        <translation>Significado para CurveMole</translation>
+    </message>
+    <message>
+        <source>Choose either a Peak height parameter or a Peak area / integral parameter, not both.</source>
+        <translation>Elige un parámetro de altura del pico o un parámetro de área / integral del pico, no ambos.</translation>
+    </message>
+    <message>
         <source>Enter an identifier.</source>
         <translation>Introduce un identificador.</translation>
     </message>
     <message>
-        <source>Function added.</source>
-        <translation>Función añadida.</translation>
+        <source>The role &apos;{role}&apos; is assigned to more than one parameter: {first}, {second}.</source>
+        <translation>El papel &apos;{role}&apos; está asignado a más de un parámetro: {first}, {second}.</translation>
     </message>
     <message>
         <source>No active spectrum</source>
@@ -5073,16 +5262,20 @@ Las opciones de vista solo cambian la visualización.</translation>
         <translation>«{name}» es preferido por {criterion} (peso {akaike}) y por BIC (peso {bic}).</translation>
     </message>
     <message>
-        <source>{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours predictive accuracy, BIC parsimony.</source>
-        <translation>{criterion} prefiere «{akaike}», BIC prefiere «{bic}»: AIC favorece la precisión predictiva, BIC la parsimonia.</translation>
-    </message>
-    <message>
         <source>Data</source>
         <translation>Datos</translation>
     </message>
     <message>
         <source>{verdict} {caveat}</source>
         <translation>{verdict} {caveat}</translation>
+    </message>
+    <message>
+        <source>“{name}” is preferred by BIC (weight {bic}); {criterion} is defined for fewer than two candidates and ranks none of them.</source>
+        <translation>«{name}» es el preferido según BIC (peso {bic}); {criterion} está definido para menos de dos candidatos y no clasifica ninguno.</translation>
+    </message>
+    <message>
+        <source>{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours predictive accuracy, BIC parsimony.</source>
+        <translation>{criterion} prefiere «{akaike}», BIC prefiere «{bic}»: AIC favorece la precisión predictiva, BIC la parsimonia.</translation>
     </message>
     <message>
         <source>Next: “{name}” with Δ{criterion} = {delta} ({support}) and ΔBIC = {bic} ({evidence}).</source>
@@ -5325,6 +5518,10 @@ Guardado: {created}</translation>
         <translation>Enlazado (avanzado)…</translation>
     </message>
     <message>
+        <source>Enter a valid number.</source>
+        <translation>Introduce un número válido.</translation>
+    </message>
+    <message>
         <source>Click to choose the displayed uncertainty. {details}</source>
         <translation>Haz clic para elegir la incertidumbre mostrada. {details}</translation>
     </message>
@@ -5345,16 +5542,16 @@ Resaltar filas selecciona funciones para editarlas. Cambiar una casilla seleccio
         <translation>Función no disponible: activa su plugin en Archivo → Gestor de plugins.</translation>
     </message>
     <message>
+        <source>Background components support Add or Subtract only.</source>
+        <translation>Los componentes de fondo solo admiten Add o Subtract.</translation>
+    </message>
+    <message>
         <source>Linked (advanced) → {source}</source>
         <translation>Enlazado (avanzado) → {source}</translation>
     </message>
     <message>
         <source>% of the source&apos;s absolute value</source>
         <translation>% del valor absoluto del origen</translation>
-    </message>
-    <message>
-        <source>Enter a valid number.</source>
-        <translation>Introduce un número válido.</translation>
     </message>
     <message>
         <source>Background status: subtracted from this spectrum. The subtraction keeps the values used at that time; editing or copying parameter values does not subtract the function again.</source>
@@ -5629,6 +5826,10 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
         <translation>Escala del ruido</translation>
     </message>
     <message>
+        <source>X error model</source>
+        <translation>Modelo de errores X</translation>
+    </message>
+    <message>
         <source>Confidence level</source>
         <translation>Nivel de confianza</translation>
     </message>
@@ -5655,6 +5856,14 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
     <message>
         <source>Automatic samples a common noise scale factor when the fit estimated the noise level from its residuals, and uses the errors as given when they are calibrated.</source>
         <translation>Automático muestrea un factor común de escala del ruido cuando el ajuste estimó el nivel de ruido a partir de sus residuos, y usa los errores tal cual cuando están calibrados.</translation>
+    </message>
+    <message>
+        <source>Classical (measured X)</source>
+        <translation>Clásico (X medida)</translation>
+    </message>
+    <message>
+        <source>Berkson (nominal X)</source>
+        <translation>Berkson (X nominal)</translation>
     </message>
     <message>
         <source>Edit…</source>
@@ -5690,6 +5899,10 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
     <message>
         <source>Run a Bayesian MCMC analysis of this spectrum first.</source>
         <translation>Ejecuta primero un análisis MCMC bayesiano de este espectro.</translation>
+    </message>
+    <message>
+        <source>{parameter} — not free: this prior is not used</source>
+        <translation>{parameter} — no libre: este prior no se usa</translation>
     </message>
     <message>
         <source>{name} — {shown}/{total} rows shown</source>
@@ -5836,6 +6049,10 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
         <translation>{function}  — valor actual fuera de los límites copiados</translation>
     </message>
     <message>
+        <source>{function}  — outside the values this function allows</source>
+        <translation>{function}  — fuera de los valores que admite esta función</translation>
+    </message>
+    <message>
         <source>Parameter bounds and links</source>
         <translation>Límites y enlaces de parámetros</translation>
     </message>
@@ -5948,38 +6165,16 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
         <translation>Elige un parámetro de origen, escribe una expresión o usa Quitar el enlace / la restricción.</translation>
     </message>
     <message>
+        <source>⚠ The source of this link no longer exists ({path}). Choose a new source or remove the link.</source>
+        <translation>⚠ El origen de este vínculo ya no existe ({path}). Elija un nuevo origen o elimine el vínculo.</translation>
+    </message>
+    <message>
         <source>Keeps {spectrum} as its source, including after copying the functions.</source>
         <translation>Mantiene {spectrum} como origen, incluso después de copiar las funciones.</translation>
     </message>
     <message>
         <source>Ambiguous parameter name &apos;{name}&apos;. Use Add to select the exact function and spectrum.</source>
         <translation>Nombre de parámetro ambiguo &apos;{name}&apos;. Usa Añadir para seleccionar la función y el espectro exactos.</translation>
-    </message>
-    <message>
-        <source>Optional — only for peak functions. Assigning a meaning to parameters helps CurveMole place the peak correctly, initialise automatic peak searches, and interpret the function. Leave a role as Not specified when it is not applicable.</source>
-        <translation>Opcional: solo para funciones de pico. Asignar un significado a los parámetros ayuda a CurveMole a colocar correctamente el pico, inicializar búsquedas automáticas de picos e interpretar la función. Deja un papel como No especificado cuando no sea aplicable.</translation>
-    </message>
-    <message>
-        <source>Peak parameter roles</source>
-        <translation>Papeles de los parámetros del pico</translation>
-    </message>
-    <message>
-        <source>Choose either a Peak height parameter or a Peak area / integral parameter, not both.</source>
-        <translation>Elige un parámetro de altura del pico o un parámetro de área / integral del pico, no ambos.</translation>
-    </message>
-    <message>
-        <source>Meaning for CurveMole</source>
-        <translation>Significado para CurveMole</translation>
-    </message>
-    <message>
-        <source>Function added and saved in the reusable library:
-{path}</source>
-        <translation>Función añadida y guardada en la biblioteca reutilizable:
-{path}</translation>
-    </message>
-    <message>
-        <source>The role &apos;{role}&apos; is assigned to more than one parameter: {first}, {second}.</source>
-        <translation>El papel &apos;{role}&apos; está asignado a más de un parámetro: {first}, {second}.</translation>
     </message>
     <message>
         <source>All series</source>
@@ -6062,10 +6257,6 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
         <translation>Terminar</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
         <source>Show component labels</source>
         <translation>Mostrar las etiquetas de los componentes</translation>
     </message>
@@ -6100,6 +6291,10 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
     <message>
         <source>Y offset:</source>
         <translation>Desplazamiento Y:</translation>
+    </message>
+    <message>
+        <source>The peak was not moved: the background cannot be evaluated at this position.</source>
+        <translation>El pico no se ha movido: el fondo no se puede evaluar en esta posición.</translation>
     </message>
     <message>
         <source>Active spectrum only</source>
@@ -6322,16 +6517,16 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
         <translation>Coloca {function}: haz clic en el centro del pico, arrastra horizontalmente hasta cualquiera de los bordes a mitad de altura y suelta. Esc cancela.</translation>
     </message>
     <message>
+        <source>The point was not placed: the background cannot be evaluated at this position.</source>
+        <translation>El punto no se ha colocado: el fondo no se puede evaluar en esta posición.</translation>
+    </message>
+    <message>
         <source>Drag peak centre/height. Hold Ctrl to change a fixed value.</source>
         <translation>Arrastra el centro/la altura del pico. Mantén pulsado Ctrl para cambiar un valor fijo.</translation>
     </message>
     <message>
         <source>Import data to begin</source>
         <translation>Importa datos para empezar</translation>
-    </message>
-    <message>
-        <source>Drag an unlocked spline y node. Fixed nodes stay locked unless Ctrl is held; the x position always remains fixed.</source>
-        <translation>Arrastra un nodo y desbloqueado de la spline. Los nodos fijos permanecen bloqueados salvo que mantengas pulsado Ctrl; la posición x siempre permanece fija.</translation>
     </message>
     <message>
         <source>Drag to change FWHM. Hold Ctrl for a fixed width.</source>
@@ -6400,6 +6595,10 @@ Casilla: incluye esta función en el modelo y el ajuste. Desmárcala para exclui
     <message>
         <source>{plugin} — manual unavailable</source>
         <translation>{plugin} — manual no disponible</translation>
+    </message>
+    <message>
+        <source>The project changed while {action} was running. The changes made to the plugin&apos;s own copy of the project were not applied; run the action again.</source>
+        <translation>El proyecto cambió mientras se ejecutaba {action}. Los cambios hechos en la copia del proyecto usada por el plugin no se aplicaron; ejecute de nuevo la acción.</translation>
     </message>
     <message>
         <source>Some plugins are disabled. CurveMole can be used normally.
@@ -6490,6 +6689,10 @@ CurveMole aplica esta lista como comprobación de seguridad, no como un entorno 
     <message>
         <source>Choose at least one spectrum.</source>
         <translation>Elige al menos un espectro.</translation>
+    </message>
+    <message>
+        <source>The plugin service &apos;{name}&apos; was called from a worker thread. Call it on the GUI thread, for example from a slot connected to a signal of the worker.</source>
+        <translation>El servicio de plugins &apos;{name}&apos; se llamó desde un hilo secundario. Llámelo desde el hilo de la interfaz, por ejemplo desde un slot conectado a una señal del hilo secundario.</translation>
     </message>
     <message>
         <source>The requested mask no longer exists.</source>
@@ -6889,6 +7092,17 @@ Abrirlo puede usar mucha más memoria, ralentizar tu ordenador o agotar la memor
 ¿Intentar abrirlo de todos modos? La integridad del archivo y la validación estructural seguirán activadas.</translation>
     </message>
     <message>
+        <source>Damaged project</source>
+        <translation>Proyecto dañado</translation>
+    </message>
+    <message numerus="yes">
+        <source>The project was opened read-only without %n damaged item(s). Check the list before using the results.</source>
+        <translation>
+            <numerusform>(plural) El proyecto se ha abierto en modo de solo lectura sin %n elemento dañado. / … sin %n elementos dañados. Revise la lista antes de usar los resultados.</numerusform>
+            <numerusform>(plural) El proyecto se ha abierto en modo de solo lectura sin %n elemento dañado. / … sin %n elementos dañados. Revise la lista antes de usar los resultados.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Unsaved changes</source>
         <translation>Cambios sin guardar</translation>
     </message>
@@ -6929,16 +7143,22 @@ Abrirlo puede usar mucha más memoria, ralentizar tu ordenador o agotar la memor
         <translation>El control del proyecto se transfirió a este ordenador.</translation>
     </message>
     <message>
-        <source>Project is already open elsewhere; opened read-only.</source>
-        <translation>El proyecto ya está abierto en otro lugar; se abrió en solo lectura.</translation>
-    </message>
-    <message>
         <source>Control requested; waiting for the other computer.</source>
         <translation>Control solicitado; esperando al otro ordenador.</translation>
     </message>
     <message>
         <source>Open project</source>
         <translation>Abrir el proyecto</translation>
+    </message>
+    <message>
+        <source>This project is damaged and cannot be opened normally:
+{error}
+
+Open what can still be read? The recovered project is read-only: check it, then use Save As to keep it. The damaged file is not changed.</source>
+        <translation>Este proyecto está dañado y no se puede abrir normalmente:
+{error}
+
+¿Abrir lo que aún se puede leer? El proyecto recuperado es de solo lectura: compruébelo y use Guardar como para conservarlo. El archivo dañado no se modifica.</translation>
     </message>
     <message>
         <source>Recovery backup cleanup</source>
@@ -6962,6 +7182,14 @@ Abrirlo puede usar mucha más memoria, ralentizar tu ordenador o agotar la memor
     <message>
         <source>Project control was transferred. Save As to keep your work.</source>
         <translation>El control del proyecto se transfirió. Usa Guardar como para conservar tu trabajo.</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written; project opened read-only.</source>
+        <translation>No se puede escribir en esta carpeta; proyecto abierto en modo de solo lectura.</translation>
+    </message>
+    <message>
+        <source>Project is already open elsewhere; opened read-only.</source>
+        <translation>El proyecto ya está abierto en otro lugar; se abrió en solo lectura.</translation>
     </message>
     <message>
         <source>Project open on another computer</source>
@@ -7220,6 +7448,10 @@ How many should be added?</source>
         <translation>Decidir más tarde</translation>
     </message>
     <message>
+        <source>{name} — backup {index} (newest) (unreadable)</source>
+        <translation>{name} — copia de seguridad {index} (más reciente) (ilegible)</translation>
+    </message>
+    <message>
         <source>Delete recovery copies</source>
         <translation>Eliminar copias de recuperación</translation>
     </message>
@@ -7243,12 +7475,20 @@ How many should be added?</source>
         <translation>Copias</translation>
     </message>
     <message>
+        <source>{name} — backup {index} (newest)</source>
+        <translation>{name} — copia de seguridad {index} (más reciente)</translation>
+    </message>
+    <message>
         <source>No recovery copies selected.</source>
         <translation>No hay copias de recuperación seleccionadas.</translation>
     </message>
     <message>
-        <source>{name} — backup {index} (newest) (unreadable)</source>
-        <translation>{name} — copia de seguridad {index} (más reciente) (ilegible)</translation>
+        <source>{name} — backup {index} (unreadable)</source>
+        <translation>{name} — copia de seguridad {index} (ilegible)</translation>
+    </message>
+    <message>
+        <source>{name} — backup {index}</source>
+        <translation>{name} — copia de seguridad {index}</translation>
     </message>
     <message>
         <source>Restore &quot;{source}&quot; from &quot;{backup}&quot;?
@@ -7261,18 +7501,6 @@ El proyecto original no se sobrescribirá. Decidir más tarde conserva esta prop
     <message>
         <source>Recovery cleanup failed</source>
         <translation>Falló la limpieza de recuperación</translation>
-    </message>
-    <message>
-        <source>{name} — backup {index} (newest)</source>
-        <translation>{name} — copia de seguridad {index} (más reciente)</translation>
-    </message>
-    <message>
-        <source>{name} — backup {index} (unreadable)</source>
-        <translation>{name} — copia de seguridad {index} (ilegible)</translation>
-    </message>
-    <message>
-        <source>{name} — backup {index}</source>
-        <translation>{name} — copia de seguridad {index}</translation>
     </message>
     <message>
         <source>{name} — backup {index} — {date}</source>
@@ -7293,6 +7521,14 @@ El proyecto original no se sobrescribirá. Decidir más tarde conserva esta prop
     <message>
         <source>No automatically named functions have sortable parameters.</source>
         <translation>Ninguna función con nombre automático tiene parámetros ordenables.</translation>
+    </message>
+    <message>
+        <source>Replace existing file?</source>
+        <translation>¿Reemplazar el archivo existente?</translation>
+    </message>
+    <message>
+        <source>“{name}” already exists in this folder. Replace it?</source>
+        <translation>«{name}» ya existe en esta carpeta. ¿Reemplazarlo?</translation>
     </message>
     <message>
         <source>Sequential propagation</source>
@@ -7743,16 +7979,16 @@ El proyecto original no se sobrescribirá. Decidir más tarde conserva esta prop
         <translation>Tolerancia de parámetros (xatol)</translation>
     </message>
     <message>
-        <source>Absolute simplex parameter convergence tolerance.</source>
-        <translation>Tolerancia absoluta de convergencia de parámetros del símplex.</translation>
+        <source>Simplex parameter tolerance, relative to each parameter&apos;s scale.</source>
+        <translation>Tolerancia del símplex en los parámetros, relativa a la escala de cada parámetro.</translation>
     </message>
     <message>
         <source>Objective tolerance (fatol)</source>
         <translation>Tolerancia del objetivo (fatol)</translation>
     </message>
     <message>
-        <source>Absolute simplex objective convergence tolerance.</source>
-        <translation>Tolerancia absoluta de convergencia del objetivo del símplex.</translation>
+        <source>Simplex objective tolerance, on residuals divided by the data range.</source>
+        <translation>Tolerancia del símplex en el objetivo, con los residuos divididos por el rango de los datos.</translation>
     </message>
     <message>
         <source>Adaptive simplex</source>
@@ -8000,6 +8236,14 @@ El proyecto original no se sobrescribirá. Decidir más tarde conserva esta prop
         <translation>La verosimilitud perfilada requiere un ajuste independiente de un solo espectro.</translation>
     </message>
     <message>
+        <source>Profile limits must be numeric, or blank for automatic.</source>
+        <translation>Los límites del perfil deben ser numéricos, o estar en blanco para la elección automática.</translation>
+    </message>
+    <message>
+        <source>The profile limits do not contain the fitted value {value} of {parameter}. Change or clear them.</source>
+        <translation>Los límites del perfil no contienen el valor ajustado {value} de {parameter}. Cámbielos o bórrelos.</translation>
+    </message>
+    <message>
         <source>An estimated background was subtracted from {spectra}.</source>
         <translation>Se restó un fondo estimado de {spectra}.</translation>
     </message>
@@ -8008,8 +8252,8 @@ El proyecto original no se sobrescribirá. Decidir más tarde conserva esta prop
         <translation>Ajustes adaptativos de incertidumbre</translation>
     </message>
     <message>
-        <source>Profile limits must be numeric, or blank for automatic.</source>
-        <translation>Los límites del perfil deben ser numéricos, o estar en blanco para la elección automática.</translation>
+        <source>Gaussian priors not used, because their parameter is fixed, disabled or deleted: {parameters}.</source>
+        <translation>Priors gaussianos no usados, porque su parámetro está fijo, desactivado o eliminado: {parameters}.</translation>
     </message>
     <message>
         <source>Joint fitting is unavailable.</source>
@@ -8060,10 +8304,6 @@ El proyecto original no se sobrescribirá. Decidir más tarde conserva esta prop
         <translation>Evaluación</translation>
     </message>
     <message>
-        <source>{method} · {confidence:.1%} confidence</source>
-        <translation>{method} · confianza {confidence:.1%}</translation>
-    </message>
-    <message>
         <source>{summary} · {samples} posterior samples · {walkers} walkers × {steps} steps</source>
         <translation>{summary} · {samples} muestras posteriores · {walkers} walkers × {steps} pasos</translation>
     </message>
@@ -8074,6 +8314,14 @@ El proyecto original no se sobrescribirá. Decidir más tarde conserva esta prop
     <message>
         <source>No recorded result for this spectrum and method. Run an analysis.</source>
         <translation>No hay resultado registrado para este espectro y método. Ejecuta un análisis.</translation>
+    </message>
+    <message>
+        <source>{method} · {confidence:.1%} credible intervals</source>
+        <translation>{method} · intervalos de credibilidad del {confidence:.1%}</translation>
+    </message>
+    <message>
+        <source>{method} · {confidence:.1%} confidence</source>
+        <translation>{method} · confianza {confidence:.1%}</translation>
     </message>
     <message>
         <source>Uncertainty analysis failed: {message}
@@ -8130,6 +8378,10 @@ Se conservó el resultado completado anterior: {summary}</translation>
         <translation>Procesos trabajadores: {workers}</translation>
     </message>
     <message>
+        <source>Block length: {length} ({rule})</source>
+        <translation>Longitud de bloque: {length} ({rule})</translation>
+    </message>
+    <message>
         <source>Replica timeout: {seconds:g} seconds</source>
         <translation>Tiempo límite por réplica: {seconds:g} segundos</translation>
     </message>
@@ -8140,6 +8392,10 @@ Se conservó el resultado completado anterior: {summary}</translation>
     <message>
         <source>Stop reason: {reason}</source>
         <translation>Motivo de detención: {reason}</translation>
+    </message>
+    <message>
+        <source>Likelihood with X uncertainties: {likelihood}</source>
+        <translation>Verosimilitud con incertidumbres de X: {likelihood}</translation>
     </message>
     <message>
         <source>No reasons were recorded.</source>
@@ -8176,6 +8432,10 @@ Se conservó el resultado completado anterior: {summary}</translation>
     <message>
         <source>Checkpoint: {successful} successful / {attempts} attempts; largest endpoint change: {change} (fraction of interval width); stable checks: {stable}</source>
         <translation>Punto de control: {successful} exitosas / {attempts} intentos; mayor cambio de extremo: {change} (fracción de la anchura del intervalo); comprobaciones estables: {stable}</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>Deshacer</translation>
     </message>
     <message>
         <source>Undo {action}</source>
@@ -8354,6 +8614,10 @@ Se conservó el resultado completado anterior: {summary}</translation>
         <translation>La versión no tiene un resumen SHA-256 compatible. Descárgala manualmente desde la página de la versión.</translation>
     </message>
     <message>
+        <source>The downloaded update failed SHA-256 verification.</source>
+        <translation>La actualización descargada no superó la verificación SHA-256.</translation>
+    </message>
+    <message>
         <source>The downloaded update does not have the size the release declares.</source>
         <translation>La actualización descargada no tiene el tamaño que declara la versión.</translation>
     </message>
@@ -8368,10 +8632,6 @@ Se conservó el resultado completado anterior: {summary}</translation>
     <message>
         <source>CurveMole is up to date. Installed version: {version}</source>
         <translation>CurveMole está actualizado. Versión instalada: {version}</translation>
-    </message>
-    <message>
-        <source>The downloaded update failed SHA-256 verification.</source>
-        <translation>La actualización descargada no superó la verificación SHA-256.</translation>
     </message>
     <message>
         <source>Installed CurveMole {version}: {destination}; removed {previous}</source>
@@ -8392,6 +8652,10 @@ Se conservó el resultado completado anterior: {summary}</translation>
     <message>
         <source>The new CurveMole executable is verified and ready. CurveMole will close, remove all older Windows executables from this folder, and start the new version.</source>
         <translation>El nuevo ejecutable de CurveMole está verificado y listo. CurveMole se cerrará, quitará todos los ejecutables Windows anteriores de esta carpeta e iniciará la nueva versión.</translation>
+    </message>
+    <message>
+        <source>CurveMole was not closed, so the update was not installed.</source>
+        <translation>CurveMole no se cerró, por lo que la actualización no se instaló.</translation>
     </message>
     <message>
         <source>The verified CurveMole installer will now open. The existing portable copy is not deleted automatically.</source>

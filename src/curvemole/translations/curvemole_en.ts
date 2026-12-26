@@ -372,19 +372,8 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Waterfall</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Import a spectrum before estimating its background.</source>
         <translation type="unfinished"></translation>
-    </message>
-    <message numerus="yes">
-        <source>Automatic background added to %n spectrum/spectra.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
-        </translation>
     </message>
     <message>
         <source>The selected spectra have no automatic background to recompute.</source>
@@ -403,7 +392,34 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Warning: {message}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Automatic background added to %n spectrum/spectra.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Preview on: {name}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>⚠ This spectrum already has the active background {names}. The estimate covers the whole background, so together they count it twice: disable or delete the existing one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>⚠ Other chosen spectra with an active background: {count}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Another background is active in {spectra}: together they count it twice.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The replaced background was disabled in {spectra} and stays disabled.</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -423,15 +439,23 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{name}: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Automatic background added to %n spectrum/spectra; check the result:
+{notes}</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
         <source>‘{name}’ ({method}) was estimated on different data; adding replaces it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>This spectrum already has ‘{name}’ ({method}).</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>{name}: {error}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -497,15 +521,23 @@ Choose a YAML automation on first run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>No output files configured in this automation.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>The automation process terminated unexpectedly.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Processed spectra: {count}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>No output files configured in this automation.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Warnings: {count}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>WARNING: {message}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -596,14 +628,6 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&amp;View</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Read-only project</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Select at least one background function.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -620,7 +644,7 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&amp;Data</source>
+        <source>Waterfall</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -752,6 +776,115 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
     </message>
     <message>
         <source>{function} — {operator} (disabled)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uncertainty analysed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Uncertainty analysis outdated</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{state}  ·  ⚠ Uncertainty analysis failed (timeout)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{state}  ·  ⚠ Uncertainty analysis failed</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Fit covariance</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Saved uncertainty analyses: {methods}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Separate uncertainty analysis</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>⚠ Uncertainty warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merge selected series into</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Merge series into</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Selected uncertainty method: {method}.
+{details}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{state}  ·  {analysis_state}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Series / Curve</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{analysis_state}  ·  ⚠ Uncertainty warning</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Unnamed spectrum</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{method}: not analysed.
+{details}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Checked: show this spectrum in Overlay and Waterfall.
+Unchecked: hide it from these views without deleting its data or fit.
+Click the coloured square to choose the spectrum colour without changing visibility. Row highlighting selects spectra for operations; the checkbox controls visibility. Hidden spectra are excluded from fit plans. Up/Down navigation skips hidden spectra.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Function Builder</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Function added.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by {spectra}. Changing its formula changes these models and marks their fits as outdated. Undo restores the previous formula in the project. Change it?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Redefine function</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Function added and saved in the reusable library:
+{path}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by {spectra} with the parameters {parameters}. Choose another identifier for a function with different parameters.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -973,11 +1106,23 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Initialize from manually selected points on the graph</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>When enabled, click explicit graph points to initialize the function. Parameters created from those points are locked by default.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Spline x nodes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>For manual initialization, select nodes on the graph after pressing OK. Otherwise edit the node values below.</source>
+        <source>Separate the nodes with semicolons, for example 0; 2.5; 10. A comma inside a number is a decimal comma.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>For manual initialization, select nodes on the graph after pressing Add. Otherwise edit the node values below.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1443,6 +1588,13 @@ Are you sure? This will also unload all data in this series from the project. Th
         <source>Restore recommended solver and loss parameters. Keep the selected algorithm, loss, spectra and fit mode.</source>
         <translation type="unfinished"></translation>
     </message>
+    <message numerus="yes">
+        <source>%n ticked spectrum(s) of other series are hidden and will not be fitted: choose All series to include them.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
     <message>
         <source>Use</source>
         <translation type="unfinished"></translation>
@@ -1572,7 +1724,19 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>⚠ The algorithm “{solver}” used before is not available (is its plugin enabled?): “{replacement}” is selected instead.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Fit plan</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The spectrum weight of “{name}” must be finite and positive.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Spectrum weight of “{name}”: {error}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1812,6 +1976,10 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Take the prior from an independent source: a calibration, another measurement or the literature. A value and error fitted to these same data would count the data twice and make the uncertainties too small.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Save PNG…</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1941,10 +2109,6 @@ Trust and execute this plugin now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Plugin panel was already closed.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Apply alternative minimum</source>
         <translation type="unfinished"></translation>
     </message>
@@ -1962,6 +2126,10 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Each row is a distinct local minimum found by the global search, best first. Highlighted rows fit the data about as well as the best one although their parameters are clearly different: the data may not decide between these solutions. Applying a minimum sets its parameter values (Undo restores the previous values); refit with a local solver to update errors and statistics.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>⚠ The data or the model have changed since this fit: these minima may no longer apply.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2069,6 +2237,32 @@ Trust and execute this plugin now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Exporting analysis…</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Exporting {file}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>Ignored %n other project(s): only one project can be open at a time.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The project was not opened, so %n data file(s) were not imported.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Open files</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2171,10 +2365,6 @@ Trust and execute this plugin now?</source>
         </translation>
     </message>
     <message>
-        <source>WARNING: {message}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>CSV (*.csv)</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2196,6 +2386,10 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Fit statistics exported to {path}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The chosen X and Y columns contain no numeric pairs. Check the column numbers.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2238,7 +2432,7 @@ Trust and execute this plugin now?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Columns (1-based; SPE: wavelength, intensity)</source>
+        <source>Columns of text tables (1-based)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2311,6 +2505,10 @@ WARNING: {issues}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Used for text tables and worksheets. Instrument formats, SPE included, use their own axes and import every spectrum.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Closing this panel keeps import running. Use Stop to end the session.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2372,6 +2570,14 @@ WARNING: {issues}</source>
     </message>
     <message>
         <source>{file}: {error} — retry after correcting the file/settings.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder is available again: {folder}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder is not available: {folder}. The import resumes when it is back.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2829,46 +3035,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Uncertainty analysed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Uncertainty analysis outdated</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>{state}  ·  ⚠ Uncertainty analysis failed (timeout)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>{state}  ·  ⚠ Uncertainty analysis failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Fit covariance</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Saved uncertainty analyses: {methods}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Separate uncertainty analysis</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>⚠ Uncertainty warning</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Merge selected series into</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Merge series into</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Ready</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2906,10 +3072,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Diagnostics</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Function Builder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2974,10 +3136,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Quit</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Undo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3156,11 +3314,19 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>&amp;Data</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>&amp;Model</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>&amp;Fit</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3300,6 +3466,10 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Rename series</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>🔒 This parameter is fixed. Hold Ctrl and drag to change the fixed value.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3309,27 +3479,6 @@ Frame only unmasked experimental data.</source>
     </message>
     <message>
         <source> [read-only]</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Selected uncertainty method: {method}.
-{details}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>{state}  ·  {analysis_state}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Visible</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Series / Curve</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>State</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
@@ -3476,10 +3625,6 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Rename series</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Task cancelled; the previous valid result was retained.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3493,6 +3638,10 @@ Frame only unmasked experimental data.</source>
     </message>
     <message>
         <source>Stop or wait for the running fit or analysis before editing.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Read-only project</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3516,14 +3665,6 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{analysis_state}  ·  ⚠ Uncertainty warning</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Unnamed spectrum</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3532,7 +3673,7 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>CurveMole will overwrite only files previously recorded as belonging to this project export. Unrelated files will be preserved. Continue?</source>
+        <source>CurveMole will overwrite only files previously recorded as belonging to this project export, and remove those that are no longer part of it if nobody has modified them. Unrelated files will be preserved. Continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3549,10 +3690,6 @@ Frame only unmasked experimental data.</source>
     </message>
     <message>
         <source>Place peak</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Place spline background</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3605,11 +3742,6 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{method}: not analysed.
-{details}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Scroll tabs left</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3622,6 +3754,10 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Export cancelled. No file was changed.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Export analysis</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3630,11 +3766,15 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Click the peak centre and drag horizontally to set its initial FWHM.</source>
+        <source>Select explicit graph points, then press Finish. The resulting parameters will be locked by default.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Click background points anywhere on the graph, including masked regions; finish after at least two points. Spline nodes are locked by default.</source>
+        <source>Manual-point initialization</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Place spline background</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3655,13 +3795,11 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Checked: show this spectrum in Overlay and Waterfall.
-Unchecked: hide it from these views without deleting its data or fit.
-Click the coloured square to choose the spectrum colour without changing visibility. Row highlighting selects spectra for operations; the checkbox controls visibility. Hidden spectra are excluded from fit plans. Up/Down navigation skips hidden spectra.</source>
+        <source>Imported spectra contain duplicate identifiers.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Imported spectra contain duplicate identifiers.</source>
+        <source>Columns not present in the first file were not imported: {files}. Import these files separately to choose their columns.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3705,26 +3843,6 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Initialize from manually selected points on the graph</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>When enabled, click explicit graph points to initialize the function. Parameters created from those points are locked by default.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Use manual-point initialization by default</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Users can still override this in Add component. Manual-point initialization locks the resulting parameters by default.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Default insertion</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Place explicit points for {name}: {instruction}The mouse wheel zooms. The curve updates live. {progress}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3737,15 +3855,11 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Manual-point initialization</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Select explicit graph points, then press Finish. The resulting parameters will be locked by default.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Drag manual control point</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Drag manual control point and update background</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3934,14 +4048,6 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Delete the selected component? This action can be undone.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Delete the selected components? This action can be undone.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Reorder components</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3978,11 +4084,23 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Delete {function} from {spectrum}? This action can be undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Delete the selected components? This action can be undone.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Mark background</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Unmark background</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4080,6 +4198,20 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Spectrum description</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Number not accepted</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Enter a number between {minimum} and {maximum}.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{problem}
+
+The field is back to {value}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4186,6 +4318,10 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Load formula</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose a spectrum…</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4407,6 +4543,10 @@ View options changes the display only.</source>
         </translation>
     </message>
     <message>
+        <source>Choose the operand spectrum.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Modifies the chosen spectra. The step is added to their history: it can be undone and the original data are kept.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4463,6 +4603,10 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>⚠ The operand “{name}” is also a spectrum to change: it is combined with itself.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Apply to {count} spectra</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4480,6 +4624,18 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>No fitted residuals are available.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Durbin–Watson statistic: {value}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Lag-1 autocorrelation: {value}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Potential outliers: {count}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4599,7 +4755,7 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra.</source>
+        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra. AIC, AICc and BIC use k + 1 when the noise scale is estimated from the residuals.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4615,7 +4771,7 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>χ²: sum of squared residuals weighted by the data uncertainties.</source>
+        <source>χ²: sum of squared residuals weighted by the data uncertainties. Without uncertainties it equals the RSS. After a fit with a robust loss it is still this sum, not the quantity that was minimised.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4750,6 +4906,18 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Use manual-point initialization by default</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Users can still override this in Add component. Manual-point initialization locks the resulting parameters by default.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Optional — only for peak functions. Assigning a meaning to parameters helps CurveMole place the peak correctly, initialise automatic peak searches, and interpret the function. Leave a role as Not specified when it is not applicable.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Validate formula</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4770,11 +4938,19 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Default insertion</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Formula in x</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Detected parameters</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Peak parameter roles</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4786,11 +4962,19 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Meaning for CurveMole</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Choose either a Peak height parameter or a Peak area / integral parameter, not both.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Enter an identifier.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Function added.</source>
+        <source>The role &apos;{role}&apos; is assigned to more than one parameter: {first}, {second}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5025,15 +5209,19 @@ View options changes the display only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours predictive accuracy, BIC parsimony.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Data</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>{verdict} {caveat}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>“{name}” is preferred by BIC (weight {bic}); {criterion} is defined for fewer than two candidates and ranks none of them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours predictive accuracy, BIC parsimony.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5276,6 +5464,10 @@ Saved: {created}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Enter a valid number.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Click to choose the displayed uncertainty. {details}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5294,15 +5486,15 @@ Row highlighting selects functions for editing. Changing a selected checkbox app
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Background components support Add or Subtract only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Linked (advanced) → {source}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>% of the source&apos;s absolute value</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Enter a valid number.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5574,6 +5766,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>X error model</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Confidence level</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5599,6 +5795,14 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Automatic samples a common noise scale factor when the fit estimated the noise level from its residuals, and uses the errors as given when they are calibrated.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Classical (measured X)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Berkson (nominal X)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5634,6 +5838,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Run a Bayesian MCMC analysis of this spectrum first.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{parameter} — not free: this prior is not used</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -5781,6 +5989,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{function}  — outside the values this function allows</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Parameter bounds and links</source>
         <translation type="unfinished"></translation>
     </message>
@@ -5893,36 +6105,15 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>⚠ The source of this link no longer exists ({path}). Choose a new source or remove the link.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Keeps {spectrum} as its source, including after copying the functions.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Ambiguous parameter name &apos;{name}&apos;. Use Add to select the exact function and spectrum.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Optional — only for peak functions. Assigning a meaning to parameters helps CurveMole place the peak correctly, initialise automatic peak searches, and interpret the function. Leave a role as Not specified when it is not applicable.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Peak parameter roles</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Choose either a Peak height parameter or a Peak area / integral parameter, not both.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Meaning for CurveMole</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Function added and saved in the reusable library:
-{path}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The role &apos;{role}&apos; is assigned to more than one parameter: {first}, {second}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6006,10 +6197,6 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Show component labels</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6043,6 +6230,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Y offset:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The peak was not moved: the background cannot be evaluated at this position.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6266,15 +6457,15 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The point was not placed: the background cannot be evaluated at this position.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Drag peak centre/height. Hold Ctrl to change a fixed value.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Import data to begin</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>Drag an unlocked spline y node. Fixed nodes stay locked unless Ctrl is held; the x position always remains fixed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6343,6 +6534,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>{plugin} — manual unavailable</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The project changed while {action} was running. The changes made to the plugin&apos;s own copy of the project were not applied; run the action again.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6428,6 +6623,10 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Choose at least one spectrum.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The plugin service &apos;{name}&apos; was called from a worker thread. Call it on the GUI thread, for example from a slot connected to a signal of the worker.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6802,6 +7001,17 @@ Try opening it anyway? File integrity and structural validation will remain enab
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Damaged project</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <source>The project was opened read-only without %n damaged item(s). Check the list before using the results.</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Unsaved changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -6842,15 +7052,18 @@ Try opening it anyway? File integrity and structural validation will remain enab
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Project is already open elsewhere; opened read-only.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Control requested; waiting for the other computer.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Open project</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This project is damaged and cannot be opened normally:
+{error}
+
+Open what can still be read? The recovered project is read-only: check it, then use Save As to keep it. The damaged file is not changed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6874,6 +7087,14 @@ Try opening it anyway? File integrity and structural validation will remain enab
     </message>
     <message>
         <source>Project control was transferred. Save As to keep your work.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This folder cannot be written; project opened read-only.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Project is already open elsewhere; opened read-only.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7131,6 +7352,10 @@ How many should be added?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{name} — backup {index} (newest) (unreadable)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Delete recovery copies</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7154,11 +7379,19 @@ How many should be added?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{name} — backup {index} (newest)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>No recovery copies selected.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{name} — backup {index} (newest) (unreadable)</source>
+        <source>{name} — backup {index} (unreadable)</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{name} — backup {index}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7169,18 +7402,6 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Recovery cleanup failed</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>{name} — backup {index} (newest)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>{name} — backup {index} (unreadable)</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>{name} — backup {index}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7201,6 +7422,14 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>No automatically named functions have sortable parameters.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Replace existing file?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>“{name}” already exists in this folder. Replace it?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7652,7 +7881,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Absolute simplex parameter convergence tolerance.</source>
+        <source>Simplex parameter tolerance, relative to each parameter&apos;s scale.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7660,7 +7889,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Absolute simplex objective convergence tolerance.</source>
+        <source>Simplex objective tolerance, on residuals divided by the data range.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7909,6 +8138,14 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Profile limits must be numeric, or blank for automatic.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The profile limits do not contain the fitted value {value} of {parameter}. Change or clear them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>An estimated background was subtracted from {spectra}.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7917,7 +8154,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Profile limits must be numeric, or blank for automatic.</source>
+        <source>Gaussian priors not used, because their parameter is fixed, disabled or deleted: {parameters}.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -7969,10 +8206,6 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>{method} · {confidence:.1%} confidence</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>{summary} · {samples} posterior samples · {walkers} walkers × {steps} steps</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7982,6 +8215,14 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>No recorded result for this spectrum and method. Run an analysis.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{method} · {confidence:.1%} credible intervals</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>{method} · {confidence:.1%} confidence</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8038,6 +8279,10 @@ Previous completed result retained: {summary}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Block length: {length} ({rule})</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Replica timeout: {seconds:g} seconds</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8047,6 +8292,10 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>Stop reason: {reason}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Likelihood with X uncertainties: {likelihood}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8083,6 +8332,10 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>Checkpoint: {successful} successful / {attempts} attempts; largest endpoint change: {change} (fraction of interval width); stable checks: {stable}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Undo</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8262,6 +8515,10 @@ Previous completed result retained: {summary}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The downloaded update failed SHA-256 verification.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>The downloaded update does not have the size the release declares.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -8275,10 +8532,6 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>CurveMole is up to date. Installed version: {version}</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>The downloaded update failed SHA-256 verification.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8299,6 +8552,10 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>The new CurveMole executable is verified and ready. CurveMole will close, remove all older Windows executables from this folder, and start the new version.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>CurveMole was not closed, so the update was not installed.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

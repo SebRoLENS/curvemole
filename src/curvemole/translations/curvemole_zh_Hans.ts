@@ -372,18 +372,8 @@
         <translation>数据范围结束</translation>
     </message>
     <message>
-        <source>Waterfall</source>
-        <translation>瀑布图</translation>
-    </message>
-    <message>
         <source>Import a spectrum before estimating its background.</source>
         <translation>请先导入光谱，再估计其本底。</translation>
-    </message>
-    <message numerus="yes">
-        <source>Automatic background added to %n spectrum/spectra.</source>
-        <translation>
-            <numerusform>已为 %n 个光谱添加自动本底。</numerusform>
-        </translation>
     </message>
     <message>
         <source>The selected spectra have no automatic background to recompute.</source>
@@ -402,8 +392,34 @@
         <translation>本底预览</translation>
     </message>
     <message>
+        <source>Warning: {message}</source>
+        <translation>警告：{message}</translation>
+    </message>
+    <message numerus="yes">
+        <source>Automatic background added to %n spectrum/spectra.</source>
+        <translation>
+            <numerusform>已为 %n 个光谱添加自动本底。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Preview on: {name}</source>
         <translation>预览对象：{name}</translation>
+    </message>
+    <message>
+        <source>⚠ This spectrum already has the active background {names}. The estimate covers the whole background, so together they count it twice: disable or delete the existing one.</source>
+        <translation>⚠ 此谱图已有启用的背景 {names}。该估计涵盖全部背景，因此两者会重复计算：请停用或删除现有背景。</translation>
+    </message>
+    <message>
+        <source>⚠ Other chosen spectra with an active background: {count}.</source>
+        <translation>⚠ 其他所选谱图中已有启用背景的数量：{count}。</translation>
+    </message>
+    <message>
+        <source>Another background is active in {spectra}: together they count it twice.</source>
+        <translation>{spectra} 中还有另一个启用的背景：两者会重复计算。</translation>
+    </message>
+    <message>
+        <source>The replaced background was disabled in {spectra} and stays disabled.</source>
+        <translation>{spectra} 中被替换的背景原已停用，现仍保持停用。</translation>
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra; some failed:
@@ -422,16 +438,24 @@
         <translation>“{name}”（{method}）已被扣除；新本底将添加在其旁边。</translation>
     </message>
     <message>
+        <source>{name}: {error}</source>
+        <translation>{name}：{error}</translation>
+    </message>
+    <message numerus="yes">
+        <source>Automatic background added to %n spectrum/spectra; check the result:
+{notes}</source>
+        <translation>
+            <numerusform>已为 %n 个光谱添加自动背景；请检查结果：
+{notes}</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>‘{name}’ ({method}) was estimated on different data; adding replaces it.</source>
         <translation>“{name}”（{method}）是在不同数据上估计的；添加将替换它。</translation>
     </message>
     <message>
         <source>This spectrum already has ‘{name}’ ({method}).</source>
         <translation>此光谱已有“{name}”（{method}）。</translation>
-    </message>
-    <message>
-        <source>{name}: {error}</source>
-        <translation>{name}：{error}</translation>
     </message>
     <message>
         <source>‘{name}’ in {spectrum} has been subtracted; revert it first.</source>
@@ -498,16 +522,24 @@ Choose a YAML automation on first run</source>
         <translation>拟合未收敛。请查看其结果。</translation>
     </message>
     <message>
-        <source>No output files configured in this automation.</source>
-        <translation>此自动化未配置输出文件。</translation>
-    </message>
-    <message>
         <source>The automation process terminated unexpectedly.</source>
         <translation>自动化进程意外终止。</translation>
     </message>
     <message>
         <source>Processed spectra: {count}</source>
         <translation>已处理光谱：{count}</translation>
+    </message>
+    <message>
+        <source>No output files configured in this automation.</source>
+        <translation>此自动化未配置输出文件。</translation>
+    </message>
+    <message>
+        <source>Warnings: {count}</source>
+        <translation>警告：{count}</translation>
+    </message>
+    <message>
+        <source>WARNING: {message}</source>
+        <translation>警告：{message}</translation>
     </message>
     <message>
         <source>Recovery saved: {name}</source>
@@ -596,14 +628,6 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
         <translation>选择一个或多个先前被“扣除本底”更改过的光谱，并恢复其扣除前的数据。其他变换将保留。</translation>
     </message>
     <message>
-        <source>&amp;View</source>
-        <translation>视图(&amp;V)</translation>
-    </message>
-    <message>
-        <source>Read-only project</source>
-        <translation>只读项目</translation>
-    </message>
-    <message>
         <source>Select at least one background function.</source>
         <translation>请至少选择一个本底函数。</translation>
     </message>
@@ -620,8 +644,8 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
         <translation>已标记的本底包含无效值；没有光谱被更改。</translation>
     </message>
     <message>
-        <source>&amp;Data</source>
-        <translation>数据(&amp;D)</translation>
+        <source>Waterfall</source>
+        <translation>瀑布图</translation>
     </message>
     <message>
         <source>The background returned invalid values.</source>
@@ -752,6 +776,120 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
     <message>
         <source>{function} — {operator} (disabled)</source>
         <translation>{function} — {operator}（已禁用）</translation>
+    </message>
+    <message>
+        <source>Uncertainty analysed</source>
+        <translation>已分析不确定度</translation>
+    </message>
+    <message>
+        <source>Uncertainty analysis outdated</source>
+        <translation>不确定度分析已过时</translation>
+    </message>
+    <message>
+        <source>{state}  ·  ⚠ Uncertainty analysis failed (timeout)</source>
+        <translation>{state}  ·  ⚠ 不确定度分析失败（超时）</translation>
+    </message>
+    <message>
+        <source>{state}  ·  ⚠ Uncertainty analysis failed</source>
+        <translation>{state}  ·  ⚠ 不确定度分析失败</translation>
+    </message>
+    <message>
+        <source>Fit covariance</source>
+        <translation>拟合协方差</translation>
+    </message>
+    <message>
+        <source>Saved uncertainty analyses: {methods}</source>
+        <translation>已保存的不确定度分析：{methods}</translation>
+    </message>
+    <message>
+        <source>Separate uncertainty analysis</source>
+        <translation>单独的不确定度分析</translation>
+    </message>
+    <message>
+        <source>⚠ Uncertainty warning</source>
+        <translation>⚠ 不确定度警告</translation>
+    </message>
+    <message>
+        <source>Merge selected series into</source>
+        <translation>将所选系列合并到</translation>
+    </message>
+    <message>
+        <source>Merge series into</source>
+        <translation>将系列合并到</translation>
+    </message>
+    <message>
+        <source>Selected uncertainty method: {method}.
+{details}</source>
+        <translation>所选不确定度方法：{method}。
+{details}</translation>
+    </message>
+    <message>
+        <source>{state}  ·  {analysis_state}</source>
+        <translation>{state}  ·  {analysis_state}</translation>
+    </message>
+    <message>
+        <source>Visible</source>
+        <translation>可见</translation>
+    </message>
+    <message>
+        <source>Series / Curve</source>
+        <translation>系列 / 曲线</translation>
+    </message>
+    <message>
+        <source>State</source>
+        <translation>状态</translation>
+    </message>
+    <message>
+        <source>{analysis_state}  ·  ⚠ Uncertainty warning</source>
+        <translation>{analysis_state}  ·  ⚠ 不确定度警告</translation>
+    </message>
+    <message>
+        <source>Unnamed spectrum</source>
+        <translation>未命名光谱</translation>
+    </message>
+    <message>
+        <source>{method}: not analysed.
+{details}</source>
+        <translation>{method}：未分析。
+{details}</translation>
+    </message>
+    <message>
+        <source>Checked: show this spectrum in Overlay and Waterfall.
+Unchecked: hide it from these views without deleting its data or fit.
+Click the coloured square to choose the spectrum colour without changing visibility. Row highlighting selects spectra for operations; the checkbox controls visibility. Hidden spectra are excluded from fit plans. Up/Down navigation skips hidden spectra.</source>
+        <translation>勾选：在叠加图和瀑布图中显示此光谱。
+未勾选：从这些视图中隐藏它，但不删除其数据或拟合。
+单击彩色方块可选择光谱颜色而不改变可见性。行高亮选择要操作的光谱；复选框控制可见性。隐藏的光谱从拟合计划中排除。上/下导航会跳过隐藏的光谱。</translation>
+    </message>
+    <message>
+        <source>Function Builder</source>
+        <translation>函数构建器</translation>
+    </message>
+    <message>
+        <source>Function added.</source>
+        <translation>已添加函数。</translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by {spectra}. Changing its formula changes these models and marks their fits as outdated. Undo restores the previous formula in the project. Change it?</source>
+        <translation>{spectra} 使用了 &apos;{function}&apos;。更改其公式会改变这些模型，并将其拟合标记为已过时。撤销可在项目中恢复之前的公式。要更改吗？</translation>
+    </message>
+    <message>
+        <source>Redefine function</source>
+        <translation>重新定义函数</translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
+        <translation>{spectra} 已保存的候选模型使用了 &apos;{function}&apos;。其结果对应当前公式：请为新公式选择其他标识符。</translation>
+    </message>
+    <message>
+        <source>Function added and saved in the reusable library:
+{path}</source>
+        <translation>函数已添加并保存在可复用库中：
+{path}</translation>
+    </message>
+    <message>
+        <source>&apos;{function}&apos; is used by {spectra} with the parameters {parameters}. Choose another identifier for a function with different parameters.</source>
+        <translation>{spectra} 使用了 &apos;{function}&apos;，其参数为 {parameters}。参数不同的函数请选择其他标识符。</translation>
     </message>
     <message>
         <source>Constrain changes to X, Y or both data coordinates.</source>
@@ -974,12 +1112,24 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation>将此函数标记为光谱本底的一部分。</translation>
     </message>
     <message>
+        <source>Initialize from manually selected points on the graph</source>
+        <translation>从图上手动选择的点初始化</translation>
+    </message>
+    <message>
+        <source>When enabled, click explicit graph points to initialize the function. Parameters created from those points are locked by default.</source>
+        <translation>启用时，单击明确的图上点以初始化函数。由这些点创建的参数默认锁定。</translation>
+    </message>
+    <message>
         <source>Spline x nodes</source>
         <translation>样条 x 节点</translation>
     </message>
     <message>
-        <source>For manual initialization, select nodes on the graph after pressing OK. Otherwise edit the node values below.</source>
-        <translation>如需手动初始化，请在按“确定”后在图上选择节点。否则请在下方编辑节点值。</translation>
+        <source>Separate the nodes with semicolons, for example 0; 2.5; 10. A comma inside a number is a decimal comma.</source>
+        <translation>请用分号分隔节点，例如 0; 2.5; 10。数字中的逗号表示小数点。</translation>
+    </message>
+    <message>
+        <source>For manual initialization, select nodes on the graph after pressing Add. Otherwise edit the node values below.</source>
+        <translation>如需手动初始化，请在按下“添加”后在图上选择节点。否则请在下方编辑节点值。</translation>
     </message>
     <message>
         <source>Function</source>
@@ -1443,6 +1593,12 @@ Are you sure? This will also unload all data in this series from the project. Th
         <source>Restore recommended solver and loss parameters. Keep the selected algorithm, loss, spectra and fit mode.</source>
         <translation>恢复推荐的求解器和损失参数。保留所选算法、损失、光谱和拟合模式。</translation>
     </message>
+    <message numerus="yes">
+        <source>%n ticked spectrum(s) of other series are hidden and will not be fitted: choose All series to include them.</source>
+        <translation>
+            <numerusform>其他系列中有 %n 个已勾选的光谱被隐藏，不会参与拟合：请选择“所有系列”以包含它们。</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Use</source>
         <translation>使用</translation>
@@ -1572,8 +1728,20 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation>强烈抑制非常大的残差；可能使优化更困难。</translation>
     </message>
     <message>
+        <source>⚠ The algorithm “{solver}” used before is not available (is its plugin enabled?): “{replacement}” is selected instead.</source>
+        <translation>⚠ 之前使用的算法“{solver}”不可用（其插件是否已启用？）：已改选“{replacement}”。</translation>
+    </message>
+    <message>
         <source>Fit plan</source>
         <translation>拟合计划</translation>
+    </message>
+    <message>
+        <source>The spectrum weight of “{name}” must be finite and positive.</source>
+        <translation>谱图“{name}”的权重必须为有限正数。</translation>
+    </message>
+    <message>
+        <source>Spectrum weight of “{name}”: {error}</source>
+        <translation>谱图“{name}”的权重：{error}</translation>
     </message>
     <message>
         <source>A linked parameter depends on another spectrum that is not selected. Select both the source and target spectra.</source>
@@ -1812,6 +1980,10 @@ Are you sure? This will also unload all data in this series from the project. Th
         <translation>每个参数在其界限内都有均匀先验。勾选一个参数可将其乘以具有给定均值和标准差的高斯先验，例如已校准的峰位置。先验随项目存储并记录在每次分析中。</translation>
     </message>
     <message>
+        <source>Take the prior from an independent source: a calibration, another measurement or the literature. A value and error fitted to these same data would count the data twice and make the uncertainties too small.</source>
+        <translation>请从独立来源获取先验：校准、其他测量或文献。使用对同一数据拟合得到的值和误差会将数据重复计算，使不确定度过小。</translation>
+    </message>
+    <message>
         <source>Save PNG…</source>
         <translation>保存 PNG…</translation>
     </message>
@@ -1954,10 +2126,6 @@ Trust and execute this plugin now?</source>
         <translation>插件已加载：{plugin}</translation>
     </message>
     <message>
-        <source>Plugin panel was already closed.</source>
-        <translation>插件面板已关闭。</translation>
-    </message>
-    <message>
         <source>Apply alternative minimum</source>
         <translation>应用备选极小值</translation>
     </message>
@@ -1976,6 +2144,10 @@ Trust and execute this plugin now?</source>
     <message>
         <source>Each row is a distinct local minimum found by the global search, best first. Highlighted rows fit the data about as well as the best one although their parameters are clearly different: the data may not decide between these solutions. Applying a minimum sets its parameter values (Undo restores the previous values); refit with a local solver to update errors and statistics.</source>
         <translation>每一行都是全局搜索找到的一个不同局部极小值，最佳的排在前面。高亮行对数据的拟合与最佳行大致相同，尽管其参数明显不同：数据可能无法在这些解之间作出判断。应用一个极小值会设置其参数值（撤销可恢复先前的值）；使用局部求解器重新拟合以更新误差和统计。</translation>
+    </message>
+    <message>
+        <source>⚠ The data or the model have changed since this fit: these minima may no longer apply.</source>
+        <translation>⚠ 此次拟合后数据或模型已更改：这些极小值可能不再适用。</translation>
     </message>
     <message>
         <source>Apply selected minimum</source>
@@ -2082,6 +2254,30 @@ Trust and execute this plugin now?</source>
         <translation>编辑函数点并更新本底</translation>
     </message>
     <message>
+        <source>Exporting analysis…</source>
+        <translation>正在导出分析…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Exporting {file}</source>
+        <translation>正在导出 {file}</translation>
+    </message>
+    <message numerus="yes">
+        <source>Ignored %n other project(s): only one project can be open at a time.</source>
+        <translation>
+            <numerusform>已忽略另外 %n 个项目：一次只能打开一个项目。</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>The project was not opened, so %n data file(s) were not imported.</source>
+        <translation>
+            <numerusform>项目未打开，因此未导入 %n 个数据文件。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Open files</source>
         <translation>打开文件</translation>
     </message>
@@ -2182,10 +2378,6 @@ Trust and execute this plugin now?</source>
         </translation>
     </message>
     <message>
-        <source>WARNING: {message}</source>
-        <translation>警告：{message}</translation>
-    </message>
-    <message>
         <source>CSV (*.csv)</source>
         <translation>CSV (*.csv)</translation>
     </message>
@@ -2208,6 +2400,10 @@ Trust and execute this plugin now?</source>
     <message>
         <source>Fit statistics exported to {path}.</source>
         <translation>拟合统计已导出到 {path}。</translation>
+    </message>
+    <message>
+        <source>The chosen X and Y columns contain no numeric pairs. Check the column numbers.</source>
+        <translation>所选的 X 和 Y 列不包含数值对。请检查列号。</translation>
     </message>
     <message>
         <source>File exceeds the 256 MiB automatic import limit.</source>
@@ -2248,8 +2444,8 @@ Trust and execute this plugin now?</source>
         <translation>自动工作流</translation>
     </message>
     <message>
-        <source>Columns (1-based; SPE: wavelength, intensity)</source>
-        <translation>列（从 1 开始；SPE：波长、强度）</translation>
+        <source>Columns of text tables (1-based)</source>
+        <translation>文本表格的列（从 1 开始）</translation>
     </message>
     <message>
         <source>Wait for stable file</source>
@@ -2322,6 +2518,10 @@ WARNING: {issues}</source>
 警告：{issues}</translation>
     </message>
     <message>
+        <source>Used for text tables and worksheets. Instrument formats, SPE included, use their own axes and import every spectrum.</source>
+        <translation>用于文本表格和工作表。仪器格式（包括 SPE）使用其自身的坐标轴并导入所有光谱。</translation>
+    </message>
+    <message>
         <source>Closing this panel keeps import running. Use Stop to end the session.</source>
         <translation>关闭此面板将保持导入运行。使用“停止”结束会话。</translation>
     </message>
@@ -2384,6 +2584,14 @@ WARNING: {issues}</source>
     <message>
         <source>{file}: {error} — retry after correcting the file/settings.</source>
         <translation>{file}：{error} — 修正文件/设置后重试。</translation>
+    </message>
+    <message>
+        <source>The folder is available again: {folder}</source>
+        <translation>文件夹已恢复可用：{folder}</translation>
+    </message>
+    <message>
+        <source>The folder is not available: {folder}. The import resumes when it is back.</source>
+        <translation>文件夹不可用：{folder}。恢复后将继续导入。</translation>
     </message>
     <message>
         <source>Multiply</source>
@@ -2842,46 +3050,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
         <translation>主题</translation>
     </message>
     <message>
-        <source>Uncertainty analysed</source>
-        <translation>已分析不确定度</translation>
-    </message>
-    <message>
-        <source>Uncertainty analysis outdated</source>
-        <translation>不确定度分析已过时</translation>
-    </message>
-    <message>
-        <source>{state}  ·  ⚠ Uncertainty analysis failed (timeout)</source>
-        <translation>{state}  ·  ⚠ 不确定度分析失败（超时）</translation>
-    </message>
-    <message>
-        <source>{state}  ·  ⚠ Uncertainty analysis failed</source>
-        <translation>{state}  ·  ⚠ 不确定度分析失败</translation>
-    </message>
-    <message>
-        <source>Fit covariance</source>
-        <translation>拟合协方差</translation>
-    </message>
-    <message>
-        <source>Saved uncertainty analyses: {methods}</source>
-        <translation>已保存的不确定度分析：{methods}</translation>
-    </message>
-    <message>
-        <source>Separate uncertainty analysis</source>
-        <translation>单独的不确定度分析</translation>
-    </message>
-    <message>
-        <source>⚠ Uncertainty warning</source>
-        <translation>⚠ 不确定度警告</translation>
-    </message>
-    <message>
-        <source>Merge selected series into</source>
-        <translation>将所选系列合并到</translation>
-    </message>
-    <message>
-        <source>Merge series into</source>
-        <translation>将系列合并到</translation>
-    </message>
-    <message>
         <source>Ready</source>
         <translation>就绪</translation>
     </message>
@@ -2920,10 +3088,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     <message>
         <source>Diagnostics</source>
         <translation>诊断</translation>
-    </message>
-    <message>
-        <source>Function Builder</source>
-        <translation>函数构建器</translation>
     </message>
     <message>
         <source>Uncertainty Analysis</source>
@@ -2988,10 +3152,6 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     <message>
         <source>Quit</source>
         <translation>退出</translation>
-    </message>
-    <message>
-        <source>Undo</source>
-        <translation>撤销</translation>
     </message>
     <message>
         <source>Redo</source>
@@ -3176,12 +3336,20 @@ Frame only unmasked experimental data.</source>
         <translation>编辑(&amp;E)</translation>
     </message>
     <message>
+        <source>&amp;Data</source>
+        <translation>数据(&amp;D)</translation>
+    </message>
+    <message>
         <source>&amp;Model</source>
         <translation>模型(&amp;M)</translation>
     </message>
     <message>
         <source>&amp;Fit</source>
         <translation>拟合(&amp;F)</translation>
+    </message>
+    <message>
+        <source>&amp;View</source>
+        <translation>视图(&amp;V)</translation>
     </message>
     <message>
         <source>Axes</source>
@@ -3320,6 +3488,10 @@ Frame only unmasked experimental data.</source>
         <translation>合并系列</translation>
     </message>
     <message>
+        <source>Rename series</source>
+        <translation>重命名系列</translation>
+    </message>
+    <message>
         <source>🔒 This parameter is fixed. Hold Ctrl and drag to change the fixed value.</source>
         <translation>🔒 此参数已固定。按住 Ctrl 并拖动可更改固定值。</translation>
     </message>
@@ -3330,28 +3502,6 @@ Frame only unmasked experimental data.</source>
     <message>
         <source> [read-only]</source>
         <translation> [只读]</translation>
-    </message>
-    <message>
-        <source>Selected uncertainty method: {method}.
-{details}</source>
-        <translation>所选不确定度方法：{method}。
-{details}</translation>
-    </message>
-    <message>
-        <source>{state}  ·  {analysis_state}</source>
-        <translation>{state}  ·  {analysis_state}</translation>
-    </message>
-    <message>
-        <source>Visible</source>
-        <translation>可见</translation>
-    </message>
-    <message>
-        <source>Series / Curve</source>
-        <translation>系列 / 曲线</translation>
-    </message>
-    <message>
-        <source>State</source>
-        <translation>状态</translation>
     </message>
     <message numerus="yes">
         <source>Imported %n curve(s).</source>
@@ -3496,10 +3646,6 @@ Frame only unmasked experimental data.</source>
         <translation>仅当光谱属于同一系列时才能一起重新排序。</translation>
     </message>
     <message>
-        <source>Rename series</source>
-        <translation>重命名系列</translation>
-    </message>
-    <message>
         <source>Task cancelled; the previous valid result was retained.</source>
         <translation>任务已取消；保留了先前的有效结果。</translation>
     </message>
@@ -3514,6 +3660,10 @@ Frame only unmasked experimental data.</source>
     <message>
         <source>Stop or wait for the running fit or analysis before editing.</source>
         <translation>编辑前停止正在运行的拟合或分析，或等待其完成。</translation>
+    </message>
+    <message>
+        <source>Read-only project</source>
+        <translation>只读项目</translation>
     </message>
     <message>
         <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
@@ -3536,14 +3686,6 @@ Frame only unmasked experimental data.</source>
         <translation>退出前取消正在运行的任务。</translation>
     </message>
     <message>
-        <source>{analysis_state}  ·  ⚠ Uncertainty warning</source>
-        <translation>{analysis_state}  ·  ⚠ 不确定度警告</translation>
-    </message>
-    <message>
-        <source>Unnamed spectrum</source>
-        <translation>未命名光谱</translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation>函数库已更新。</translation>
     </message>
@@ -3552,8 +3694,8 @@ Frame only unmasked experimental data.</source>
         <translation>确认导出更新</translation>
     </message>
     <message>
-        <source>CurveMole will overwrite only files previously recorded as belonging to this project export. Unrelated files will be preserved. Continue?</source>
-        <translation>CurveMole 将仅覆盖先前记录为属于此项目导出的文件。无关文件将被保留。继续吗？</translation>
+        <source>CurveMole will overwrite only files previously recorded as belonging to this project export, and remove those that are no longer part of it if nobody has modified them. Unrelated files will be preserved. Continue?</source>
+        <translation>CurveMole 只会覆盖先前记录为属于此项目导出的文件，并删除其中不再属于该导出且未被修改的文件。无关文件将保留。是否继续？</translation>
     </message>
     <message>
         <source>Export current view</source>
@@ -3570,10 +3712,6 @@ Frame only unmasked experimental data.</source>
     <message>
         <source>Place peak</source>
         <translation>放置峰</translation>
-    </message>
-    <message>
-        <source>Place spline background</source>
-        <translation>放置样条本底</translation>
     </message>
     <message>
         <source>Parameter constraint</source>
@@ -3630,12 +3768,6 @@ Edit the relation in the parameter table.</source>
 在参数表中编辑该关系。</translation>
     </message>
     <message>
-        <source>{method}: not analysed.
-{details}</source>
-        <translation>{method}：未分析。
-{details}</translation>
-    </message>
-    <message>
         <source>Scroll tabs left</source>
         <translation>向左滚动标签页</translation>
     </message>
@@ -3648,6 +3780,10 @@ Edit the relation in the parameter table.</source>
         <translation>{file} 中的列标题与批次映射不匹配。</translation>
     </message>
     <message>
+        <source>Export cancelled. No file was changed.</source>
+        <translation>导出已取消。未更改任何文件。</translation>
+    </message>
+    <message>
         <source>Export analysis</source>
         <translation>导出分析</translation>
     </message>
@@ -3656,12 +3792,16 @@ Edit the relation in the parameter table.</source>
         <translation>当前视图已导出：{path}</translation>
     </message>
     <message>
-        <source>Click the peak centre and drag horizontally to set its initial FWHM.</source>
-        <translation>单击峰中心并水平拖动以设置其初始 FWHM。</translation>
+        <source>Select explicit graph points, then press Finish. The resulting parameters will be locked by default.</source>
+        <translation>选择明确的图上点，然后按“完成”。所得参数默认锁定。</translation>
     </message>
     <message>
-        <source>Click background points anywhere on the graph, including masked regions; finish after at least two points. Spline nodes are locked by default.</source>
-        <translation>在图的任意位置单击本底点，包括已掩膜区域；至少两个点后完成。样条节点默认锁定。</translation>
+        <source>Manual-point initialization</source>
+        <translation>手动点初始化</translation>
+    </message>
+    <message>
+        <source>Place spline background</source>
+        <translation>放置样条本底</translation>
     </message>
     <message>
         <source>{parameter} is controlled by an equality link and cannot be fixed to a value. Remove the link in the Link column first, then set the value and select Fixed.</source>
@@ -3682,16 +3822,12 @@ Edit the relation in the parameter table.</source>
         <translation>此颜色与模型总和颜色 (%1) 几乎相同。请选择稍有不同的色调。</translation>
     </message>
     <message>
-        <source>Checked: show this spectrum in Overlay and Waterfall.
-Unchecked: hide it from these views without deleting its data or fit.
-Click the coloured square to choose the spectrum colour without changing visibility. Row highlighting selects spectra for operations; the checkbox controls visibility. Hidden spectra are excluded from fit plans. Up/Down navigation skips hidden spectra.</source>
-        <translation>勾选：在叠加图和瀑布图中显示此光谱。
-未勾选：从这些视图中隐藏它，但不删除其数据或拟合。
-单击彩色方块可选择光谱颜色而不改变可见性。行高亮选择要操作的光谱；复选框控制可见性。隐藏的光谱从拟合计划中排除。上/下导航会跳过隐藏的光谱。</translation>
-    </message>
-    <message>
         <source>Imported spectra contain duplicate identifiers.</source>
         <translation>导入的光谱包含重复标识符。</translation>
+    </message>
+    <message>
+        <source>Columns not present in the first file were not imported: {files}. Import these files separately to choose their columns.</source>
+        <translation>第一个文件中不存在的列未被导入：{files}。请单独导入这些文件以选择其列。</translation>
     </message>
     <message>
         <source>Export complete: {created} created, {updated} updated.</source>
@@ -3734,26 +3870,6 @@ Click the coloured square to choose the spectrum colour without changing visibil
 {detail}</translation>
     </message>
     <message>
-        <source>Initialize from manually selected points on the graph</source>
-        <translation>从图上手动选择的点初始化</translation>
-    </message>
-    <message>
-        <source>When enabled, click explicit graph points to initialize the function. Parameters created from those points are locked by default.</source>
-        <translation>启用时，单击明确的图上点以初始化函数。由这些点创建的参数默认锁定。</translation>
-    </message>
-    <message>
-        <source>Use manual-point initialization by default</source>
-        <translation>默认使用手动点初始化</translation>
-    </message>
-    <message>
-        <source>Users can still override this in Add component. Manual-point initialization locks the resulting parameters by default.</source>
-        <translation>用户仍可在“添加组分”中覆盖此设置。手动点初始化默认锁定所得参数。</translation>
-    </message>
-    <message>
-        <source>Default insertion</source>
-        <translation>默认插入</translation>
-    </message>
-    <message>
         <source>Place explicit points for {name}: {instruction}The mouse wheel zooms. The curve updates live. {progress}</source>
         <translation>为 {name} 放置明确的点：{instruction}鼠标滚轮可缩放。曲线实时更新。{progress}</translation>
     </message>
@@ -3766,16 +3882,12 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation>点数 {count}/{required}（最少）。完成后按“完成”；Esc 取消。右键单击可移除最近的点。</translation>
     </message>
     <message>
-        <source>Manual-point initialization</source>
-        <translation>手动点初始化</translation>
-    </message>
-    <message>
-        <source>Select explicit graph points, then press Finish. The resulting parameters will be locked by default.</source>
-        <translation>选择明确的图上点，然后按“完成”。所得参数默认锁定。</translation>
-    </message>
-    <message>
         <source>Drag manual control point</source>
         <translation>拖动手动控制点</translation>
+    </message>
+    <message>
+        <source>Drag manual control point and update background</source>
+        <translation>拖动手动控制点并更新背景</translation>
     </message>
     <message>
         <source>Manual control point</source>
@@ -3960,14 +4072,6 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation>复制组分</translation>
     </message>
     <message>
-        <source>Delete the selected component? This action can be undone.</source>
-        <translation>删除所选组分？此操作可以撤销。</translation>
-    </message>
-    <message>
-        <source>Delete the selected components? This action can be undone.</source>
-        <translation>删除所选组分？此操作可以撤销。</translation>
-    </message>
-    <message>
         <source>Reorder components</source>
         <translation>重新排序组分</translation>
     </message>
@@ -4004,12 +4108,24 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation>取消标记本底</translation>
     </message>
     <message>
+        <source>Delete {function} from {spectrum}? This action can be undone.</source>
+        <translation>从 {spectrum} 中删除 {function}？此操作可以撤销。</translation>
+    </message>
+    <message>
+        <source>Delete the selected components? This action can be undone.</source>
+        <translation>删除所选组分？此操作可以撤销。</translation>
+    </message>
+    <message>
         <source>Mark background</source>
         <translation>标记本底</translation>
     </message>
     <message>
         <source>Unmark background</source>
         <translation>取消标记本底</translation>
+    </message>
+    <message>
+        <source>Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}.</source>
+        <translation>只有以 Add 或 Subtract 组合的函数才能作为背景。未标记：{functions}。</translation>
     </message>
     <message>
         <source>Copy parameter</source>
@@ -4108,6 +4224,22 @@ Click the coloured square to choose the spectrum colour without changing visibil
     <message>
         <source>Spectrum description</source>
         <translation>光谱描述</translation>
+    </message>
+    <message>
+        <source>Number not accepted</source>
+        <translation>数字未被接受</translation>
+    </message>
+    <message>
+        <source>Enter a number between {minimum} and {maximum}.</source>
+        <translation>请输入 {minimum} 到 {maximum} 之间的数字。</translation>
+    </message>
+    <message>
+        <source>{problem}
+
+The field is back to {value}.</source>
+        <translation>{problem}
+
+该字段已恢复为 {value}。</translation>
     </message>
     <message>
         <source>Restore original data
@@ -4216,6 +4348,10 @@ View options changes the display only.</source>
     <message>
         <source>Load formula</source>
         <translation>加载公式</translation>
+    </message>
+    <message>
+        <source>Choose a spectrum…</source>
+        <translation>选择谱图…</translation>
     </message>
     <message>
         <source>Allow extrapolation (advanced)</source>
@@ -4434,6 +4570,10 @@ View options changes the display only.</source>
         </translation>
     </message>
     <message>
+        <source>Choose the operand spectrum.</source>
+        <translation>请选择操作数谱图。</translation>
+    </message>
+    <message>
         <source>Modifies the chosen spectra. The step is added to their history: it can be undone and the original data are kept.</source>
         <translation>修改所选光谱。此步骤会添加到其历史记录中：可以撤销，且原始数据会保留。</translation>
     </message>
@@ -4490,6 +4630,10 @@ View options changes the display only.</source>
         <translation>应用于 1 个光谱</translation>
     </message>
     <message>
+        <source>⚠ The operand “{name}” is also a spectrum to change: it is combined with itself.</source>
+        <translation>⚠ 操作数“{name}”也是要更改的谱图：它将与自身运算。</translation>
+    </message>
+    <message>
         <source>Apply to {count} spectra</source>
         <translation>应用于 {count} 个光谱</translation>
     </message>
@@ -4508,6 +4652,18 @@ View options changes the display only.</source>
     <message>
         <source>No fitted residuals are available.</source>
         <translation>没有可用的拟合残差。</translation>
+    </message>
+    <message>
+        <source>Durbin–Watson statistic: {value}</source>
+        <translation>Durbin–Watson 统计量：{value}</translation>
+    </message>
+    <message>
+        <source>Lag-1 autocorrelation: {value}</source>
+        <translation>滞后 1 自相关：{value}</translation>
+    </message>
+    <message>
+        <source>Potential outliers: {count}</source>
+        <translation>潜在离群点：{count}</translation>
     </message>
     <message>
         <source>The spectrum changed after this fit; refit to update.</source>
@@ -4626,8 +4782,8 @@ View options changes the display only.</source>
         <translation>N：拟合数据点数。</translation>
     </message>
     <message>
-        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra.</source>
-        <translation>k：自由参数数。对于全局拟合，它仅显示在全局拟合行中，因为参数在光谱之间共享。</translation>
+        <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra. AIC, AICc and BIC use k + 1 when the noise scale is estimated from the residuals.</source>
+        <translation>k：自由参数个数。对于全局拟合，仅显示在全局拟合行，因为参数由各谱图共享。当噪声尺度由残差估计时，AIC、AICc 和 BIC 使用 k + 1。</translation>
     </message>
     <message>
         <source>Degrees of freedom: N − k. For a global fit it is shown only on the global-fit row.</source>
@@ -4642,8 +4798,8 @@ View options changes the display only.</source>
         <translation>RMSE：均方根残差。</translation>
     </message>
     <message>
-        <source>χ²: sum of squared residuals weighted by the data uncertainties.</source>
-        <translation>χ²：按数据不确定度加权的残差平方和。</translation>
+        <source>χ²: sum of squared residuals weighted by the data uncertainties. Without uncertainties it equals the RSS. After a fit with a robust loss it is still this sum, not the quantity that was minimised.</source>
+        <translation>χ²：按数据不确定度加权的残差平方和。无不确定度时等于 RSS。使用稳健损失拟合后仍为该和，而非被最小化的量。</translation>
     </message>
     <message>
         <source>Reduced χ²: χ² divided by the degrees of freedom; about 1 when the model and the uncertainties are adequate. For a global fit it is shown only on the global-fit row.</source>
@@ -4776,6 +4932,18 @@ View options changes the display only.</source>
         <translation>峰形函数支持图形化放置峰。</translation>
     </message>
     <message>
+        <source>Use manual-point initialization by default</source>
+        <translation>默认使用手动点初始化</translation>
+    </message>
+    <message>
+        <source>Users can still override this in Add component. Manual-point initialization locks the resulting parameters by default.</source>
+        <translation>用户仍可在“添加组分”中覆盖此设置。手动点初始化默认锁定所得参数。</translation>
+    </message>
+    <message>
+        <source>Optional — only for peak functions. Assigning a meaning to parameters helps CurveMole place the peak correctly, initialise automatic peak searches, and interpret the function. Leave a role as Not specified when it is not applicable.</source>
+        <translation>可选 — 仅适用于峰函数。为参数赋予含义有助于 CurveMole 正确放置峰、初始化自动峰搜索并解释函数。当角色不适用时，将其保留为“未指定”。</translation>
+    </message>
+    <message>
         <source>Validate formula</source>
         <translation>验证公式</translation>
     </message>
@@ -4796,12 +4964,20 @@ View options changes the display only.</source>
         <translation>图形行为</translation>
     </message>
     <message>
+        <source>Default insertion</source>
+        <translation>默认插入</translation>
+    </message>
+    <message>
         <source>Formula in x</source>
         <translation>关于 x 的公式</translation>
     </message>
     <message>
         <source>Detected parameters</source>
         <translation>检测到的参数</translation>
+    </message>
+    <message>
+        <source>Peak parameter roles</source>
+        <translation>峰参数角色</translation>
     </message>
     <message>
         <source>Derived area formula (optional)</source>
@@ -4812,12 +4988,20 @@ View options changes the display only.</source>
         <translation>导出的 FWHM 公式（可选）</translation>
     </message>
     <message>
+        <source>Meaning for CurveMole</source>
+        <translation>对 CurveMole 的含义</translation>
+    </message>
+    <message>
+        <source>Choose either a Peak height parameter or a Peak area / integral parameter, not both.</source>
+        <translation>选择峰高参数或峰面积 / 积分参数，不要两者都选。</translation>
+    </message>
+    <message>
         <source>Enter an identifier.</source>
         <translation>输入标识符。</translation>
     </message>
     <message>
-        <source>Function added.</source>
-        <translation>已添加函数。</translation>
+        <source>The role &apos;{role}&apos; is assigned to more than one parameter: {first}, {second}.</source>
+        <translation>角色“{role}”被分配给多个参数：{first}、{second}。</translation>
     </message>
     <message>
         <source>No active spectrum</source>
@@ -5050,16 +5234,20 @@ View options changes the display only.</source>
         <translation>“{name}”为 {criterion} 首选（权重 {akaike}），也为 BIC 首选（权重 {bic}）。</translation>
     </message>
     <message>
-        <source>{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours predictive accuracy, BIC parsimony.</source>
-        <translation>{criterion} 首选“{akaike}”，BIC 首选“{bic}”：AIC 偏重预测准确性，BIC 偏重简约性。</translation>
-    </message>
-    <message>
         <source>Data</source>
         <translation>数据</translation>
     </message>
     <message>
         <source>{verdict} {caveat}</source>
         <translation>{verdict} {caveat}</translation>
+    </message>
+    <message>
+        <source>“{name}” is preferred by BIC (weight {bic}); {criterion} is defined for fewer than two candidates and ranks none of them.</source>
+        <translation>BIC 首选“{name}”（权重 {bic}）；{criterion} 仅对不足两个候选模型有定义，无法进行排序。</translation>
+    </message>
+    <message>
+        <source>{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours predictive accuracy, BIC parsimony.</source>
+        <translation>{criterion} 首选“{akaike}”，BIC 首选“{bic}”：AIC 偏重预测准确性，BIC 偏重简约性。</translation>
     </message>
     <message>
         <source>Next: “{name}” with Δ{criterion} = {delta} ({support}) and ΔBIC = {bic} ({evidence}).</source>
@@ -5300,6 +5488,10 @@ Saved: {created}</source>
         <translation>已关联（高级）…</translation>
     </message>
     <message>
+        <source>Enter a valid number.</source>
+        <translation>输入有效数字。</translation>
+    </message>
+    <message>
         <source>Click to choose the displayed uncertainty. {details}</source>
         <translation>点击以选择显示的不确定度。{details}</translation>
     </message>
@@ -5320,16 +5512,16 @@ Row highlighting selects functions for editing. Changing a selected checkbox app
         <translation>函数不可用 — 请在“文件 → 插件管理器”中启用其插件。</translation>
     </message>
     <message>
+        <source>Background components support Add or Subtract only.</source>
+        <translation>背景组件仅支持 Add 或 Subtract。</translation>
+    </message>
+    <message>
         <source>Linked (advanced) → {source}</source>
         <translation>已关联（高级）→ {source}</translation>
     </message>
     <message>
         <source>% of the source&apos;s absolute value</source>
         <translation>源绝对值的 %</translation>
-    </message>
-    <message>
-        <source>Enter a valid number.</source>
-        <translation>输入有效数字。</translation>
     </message>
     <message>
         <source>Background status: subtracted from this spectrum. The subtraction keeps the values used at that time; editing or copying parameter values does not subtract the function again.</source>
@@ -5604,6 +5796,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation>噪声尺度</translation>
     </message>
     <message>
+        <source>X error model</source>
+        <translation>X 误差模型</translation>
+    </message>
+    <message>
         <source>Confidence level</source>
         <translation>置信水平</translation>
     </message>
@@ -5630,6 +5826,14 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     <message>
         <source>Automatic samples a common noise scale factor when the fit estimated the noise level from its residuals, and uses the errors as given when they are calibrated.</source>
         <translation>当拟合根据其残差估计噪声水平时，“自动”会采样一个共同的噪声尺度因子；当误差已校准时，则按给定误差使用。</translation>
+    </message>
+    <message>
+        <source>Classical (measured X)</source>
+        <translation>经典（测量 X）</translation>
+    </message>
+    <message>
+        <source>Berkson (nominal X)</source>
+        <translation>Berkson（标称 X）</translation>
     </message>
     <message>
         <source>Edit…</source>
@@ -5664,6 +5868,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     <message>
         <source>Run a Bayesian MCMC analysis of this spectrum first.</source>
         <translation>请先对此光谱运行贝叶斯 MCMC 分析。</translation>
+    </message>
+    <message>
+        <source>{parameter} — not free: this prior is not used</source>
+        <translation>{parameter} — 非自由参数：不使用此先验</translation>
     </message>
     <message>
         <source>{name} — {shown}/{total} rows shown</source>
@@ -5802,6 +6010,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation>{function}  — 当前值超出复制的界限</translation>
     </message>
     <message>
+        <source>{function}  — outside the values this function allows</source>
+        <translation>{function}  — 超出此函数允许的取值范围</translation>
+    </message>
+    <message>
         <source>Parameter bounds and links</source>
         <translation>参数界限和关联</translation>
     </message>
@@ -5914,38 +6126,16 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation>选择源参数、编写表达式，或使用“移除关联 / 约束”。</translation>
     </message>
     <message>
+        <source>⚠ The source of this link no longer exists ({path}). Choose a new source or remove the link.</source>
+        <translation>⚠ 此链接的来源已不存在（{path}）。请选择新来源或移除链接。</translation>
+    </message>
+    <message>
         <source>Keeps {spectrum} as its source, including after copying the functions.</source>
         <translation>将 {spectrum} 保留为其源，包括复制函数之后。</translation>
     </message>
     <message>
         <source>Ambiguous parameter name &apos;{name}&apos;. Use Add to select the exact function and spectrum.</source>
         <translation>参数名称“{name}”有歧义。使用“添加”选择确切的函数和光谱。</translation>
-    </message>
-    <message>
-        <source>Optional — only for peak functions. Assigning a meaning to parameters helps CurveMole place the peak correctly, initialise automatic peak searches, and interpret the function. Leave a role as Not specified when it is not applicable.</source>
-        <translation>可选 — 仅适用于峰函数。为参数赋予含义有助于 CurveMole 正确放置峰、初始化自动峰搜索并解释函数。当角色不适用时，将其保留为“未指定”。</translation>
-    </message>
-    <message>
-        <source>Peak parameter roles</source>
-        <translation>峰参数角色</translation>
-    </message>
-    <message>
-        <source>Choose either a Peak height parameter or a Peak area / integral parameter, not both.</source>
-        <translation>选择峰高参数或峰面积 / 积分参数，不要两者都选。</translation>
-    </message>
-    <message>
-        <source>Meaning for CurveMole</source>
-        <translation>对 CurveMole 的含义</translation>
-    </message>
-    <message>
-        <source>Function added and saved in the reusable library:
-{path}</source>
-        <translation>函数已添加并保存在可复用库中：
-{path}</translation>
-    </message>
-    <message>
-        <source>The role &apos;{role}&apos; is assigned to more than one parameter: {first}, {second}.</source>
-        <translation>角色“{role}”被分配给多个参数：{first}、{second}。</translation>
     </message>
     <message>
         <source>All series</source>
@@ -6028,10 +6218,6 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation>完成</translation>
     </message>
     <message>
-        <source>Cancel</source>
-        <translation>取消</translation>
-    </message>
-    <message>
         <source>Show component labels</source>
         <translation>显示组分标签</translation>
     </message>
@@ -6066,6 +6252,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     <message>
         <source>Y offset:</source>
         <translation>Y 偏移：</translation>
+    </message>
+    <message>
+        <source>The peak was not moved: the background cannot be evaluated at this position.</source>
+        <translation>峰未移动：无法在此位置计算背景。</translation>
     </message>
     <message>
         <source>Active spectrum only</source>
@@ -6288,16 +6478,16 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
         <translation>放置 {function}：点击峰中心，水平拖动到任一半高边缘，然后释放。Esc 取消。</translation>
     </message>
     <message>
+        <source>The point was not placed: the background cannot be evaluated at this position.</source>
+        <translation>未放置点：无法在此位置计算背景。</translation>
+    </message>
+    <message>
         <source>Drag peak centre/height. Hold Ctrl to change a fixed value.</source>
         <translation>拖动峰中心/高度。按住 Ctrl 可更改固定值。</translation>
     </message>
     <message>
         <source>Import data to begin</source>
         <translation>导入数据以开始</translation>
-    </message>
-    <message>
-        <source>Drag an unlocked spline y node. Fixed nodes stay locked unless Ctrl is held; the x position always remains fixed.</source>
-        <translation>拖动未锁定的样条 y 节点。除非按住 Ctrl，否则固定节点保持锁定；x 位置始终固定。</translation>
     </message>
     <message>
         <source>Drag to change FWHM. Hold Ctrl for a fixed width.</source>
@@ -6366,6 +6556,10 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     <message>
         <source>{plugin} — manual unavailable</source>
         <translation>{plugin} — 手册不可用</translation>
+    </message>
+    <message>
+        <source>The project changed while {action} was running. The changes made to the plugin&apos;s own copy of the project were not applied; run the action again.</source>
+        <translation>运行 {action} 期间项目已更改。对插件所用项目副本所做的更改未应用；请重新运行该操作。</translation>
     </message>
     <message>
         <source>Some plugins are disabled. CurveMole can be used normally.
@@ -6456,6 +6650,10 @@ CurveMole 强制执行此列表，这是一种安全检查，而不是安全沙�
     <message>
         <source>Choose at least one spectrum.</source>
         <translation>选择至少一个光谱。</translation>
+    </message>
+    <message>
+        <source>The plugin service &apos;{name}&apos; was called from a worker thread. Call it on the GUI thread, for example from a slot connected to a signal of the worker.</source>
+        <translation>插件服务“{name}”是从工作线程调用的。请在界面线程中调用，例如在连接到工作线程信号的槽中调用。</translation>
     </message>
     <message>
         <source>The requested mask no longer exists.</source>
@@ -6852,6 +7050,16 @@ Try opening it anyway? File integrity and structural validation will remain enab
 仍要尝试打开吗？文件完整性和结构验证将保持启用。</translation>
     </message>
     <message>
+        <source>Damaged project</source>
+        <translation>项目已损坏</translation>
+    </message>
+    <message numerus="yes">
+        <source>The project was opened read-only without %n damaged item(s). Check the list before using the results.</source>
+        <translation>
+            <numerusform>项目已以只读方式打开，缺少 %n 个损坏的项目。使用结果前请检查列表。</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Unsaved changes</source>
         <translation>未保存的更改</translation>
     </message>
@@ -6892,16 +7100,22 @@ Try opening it anyway? File integrity and structural validation will remain enab
         <translation>项目控制权已转移到此计算机。</translation>
     </message>
     <message>
-        <source>Project is already open elsewhere; opened read-only.</source>
-        <translation>项目已在其他位置打开；已以只读方式打开。</translation>
-    </message>
-    <message>
         <source>Control requested; waiting for the other computer.</source>
         <translation>已请求控制权；正在等待另一台计算机。</translation>
     </message>
     <message>
         <source>Open project</source>
         <translation>打开项目</translation>
+    </message>
+    <message>
+        <source>This project is damaged and cannot be opened normally:
+{error}
+
+Open what can still be read? The recovered project is read-only: check it, then use Save As to keep it. The damaged file is not changed.</source>
+        <translation>此项目已损坏，无法正常打开：
+{error}
+
+是否打开仍可读取的内容？恢复的项目为只读：请检查后使用“另存为”保存。损坏的文件不会被更改。</translation>
     </message>
     <message>
         <source>Recovery backup cleanup</source>
@@ -6924,6 +7138,14 @@ Try opening it anyway? File integrity and structural validation will remain enab
     <message>
         <source>Project control was transferred. Save As to keep your work.</source>
         <translation>项目控制权已转移。使用“项目另存为”保留您的工作。</translation>
+    </message>
+    <message>
+        <source>This folder cannot be written; project opened read-only.</source>
+        <translation>此文件夹不可写；项目已以只读方式打开。</translation>
+    </message>
+    <message>
+        <source>Project is already open elsewhere; opened read-only.</source>
+        <translation>项目已在其他位置打开；已以只读方式打开。</translation>
     </message>
     <message>
         <source>Project open on another computer</source>
@@ -7182,6 +7404,10 @@ How many should be added?</source>
         <translation>稍后决定</translation>
     </message>
     <message>
+        <source>{name} — backup {index} (newest) (unreadable)</source>
+        <translation>{name} — 备份 {index}（最新）（不可读）</translation>
+    </message>
+    <message>
         <source>Delete recovery copies</source>
         <translation>删除恢复副本</translation>
     </message>
@@ -7204,12 +7430,20 @@ How many should be added?</source>
         <translation>副本</translation>
     </message>
     <message>
+        <source>{name} — backup {index} (newest)</source>
+        <translation>{name} — 备份 {index}（最新）</translation>
+    </message>
+    <message>
         <source>No recovery copies selected.</source>
         <translation>未选择恢复副本。</translation>
     </message>
     <message>
-        <source>{name} — backup {index} (newest) (unreadable)</source>
-        <translation>{name} — 备份 {index}（最新）（不可读）</translation>
+        <source>{name} — backup {index} (unreadable)</source>
+        <translation>{name} — 备份 {index}（不可读）</translation>
+    </message>
+    <message>
+        <source>{name} — backup {index}</source>
+        <translation>{name} — 备份 {index}</translation>
     </message>
     <message>
         <source>Restore &quot;{source}&quot; from &quot;{backup}&quot;?
@@ -7222,18 +7456,6 @@ The original project will not be overwritten. Decide later keeps this proposal f
     <message>
         <source>Recovery cleanup failed</source>
         <translation>恢复清理失败</translation>
-    </message>
-    <message>
-        <source>{name} — backup {index} (newest)</source>
-        <translation>{name} — 备份 {index}（最新）</translation>
-    </message>
-    <message>
-        <source>{name} — backup {index} (unreadable)</source>
-        <translation>{name} — 备份 {index}（不可读）</translation>
-    </message>
-    <message>
-        <source>{name} — backup {index}</source>
-        <translation>{name} — 备份 {index}</translation>
     </message>
     <message>
         <source>{name} — backup {index} — {date}</source>
@@ -7254,6 +7476,14 @@ The original project will not be overwritten. Decide later keeps this proposal f
     <message>
         <source>No automatically named functions have sortable parameters.</source>
         <translation>没有自动命名的函数具有可排序参数。</translation>
+    </message>
+    <message>
+        <source>Replace existing file?</source>
+        <translation>替换现有文件？</translation>
+    </message>
+    <message>
+        <source>“{name}” already exists in this folder. Replace it?</source>
+        <translation>“{name}”已存在于此文件夹中。是否替换？</translation>
     </message>
     <message>
         <source>Sequential propagation</source>
@@ -7704,16 +7934,16 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation>参数容差 (xatol)</translation>
     </message>
     <message>
-        <source>Absolute simplex parameter convergence tolerance.</source>
-        <translation>单纯形参数的绝对收敛容差。</translation>
+        <source>Simplex parameter tolerance, relative to each parameter&apos;s scale.</source>
+        <translation>单纯形法的参数容差，相对于每个参数的尺度。</translation>
     </message>
     <message>
         <source>Objective tolerance (fatol)</source>
         <translation>目标容差 (fatol)</translation>
     </message>
     <message>
-        <source>Absolute simplex objective convergence tolerance.</source>
-        <translation>单纯形目标的绝对收敛容差。</translation>
+        <source>Simplex objective tolerance, on residuals divided by the data range.</source>
+        <translation>单纯形法的目标函数容差，按残差除以数据范围计算。</translation>
     </message>
     <message>
         <source>Adaptive simplex</source>
@@ -7958,6 +8188,14 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation>剖面似然需要独立的单光谱拟合。</translation>
     </message>
     <message>
+        <source>Profile limits must be numeric, or blank for automatic.</source>
+        <translation>剖面界限必须为数值，或留空以自动确定。</translation>
+    </message>
+    <message>
+        <source>The profile limits do not contain the fitted value {value} of {parameter}. Change or clear them.</source>
+        <translation>轮廓界限不包含 {parameter} 的拟合值 {value}。请修改或清除界限。</translation>
+    </message>
+    <message>
         <source>An estimated background was subtracted from {spectra}.</source>
         <translation>已从 {spectra} 中扣除估计的本底。</translation>
     </message>
@@ -7966,8 +8204,8 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation>自适应不确定度设置</translation>
     </message>
     <message>
-        <source>Profile limits must be numeric, or blank for automatic.</source>
-        <translation>剖面界限必须为数值，或留空以自动确定。</translation>
+        <source>Gaussian priors not used, because their parameter is fixed, disabled or deleted: {parameters}.</source>
+        <translation>未使用的高斯先验（其参数已固定、停用或删除）：{parameters}。</translation>
     </message>
     <message>
         <source>Joint fitting is unavailable.</source>
@@ -8018,10 +8256,6 @@ The original project will not be overwritten. Decide later keeps this proposal f
         <translation>评估</translation>
     </message>
     <message>
-        <source>{method} · {confidence:.1%} confidence</source>
-        <translation>{method} · 置信度 {confidence:.1%}</translation>
-    </message>
-    <message>
         <source>{summary} · {samples} posterior samples · {walkers} walkers × {steps} steps</source>
         <translation>{summary} · {samples} 个后验样本 · {walkers} 个游走器 × {steps} 步</translation>
     </message>
@@ -8032,6 +8266,14 @@ The original project will not be overwritten. Decide later keeps this proposal f
     <message>
         <source>No recorded result for this spectrum and method. Run an analysis.</source>
         <translation>此光谱和此方法没有已记录结果。请运行分析。</translation>
+    </message>
+    <message>
+        <source>{method} · {confidence:.1%} credible intervals</source>
+        <translation>{method} · {confidence:.1%} 可信区间</translation>
+    </message>
+    <message>
+        <source>{method} · {confidence:.1%} confidence</source>
+        <translation>{method} · 置信度 {confidence:.1%}</translation>
     </message>
     <message>
         <source>Uncertainty analysis failed: {message}
@@ -8088,6 +8330,10 @@ Previous completed result retained: {summary}</source>
         <translation>工作进程：{workers}</translation>
     </message>
     <message>
+        <source>Block length: {length} ({rule})</source>
+        <translation>块长：{length}（{rule}）</translation>
+    </message>
+    <message>
         <source>Replica timeout: {seconds:g} seconds</source>
         <translation>单个重复样本超时：{seconds:g} 秒</translation>
     </message>
@@ -8098,6 +8344,10 @@ Previous completed result retained: {summary}</source>
     <message>
         <source>Stop reason: {reason}</source>
         <translation>停止原因：{reason}</translation>
+    </message>
+    <message>
+        <source>Likelihood with X uncertainties: {likelihood}</source>
+        <translation>含 X 不确定度的似然：{likelihood}</translation>
     </message>
     <message>
         <source>No reasons were recorded.</source>
@@ -8134,6 +8384,10 @@ Previous completed result retained: {summary}</source>
     <message>
         <source>Checkpoint: {successful} successful / {attempts} attempts; largest endpoint change: {change} (fraction of interval width); stable checks: {stable}</source>
         <translation>检查点：成功 {successful} 个 / 尝试 {attempts} 次；最大端点变化：{change}（区间宽度的比例）；稳定检查：{stable}</translation>
+    </message>
+    <message>
+        <source>Undo</source>
+        <translation>撤销</translation>
     </message>
     <message>
         <source>Undo {action}</source>
@@ -8312,6 +8566,10 @@ Previous completed result retained: {summary}</source>
         <translation>该版本没有受支持的 SHA-256 摘要。请改为从发布页面手动下载。</translation>
     </message>
     <message>
+        <source>The downloaded update failed SHA-256 verification.</source>
+        <translation>已下载的更新未通过 SHA-256 验证。</translation>
+    </message>
+    <message>
         <source>The downloaded update does not have the size the release declares.</source>
         <translation>下载的更新与发布声明的大小不符。</translation>
     </message>
@@ -8326,10 +8584,6 @@ Previous completed result retained: {summary}</source>
     <message>
         <source>CurveMole is up to date. Installed version: {version}</source>
         <translation>CurveMole 已是最新版本。已安装版本：{version}</translation>
-    </message>
-    <message>
-        <source>The downloaded update failed SHA-256 verification.</source>
-        <translation>已下载的更新未通过 SHA-256 验证。</translation>
     </message>
     <message>
         <source>Installed CurveMole {version}: {destination}; removed {previous}</source>
@@ -8350,6 +8604,10 @@ Previous completed result retained: {summary}</source>
     <message>
         <source>The new CurveMole executable is verified and ready. CurveMole will close, remove all older Windows executables from this folder, and start the new version.</source>
         <translation>新的 CurveMole 可执行文件已验证并准备就绪。CurveMole 将关闭，从此文件夹中移除所有较旧的 Windows 可执行文件，并启动新版本。</translation>
+    </message>
+    <message>
+        <source>CurveMole was not closed, so the update was not installed.</source>
+        <translation>CurveMole 未关闭，因此未安装更新。</translation>
     </message>
     <message>
         <source>The verified CurveMole installer will now open. The existing portable copy is not deleted automatically.</source>
