@@ -281,72 +281,77 @@ def _models(value: Any, errors: list[str]) -> None:
             errors.append(_("{prefix}.name must be a nonempty string").format(prefix=prefix))
         if "composition_mode" in model:
             _enum(model["composition_mode"], {"global", "ordered"}, f"{prefix}.composition_mode", errors)
-        if "operation_order" in model and (
-            not isinstance(model["operation_order"], list) or any(not _string(v) for v in model["operation_order"])
-        ):
-            errors.append(_("{prefix}.operation_order must be a list of component IDs").format(prefix=prefix))
-        components = model.get("components", [])
-        if not isinstance(components, list):
-            errors.append(_("{prefix}.components must be a list").format(prefix=prefix))
+        _components(model, prefix, errors)
+
+
+def _components(model: Mapping[str, Any], prefix: str, errors: list[str]) -> None:
+    """Check ``components`` and ``operation_order`` of a model or comparison candidate."""
+    if "operation_order" in model and (
+        not isinstance(model["operation_order"], list) or any(not _string(v) for v in model["operation_order"])
+    ):
+        errors.append(_("{prefix}.operation_order must be a list of component IDs").format(prefix=prefix))
+    components = model.get("components", [])
+    if not isinstance(components, list):
+        errors.append(_("{prefix}.components must be a list").format(prefix=prefix))
+        return
+    for number, component in enumerate(components):
+        label = f"{prefix}.components[{number}]"
+        component = _mapping(component, label, _COMPONENT_KEYS, errors)
+        if component is None:
             continue
-        for number, component in enumerate(components):
-            label = f"{prefix}.components[{number}]"
-            component = _mapping(component, label, _COMPONENT_KEYS, errors)
-            if component is None:
+        if not _string(component.get("function")):
+            errors.append(_("{label}.function must be a registered function ID").format(label=label))
+        for key in ("id", "name"):
+            if key in component and not _string(component[key]):
+                errors.append(_("{label}.{key} must be a nonempty string").format(label=label, key=key))
+        if _string(component.get("id")) and any(c.isspace() or c in ".{}" for c in component["id"]):
+            errors.append(_("{label}.id cannot contain dots, braces or whitespace").format(label=label))
+        for key in ("enabled", "is_background"):
+            if key in component and not isinstance(component[key], bool):
+                errors.append(_("{label}.{key} must be a boolean").format(label=label, key=key))
+        if "operator" in component:
+            _enum(component["operator"], {"add", "subtract", "multiply", "divide", "convolve"}, f"{label}.operator", errors)
+        if "metadata" in component and not isinstance(component["metadata"], Mapping):
+            errors.append(_("{label}.metadata must be a mapping").format(label=label))
+        if "parameters" in component and (
+            not isinstance(component["parameters"], Mapping)
+            or any(not _string(k) or not _number(v) for k, v in component["parameters"].items())
+        ):
+            errors.append(_("{label}.parameters must map names to finite numbers").format(label=label))
+        constraints = component.get("constraints", {})
+        if not isinstance(constraints, Mapping):
+            errors.append(_("{label}.constraints must be a mapping").format(label=label))
+            continue
+        for name, rules in constraints.items():
+            location = f"{label}.constraints.{name}"
+            if not _string(name):
+                errors.append(_("{label}.constraints keys must be parameter names").format(label=label))
+            rules = _mapping(rules, location, _RULE_KEYS, errors)
+            if rules is None:
                 continue
-            if not _string(component.get("function")):
-                errors.append(_("{label}.function must be a registered function ID").format(label=label))
-            for key in ("id", "name"):
-                if key in component and not _string(component[key]):
-                    errors.append(_("{label}.{key} must be a nonempty string").format(label=label, key=key))
-            if _string(component.get("id")) and any(c.isspace() or c in ".{}" for c in component["id"]):
-                errors.append(_("{label}.id cannot contain dots, braces or whitespace").format(label=label))
-            for key in ("enabled", "is_background"):
-                if key in component and not isinstance(component[key], bool):
-                    errors.append(_("{label}.{key} must be a boolean").format(label=label, key=key))
-            if "operator" in component:
-                _enum(component["operator"], {"add", "subtract", "multiply", "divide", "convolve"}, f"{label}.operator", errors)
-            if "metadata" in component and not isinstance(component["metadata"], Mapping):
-                errors.append(_("{label}.metadata must be a mapping").format(label=label))
-            if "parameters" in component and (
-                not isinstance(component["parameters"], Mapping)
-                or any(not _string(k) or not _number(v) for k, v in component["parameters"].items())
+            for key in ("minimum", "maximum"):
+                if key in rules and not _number(rules[key], finite=False):
+                    errors.append(_("{location}.{key} must be numeric (infinite bounds are allowed)").format(location=location, key=key))
+            if "fixed" in rules and not isinstance(rules["fixed"], bool):
+                errors.append(_("{location}.fixed must be a boolean").format(location=location))
+            if "link" in rules and rules["link"] is not None and not _string(rules["link"]):
+                errors.append(_("{location}.link must be a nonempty expression or null").format(location=location))
+            for key, choices in (
+                ("link_scope", {"relative", "absolute"}),
+                ("link_relation", {"equal", "lower", "upper", "similar"}),
+                ("link_tolerance_mode", {"absolute", "percent"}),
             ):
-                errors.append(_("{label}.parameters must map names to finite numbers").format(label=label))
-            constraints = component.get("constraints", {})
-            if not isinstance(constraints, Mapping):
-                errors.append(_("{label}.constraints must be a mapping").format(label=label))
-                continue
-            for name, rules in constraints.items():
-                location = f"{label}.constraints.{name}"
-                if not _string(name):
-                    errors.append(_("{label}.constraints keys must be parameter names").format(label=label))
-                rules = _mapping(rules, location, _RULE_KEYS, errors)
-                if rules is None:
-                    continue
-                for key in ("minimum", "maximum"):
-                    if key in rules and not _number(rules[key], finite=False):
-                        errors.append(_("{location}.{key} must be numeric (infinite bounds are allowed)").format(location=location, key=key))
-                if "fixed" in rules and not isinstance(rules["fixed"], bool):
-                    errors.append(_("{location}.fixed must be a boolean").format(location=location))
-                if "link" in rules and rules["link"] is not None and not _string(rules["link"]):
-                    errors.append(_("{location}.link must be a nonempty expression or null").format(location=location))
-                for key, choices in (
-                    ("link_scope", {"relative", "absolute"}),
-                    ("link_relation", {"equal", "lower", "upper", "similar"}),
-                    ("link_tolerance_mode", {"absolute", "percent"}),
-                ):
-                    if key in rules:
-                        _enum(rules[key], choices, f"{location}.{key}", errors)
-                if "link_reference_scopes" in rules and (
-                    not isinstance(rules["link_reference_scopes"], list)
-                    or any(v not in ("relative", "absolute") for v in rules["link_reference_scopes"])
-                ):
-                    errors.append(_("{location}.link_reference_scopes must contain relative/absolute").format(location=location))
-                if "link_tolerance" in rules and (
-                    not _number(rules["link_tolerance"]) or rules["link_tolerance"] < 0
-                ):
-                    errors.append(_("{location}.link_tolerance must be finite and nonnegative").format(location=location))
+                if key in rules:
+                    _enum(rules[key], choices, f"{location}.{key}", errors)
+            if "link_reference_scopes" in rules and (
+                not isinstance(rules["link_reference_scopes"], list)
+                or any(v not in ("relative", "absolute") for v in rules["link_reference_scopes"])
+            ):
+                errors.append(_("{location}.link_reference_scopes must contain relative/absolute").format(location=location))
+            if "link_tolerance" in rules and (
+                not _number(rules["link_tolerance"]) or rules["link_tolerance"] < 0
+            ):
+                errors.append(_("{location}.link_tolerance must be finite and nonnegative").format(location=location))
 
 
 def _fit(value: Any, errors: list[str]) -> None:
@@ -419,11 +424,8 @@ def _compare_models(value: Any, errors: list[str]) -> None:
         if not isinstance(candidate.get("components"), list) or not candidate["components"]:
             errors.append(_("{prefix}.components must be a nonempty list").format(prefix=prefix))
             continue
-        nested: list[str] = []
-        _models([{key: candidate[key] for key in ("components", "operation_order") if key in candidate}], nested)
         # Candidates are fitted on the section's spectra; they need no own selector.
-        errors.extend(error.replace("models[0]", prefix, 1) for error in nested
-                      if "one of curve, curves, or match is required" not in error)
+        _components(candidate, prefix, errors)
     if len(names) != len(set(names)):
         errors.append(_("compare_models.candidates names must be unique"))
     if "settings" in value:
