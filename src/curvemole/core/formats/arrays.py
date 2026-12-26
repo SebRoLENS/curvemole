@@ -19,6 +19,7 @@ from curvemole.core.formats.base import (
     clean_metadata,
     decode_text,
     suffix_matches,
+    zip_names,
 )
 from curvemole.core.formats.containers import array_tables, table_result
 from curvemole.core.formats.hdf5 import has_signature
@@ -149,11 +150,7 @@ def sniff_npy(head: bytes, path: Path) -> bool:
         return True
     if not head.startswith(b"PK\x03\x04"):
         return False
-    try:
-        with zipfile.ZipFile(path) as archive:
-            names = archive.namelist()
-    except (zipfile.BadZipFile, OSError):
-        return False
+    names = zip_names(path)
     return bool(names) and all(name.endswith(".npy") for name in names)
 
 
