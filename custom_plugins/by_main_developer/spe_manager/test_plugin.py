@@ -124,6 +124,35 @@ def test_laser_power_is_not_taken_for_the_wavelength():
     assert spe.laser_from_xml("<a><Laser>785</Laser></a>") == 785.0
 
 
+@pytest.mark.parametrize(("xml", "laser"), [
+    ("<LaserWarmup>600</LaserWarmup>", None),
+    ("<LaserDelay>150</LaserDelay>", None),
+    ("<LaserSerialNumber>12345</LaserSerialNumber>", None),
+    ("<ExcitationFilter>550</ExcitationFilter>", None),
+    ("<LaserLine unit='cm-1' value='18797'/>", None),
+    ("<Laser unit='mW'>500</Laser>", None),
+    ("<LaserWavelengthWidth>200</LaserWavelengthWidth>", None),
+    ("<LaserWavelength>532</LaserWavelength><ExcitationWavelength>785</ExcitationWavelength>", None),
+    ("<Laser value='500' unit='mW'><Wavelength>532</Wavelength></Laser>", 532.0),
+    ("<LaserGain>250</LaserGain><LaserWavelength>532</LaserWavelength>", 532.0),
+    ("<Laser>500</Laser><LaserWavelength>532 nm</LaserWavelength>", 532.0),
+    ("<WavelengthMapping laserLine='785'><Wavelength>690,691</Wavelength></WavelengthMapping>", 785.0),
+    ("<WavelengthMapping laserLine='0'/>", None),
+])
+def test_only_unambiguous_xml_wavelengths_are_the_laser(xml, laser):
+    assert spe.laser_from_xml(f"<a>{xml}</a>") == laser
+
+
+def test_laser_is_read_again_only_when_the_file_changes(tmp_path):
+    path = tmp_path / "a.spe"
+    path.write_bytes(spe_bytes(laser=532.0))
+    spe._read_laser.cache_clear()
+    assert [spe.read_laser(path) for _ in range(3)] == [532.0] * 3
+    assert spe._read_laser.cache_info().misses == 1
+    path.write_bytes(spe_bytes(laser=785.0, frames=2))
+    assert spe.read_laser(path) == 785.0
+
+
 # -- reading and files -----------------------------------------------------------------
 
 def test_read_spectra_and_rejections(folder):

@@ -11,6 +11,7 @@ user types for a spectrum. Without it a spectrum stays in nm and cannot become a
 from __future__ import annotations
 
 import contextlib
+import functools
 import math
 import re
 import struct
@@ -175,41 +176,76 @@ def plausible_laser(value):
     return value if math.isfinite(value) and 100.0 <= value <= 20000.0 else None
 
 
-#: Laser/excitation settings that are not a wavelength (e.g. ``<LaserPower>500</LaserPower>``).
-NOT_WAVELENGTH = ("power", "energy", "intensity", "current", "temperature", "time", "duration",
-                  "frequency", "rate", "width", "count", "shutter", "mode", "id", "index")
+#: XML names that can only be an excitation wavelength, e.g. ``LaserWavelength``.
+_LASER_WAVELENGTH = re.compile(r"(laser|excitation)(line|source)?_?wavelength(_?nm)?")
+#: Elements describing the laser, whose ``Wavelength`` is the excitation wavelength.
+_LASER_ELEMENT = re.compile(r"(laser|excitation)(line|source)?")
+_XML_NUMBER = re.compile(r"([0-9]+(?:\.[0-9]*)?(?:e[+-]?[0-9]+)?)\s*(?:nm)?", re.IGNORECASE)
 
 
 def _local_name(tag):
     return str(tag).rsplit("}", 1)[-1].casefold()
 
 
-def _wavelength_name(name):
-    """Whether an element or attribute name can hold a wavelength."""
-    return "wavelength" in name or name in {"nm", "value"} or not any(word in name for word in NOT_WAVELENGTH)
-
-
 def laser_from_xml(text):
-    """Best-effort excitation wavelength from an SPE 3.0 XML footer (None if absent)."""
+    """Excitation wavelength from an SPE 3.0 XML footer, None if absent or unclear.
+
+    Only fields that are certainly a wavelength count: a laser power, serial number, filter or
+    line in another unit is ignored. Fields naming a wavelength come first; the value of
+    a bare ``Laser`` or ``LaserLine`` is used only without them. Different values give None.
+    """
     try:
         root = ET.fromstring(text)
     except ET.ParseError:
         return None
+    named, bare = set(), set()
+
+    def add(found, value, attributes):
+        units = {str(v).strip().casefold() for k, v in attributes.items() if k in {"unit", "units"}}
+        match = _XML_NUMBER.fullmatch(str(value or "").strip())
+        if units <= {"nm", "nanometer", "nanometers", "nanometre", "nanometres"} and match and (
+                laser := plausible_laser(match[1])) is not None:
+            found.add(laser)
+
     for element in root.iter():
         name = _local_name(element.tag)
-        if "laser" in name or "excitation" in name:
-            children = [child.text for child in element if "wavelength" in _local_name(child.tag)]
-            own = [element.text] if _wavelength_name(name) else []
-            attributes = [value for key, value in element.attrib.items()
-                          if "wavelength" in _local_name(key) or _local_name(key) in {"nm", "value"}]
-            for candidate in (*own, *attributes, *children):
-                if (value := plausible_laser(str(candidate).strip())) is not None:
-                    return value
-    return None
+        attributes = {_local_name(key): value for key, value in element.attrib.items()}
+        if name == "wavelengthmapping":
+            # LightField writes the laser line here; see the SPE 3.0 test of hyperSpec:
+            # https://github.com/cran/hyperSpec/blob/master/R/read.spe.R
+            add(named, attributes.get("laserline"), {})
+        if _LASER_WAVELENGTH.fullmatch(name):
+            add(named, element.text, attributes)
+            add(named, attributes.get("value"), attributes)
+        for key, value in attributes.items():
+            if _LASER_WAVELENGTH.fullmatch(key):
+                add(named, value, {})
+        if _LASER_ELEMENT.fullmatch(name):
+            for key in ("wavelength", "wavelength_nm", "wavelengthnm", "nm"):
+                add(named, attributes.get(key), {})
+            for child in element:
+                if _local_name(child.tag) in {"wavelength", "wavelength_nm", "wavelengthnm"}:
+                    add(named, child.text, {_local_name(k): v for k, v in child.attrib.items()})
+            if name in {"laser", "laserline", "excitationline"}:
+                add(bare, element.text, attributes)
+                add(bare, attributes.get("value"), attributes)
+    found = named or bare
+    return found.pop() if len(found) == 1 else None
 
 
 def read_laser(path):
     """Laser wavelength in nm stored in the SPE itself, or None when missing/implausible."""
+    try:
+        path = Path(path)
+        stat = path.stat()
+    except OSError:
+        return None
+    return _read_laser(str(path), stat.st_size, stat.st_mtime_ns)
+
+
+@functools.lru_cache(maxsize=1024)
+def _read_laser(path, _size, _modified):
+    """Read once per version of the file: every frame of an acquisition asks again."""
     try:
         with Path(path).open("rb") as stream:
             head = stream.read(HEADER_SIZE)
