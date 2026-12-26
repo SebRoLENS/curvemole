@@ -55,6 +55,7 @@ jobs:
     timeout-minutes: 30
     outputs:
       source_sha: ${{ steps.apply.outputs.source_sha }}
+      changed: ${{ steps.apply.outputs.changed }}
     permissions:
       contents: write
     concurrency:
@@ -116,10 +117,10 @@ jobs:
           fi
 
   website:
-    needs: [discover, apply]
-    if: >-
-      always() && needs.discover.result == 'success' &&
-      (needs.apply.result == 'success' || needs.apply.result == 'skipped')
+    # Publishing main again without new DOI metadata would replace newer website
+    # content published from testing with the same stable pages.
+    needs: apply
+    if: needs.apply.outputs.changed == 'true'
     runs-on: ubuntu-22.04
     timeout-minutes: 5
     permissions:

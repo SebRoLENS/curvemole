@@ -579,6 +579,45 @@ def test_stable_doi_discovery_is_not_hidden_by_a_full_page_of_betas(monkeypatch)
     assert len(calls) == 2
 
 
+@pytest.mark.parametrize("scenario, expected, commits", [
+    ("citation and notes", True, 1),
+    ("notes only", True, 0),
+    ("already complete", False, 0),
+    ("older release notes", False, 0),
+])
+def test_doi_apply_reports_only_changes_that_the_website_shows(
+        repository, monkeypatch, scenario, expected, commits):
+    monkeypatch.syspath_prepend(str(ROOT / ".github/scripts"))
+    doi = load("doi_workflow")
+    version = "0.35.3" if scenario == "older release notes" else "0.35.4"
+    monkeypatch.setattr(doi.zenodo, "current_version", lambda: "0.35.4")
+    monkeypatch.setattr(doi, "metadata_complete", lambda *args: scenario != "citation and notes")
+    monkeypatch.setattr(doi.zenodo, "apply_metadata", lambda *args: Path("CITATION.cff").write_text("new"))
+    line = "**Zenodo DOI:** https://doi.org/10.5281/zenodo.1\n"
+    monkeypatch.setattr(doi, "gh", lambda *args: line if scenario == "already complete" else "Notes")
+    real_run = subprocess.run
+    edits = []
+
+    def fake_run(command, **kwargs):
+        if command[0] == "gh":
+            edits.append(command)
+        elif command[-1] == "scripts/build_manual.py":
+            (repository / "docs/CurveMole_User_Manual.tex").write_text("new manual")
+        else:
+            return real_run(command, **kwargs)
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(doi.subprocess, "run", fake_run)
+    before = int(git(repository, "rev-list", "--count", "origin/main"))
+    findings = repository / "discovered-dois.json"
+    findings.write_text(json.dumps([{"version": version, "doi": "10.5281/zenodo.1"}]))
+    monkeypatch.setattr("sys.argv", ["doi_workflow.py", "apply", "--file", str(findings)])
+    doi.main()
+    assert f"changed={str(expected).lower()}\n" in Path(os.environ["GITHUB_OUTPUT"]).read_text()
+    assert bool(edits) == (scenario != "already complete")
+    assert int(git(repository, "rev-list", "--count", "origin/main")) == before + commits
+
+
 def test_workflow_writers_share_resource_locks_and_release_jobs_do_not_duplicate_plugins():
     workflows = {p.stem: yaml.load(p.read_text(), Loader=yaml.BaseLoader)
                  for p in (ROOT / ".github/workflows").glob("*.yml")}

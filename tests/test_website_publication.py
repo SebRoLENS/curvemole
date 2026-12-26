@@ -205,14 +205,16 @@ def test_deploy_cannot_race_screenshots_or_bypass_readiness():
     assert 'raw.githubusercontent.com' not in (ROOT / 'website/dist/citation.js').read_text(encoding="utf-8")
 
 
-def test_doi_publication_waits_for_metadata_and_preserves_ci_gate():
+def test_doi_publication_requires_changed_metadata_and_preserves_ci_gate():
     workflow = yaml.load((ROOT / '.github/workflows/sync-zenodo-doi.yml').read_text(encoding='utf-8'), Loader=yaml.BaseLoader)
     publish = workflow['jobs']['website']
-    assert set(publish['needs']) == {'discover', 'apply'}
-    condition = publish['if']
-    assert "needs.discover.result == 'success'" in condition
-    assert "needs.apply.result == 'success'" in condition
-    assert "needs.apply.result == 'skipped'" in condition
+    # The six-hourly schedule used to publish main even when no DOI was found, so
+    # it replaced newer website content published from testing. Without a status
+    # function the job also needs a successful apply; a skipped one never runs it.
+    assert publish['needs'] == 'apply'
+    assert publish['if'] == "needs.apply.outputs.changed == 'true'"
+    assert workflow['jobs']['apply']['outputs']['changed'] == '${{ steps.apply.outputs.changed }}'
+    assert workflow['jobs']['apply']['if'] == "needs.discover.outputs.found == 'true'"
     assert publish['permissions']['actions'] == 'write'
     assert '-f mode=integrated' in publish['steps'][0]['run']
     metadata_sync = workflow['jobs']['sync-testing']['steps'][-1]
