@@ -33,11 +33,11 @@ msgstr "数据列索引为负"
 msgid "At least two points are required"
 msgstr "至少需要两个数据点"
 
+msgid "The Fityk project is too large to import."
+msgstr "Fityk 项目过大，无法导入。"
+
 msgid "Choose a Fityk .fit project"
 msgstr "选择 Fityk .fit 项目"
-
-msgid "The Fityk project is too large to import."
-msgstr ""
 
 msgid "This is not a Fityk project (.fit saved state or script)"
 msgstr "这不是 Fityk 项目（.fit 保存状态或脚本）"
@@ -51,8 +51,27 @@ msgstr "光谱、当前掩膜以及受支持的峰/本底模型"
 msgid "Spline requires at least two X/Y nodes"
 msgstr "样条至少需要两个 X/Y 节点"
 
+msgid "Spline X nodes must be strictly increasing"
+msgstr "样条的 X 节点必须严格递增"
+
+#, python-brace-format
+msgid "{parameter} was computed from other parameters ({expression}); it is now independent"
+msgstr "{parameter}原由其他参数计算得出（{expression}）；现在为独立参数"
+
+#, python-brace-format
+msgid "the limits of {parameter} exclude its saved value; they were not imported"
+msgstr "{parameter} 的界限不包含其保存的值；未导入该界限"
+
+#, python-brace-format
+msgid "the limits of {parameter} have no equivalent and were not imported"
+msgstr "{parameter} 的界限没有对应项，未导入"
+
+#, python-brace-format
+msgid "{parameter} was fixed and has no equivalent; it can now change in a fit"
+msgstr "{parameter} 原为固定值且没有对应项；现在可能在拟合中变化"
+
 msgid "The data file does not contain readable numeric columns."
-msgstr ""
+msgstr "数据文件中没有可读取的数值列。"
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."
@@ -69,12 +88,23 @@ msgid "Unsupported function {name}"
 msgstr "不支持的函数 {name}"
 
 #, python-brace-format
+msgid "the limits of {parameter} are not valid; they were not imported"
+msgstr "{parameter} 的界限无效；未导入"
+
+msgid "The file is not UTF-8: check accented letters in titles."
+msgstr "文件不是 UTF-8 编码：请检查标题中的特殊字符。"
+
+#, python-brace-format
 msgid "No readable Fityk spectra found. {details}"
 msgstr "未找到可读的 Fityk 光谱。{details}"
 
 #, python-brace-format
-msgid "Skipped: {warnings}"
-msgstr "已跳过：{warnings}"
+msgid "Not imported or changed: {warnings}"
+msgstr "未导入或已更改：{warnings}"
+
+#, python-brace-format
+msgid "The Fityk project cannot be read: {error}"
+msgstr "无法读取 Fityk 项目：{error}"
 
 #, python-brace-format
 msgid "Transformation or zero-shift was not applied: {command}"
@@ -85,19 +115,50 @@ msgid "@{index}: fewer than two points"
 msgstr "@{index}：数据点少于两个"
 
 #, python-brace-format
+msgid "${variable} was shared by several parameters that are not all linked now"
+msgstr "${variable} 原由多个参数共用，这些参数现在并未全部链接"
+
+#, python-brace-format
+msgid "{count} more message is stored in the project."
+msgid_plural "{count} more messages are stored in the project."
+msgstr[0] "另有 {count} 条消息保存在项目中。"
+
+#, python-brace-format
 msgid "Unresolved Fityk variable: {name}"
 msgstr "未解析的 Fityk 变量：{name}"
+
+#, python-brace-format
+msgid "Command not imported: {command}"
+msgstr "未导入的命令：{command}"
+
+#, python-brace-format
+msgid "@{index}: {count} data point is missing from the file or unreadable"
+msgid_plural "@{index}: {count} data points are missing from the file or unreadable"
+msgstr[0] "@{index}：文件中缺少 {count} 个数据点或无法读取"
+
+#, python-brace-format
+msgid "@{index}: no positive uncertainties; the spectrum is not weighted"
+msgstr "@{index}：没有正的不确定度；该谱图未加权"
+
+#, python-brace-format
+msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"
+msgstr "@{index} %{name}：有效数据超出样条节点范围，CurveMole 在此处的延伸方式与 Fityk 不同"
+
+msgid "PseudoVoigt shape must be within [0, 1]"
+msgstr "PseudoVoigt 形状参数必须在 [0, 1] 范围内"
 
 #, python-brace-format
 msgid "@{index}: inline model functions were not imported"
 msgstr "@{index}：未导入内联模型函数"
 
 #, python-brace-format
-msgid "Dataset @{index} has missing point indices"
-msgstr "数据集 @{index} 缺少数据点索引"
+msgid "@{index}: {count} point without a positive uncertainty is left out of fits"
+msgid_plural "@{index}: {count} points without a positive uncertainty are left out of fits"
+msgstr[0] "@{index}：{count} 个没有正不确定度的点不参与拟合"
 
-msgid "PseudoVoigt shape must be within [0, 1]"
-msgstr "PseudoVoigt 形状参数必须在 [0, 1] 范围内"
+#, python-brace-format
+msgid "@{index}: the data file has no uncertainties. Fityk weights such data by max(1, sqrt(y)); here the fit is not weighted"
+msgstr "@{index}：数据文件没有不确定度。Fityk 按 max(1, sqrt(y)) 对此类数据加权；此处拟合不加权"
 
 msgid "PseudoVoigtA shape must be within [0, 1]"
 msgstr "PseudoVoigtA 形状参数必须在 [0, 1] 范围内"
