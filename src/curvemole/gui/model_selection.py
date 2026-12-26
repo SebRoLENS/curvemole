@@ -42,7 +42,30 @@ def _selected_refs(panel: Any) -> list[tuple[str, str]]:
 
 
 def _current_ref(panel: Any) -> tuple[str, str] | None:
-    return _item_ref(panel.components.currentItem())
+    """The highlighted function that single-function commands act on.
+
+    Qt's current item can be a row the user has just deselected with Ctrl+click,
+    so it only counts while it is also selected.
+    """
+    refs = _selected_refs(panel)
+    current = _item_ref(panel.components.currentItem())
+    return current if current in refs else refs[0] if refs else None
+
+
+def _resolve_ref(window: Any, target: Any) -> tuple[str, str] | None:
+    """``(curve id, component id)`` of a request: a complete pair, or a bare component id.
+
+    Copied and propagated fits share component ids between spectra, so requests from
+    the interface always carry the pair. A bare id is still accepted from older callers.
+    """
+    if isinstance(target, str):
+        curve_id = _find_component_curve(window, target)
+        return (curve_id, target) if curve_id else None
+    curve_id, component_id = target
+    model = window.project.models.get(curve_id)
+    if model is None or all(component.id != component_id for component in model.components):
+        return None
+    return curve_id, component_id
 
 
 def _find_component_curve(window: Any, component_id: str) -> str | None:

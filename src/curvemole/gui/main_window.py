@@ -1001,32 +1001,33 @@ class MainWindow(QMainWindow):
         """
         self.automatic_background.show(curve_ids)
 
-    # Model-function edits; component_id may be the panel's batch marker.
-    def _set_component(self, component_id: str) -> None:
+    # Model-function edits; component_id may be a (curve id, component id)
+    # pair, a bare function id, or the panel's batch marker.
+    def _set_component(self, component_id: str | tuple[str, str]) -> None:
         self.model_edit.set_component(component_id)
 
-    def duplicate_component(self, component_id: str) -> None:
+    def duplicate_component(self, component_id: str | tuple[str, str]) -> None:
         self.model_edit.duplicate_component(component_id)
 
-    def delete_component(self, component_id: str) -> None:
+    def delete_component(self, component_id: str | tuple[str, str]) -> None:
         self.model_edit.delete_component(component_id)
 
-    def move_component(self, component_id: str, delta: int) -> None:
+    def move_component(self, component_id: str | tuple[str, str], delta: int) -> None:
         self.model_edit.move_component(component_id, delta)
 
-    def enable_component(self, component_id: str, enabled: bool) -> None:
+    def enable_component(self, component_id: str | tuple[str, str], enabled: bool) -> None:
         self.model_edit.enable_component(component_id, enabled)
 
-    def set_component_background(self, component_id: str, marked: bool) -> None:
+    def set_component_background(self, component_id: str | tuple[str, str], marked: bool) -> None:
         self.model_edit.set_component_background(component_id, marked)
 
-    def set_component_fixed(self, component_id: str, fixed: bool) -> None:
+    def set_component_fixed(self, component_id: str | tuple[str, str], fixed: bool) -> None:
         self.model_edit.set_component_fixed(component_id, fixed)
 
-    def change_parameter(self, component_id: str, name: str, field: str, value: Any) -> None:
+    def change_parameter(self, component_id: str | tuple[str, str], name: str, field: str, value: Any) -> None:
         self.model_edit.change_parameter(component_id, name, field, value)
 
-    def edit_parameter_link(self, component_id: str, name: str) -> None:
+    def edit_parameter_link(self, component_id: str | tuple[str, str], name: str) -> None:
         self.model_edit.edit_parameter_link(component_id, name)
 
     def _complete_plugin_startup(self, recovered: bool, failures: set[str]) -> None:
@@ -1430,10 +1431,10 @@ class MainWindow(QMainWindow):
             "For background functions, temporarily show data without background subtraction. "
             "Recorded data operations remain unchanged; Cancel discards point edits."
         ))
-        self.edit_points_action.triggered.connect(lambda checked=False: self.edit_component_points(self.selected_component_id))
+        self.edit_points_action.triggered.connect(lambda checked=False: self.edit_component_points(self.model_panel.selected_component_ref()))
         self.model_panel.edit_points_action = self.edit_points_action
         self.model_panel.editPointsRequested.connect(
-            lambda curve_id, component_id: self.edit_component_points(component_id))
+            lambda curve_id, component_id: self.edit_component_points((curve_id, component_id)))
         self.edit_points_action.setEnabled(False)
         self.quick_peak_action = QAction(self.tr("Quick Peak"), self)
         self.quick_peak_action.setIcon(_resource_icon("add-peak.svg"))
@@ -1702,7 +1703,8 @@ class MainWindow(QMainWindow):
         self.curve_tree.curvesReorderRequested.connect(self.reorder_curves)
         self.curve_tree.seriesMergeRequested.connect(self.merge_series)
         self.curve_tree.rowMoveRequested.connect(self.move_data_row)
-        self.model_panel.componentSelected.connect(self._set_component)
+        self.model_panel.componentRefSelected.connect(
+            lambda curve_id, component_id: self._set_component((curve_id, component_id)))
         self.model_panel.copyParameterRequested.connect(self.model_edit.copy_parameter)
         self.model_panel.addRequested.connect(self.add_component)
         self.model_panel.duplicateRequested.connect(self.duplicate_component)
@@ -2190,7 +2192,7 @@ class MainWindow(QMainWindow):
             except Exception as exc:
                 self._show_error(self.tr("Export function parameters"), exc)
 
-    def edit_component_points(self, component_id: str | None = None) -> None:
+    def edit_component_points(self, component_id: str | tuple[str, str] | None = None) -> None:
         from curvemole.gui.edit_function_points import FunctionPointEditor
         if not hasattr(self, "_function_point_editor"):
             self._function_point_editor = FunctionPointEditor(self)
@@ -3848,7 +3850,7 @@ class MainWindow(QMainWindow):
         if curve_id != self.active_curve_id:
             self._set_active_curve(curve_id)
         self.model_panel.select_component_ref(curve_id, component_id)
-        self._set_component(component_id)
+        self._set_component((curve_id, component_id))
 
     def _model_mutation(self, text: str, operation: Callable[[Model], Any]) -> None:
         if not self.active_curve_id:
