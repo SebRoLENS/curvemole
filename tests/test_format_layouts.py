@@ -50,3 +50,61 @@ def test_gsas_bank_types_are_recognised_or_refused(tmp_path):
     for name, options in {"tof": {"binning": "TIME_MAP"}, "edx": {"binning": "EDS"}, "fxy": {"style": "FXY"}}.items():
         with pytest.raises(DataValidationError, match="not supported"):
             curves(_gsas(tmp_path / f"{name}.gsa", cells, **options))
+
+
+def test_packed_netcdf_values_are_the_same_in_classic_and_netcdf4_files(tmp_path):
+    h5py = pytest.importorskip("h5py")
+    from scipy.io import netcdf_file
+
+    raw = np.array([1, 2, 3, 4, -999, 6], dtype=np.int16)
+    attributes = {"scale_factor": np.float64(0.01), "add_offset": np.float64(5.0), "_FillValue": np.int16(-999)}
+    expected = np.array([5.01, 5.02, 5.03, 5.04, np.nan, 5.06])
+    x = np.arange(6.0)
+    with netcdf_file(tmp_path / "classic.nc", "w") as handle:
+        handle.createDimension("x", 6)
+        handle.createVariable("axis", "d", ("x",))[:] = x
+        variable = handle.createVariable("counts", "h", ("x",))
+        variable[:] = raw
+        for name, value in attributes.items():
+            setattr(variable, name, value)
+    with h5py.File(tmp_path / "four.nc", "w") as handle:
+        handle["axis"] = x
+        handle["counts"] = raw
+        handle["text"] = x
+        handle["text"].attrs["scale_factor"] = "two"  # Only numbers can scale.
+        for name, value in attributes.items():
+            handle["counts"].attrs[name] = np.array([value])  # NetCDF-4 writes 1-element arrays.
+    for name in ("classic.nc", "four.nc"):
+        curve = curves(tmp_path / name)[0]
+        np.testing.assert_array_equal(curve.x, x)
+        np.testing.assert_allclose(curve.y, expected)
+        assert "scale_factor" in " ".join(curve.metadata["import"]["warnings"])
+
+
+def test_nexus_scaling_factor_and_offset(tmp_path):
+    h5py = pytest.importorskip("h5py")
+
+    def nexus(name, **fields):
+        path = tmp_path / name
+        with h5py.File(path, "w") as handle:
+            group = handle.create_group("entry/data")
+            group.attrs.update({"NX_class": "NXdata", "signal": "counts", "axes": fields.pop("axes", "en")})
+            group["counts"], group["en"] = np.arange(5, dtype="i4"), np.arange(5.0) + 100
+            for key, value in fields.items():
+                group[key] = value
+        return curves(path)[0]
+
+    # NXdata: corrected values = (FIELDNAME + offset) * scaling_factor
+    current = nexus("a.nxs", counts_scaling_factor=0.5, counts_offset=10.0, en_scaling_factor=2.0)
+    np.testing.assert_allclose(current.y, (np.arange(5) + 10) * 0.5)
+    np.testing.assert_allclose(current.x, (np.arange(5) + 100) * 2)
+    legacy = nexus("b.nxs", scaling_factor=0.5, counts_errors=np.ones(5))
+    np.testing.assert_allclose(legacy.y, np.arange(5) * 0.5)
+    np.testing.assert_allclose(legacy.sigma_y, 1)
+    assert "counts_errors" in non_numeric_summary([legacy])
+    both = nexus("d.nxs", scaling_factor=0.5, offset=10.0)
+    np.testing.assert_allclose(both.y, (np.arange(5) + 10) * 0.5)
+    assert "(value + 10) × 0.5" in non_numeric_summary([both])
+    # A field named "offset" may also be the axis itself.
+    axis = nexus("c.nxs", axes="offset", offset=np.arange(5.0))
+    np.testing.assert_allclose(axis.y, np.arange(5))

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 import numpy as np
@@ -23,6 +23,50 @@ def numeric(array: Any) -> np.ndarray | None:
     if values.dtype.kind not in "biuf" or values.size < 2:
         return None
     return values
+
+
+def _numeric_attribute(value: Any) -> np.ndarray | None:
+    values = np.asarray(value).reshape(-1)
+    return values if values.size and values.dtype.kind in "biuf" else None
+
+
+def unpacked(data: Any, attributes: Mapping[str, Any]) -> tuple[np.ndarray, list[str]]:
+    """Numbers stored with the NetCDF packing attributes, and the attributes applied.
+
+    CF conventions (chapters 2.5.1 and 8.1): ``_FillValue`` and
+    ``missing_value`` are compared with the stored values, which are then
+    multiplied by ``scale_factor`` and increased by ``add_offset``. Attributes
+    that are not single numbers are ignored.
+    """
+    stored = np.asarray(data)
+    if stored.dtype.kind not in "biuf":
+        return stored, []
+    values, applied = stored.astype(float), []
+    for name in ("_FillValue", "missing_value"):
+        markers = _numeric_attribute(attributes.get(name))
+        if markers is None:
+            continue
+        if stored.dtype.kind == "f":
+            markers = markers.astype(stored.dtype)  # "1e20" may be stored with another precision.
+        missing = np.isin(stored, markers[np.isfinite(markers)])
+        if missing.any():
+            values[missing] = np.nan
+            applied.append(name)
+    for name in ("scale_factor", "add_offset"):
+        number = _numeric_attribute(attributes.get(name))
+        if number is None or number.size != 1 or not np.isfinite(number[0]):
+            continue
+        neutral = 1.0 if name == "scale_factor" else 0.0
+        if float(number[0]) == neutral:
+            continue
+        values = values * float(number[0]) if name == "scale_factor" else values + float(number[0])
+        applied.append(name)
+    return values, applied
+
+
+def unpacked_message(name: str, applied: list[str]) -> str:
+    return _("'{name}' was converted with its attributes {attributes}.").format(
+        name=name, attributes=", ".join(applied))
 
 
 def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
@@ -58,7 +102,7 @@ def array_tables(arrays: Mapping[str, Any]) -> dict[str, dict[str, np.ndarray]]:
 
 def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str | None, *,
                  metadata: dict[str, Any] | None = None, default: str | None = None,
-                 kind: str = "dataset") -> FormatResult:
+                 kind: str = "dataset", warnings: Sequence[str] = ()) -> FormatResult:
     import pandas as pd
 
     if not tables:
@@ -70,4 +114,5 @@ def table_result(tables: Mapping[str, Mapping[str, np.ndarray]], requested: str 
     columns = tables[name]
     check_size(sum(len(values) for values in columns.values()))
     frame = pd.DataFrame({key: np.asarray(values, dtype=float) for key, values in columns.items()})
-    return FormatResult(frame=frame, tables=names, table=name, metadata={**(metadata or {}), kind: name})
+    return FormatResult(frame=frame, tables=names, table=name, metadata={**(metadata or {}), kind: name},
+                        warnings=list(warnings))

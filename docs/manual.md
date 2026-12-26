@@ -870,6 +870,11 @@ What happens after detection:
   ignored-rows controls as text files. HDF5 values kept in other files (virtual
   datasets, external raw storage, external links) are read only when those files
   are in the folder of the opened file or below it; others are refused.
+  Packed values are converted: the NetCDF attributes `scale_factor` and
+  `add_offset` (`stored × scale + offset`, NetCDF-3 and NetCDF-4/HDF5 alike), the
+  NeXus fields `<signal>_scaling_factor` and `<signal>_offset`
+  (`(stored + offset) × factor`), and `_FillValue`/`missing_value`, which become
+  missing points. The import details list the attributes applied.
 - **Text-based instrument exports** (JCAMP-DX, LabSpec, WITec, Ocean Optics, Cary,
   FLS, RAS, GSAS, XYE, CHI, VAMAS) can still be parsed as an ordinary table with
   **Read as plain text table**. Their readers keep rows with empty or `--` cells as
