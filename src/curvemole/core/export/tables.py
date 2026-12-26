@@ -290,6 +290,10 @@ def analysis_dataframes(
     return observations_frame, components_frame, curves_frame
 
 
+#: Observation columns in the X or Y unit of their spectrum.
+X_UNIT_COLUMNS = ("x", "x_original", "sigma_x")
+Y_UNIT_COLUMNS = ("y", "y_original", "model_y", "residual", "background", "model_y_standard_error",
+                  "model_y_lower", "model_y_upper", "sigma_y", "error_y_minus", "error_y_plus")
 OBSERVATION_COLUMNS = [
     "curve_id", "point_index", "original_row_index", "x", "y", "x_original", "y_original",
     "model_y", "residual", "standardized_residual", "background", "model_y_standard_error",
@@ -307,7 +311,6 @@ CURVE_COLUMNS = [
     "y_label", "y_unit", "points", "error_confidence_level", "weights_are_inverse_variance", "visible",
     "colour", "model_expression", "operation_order", "fit_ranges", "transformations",
 ]
-GRID_POINTS_MIN, GRID_POINTS_MAX = 650, 4000
 
 
 def model_grid_dataframes(
@@ -321,7 +324,7 @@ def model_grid_dataframes(
     import pandas as pd
 
     from curvemole.core.export.records import FitCurrency, model_band, recorded_fit
-    from curvemole.core.figure_export import _component_trace
+    from curvemole.core.figure_export import _component_trace, dense_grid
 
     registry = registry or _registry_for_project(project)
     if result is None and isinstance(project.results.get(ResultKey.LAST_FIT), FitResult):
@@ -338,9 +341,7 @@ def model_grid_dataframes(
         if any(c.enabled and c.operator == "convolve" for c in model.components):
             grid = np.asarray(curve.x, dtype=float)
         else:
-            measured = curve.x[finite]
-            grid = np.linspace(float(np.min(measured)), float(np.max(measured)),
-                               max(GRID_POINTS_MIN, min(GRID_POINTS_MAX, len(measured) * 4)))
+            grid = dense_grid(curve.x[finite])
         total, evaluated = model.evaluate(grid, curve_id=curve.id, values=values, registry=registry,
                                           components=True)
         background = model.background(grid, curve_id=curve.id, values=values, registry=registry,

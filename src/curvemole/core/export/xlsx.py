@@ -374,7 +374,7 @@ def export_results_workbook(project: Project, path: str | Path, *, result: FitRe
     and per global fit, see :func:`curvemole.core.fit_statistics.fit_statistics_table`).
     """
     from curvemole.core.export.common import _registry_for_project
-    from curvemole.core.export.tables import AnalysisTables
+    from curvemole.core.export.tables import X_UNIT_COLUMNS, Y_UNIT_COLUMNS, AnalysisTables
     from curvemole.core.fitting import FitResult as _FitResult
     from curvemole.core.results_store import ResultKey
 
@@ -387,13 +387,9 @@ def export_results_workbook(project: Project, path: str | Path, *, result: FitRe
     single_y = {curve.y_unit for curve in project.curves}
     data_units: dict[str, str] = {}
     if len(single_x) == 1 and next(iter(single_x)):
-        data_units.update(x=next(iter(single_x)), sigma_x=next(iter(single_x)))
+        data_units.update(dict.fromkeys(X_UNIT_COLUMNS, next(iter(single_x))))
     if len(single_y) == 1 and next(iter(single_y)):
-        data_units.update({name: next(iter(single_y)) for name in
-                           ("y", "model_y", "residual", "background", "sigma_y", "error_y_minus", "error_y_plus",
-                            "y_original", "model_y_standard_error", "model_y_lower", "model_y_upper")})
-    if "x" in data_units:
-        data_units["x_original"] = data_units["x"]
+        data_units.update(dict.fromkeys(Y_UNIT_COLUMNS, next(iter(single_y))))
     units = {"Data": _strip_units(observations, data_units),
              "Components": _strip_units(components, {"value": data_units.get("y", ""),
                                                      "display_value": data_units.get("y", "")})}

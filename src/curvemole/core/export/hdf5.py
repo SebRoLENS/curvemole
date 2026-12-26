@@ -32,9 +32,6 @@ if TYPE_CHECKING:
 
     from curvemole.core.export.tables import AnalysisTables
 
-_X_COLUMNS = {"x", "x_original", "sigma_x"}
-_Y_COLUMNS = {"y", "y_original", "model_y", "residual", "background", "model_y_standard_error",
-              "model_y_lower", "model_y_upper", "sigma_y", "error_y_minus", "error_y_plus"}
 
 
 def _write_column(group: Any, name: str, values: pd.Series) -> None:
@@ -77,7 +74,7 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
                 registry: FunctionRegistry | None = None, shared: AnalysisTables | None = None) -> Path:
     import h5py
 
-    from curvemole.core.export.tables import AnalysisTables
+    from curvemole.core.export.tables import X_UNIT_COLUMNS, Y_UNIT_COLUMNS, AnalysisTables
 
     shared = shared or AnalysisTables(project, result, registry)
     destination = Path(path)
@@ -103,8 +100,8 @@ def export_hdf5(project: Project, path: str | Path, *, result: FitResult | None 
             points = observations_of(curve_id).drop(columns=["curve_id"])
             for column in points.columns:
                 _write_column(group, column, points[column].reset_index(drop=True))
-                unit = (record["x_unit"] if column in _X_COLUMNS else
-                        record["y_unit"] if column in _Y_COLUMNS else "")
+                unit = (record["x_unit"] if column in X_UNIT_COLUMNS else
+                        record["y_unit"] if column in Y_UNIT_COLUMNS else "")
                 if unit:
                     group[column].attrs["unit"] = unit
             parts = components_of(curve_id)

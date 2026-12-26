@@ -111,8 +111,14 @@ def _release_export_figure(figure):
     figure.set_canvas(None)
 
 
-def _label(name: str, unit: str) -> str:
-    return f"{name} [{unit}]" if unit else name
+#: Points of the dense X grid on which figures and exported tables draw a model.
+GRID_POINTS_MIN, GRID_POINTS_MAX = 650, 4000
+
+
+def dense_grid(x: np.ndarray) -> np.ndarray:
+    """Evenly spaced points over finite, measured ``x``: four per measurement, within limits."""
+    return np.linspace(float(np.min(x)), float(np.max(x)),
+                       max(GRID_POINTS_MIN, min(GRID_POINTS_MAX, len(x) * 4)))
 
 
 def _plain_if_not_math(text) -> None:
@@ -399,6 +405,8 @@ def _snapshot_for_curves(
         return snapshot
     first = curves[0]
     # Spectra with different axes must not all be labelled with the first one's.
+    from curvemole.core.export.common import _label
+
     snapshot.x_label = " / ".join(dict.fromkeys(_label(curve.x_label, curve.x_unit) for curve in curves))
     snapshot.y_label = " / ".join(dict.fromkeys(_label(curve.y_label, curve.y_unit) for curve in curves))
     snapshot.residual_label = _label("Residual (data - fit)",
@@ -443,10 +451,7 @@ def _snapshot_for_curves(
         # Numerical convolution is defined on the sampled grid, so keep its grid
         # rather than changing the convolution domain and therefore the model.
         convolution = any(c.enabled and c.operator == "convolve" for c in model.components)
-        if convolution:
-            dense_x = np.asarray(curve.x)
-        else:
-            dense_x = np.linspace(float(np.min(x)), float(np.max(x)), max(650, min(4000, len(x) * 4)))
+        dense_x = np.asarray(curve.x) if convolution else dense_grid(x)
         total, parts = model.evaluate(dense_x, curve_id=curve.id, values=parameter_values,
                                       registry=registry, components=True)
         snapshot.traces.append(PlotTrace(prefix + "Total model", dense_x, total, kind="fit"))
