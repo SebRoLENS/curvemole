@@ -30,10 +30,13 @@ from curvemole.core.matrices import (
 )
 from curvemole.core.models import Model
 from curvemole.core.numerics import (
+    CENTER_NAMES,
     characteristic_scale,
     derivative_steps,
+    natural_scale,
     parameter_scales,
     scale_jacobian,
+    snap_to_bounds,
 )
 from curvemole.core.parameters import EqualityParameterResolver, Parameter
 from curvemole.core.process_pool import bounded_results, managed_process_pool
@@ -44,6 +47,9 @@ from curvemole.i18n import _, ngettext
 ProgressCallback = Callable[[float | None, str], None]
 # Global searches that restart the local least-squares solver (core.global_search).
 GLOBAL_SEARCH_SOLVERS = ("multistart", "basinhopping", "dual_annealing")
+# Smallest relative change of the model that a parameter's scale should produce
+# (see _Problem.measure_scales): derivative steps then stay well above rounding.
+RESPONSE = 1e-4
 CurveResultCallback = Callable[[str, "FitResult"], None]
 
 
@@ -514,6 +520,9 @@ class _Problem:
             # Build a feasible starting point before validating the graph.
             self.values(self.initial)
         self.scales = parameter_scales(self.parameters, self.free_paths, self.curves, self.coordinates)
+        # Set by measure_scales: starts that are zero for all practical purposes.
+        self.negligible = np.zeros(len(self.free_paths), dtype=bool)
+        self._responsive: set[str] = set()  # scales already found to be large enough
         structure = residual_sparsity(
             self.curves, self.models, self.parameters, self.free_paths, self._data)
         self._jacobian_sparsity = None
@@ -548,6 +557,119 @@ class _Problem:
             for path, value in values.items():
                 self.parameters[path].value = float(value)
         return values
+
+    def measure_scales(self, vector: np.ndarray) -> np.ndarray:
+        """Enlarge scales so small that a derivative step is lost in rounding.
+
+        A scale is normally the magnitude of the starting value. A start such as
+        1e-12 for an offset of order one would then give a Jacobian column of
+        rounding noise: the parameter stays put, the others compensate and the
+        solver still reports convergence. The remedy is measured on the model
+        rather than deduced from parameter names, so it also covers the
+        parameters of user functions: the scale grows until it changes the
+        model by RESPONSE of the data magnitude, and only while the model is
+        linear over that range. A larger step then has no truncation error, and
+        a value that is legitimately small (a time constant of 1e-9) keeps its
+        scale.
+        """
+        from curvemole.core.models import ComponentCache
+
+        vector = np.asarray(vector, dtype=float)
+        scales = self.scales.copy()
+        self.negligible = np.zeros(len(scales), dtype=bool)
+        lower, upper = self.bounds
+        extents = {curve.id: (characteristic_scale(curve.x), characteristic_scale(curve.y))
+                   for curve in self.curves}
+        owners = sorted(self.curves, key=lambda curve: len(curve.id), reverse=True)
+        cache = ComponentCache()
+
+        def model_values(point, curves):
+            values = self.values(point)
+            return [np.asarray(self.models[curve.id].evaluate_for_curve(
+                curve, self._data[curve.id][3], values=values, registry=self.registry,
+                component_cache=cache), dtype=float) for curve in curves]
+
+        base: dict[str, np.ndarray] = {}
+
+        def response(index, step, curves):
+            """(relative change, is it linear) for a displacement, or None if impossible."""
+            forward = vector[index] + step <= upper[index]
+            backward = vector[index] - step >= lower[index]
+            if not forward and not backward:
+                return None
+            offsets = ((step, -step) if forward and backward else
+                       (step, step / 2) if forward else (-step, -step / 2))
+
+            def differences(offset):
+                point = vector.copy()
+                point[index] += offset
+                return [side - base[curve.id] for curve, side in
+                        zip(curves, model_values(point, curves), strict=True)]
+
+            first = differences(offsets[0])
+            magnitudes = [max(float(np.max(np.abs(base[curve.id]), initial=0.0)),
+                              float(np.max(np.abs(self._data[curve.id][1]), initial=0.0))) for curve in curves]
+            if not all(magnitude > 0 for magnitude in magnitudes):
+                return None
+            sizes = [float(np.max(np.abs(change), initial=0.0)) for change in first]
+            change = max(size / magnitude for size, magnitude in zip(sizes, magnitudes, strict=True))
+            if change >= RESPONSE and step == scales[index]:
+                return change, True  # the usual case: large enough, one evaluation
+            linear = math.isfinite(change)
+            for one, two, size, magnitude in zip(first, differences(offsets[1]), sizes, magnitudes, strict=True):
+                bend = one + two if forward and backward else one - 2 * two
+                noise = 16 * np.finfo(float).eps * magnitude
+                linear &= bool(np.max(np.abs(bend), initial=0.0) <= 1e-3 * size + noise)
+            return change, linear
+
+        previous, self.allow_nonfinite = self.allow_nonfinite, True
+        try:
+            with np.errstate(all="ignore"):
+                for index, path in enumerate(self.free_paths):
+                    if self.coordinates is not None and self.coordinates.coordinate_kinds[path] == "fraction":
+                        continue
+                    parameter = self.parameters[path]
+                    owner = next(curve for curve in owners if path.startswith(curve.id + "."))
+                    x_scale, y_scale = extents[owner.id]
+                    natural = natural_scale(parameter.name, x_scale, y_scale)
+                    if (path in self._responsive or parameter.name.casefold() in CENTER_NAMES or vector[index] == 0
+                            or (natural is not None and scales[index] >= RESPONSE * natural)):
+                        continue
+                    if not base:
+                        base.update(zip((curve.id for curve in self.curves),
+                                        model_values(vector, self.curves), strict=True))
+                    affected = [owner]
+                    measured = response(index, scales[index], affected)
+                    if measured is not None and measured[0] == 0 and len(self.curves) > 1:
+                        # A shared parameter may act only through links on other spectra.
+                        affected = self.curves
+                        measured = response(index, scales[index], affected)
+                    if measured is not None and measured[0] >= RESPONSE:
+                        self._responsive.add(path)
+                    if measured is None or not measured[1] or measured[0] >= RESPONSE:
+                        continue
+                    ceiling = 1e6 * max(1.0, x_scale, y_scale, x_scale * y_scale, y_scale / x_scale)
+                    step = scales[index]
+                    while step < ceiling:
+                        # Extrapolate a measurable response, so as not to overshoot
+                        # the linear range; below rounding, grow blindly.
+                        step *= min(100.0, 1.2 * RESPONSE / measured[0]) if measured[0] > 1e-12 else 100.0
+                        measured = response(index, step, affected)
+                        if measured is None or not measured[1]:
+                            break
+                        if measured[0] >= RESPONSE:
+                            scales[index] = step * RESPONSE / measured[0]
+                            self.negligible[index] = abs(vector[index]) < RESPONSE * scales[index]
+                            break
+        except Exception:
+            # User code may fail in any way near an undefined start; the solver
+            # then reports it with the usual message.
+            scales = self.scales.copy()
+        finally:
+            self.allow_nonfinite = previous
+            self.values(vector)
+        self.scales = scales
+        return scales
 
     def physical_bounds(self, path: str, values: Mapping[str, float]) -> tuple[float, float]:
         if self.coordinates is not None:
@@ -1004,7 +1126,12 @@ class Fitter:
             lower, upper = problem.bounds
             settings = plan.settings
             initial = np.clip(problem.initial, lower, upper)
-            scales = problem.scales
+            scales = problem.measure_scales(initial)
+            # Start such parameters one (tiny) scale away from zero: if every value
+            # were negligible, the first trust region would be too small to pass
+            # the relative convergence test.
+            initial = np.clip(np.where(problem.negligible, np.where(initial < 0, -scales, scales), initial),
+                              lower, upper)
             execution = {'curve_ids': [curve.id for curve in curves],
                          'parameter_order': list(problem.free_paths),
                          'initial_solver_vector': initial.tolist(),
@@ -1034,6 +1161,7 @@ class Fitter:
             try:
                 least_squares, covariance_jacobian = self._solve(
                     problem, settings, initial, scales, residual_unit, execution, cancellation, progress)
+                scales = problem.scales
             finally:
                 problem.allow_nonfinite = False
             # Inside the try: an error while building the statistics must not
@@ -1073,11 +1201,7 @@ class Fitter:
         solver_settings.f_scale /= residual_unit
 
         def scaled_residual(vector, *, report=True):
-            return problem.residual(vector * scales, report=report) / residual_unit
-
-        def scaled_jacobian(vector, *, dense=False):
-            return scale_jacobian(problem.jacobian(vector * scales, dense=dense),
-                                  scales / residual_unit)
+            return problem.residual(snap_to_bounds(vector * scales, lower, upper), report=report) / residual_unit
 
         if settings.solver == "differential_evolution":
             search_lower, search_upper = _automatic_de_bounds(problem, settings)
@@ -1176,33 +1300,10 @@ class Fitter:
                                       compute_jacobian=self._compute_inference)
             method = execution["resolved_method"]
         else:
-            method = (settings.solver if settings.solver in {"trf", "dogbox", "lm"}
-                      else _select_method(settings, lower, upper))
-            if (method == "lm" and settings.local_method == "auto" and settings.solver != "lm"
-                    and (problem._jacobian_sparsity is not None
-                         or sum(len(data[0]) for data in problem._data.values()) < len(initial))):
-                method = "trf"
-            if method == "lm" and (np.any(np.isfinite(lower)) or
-                                   np.any(np.isfinite(upper)) or settings.loss != "linear"):
-                raise FitError(_("Levenberg-Marquardt requires no bounds and linear loss."))
-            least_squares = optimize.least_squares(
-                scaled_residual,
-                initial / scales,
-                jac=(lambda vector: scaled_jacobian(vector, dense=True)) if method == "lm"
-                    else scaled_jacobian,
-                bounds=(lower / scales, upper / scales),
-                method=method,
-                loss=settings.loss,
-                f_scale=solver_settings.f_scale,
-                x_scale=settings.x_scale,
-                max_nfev=settings.max_nfev,
-                ftol=settings.ftol,
-                xtol=settings.xtol,
-                gtol=settings.gtol,
-            )
-            least_squares.x = least_squares.x * scales
-            least_squares.jac = scale_jacobian(least_squares.jac, residual_unit / scales)
-            least_squares.fun = least_squares.fun * residual_unit
+            method = _resolved_method(problem, settings, lower, upper)
+            least_squares = run_least_squares(problem, settings, initial, scales, residual_unit, method)
+            least_squares = self._rescaled_solve(problem, settings, initial, least_squares,
+                                                 residual_unit, method, execution)
         if not np.all(np.isfinite(least_squares.fun)):
             # Raises the usual "returned non-finite values" error for the curve.
             problem.allow_nonfinite = False
@@ -1228,6 +1329,38 @@ class Fitter:
         # edge of the model's domain needs the same one-sided fallback as the solver.
         problem.allow_nonfinite = False
         return least_squares, covariance_jacobian
+
+    def _rescaled_solve(self, problem, settings, initial, solution, residual_unit, method, execution):
+        """Repeat the local solve when the optimum shows that a scale was too small.
+
+        A parameter without effect at the start (the rate of a decay whose
+        amplitude started at 1e-12) only becomes sensitive once the others have
+        moved, so its scale has to be measured again. Ordinary fits stop at the
+        check, which costs no solver evaluation.
+        """
+        for _attempt in range(3):
+            if not solution.success or not np.all(np.isfinite(solution.fun)):
+                break
+            before = problem.scales
+            fraction = np.array([problem.coordinates is not None
+                                 and problem.coordinates.coordinate_kinds[path] == "fraction"
+                                 for path in problem.free_paths], dtype=bool)
+            moved = ~fraction & (np.abs(solution.x) > np.maximum(np.abs(initial), before) / RESPONSE)
+            problem.scales = np.where(moved, np.abs(solution.x), before)
+            scales = problem.measure_scales(solution.x)
+            if np.all(scales <= 1e3 * before):
+                problem.scales = before
+                break
+            execution["parameter_scales"] = scales.tolist()
+            repeated = run_least_squares(problem, settings, solution.x, scales, residual_unit, method)
+            if not (repeated.success and _objective(repeated.fun, settings) <= _objective(solution.fun, settings)):
+                # Keep the point, but take its Jacobian with the corrected scales.
+                solution.jac = problem.jacobian(solution.x, dense=method == "lm")
+                solution.nfev += repeated.nfev
+                break
+            repeated.nfev += solution.nfev
+            solution = repeated
+        return solution
 
     def _fit_result(self, problem, plan, curves, least_squares, covariance_jacobian, scales,
                     execution, original_parameter_state):
@@ -1349,6 +1482,54 @@ def _select_method(settings: FitSettings, lower: np.ndarray, upper: np.ndarray) 
     return method
 
 
+def _resolved_method(problem: _Problem, settings: FitSettings, lower: np.ndarray, upper: np.ndarray) -> str:
+    """Local least-squares algorithm for this problem ("auto" and LM limitations applied)."""
+    explicit = settings.solver in {"trf", "dogbox", "lm"}
+    method = settings.solver if explicit else _select_method(settings, lower, upper)
+    if (method == "lm" and settings.local_method == "auto" and not explicit
+            and (problem._jacobian_sparsity is not None
+                 or sum(len(data[0]) for data in problem._data.values()) < len(problem.free_paths))):
+        method = "trf"
+    if method == "lm" and (np.any(np.isfinite(lower)) or np.any(np.isfinite(upper)) or settings.loss != "linear"):
+        raise FitError(_("Levenberg-Marquardt requires no bounds and linear loss."))
+    return method
+
+
+@dataclass(slots=True)
+class _ScaledLoss:
+    """The two settings :func:`_objective` reads, with a rescaled ``f_scale``."""
+
+    loss: str
+    f_scale: float
+
+
+def run_least_squares(problem: _Problem, settings: FitSettings, start: np.ndarray, scales: np.ndarray,
+                      residual_unit: float, method: str,
+                      bounds: tuple[np.ndarray, np.ndarray] | None = None, *, report: bool = True):
+    """Run SciPy ``least_squares`` on the scaled problem; the outcome is in physical units."""
+    from scipy import optimize
+
+    lower, upper = problem.bounds if bounds is None else bounds
+
+    def physical(vector):
+        return snap_to_bounds(vector * scales, lower, upper)
+
+    solution = optimize.least_squares(
+        lambda vector: problem.residual(physical(vector), report=report) / residual_unit,
+        np.clip(start, lower, upper) / scales,
+        jac=lambda vector: scale_jacobian(problem.jacobian(physical(vector), dense=method == "lm"),
+                                          scales / residual_unit),
+        bounds=(lower / scales, upper / scales),
+        method=method, loss=settings.loss, f_scale=settings.f_scale / residual_unit,
+        x_scale=settings.x_scale, max_nfev=settings.max_nfev,
+        ftol=settings.ftol, xtol=settings.xtol, gtol=settings.gtol,
+    )
+    solution.x = physical(solution.x)
+    solution.jac = scale_jacobian(solution.jac, residual_unit / scales)
+    solution.fun = solution.fun * residual_unit
+    return solution
+
+
 def _sum_of_squares(residual: np.ndarray) -> float:
     return float(np.dot(residual, residual))
 
@@ -1386,7 +1567,11 @@ def _automatic_de_bounds(problem: _Problem, settings: FitSettings) -> tuple[np.n
         # Centre the search on the start the solver actually uses (clipped
         # into the bounds), so a finite bound cannot end up on the wrong side.
         value = min(max(value, float(lower[index])), float(upper[index]))
-        if value:
+        if problem.negligible[index]:
+            # A start such as 1e-12 is as uninformative as zero; its measured
+            # scale changes the model by only RESPONSE of the data magnitude.
+            scale = float(problem.scales[index]) / RESPONSE
+        elif value:
             scale = abs(value)
         else:
             name = problem.parameters[path].name.lower()

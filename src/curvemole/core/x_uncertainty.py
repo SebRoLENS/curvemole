@@ -330,7 +330,7 @@ def solve_odr(problem: Any, settings: Any, initial: np.ndarray, scales: np.ndarr
 
     from curvemole.core.fitting import weighted_residual
     from curvemole.core.live_fit_progress import LIVE_REFRESH_EVERY
-    from curvemole.core.numerics import derivative_steps
+    from curvemole.core.numerics import derivative_steps, snap_to_bounds
 
     blocks = []
     row = column = 0
@@ -354,7 +354,7 @@ def solve_odr(problem: Any, settings: Any, initial: np.ndarray, scales: np.ndarr
         execution["x_uncertainty_note"] = "Levenberg-Marquardt replaced by TRF for the sparse ODR Jacobian."
 
     def unpack(z):
-        return z[:k] * scales, z[k:] * sigma_all
+        return snap_to_bounds(z[:k] * scales, lower, upper), z[k:] * sigma_all
 
     def y_rows(theta, shifts, *, slopes=False):
         values = problem.values(theta)

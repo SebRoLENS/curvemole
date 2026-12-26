@@ -66,8 +66,13 @@ def validate_global_search_settings(settings: Any) -> None:
 
 def search_bounds(problem: Any, settings: Any, initial: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Finite search box: explicit bounds, else the start ± k × parameter scale."""
+    from curvemole.core.fitting import RESPONSE
+
     lower, upper = (np.asarray(side, dtype=float).copy() for side in problem.bounds)
     half = settings.ms_search_scale * np.asarray(problem.scales, dtype=float)
+    # A start such as 1e-12 is as uninformative as zero: its measured scale only
+    # changes the model by RESPONSE of the data magnitude, too little to search.
+    half = np.where(problem.negligible, half / RESPONSE, half)
     for index, path in enumerate(problem.free_paths):
         value = float(initial[index])
         if not math.isfinite(value):
@@ -82,53 +87,18 @@ def search_bounds(problem: Any, settings: Any, initial: np.ndarray) -> tuple[np.
     return lower, upper
 
 
-def _local_method(settings: Any, problem: Any, lower: np.ndarray, upper: np.ndarray) -> str:
-    from curvemole.core.fitting import _select_method
-
-    method = _select_method(settings, lower, upper)
-    if method == "lm" and (problem._jacobian_sparsity is not None
-                           or sum(len(data[0]) for data in problem._data.values()) < len(problem.free_paths)):
-        method = "trf"
-    return method
-
-
 def local_fit(problem: Any, settings: Any, start: np.ndarray, scales: np.ndarray,
               residual_unit: float, bounds: tuple[np.ndarray, np.ndarray] | None = None,
               ) -> tuple[np.ndarray, float, int, bool]:
     """One local least-squares fit; returns (vector, scaled objective, nfev, success)."""
-    from scipy import optimize
-
-    from curvemole.core.fitting import _objective
-    from curvemole.core.numerics import scale_jacobian
+    from curvemole.core.fitting import _objective, _resolved_method, _ScaledLoss, run_least_squares
 
     lower, upper = problem.bounds if bounds is None else bounds
-    f_scale = settings.f_scale / residual_unit
-    method = _local_method(settings, problem, lower, upper)
-
-    def residual(vector):
-        return problem.residual(vector * scales, report=False) / residual_unit
-
-    def jacobian(vector):
-        matrix = scale_jacobian(problem.jacobian(vector * scales, dense=method == "lm"),
-                                scales / residual_unit)
-        return matrix
-
-    start = np.clip(np.asarray(start, dtype=float), lower, upper)
-    solution = optimize.least_squares(
-        residual, start / scales, jac=jacobian, bounds=(lower / scales, upper / scales),
-        method=method, loss=settings.loss, f_scale=f_scale, x_scale=settings.x_scale,
-        max_nfev=settings.max_nfev, ftol=settings.ftol, xtol=settings.xtol, gtol=settings.gtol)
-    objective_settings = _ScaledLoss(settings.loss, f_scale)
-    vector = np.clip(solution.x * scales, lower, upper)
-    return vector, _objective(solution.fun, objective_settings), int(solution.nfev), bool(solution.success)
-
-
-class _ScaledLoss:
-    __slots__ = ("loss", "f_scale")
-
-    def __init__(self, loss: str, f_scale: float) -> None:
-        self.loss = loss
-        self.f_scale = f_scale
+    solution = run_least_squares(problem, settings, np.asarray(start, dtype=float), scales, residual_unit,
+                                 _resolved_method(problem, settings, lower, upper), (lower, upper), report=False)
+    loss = _ScaledLoss(settings.loss, settings.f_scale / residual_unit)
+    return (np.clip(solution.x, lower, upper), _objective(solution.fun / residual_unit, loss),
+            int(solution.nfev), bool(solution.success))
 
 
 def _safe_local_fit(problem, settings, start, scales, residual_unit, bounds=None):
@@ -250,6 +220,7 @@ def _multistart_in_process(start):
                                    fitting._ProcessCancellationToken(fitting._FIT_STOP_EVENT), None)
         # Same tolerance of undefined trial points as the serial path in Fitter._solve.
         problem.allow_nonfinite = True
+        problem.scales = scales
         _MULTISTART_CONTEXT[5] = problem
     return _safe_local_fit(problem, plan.settings, np.asarray(start, dtype=float), scales, residual_unit)
 
@@ -410,7 +381,7 @@ def _basinhopping(problem, settings, initial, scales, residual_unit, record, can
 def _dual_annealing(problem, settings, initial, scales, residual_unit, record, cancellation, progress):
     from scipy import optimize
 
-    from curvemole.core.fitting import _objective
+    from curvemole.core.fitting import _objective, _ScaledLoss
 
     lower, upper = search_bounds(problem, settings, initial)
     record["search_bounds"] = [lower.tolist(), upper.tolist()]

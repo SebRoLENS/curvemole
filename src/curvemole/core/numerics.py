@@ -31,16 +31,12 @@ def parameter_scales(parameters, free_paths, curves, coordinates=None):
         name = parameter.name.casefold()
         if coordinates is not None and coordinates.coordinate_kinds[path] == 'fraction':
             scale = 1.0
-        elif name in {'center', 'centre', 'position', 'x0', 'mu'}:
+        elif name in CENTER_NAMES:
             scale = xs
         elif parameter.value and math.isfinite(parameter.value):
             scale = abs(parameter.value)
-        elif name in {'sigma', 'gamma', 'fwhm', 'width'}:
-            scale = xs
-        elif name == 'area':
-            scale = xs * ys
-        elif name == 'slope':
-            scale = ys / xs
+        elif name in WIDTH_NAMES or name in {'area', 'slope'}:
+            scale = natural_scale(name, xs, ys)
         elif np.isfinite(parameter.minimum) and np.isfinite(parameter.maximum):
             scale = parameter.maximum - parameter.minimum
         else:
@@ -49,6 +45,40 @@ def parameter_scales(parameters, free_paths, curves, coordinates=None):
         # NaN would poison every derivative step; overflowed products too.
         result.append(max(scale, np.finfo(float).tiny) if math.isfinite(scale) else 1.0)
     return np.asarray(result)
+
+
+CENTER_NAMES = frozenset({"center", "centre", "position", "x0", "mu"})
+WIDTH_NAMES = frozenset({"sigma", "gamma", "fwhm", "width"})
+HEIGHT_NAMES = frozenset({"offset", "intercept", "height", "amplitude"})
+
+
+def natural_scale(name, x_scale, y_scale):
+    """Data-based magnitude of a conventionally named parameter, or None."""
+    name = name.casefold()
+    if name in CENTER_NAMES or name in WIDTH_NAMES:
+        return x_scale
+    if name == "area":
+        return x_scale * y_scale
+    if name == "slope":
+        return y_scale / x_scale
+    return y_scale if name in HEIGHT_NAMES else None
+
+
+def snap_to_bounds(vector, lower, upper):
+    """Undo the rounding of ``(bound / scale) * scale``.
+
+    Solvers work on scaled values, so a value at its limit can come back a few
+    ulp outside it. Real violations are left for the caller to reject.
+    """
+    vector = np.asarray(vector, dtype=float)
+    for bound, outside in ((lower, vector < lower), (upper, vector > upper)):
+        if np.any(outside):
+            near = np.zeros(vector.shape, dtype=bool)
+            edge = np.asarray(bound, dtype=float)[outside]
+            value = vector[outside]
+            near[outside] = np.abs(value - edge) <= 4 * np.spacing(np.maximum(np.abs(edge), np.abs(value)))
+            vector = np.where(near, bound, vector)
+    return vector
 
 
 def derivative_steps(vector, scales):
