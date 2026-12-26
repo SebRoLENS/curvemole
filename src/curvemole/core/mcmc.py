@@ -194,45 +194,29 @@ class _Posterior:
         residual = self.problem.residual(np.asarray(vector, dtype=float), report=False)
         return float(np.dot(residual, residual))
 
-    def chi_square_and_x_normalisation(self, vector: np.ndarray) -> tuple[float, float]:
-        """chi2 as in ``problem.residual`` and ``-sum(log(sigma_eff / sigma_y))`` (Berkson X errors).
+    def log_x_normalisation(self, vector: np.ndarray) -> float:
+        """``-sum(log(sigma_eff / sigma_y))``, the normalisation needed by Berkson X errors.
 
-        Mirrors :meth:`_Problem.residual`; the second term is the part of the
-        log-normalisation that varies with the parameters (zero for points
-        without X uncertainty), so known Y scales stay out of it.
+        The part of the Gaussian normalisation that varies with the parameters;
+        known Y scales stay out of it.
         """
-        from curvemole.core.fitting import weighted_residual
+        from curvemole.core.x_uncertainty import model_slope
 
         problem = self.problem
-        problem.cancellation.raise_if_cancelled()
         values = problem.values(np.asarray(vector, dtype=float))
-        chi_square = 0.0
-        normalisation = 0.0
-        from curvemole.core.x_uncertainty import effective_point_scale, model_slope
-
+        total = 0.0
         for curve in problem.curves:
-            _curve_x, observed, point_scale, indices = problem._data[curve.id]
-            fitted = problem.models[curve.id].evaluate_for_curve(
-                curve, indices, values=values, registry=problem.registry)
-            if not np.all(np.isfinite(fitted)):
-                raise FitError(_("Model for curve '{name}' returned non-finite values.").format(
-                    name=curve.name))
-            point_scale = problem._point_scale(curve, fitted, indices, point_scale)
-            if curve.id in problem._sigma_x:
-                slope = model_slope(problem.models[curve.id], curve, indices, values, problem.registry)
-                sigma_x = problem._sigma_x[curve.id]
-                if curve.current_error_y_minus is None:
-                    sides = (1 / point_scale,)
-                else:
-                    sides = tuple(np.asarray(side)[indices] for side in curve.y_error_scales())
-                # A two-piece Gaussian is normalised by the sum of its two
-                # widths, whichever side the residual is on.
-                effective = sum(np.hypot(side, slope * sigma_x) for side in sides)
-                normalisation -= float(np.sum(np.log(effective / sum(sides))))
-                point_scale = effective_point_scale(point_scale, slope, sigma_x)
-            residual = weighted_residual(fitted - observed, point_scale, problem.objective_weight(curve))
-            chi_square += float(np.dot(residual, residual))
-        return chi_square, normalisation
+            sigma_x = problem._sigma_x.get(curve.id)
+            if sigma_x is None:
+                continue
+            indices = problem._data[curve.id][3]
+            slope = model_slope(problem.models[curve.id], curve, indices, values, problem.registry)
+            # A two-piece Gaussian is normalised by the sum of its two widths,
+            # whichever side the residual is on.
+            sides = [np.asarray(side)[indices] for side in curve.y_error_scales(include_inverse_variance=True)]
+            effective = sum(np.hypot(side, slope * sigma_x) for side in sides)
+            total -= float(np.sum(np.log(effective / sum(sides))))
+        return total
 
     def __call__(self, theta: np.ndarray) -> float:
         theta = np.asarray(theta, dtype=float)
@@ -240,10 +224,8 @@ class _Posterior:
         if not np.all(np.isfinite(theta)) or np.any(vector < self.lower) or np.any(vector > self.upper):
             return -math.inf
         try:
-            if self.x_normalisation:
-                chi_square, log_prior = self.chi_square_and_x_normalisation(vector)
-            else:
-                chi_square, log_prior = self.chi_square(vector), 0.0
+            chi_square = self.chi_square(vector)
+            log_prior = self.log_x_normalisation(vector) if self.x_normalisation else 0.0
             if self.priors or self.problem.coordinates is not None:
                 values = self.problem.values(vector)
                 if self.problem.coordinates is not None:

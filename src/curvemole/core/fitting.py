@@ -1685,10 +1685,9 @@ def _global_statistics(
 def _information_criteria(result, deviance: float, parameter_count: int, n: int) -> None:
     result["negative_twice_log_likelihood"] = deviance
     result["likelihood_parameters"] = parameter_count
-    result["AIC"] = deviance + 2 * parameter_count
-    result["AICc"] = (result["AIC"] + 2 * parameter_count * (parameter_count + 1)
-                      / (n - parameter_count - 1) if n > parameter_count + 1 else None)
-    result["BIC"] = deviance + parameter_count * math.log(n)
+    from curvemole.core.model_comparison import information_criteria
+
+    result.update(information_criteria(deviance, parameter_count, n))
 
 
 def _merge_results(results: Sequence[FitResult], mode: FitMode, settings: FitSettings, *, infer=True) -> FitResult:

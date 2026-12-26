@@ -206,6 +206,20 @@ def _init_uncertainty_worker(stop: Any, formulas: Mapping[str, Any], activity: A
     REPLICA_TIMEOUT_SECONDS = timeout
 
 
+def _uncertainty_pool(stack: ExitStack, workers: int, formulas: Mapping[str, Any] | None, timeout: float,
+                      context: tuple[Any, ...]) -> tuple[ProcessPoolExecutor, Any, Any]:
+    """Spawned replica workers with their stop event and activity queue, closed by ``stack``."""
+    mp_context = multiprocessing.get_context("spawn")
+    stop = mp_context.Event()
+    activity = mp_context.Queue()
+    stack.callback(activity.close)
+    pool = stack.enter_context(managed_process_pool(ProcessPoolExecutor(
+        max_workers=workers, mp_context=mp_context, initializer=_init_uncertainty_worker,
+        initargs=(stop, formulas or {}, activity, timeout, *context),
+    ), drain=lambda: _drain_replica_activity(activity)))
+    return pool, stop, activity
+
+
 def _parallel_map(
     function: Callable[[Any], Any], inputs: Sequence[Any], workers: int,
     context: tuple[Any, ...], cancellation: CancellationToken,
@@ -220,15 +234,8 @@ def _parallel_map(
     timeout = REPLICA_TIMEOUT_SECONDS if replica_timeout_seconds is None else replica_timeout_seconds
     with ExitStack() as stack:
         if pool is None:
-            mp_context = multiprocessing.get_context("spawn")
-            stop = mp_context.Event()
-            activity = mp_context.Queue()
-            stack.callback(activity.close)
-            pool = stack.enter_context(managed_process_pool(ProcessPoolExecutor(
-                max_workers=min(workers, len(inputs), os.cpu_count() or 1),
-                mp_context=mp_context, initializer=_init_uncertainty_worker,
-                initargs=(stop, formulas or {}, activity, timeout, *context),
-            ), drain=lambda: _drain_replica_activity(activity)))
+            pool, stop, activity = _uncertainty_pool(
+                stack, min(workers, len(inputs), os.cpu_count() or 1), formulas, timeout, context)
         running: dict[int, float] = {}
         def check_activity():
             if activity is not None:
@@ -702,14 +709,19 @@ def _batch_resample_in_process(job: tuple[Any, ...]) -> ResamplingResult:
     assert _WORKER_CONTEXT is not None
     stop = _WORKER_CONTEXT[0]
     method, baseline, plan, curves, models, replicates, option, adaptive = job
-    analyzer = UncertaintyAnalyzer(_WORKER_FITTER)
-    arguments = dict(replicates=replicates, workers=1, adaptive=adaptive,
-                     cancellation=_ProcessCancellationToken(stop))
+    return _run_resampling(UncertaintyAnalyzer(_WORKER_FITTER), method, baseline, plan, curves, models, option,
+                           replicates=replicates, adaptive=adaptive, cancellation=_ProcessCancellationToken(stop))
+
+
+def _run_resampling(analyzer: UncertaintyAnalyzer, method: str, baseline: FitResult, plan: FitPlan,
+                    curves: Mapping[str, Curve], models: Mapping[str, Model], option: int | None,
+                    **arguments: Any) -> ResamplingResult:
+    """One job of a batch, run serially with the analysis its method names."""
+    arguments["workers"] = 1
     if method == "monte_carlo":
         return analyzer.parametric_monte_carlo(baseline, plan, curves, models, **arguments)
     if method == "block_bootstrap":
-        return analyzer.block_bootstrap(baseline, plan, curves, models,
-                                        block_length=option, **arguments)
+        return analyzer.block_bootstrap(baseline, plan, curves, models, block_length=option, **arguments)
     return analyzer.residual_bootstrap(baseline, plan, curves, models, **arguments)
 
 
@@ -845,14 +857,8 @@ class UncertaintyAnalyzer:
         results = []
         for baseline, plan, curves, models in jobs:
             token.raise_if_cancelled()
-            arguments = dict(replicates=replicates, workers=1, cancellation=token, adaptive=adaptive)
-            if method == "monte_carlo":
-                result = self.parametric_monte_carlo(baseline, plan, curves, models, **arguments)
-            elif method == "block_bootstrap":
-                result = self.block_bootstrap(baseline, plan, curves, models,
-                                             block_length=option, **arguments)
-            else:
-                result = self.residual_bootstrap(baseline, plan, curves, models, **arguments)
+            result = _run_resampling(self, method, baseline, plan, curves, models, option,
+                                     replicates=replicates, cancellation=token, adaptive=adaptive)
             results.append(result)
             result.configuration["batch_workers_used"] = 1
             if on_result:
@@ -1401,16 +1407,10 @@ class UncertaintyAnalyzer:
         with ExitStack() as stack:
             pool = stop = activity = None
             if parallel or isolated:
-                mp_context = multiprocessing.get_context("spawn")
-                stop = mp_context.Event()
-                activity = mp_context.Queue()
-                stack.callback(activity.close)
-                pool = stack.enter_context(managed_process_pool(ProcessPoolExecutor(
-                    max_workers=min(workers, adaptive.maximum_attempts, os.cpu_count() or 1),
-                    mp_context=mp_context, initializer=_init_uncertainty_worker,
-                    initargs=(stop, _worker_formulas(self.fitter, models, plan.curve_ids) or {},
-                              activity, self.replica_timeout_seconds, *context),
-                ), drain=lambda: _drain_replica_activity(activity)))
+                pool, stop, activity = _uncertainty_pool(
+                    stack, min(workers, adaptive.maximum_attempts, os.cpu_count() or 1),
+                    _worker_formulas(self.fitter, models, plan.curve_ids),
+                    self.replica_timeout_seconds, context)
             while attempts < adaptive.maximum_attempts and not converged:
                 token.raise_if_cancelled()
                 # Limit each chunk to the successes still needed. Failed fits are

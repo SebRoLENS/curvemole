@@ -1,7 +1,7 @@
+"""Warnings shared by saved uncertainty reports and spectrum-list tags."""
+
 from curvemole.core.results_store import ResultKey
 from curvemole.i18n import _
-
-"""Warnings shared by saved uncertainty reports and spectrum-list tags."""
 
 
 def uncertainty_warning(project, curve_id, method):
