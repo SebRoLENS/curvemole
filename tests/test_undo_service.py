@@ -76,3 +76,18 @@ def test_replacing_the_project_is_announced(window):
     assert seen == [replacement]
     window.project = replacement  # same object: no signal
     assert seen == [replacement]
+
+
+def test_a_change_that_fails_is_not_recorded_and_keeps_redo(window):
+    _add_constant(window)
+    window.undo_stack.undo()
+
+    def fail():
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError):
+        window.undo_service.push("Broken", fail, lambda: None)
+    assert window.undo_stack.count() == 1 and window.undo_stack.index() == 0
+    assert window.undo_stack.redoText() == "Add constant"
+    window.undo_stack.redo()
+    assert len(window.project.model_for(window.active_curve_id).components) == 1

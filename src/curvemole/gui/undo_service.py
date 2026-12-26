@@ -125,8 +125,12 @@ class UndoService(QObject):
                 after.clear()
                 after.update(states())
 
-        self.stack.push(CallbackCommand(text, self.guarded(lambda: wrapped(redo, False)),
-                                        self.guarded(lambda: wrapped(undo, True))))
+        # Apply first: an exception cannot abort QUndoStack.push, which would keep
+        # the failed command and discard the Redo history.
+        apply = self.guarded(lambda: wrapped(redo, False))
+        apply()
+        self.stack.push(CallbackCommand(text, apply, self.guarded(lambda: wrapped(undo, True)),
+                                        applied=True))
         return True
 
     def push_model_edit(self, edit: ModelEdit, text: str) -> bool:

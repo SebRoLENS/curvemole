@@ -619,8 +619,7 @@ class FolderImportController:
         added_curves = [(group, tuple(group.curves)) for group in added_groups]
 
         def redo():
-            # All validation/copying precedes QUndoStack.push: a Python exception
-            # from a Qt redo virtual cannot be relied on to abort that push.
+            # All validation/copying precedes this callable, so it cannot fail halfway.
             for target, curves in appends:
                 target.curves.extend(curves)
             for group, curves in added_curves:
