@@ -326,6 +326,22 @@ class DynamicParameterCoordinates:
             values[path] = value
         return vector
 
+    def log_volume_element(self, values: Mapping[str, float]) -> float:
+        """``log |d(physical) / d(coordinates)|`` at the physical ``values``.
+
+        The mapping is triangular in dependency order. Only a fraction of the
+        current range has a derivative other than +-1: the width of that range.
+        Returns ``-inf`` where a range has collapsed.
+        """
+        total = 0.0
+        for path, kind in self.coordinate_kinds.items():
+            if kind == "fraction":
+                lo, hi = self._current_bounds(path, values)
+                if not hi > lo:
+                    return -math.inf
+                total += math.log(hi - lo)
+        return total
+
     def _check_value(self, path: str, value: float, values: Mapping[str, float]) -> None:
         if not math.isfinite(value):
             raise ConstraintError(_("Parameter '{path}' has a non-finite constrained value.").format(

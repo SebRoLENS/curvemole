@@ -236,13 +236,16 @@ class _Posterior:
                 chi_square, log_prior = self.chi_square(vector), 0.0
             if self.priors:
                 values = self.problem.values(vector)
+                if self.problem.coordinates is not None:
+                    # Uniform in the physical parameters, not in the solver coordinates.
+                    log_prior += self.problem.coordinates.log_volume_element(values)
                 for path, mean, sigma in self.priors:
                     log_prior -= 0.5 * ((values[path] - mean) / sigma) ** 2
         except FitCancelled:
             raise
         except _EVALUATION_ERRORS:
             return -math.inf
-        if not math.isfinite(chi_square):
+        if not (math.isfinite(chi_square) and math.isfinite(log_prior)):
             return -math.inf
         if self.sample_noise:
             log_scale = theta[self.size]
@@ -613,7 +616,7 @@ def run_mcmc(
             if posterior.x_normalisation else
             f"{plan.settings.x_uncertainty}: exp(-chi2 / 2) with effective variance, no normalisation term"),
         "priors": {path: {"mean": prior.mean, "sigma": prior.sigma} for path, prior in settings.priors.items()},
-        "uniform_prior_coordinates": "solver" if problem.coordinates is not None else "physical",
+        "uniform_prior_coordinates": "physical",
         "convergence_history": history, "warnings": warnings,
         "workers_used": workers_used, "seconds_per_evaluation": cost,
         "trace": trace, "trace_stride": trace_stride,
