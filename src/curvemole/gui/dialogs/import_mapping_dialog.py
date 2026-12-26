@@ -542,12 +542,14 @@ class ImportMappingDialog(QDialog):
             self.y_columns.addItem(item)
         self.y_columns.blockSignals(False)
         for combo in (self.sigma_x, self.uncertainty_column, self.error_plus_column, self.error_minus_column):
-            old = combo.currentData()
+            old, position = combo.currentData(), combo.currentIndex()
             combo.clear()
             combo.addItem(self.tr("None"), None)
             for column in columns:
                 combo.addItem(column, column)
             selected = combo.findData(old)
+            if selected < 0 and retain_positions:
+                selected = position  # Only the names changed, for example with the header option.
             combo.setCurrentIndex(max(0, selected))
         if len(columns) <= 2:
             self.separated_files.setChecked(False)
