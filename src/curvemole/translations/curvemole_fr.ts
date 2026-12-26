@@ -3558,14 +3558,6 @@ Cadrer uniquement les données expérimentales non masquées.</translation>
         <translation>Spectre sans nom</translation>
     </message>
     <message>
-        <source>Move selected to series</source>
-        <translation>Déplacer la sélection vers la série</translation>
-    </message>
-    <message>
-        <source>Choose spectrum colour…</source>
-        <translation>Choisir la couleur du spectre…</translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation>Bibliothèque de fonctions mise à jour.</translation>
     </message>

@@ -3544,14 +3544,6 @@ Frame only unmasked experimental data.</source>
         <translation>未命名光谱</translation>
     </message>
     <message>
-        <source>Move selected to series</source>
-        <translation>将所选移动到系列</translation>
-    </message>
-    <message>
-        <source>Choose spectrum colour…</source>
-        <translation>选择光谱颜色…</translation>
-    </message>
-    <message>
         <source>Function library updated.</source>
         <translation>函数库已更新。</translation>
     </message>

@@ -95,8 +95,8 @@ class UndoService(QObject):
         """Apply ``redo`` now and record it; return False if editing is not allowed.
 
         ``refresh=False`` is for callables that refresh the window themselves;
-        ``check_editable=False`` for display-only changes (colours, ordering) that
-        stay available while a task runs.
+        ``check_editable=False`` for callers that checked it themselves and for
+        display-only changes that stay available while a task runs.
         """
         window = self.window
         if check_editable and not window._ensure_editable():

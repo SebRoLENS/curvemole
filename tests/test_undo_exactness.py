@@ -19,7 +19,7 @@ from curvemole import Component, Curve, Project
 from curvemole.core.data import CurveState, Series
 from curvemole.core.fitting import FitMode, FitPlan
 from curvemole.core.results_store import ResultKey
-from curvemole.gui.data_series_management import _delete_selected_series, _duplicate_data
+from curvemole.gui.data_series_management import delete_selected_series, _duplicate_data
 
 
 def _plain(value):
@@ -210,7 +210,7 @@ COMMANDS = {
     "revert backgrounds": subtract_and_revert,
     "series palette": lambda w: w.apply_series_palette(sid(w), "Viridis"),
     "duplicate data": lambda w: _duplicate_data(w, [cid(w)], [sid(w, 1)]),
-    "delete series": lambda w: _delete_selected_series(w, [sid(w, 1)]),
+    "delete series": lambda w: delete_selected_series(w, [sid(w, 1)]),
     "remove spectra": remove,
     "merge series": lambda w: w.merge_series(sid(w), sid(w, 1)),
     "reorder spectra": lambda w: w.reorder_curves([cid(w)], 1),
@@ -349,7 +349,7 @@ def test_undo_keeps_uncertainty_analyses_run_after_the_command(fitted, command):
         select(window, 3)
         window.remove_selected_curves()
     elif command == "delete series":
-        _delete_selected_series(window, [sid(window, 1)])
+        delete_selected_series(window, [sid(window, 1)])
     else:
         fit(window, [last if command == "fit other" else first])
     window._set_active_curve(first)

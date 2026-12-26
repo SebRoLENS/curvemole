@@ -55,9 +55,7 @@ def choose_language(window: Any, code: str, *, notify: bool = True) -> None:
 
 
 def _build_menus(window: Any) -> None:
-    view_menu = next((action.menu() for action in window.menuBar().actions()
-                      if action.menu() is not None and action.menu().title() == window.tr("&View")),
-                     None)
+    view_menu = window_extensions.find_menu(window, "View")
     if view_menu is None:
         return
     window.language_menu = build_language_menu(window, view_menu)

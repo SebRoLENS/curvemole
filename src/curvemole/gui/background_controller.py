@@ -23,7 +23,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QListWidget,
     QListWidgetItem,
-    QMenu,
     QPushButton,
     QToolBar,
     QToolButton,
@@ -37,6 +36,7 @@ from curvemole.core.data import Curve, CurveState, Transformation, rebase_point_
 from curvemole.gui.dialogs import BackgroundComponentsDialog
 from curvemole.gui.icons import vector_icon
 from curvemole.gui.transformation_undo import redo_transformation, undo_transformation
+from curvemole.gui.window_extensions import find_menu
 from curvemole.gui.windowing import transient_widget
 
 _BACKGROUND_METHODS = {"model_components", "model_components_global"}
@@ -557,16 +557,6 @@ def _revert_backgrounds(
     # redo() already decides which fits apply to the restored data.
     window._push_change(window.tr("Revert background subtraction"), redo, undo, modified_curve_ids=set())
     window._notify(window.tr("Background subtraction reverted for %n spectrum/spectra.", "", len(records)))
-
-
-def find_menu(window: Any, title: str) -> QMenu | None:
-    """The top-level menu whose (already translated) title is ``title``; ``&`` is ignored."""
-    wanted = title.replace("&", "")
-    for action in window.menuBar().actions():
-        menu = action.menu()
-        if menu is not None and menu.title().replace("&", "") == wanted:
-            return menu
-    return None
 
 
 class BackgroundController(QObject):
