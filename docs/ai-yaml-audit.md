@@ -148,14 +148,15 @@ The actual statistics object contains the fit statistics. In 1.2.0,
 reports skipped empty selections, for example when `allow_empty: true`. These
 two additional JSON keys are absent in the 1.1.0 baseline. `run` returns exit
 code 4 when the fit does not succeed (`success` is false), so batch callers can rely
-on the process status. A failed fit can still produce exports for inspection.
+on the process status. A failed fit can still produce exports for inspection. The code
+is also 4 when a `compare_models` candidate could not be fitted (`failed_candidates`).
 
 | Exit code | Meaning |
 | --- | --- |
 | 0 | Success |
 | 2 | Command-line usage error |
 | 3 | Invalid workflow: `validate` found problems (listed in `failures`) or `run` refused the workflow, including unreadable YAML, a wrong `schema_version`, unknown function IDs, parameter names or curve names; also data errors at `run` such as a missing column or invalid values |
-| 4 | The fit failed or did not succeed (`success: false`) |
+| 4 | The fit failed or did not succeed (`success: false`), or a comparison candidate could not be fitted |
 | 5 | Project archive failure |
 | 6 | Other CurveMole errors: missing input file/directory or a glob without matches, plugin trust/loading errors, refused project overwrite |
 | 10 | Unexpected failure, including some malformed nested YAML or bundle file collisions |
@@ -998,9 +999,15 @@ compare_models:
 | `akaike` | `auto` | Criterion for the Akaike deltas, weights and preferred model |
 | `output`, `summary_output`, `nested_output` | Absent | Table files, written relative to the workflow |
 
-A candidate that does not converge on a curve stops the run with an error naming
-the candidate and the curve. `run --json` adds `model_comparison` with the
-preferred candidate per curve.
+An automatic background added by `preprocess.background` (without `subtract`) belongs
+to every candidate model, as it does to the curve's own model, so all of them describe
+the same data. Do not list another background for it in the candidates.
+
+A candidate that cannot be fitted, or does not converge, on a curve is left out of
+that curve's comparison; the fit, the other candidates and the exports are kept.
+It is reported in `warnings` and `failed_candidates`, and in `output` as a row that is
+not compared, and `run` ends with exit code 4. `run --json` adds `model_comparison`
+with the preferred candidate per curve.
 
 ## W11. Complete solver settings and defaults
 
@@ -1180,16 +1187,20 @@ print(outcome.outputs)                      # list[pathlib.Path]
 ```
 
 Exact runner signature:
-`run_workflow(path, *, trust_plugins: set[str] | None = None,
+`run_workflow(path, *, trust_plugins: Collection[str] | Mapping[str, str | None] | None = None,
 registry: FunctionRegistry | None = None) -> WorkflowOutcome`.
-Passing a registry permits caller-provided functions; check such a recipe with
+A `trust_plugins` mapping pins each plugin identifier to its reviewed source
+fingerprint (`None` accepts any source). Passing a registry permits caller-provided functions; check such a recipe with
 `validate_workflow(value, registry=registry)`. `dump_workflow(project,
 path) -> pathlib.Path` writes YAML containing imports and model/component
 specifications. Current dumping emits schema 3; the stable 1.1.0 dumper emits schema
 2. `WorkflowOutcome` has `project`, `result` (`FitResult | None`),
 and `outputs` (`list[Path]`). Since 1.2.0 it also has `imported_files` (`list[Path]`) and
 `warnings` (`list[str]`) with empty-list defaults, preserving the original
-three-positional-argument constructor.
+three-positional-argument constructor. `comparisons` (one `ComparisonResult` per
+curve), `series_summary` (`SeriesSummary` or `None`) and `failed_candidates` (a list of
+mappings with `candidate`, `spectrum`, `curve_id` and `message`) describe
+`compare_models`.
 
 `dump_workflow` is a starting recipe, **not a complete project round trip**. It
 does not embed data arrays, transformed data, masks, preprocessing stages, results,

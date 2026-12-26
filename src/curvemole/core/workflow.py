@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import re
 from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass, field
@@ -11,7 +12,7 @@ from typing import Any
 import yaml
 
 from curvemole.core.data import Series
-from curvemole.core.errors import CurveMoleError, DataValidationError
+from curvemole.core.errors import ConstraintError, CurveMoleError, DataValidationError, FitError
 from curvemole.core.export import export_bundle
 from curvemole.core.fitting import FitMode, FitPlan, FitResult, FitSettings, Fitter
 from curvemole.core.functions import formula_definition
@@ -41,6 +42,9 @@ class WorkflowOutcome:
     comparisons: list[Any] = field(default_factory=list)
     #: ``SeriesSummary`` of ``compare_models``; ``None`` without that section.
     series_summary: Any = None
+    #: Candidates of ``compare_models`` that could not be fitted:
+    #: ``{"candidate", "spectrum", "curve_id", "message"}``, also in ``warnings``.
+    failed_candidates: list[dict[str, str]] = field(default_factory=list)
 
 
 def load_workflow(path: str | Path) -> dict[str, Any]:
@@ -293,6 +297,9 @@ def run_workflow(
     curve_aliases.update(identities)
 
     apply_preprocessing(project, workflow.get("preprocess", []), curve_aliases)
+    # Functions added so far (automatic backgrounds) belong to every candidate model too.
+    prepared = {curve_id: copy.deepcopy([component for component in model.components if component.enabled])
+                for curve_id, model in project.models.items()}
     _apply_models(project, workflow.get("models", []), curve_aliases, identities, registry)
     project.resolved_parameter_values()
 
@@ -315,11 +322,15 @@ def run_workflow(
     outputs: list[Path] = []
     comparisons: list[Any] = []
     summary = None
+    failures: list[dict[str, str]] = []
     compare_spec = workflow.get("compare_models")
     if compare_spec:
-        comparisons, summary, written = _run_model_comparison(
+        comparisons, summary, written, failures = _run_model_comparison(
             project, compare_spec, curve_aliases, identities, registry, root,
-            fit_spec.get("settings", {}) if fit_spec else {})
+            fit_spec.get("settings", {}) if fit_spec else {}, prepared)
+        warnings.extend(_("compare_models: candidate '{name}' did not converge on "
+                          "'{name2}': {message}").format(
+            name=item["candidate"], name2=item["spectrum"], message=item["message"]) for item in failures)
         outputs.extend(written)
     if project_output is not None:
         outputs.append(save_project(project, project_output))
@@ -333,7 +344,7 @@ def run_workflow(
         )
         outputs.extend(exported.created + exported.updated)
     return WorkflowOutcome(project, result, outputs, imported_files, warnings,
-                           comparisons=comparisons, series_summary=summary)
+                           comparisons=comparisons, series_summary=summary, failed_candidates=failures)
 
 
 def _run_model_comparison(
@@ -344,16 +355,17 @@ def _run_model_comparison(
     registry: FunctionRegistry,
     root: Path,
     fit_settings: Mapping[str, Any],
-) -> tuple[list[Any], Any, list[Path]]:
+    prepared: Mapping[str, list[Component]],
+) -> tuple[list[Any], Any, list[Path], list[dict[str, str]]]:
     """Fit every candidate model on each selected spectrum and compare them.
 
     Candidates are fitted independently on detached copies; the spectra's own
     models (and any ``fit`` result) are left unchanged. The fitted candidates are
     stored in ``project.model_candidates`` (replacing same-named ones) so a saved
-    project opens with the comparison ready in the GUI.
+    project opens with the comparison ready in the GUI. Every candidate also gets
+    the spectrum's ``prepared`` functions (automatic backgrounds). A candidate that
+    cannot be fitted is reported in the last returned list and left out.
     """
-    import copy
-
     from curvemole.core.model_comparison import (
         candidate_from_fit,
         compare_project_curve,
@@ -366,19 +378,26 @@ def _run_model_comparison(
     settings = FitSettings(**dict(specification.get("settings", fit_settings)))
     fitter = Fitter(registry)
     akaike = specification.get("akaike", "auto")
+    failures: list[dict[str, str]] = []
     for curve_id in selected:
         curve = project.dataset.curve(curve_id)
         fitted = []
         for index, candidate_spec in enumerate(specification["candidates"]):
             model = Model(name=str(candidate_spec["name"]))
+            for component in prepared.get(curve_id, []):
+                model.add(copy.deepcopy(component))
             _build_components(model, candidate_spec, f"compare_models.candidates[{index}]", identities, registry)
             work = copy.deepcopy(curve)
             plan = FitPlan([curve_id], FitMode.INDEPENDENT, copy.deepcopy(settings))
-            result = fitter.fit(plan, {curve_id: work}, {curve_id: model})
-            if not result.success:
-                raise CurveMoleError(
-                    _("compare_models: candidate '{name}' did not converge on "
-                    "'{name2}': {message}").format(name=candidate_spec['name'], name2=curve.name, message=result.message))
+            try:
+                result = fitter.fit(plan, {curve_id: work}, {curve_id: model})
+                message = None if result.success else result.message
+            except (FitError, ConstraintError) as exc:
+                message = str(exc)
+            if message is not None:
+                failures.append({"candidate": str(candidate_spec["name"]), "spectrum": curve.name,
+                                 "curve_id": curve_id, "message": message})
+                continue
             fitted.append(candidate_from_fit(result, work, str(candidate_spec["name"]), origin="workflow"))
         store_candidates(project, {curve_id: fitted})
     project.touch()
@@ -386,8 +405,12 @@ def _run_model_comparison(
     summary = series_summary(project, selected, akaike=akaike)
     written: list[Path] = []
     if "output" in specification:
-        written.append(project_comparison_table(project, selected, akaike=akaike)
-                       .write(_resolve(root, specification["output"])))
+        table = project_comparison_table(project, selected, akaike=akaike)
+        for item in failures:
+            cells = {"Spectrum": item["spectrum"], "Candidate": item["candidate"], "Comparable": False,
+                     "Not compared because": item["message"]}
+            table.rows.append([cells.get(column) for column in table.columns])
+        written.append(table.write(_resolve(root, specification["output"])))
     if "summary_output" in specification:
         written.append(summary.table().write(_resolve(root, specification["summary_output"])))
     if "nested_output" in specification:
@@ -399,7 +422,7 @@ def _run_model_comparison(
             columns = ["Spectrum", *table.columns]
             rows.extend([comparison.curve_name, *row] for row in table.rows)
         written.append(ComparisonTable(columns, rows).write(_resolve(root, specification["nested_output"])))
-    return comparisons, summary, written
+    return comparisons, summary, written, failures
 
 
 def _selectors(specification: Mapping[str, Any]) -> dict[str, Any]:

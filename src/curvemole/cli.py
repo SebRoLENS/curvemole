@@ -198,7 +198,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return payload["exit_code"]
         if args.command == "validate" and not payload["valid"]:
             return EXIT_PROJECT if args.path.suffix.lower() in {".fitproj", ".fitmodel"} else EXIT_DATA
-        if isinstance(payload, dict) and payload.get("success") is False:
+        if isinstance(payload, dict) and (payload.get("success") is False or payload.get("failed_candidates")):
             return EXIT_FIT  # e.g. a paused sequential fit or a failed optimisation
         return EXIT_OK
     except ProjectFormatError as exc:
@@ -268,6 +268,7 @@ def _dispatch(args: argparse.Namespace) -> Any:
                  "interpretation": item.interpretation()}
                 for item in outcome.comparisons
             ]} if outcome.comparisons else {}),
+            **({"failed_candidates": outcome.failed_candidates} if outcome.failed_candidates else {}),
         }
     if args.command in {"fit", "fit-series"}:
         inputs = args.input if isinstance(args.input, list) else [args.input]

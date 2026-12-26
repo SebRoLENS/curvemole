@@ -118,3 +118,75 @@ def test_caller_registry_is_used_for_validation(scans):
     assert run_workflow(recipe, registry=registry).result.success
     with pytest.raises(CurveMoleError, match="lab_line"):
         run_workflow(recipe)
+
+
+def test_candidates_include_the_automatic_background_of_the_preprocessing(scans):
+    x = np.linspace(0, 10, 401)
+    y = 6 * np.exp(-0.5 * ((x - 5) / 0.3) ** 2) + 20 + 5 * np.sin(x / 3)
+    y += np.random.default_rng(2).normal(0, 0.05, len(x))
+    np.savetxt(scans / "s0.csv", np.c_[x, y, np.full_like(x, 0.05)], delimiter=",", header="x,y,s", comments="")
+    peak = {**gaussian(), "constraints": {"sigma": {"minimum": 0.01, "maximum": 2.0}}}
+    outcome = run_workflow(write(scans, {
+        "imports": imports(1), "preprocess": [{"background": {"method": "arpls", "lam": 1e5}}],
+        "models": [{"curves": "all", "components": [peak]}], "fit": {"mode": "independent"},
+        "compare_models": {"candidates": [{"name": "same", "components": [peak]},
+                                          {"name": "offset", "components": [CONSTANT, peak]}]}}))
+    (rows,) = [{row.name: row for row in item.rows} for item in outcome.comparisons]
+    assert rows["same"].chi_square == pytest.approx(outcome.result.statistics["chi_square"], rel=1e-6)
+    assert rows["offset"].chi_square <= rows["same"].chi_square * (1 + 1e-9)
+    # The candidate fits leave the spectrum's own model alone.
+    assert len(outcome.project.models[outcome.project.curves[0].id].components) == 2
+
+
+def _failing_candidate_recipe(root):
+    return write(root, {
+        "imports": imports(), "models": [{"curves": "all", "components": [CONSTANT, gaussian()]}],
+        "fit": {"mode": "independent"},
+        "compare_models": {"output": "table.csv", "candidates": [
+            {"name": "good", "components": [CONSTANT, gaussian()]},
+            {"name": "line", "components": [LINEAR]},
+            {"name": "bad", "components": [CONSTANT, gaussian(constraints={
+                "sigma": {"fixed": True}, "area": {"fixed": True}, "center": {"fixed": True}})]}]},
+        "export": {"project": "out.fitproj"}})
+
+
+def test_a_failed_candidate_keeps_the_fit_and_is_reported(scans, monkeypatch, capsys):
+    import json
+
+    from curvemole import cli
+    from curvemole.core.fitting import Fitter
+    from curvemole.core.serialization import load_project
+
+    original = Fitter.fit
+
+    def fit(self, plan, curves, models, **kwargs):
+        result = original(self, plan, curves, models, **kwargs)
+        if any(model.name == "bad" for model in models.values()):
+            result.success, result.message = False, "stopped early"
+        return result
+
+    monkeypatch.setattr(Fitter, "fit", fit)
+    recipe = _failing_candidate_recipe(scans)
+    outcome = run_workflow(recipe)
+    assert outcome.result.success
+    assert [(item["candidate"], item["spectrum"]) for item in outcome.failed_candidates] == [
+        ("bad", "s0"), ("bad", "s1"), ("bad", "s2")]
+    assert any("'bad'" in warning and "stopped early" in warning for warning in outcome.warnings)
+    assert all(item.best_bic.name == "good" for item in outcome.comparisons)
+    project = load_project(scans / "out.fitproj")
+    assert project.results["last_fit"].success
+    assert all([item.name for item in project.model_candidates[curve.id]] == ["good", "line"]
+               for curve in project.curves)
+    table = (scans / "table.csv").read_text(encoding="utf-8").splitlines()
+    assert sum("bad" in line and "stopped early" in line for line in table) == 3
+
+    assert cli.main(["run", str(recipe), "--json"]) == cli.EXIT_FIT
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["success"] is True and len(payload["failed_candidates"]) == 3
+
+
+def test_every_candidate_can_fail_without_losing_the_project(scans):
+    empty_range = {"imports": imports(1), "preprocess": [{"fit_ranges": [[4.99, 4.995]]}],
+                   "compare_models": comparison(), "export": {"project": "out.fitproj"}}
+    outcome = run_workflow(write(scans, empty_range))  # no data point is left
+    assert len(outcome.failed_candidates) == 2 and (scans / "out.fitproj").exists()

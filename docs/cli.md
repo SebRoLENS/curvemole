@@ -71,7 +71,7 @@ stderr, and exit codes distinguish:
 | 0 | Success |
 | 2 | Usage error, including an output that already exists without `--force` |
 | 3 | Data error, including a missing or unreadable input file |
-| 4 | The fit did not succeed (`"success": false`, e.g. a paused sequential fit) |
+| 4 | The fit did not succeed (`"success": false`, e.g. a paused sequential fit), or a workflow comparison candidate could not be fitted |
 | 5 | Project or model file error |
 | 6 | Plugin or other domain error |
 | 10 | Unexpected failure (add `--verbose` for the traceback) |
