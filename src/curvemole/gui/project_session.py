@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import socket
 import time
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +24,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 
-from curvemole.core.errors import FitCancelled
+from curvemole.core.errors import FitCancelled, ProjectFormatError
 from curvemole.core.project import Project
 from curvemole.core.project_handoff import (
     file_digest,
@@ -85,7 +86,14 @@ class ProjectSession(QObject):
             if not same:
                 lock.__enter__()
             from curvemole.gui.project_loading import load_project_responsive
-            project, digest = load_project_responsive(window, path, load_project, snapshot=True)
+            problems: list[str] = []
+            try:
+                project, digest = load_project_responsive(window, path, load_project, snapshot=True)
+            except ProjectFormatError as exc:
+                if not self._accept_partial_recovery(path, exc):
+                    return
+                project, digest = load_project_responsive(
+                    window, path, partial(load_project, partial_recovery=True, problems=problems), snapshot=True)
             window.registry.copy().set_project_functions(project.custom_functions)
             window._cancel_project_transfer()
             if not same:
@@ -129,6 +137,8 @@ class ProjectSession(QObject):
             window._normalise_spectrum_colours()
             window.refresh_all()
             window._notify(window.tr("Project opened."))
+            if problems:
+                self._report_partial_recovery(problems)
             window._remember_recent_project(project.path)
             if window._transfer_request is not None:
                 window._transfer_monitor.start()
@@ -140,6 +150,35 @@ class ProjectSession(QObject):
         finally:
             if lock is not None and not adopted and lock is not window._project_lock:
                 lock.__exit__(None, None, None)
+
+    def _accept_partial_recovery(self, path: str | Path, error: ProjectFormatError) -> bool:
+        window = self.window
+        if not Path(path).is_file():
+            raise error
+        details = str(error)
+        answer = QMessageBox.warning(
+            window, window.tr("Damaged project"),
+            window.tr(
+                "This project is damaged and cannot be opened normally:\n{error}\n\n"
+                "Open what can still be read? The recovered project is read-only: check it, "
+                "then use Save As to keep it. The damaged file is not changed."
+            ).format(error=details if len(details) <= 600 else details[:600] + "…"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        return answer == QMessageBox.StandardButton.Yes
+
+    def _report_partial_recovery(self, problems: list[str]) -> None:
+        window = self.window
+        for problem in problems:
+            window._log(problem)
+        box = QMessageBox(QMessageBox.Icon.Warning, window.tr("Damaged project"), window.tr(
+            "The project was opened read-only without %n damaged item(s). "
+            "Check the list before using the results.", "", len(problems)),
+            QMessageBox.StandardButton.Ok, window)
+        box.setDetailedText("\n".join(problems))
+        with transient_widget(box):
+            box.exec()
 
     def _can_replace_project(self) -> bool:
         window = self.window

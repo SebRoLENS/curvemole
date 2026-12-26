@@ -297,7 +297,8 @@ def _dispatch(args: argparse.Namespace) -> Any:
         }
     if args.command == "inspect":
         if args.path.suffix.lower() == ".fitproj":
-            project = load_project(args.path, partial_recovery=True)
+            problems: list[str] = []
+            project = load_project(args.path, partial_recovery=True, problems=problems)
             return {
                 "format": "fitproj",
                 "name": project.name,
@@ -305,6 +306,7 @@ def _dispatch(args: argparse.Namespace) -> Any:
                 "curves": len(project.curves),
                 "models": len(project.models),
                 "read_only": project.read_only,
+                "problems": problems,
             }
         inspection = inspect_file(args.path, _import_config(args, args.path))
         return {
