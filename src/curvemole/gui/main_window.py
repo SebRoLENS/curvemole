@@ -2405,6 +2405,9 @@ class MainWindow(QMainWindow):
         restore_model_state(self.project, curve_id, before)
         self.selected_component_id = component.id
         self._push_model_state(curve_id, before, after, self.tr("Add component"))
+        from curvemole.gui.custom_functions import embed_used_functions
+
+        embed_used_functions(self.project, self.registry)  # saved with the project
 
     def move_function_row(
         self, curve_id: str, sources: str | tuple[tuple[str, str], ...], target_id: str, after: bool,
@@ -4134,6 +4137,14 @@ class MainWindow(QMainWindow):
         self.registry.set_project_functions([])
         self._load_user_function_library()
         self.registry.set_project_functions(self.project.custom_functions)
+        from curvemole.gui.custom_functions import (
+            embed_used_functions,
+            restore_manual_point_defaults,
+        )
+
+        restore_manual_point_defaults(self.registry, self.project.custom_functions)
+        # Formulas that older versions left only in the library become part of the project.
+        embed_used_functions(self.project, self.registry)
         self._refresh_quick_function_selector()
 
     # Functions toolbar group (quick add, peak finding, the reusable library).

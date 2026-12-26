@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 import numpy as np
@@ -12,7 +11,6 @@ from PySide6.QtWidgets import QCheckBox
 
 from curvemole.gui.dialogs import AddComponentDialog
 from curvemole.gui.main_window import MainWindow
-from curvemole.gui.panels import FunctionBuilderPanel
 from curvemole.gui.plot import PlotWorkspace
 from curvemole.gui.point_initialisation import (  # noqa: E402,F401 - compatibility re-exports
     initialise_component_from_points,
@@ -82,49 +80,6 @@ def _install_add_component_dialog() -> None:
     AddComponentDialog.__init__ = init
     AddComponentDialog.use_manual_points = use_manual_points
     AddComponentDialog._curvemole_manual_points = True
-
-
-def _install_function_builder() -> None:
-    if getattr(FunctionBuilderPanel, "_curvemole_manual_points", False):
-        return
-    original_init = FunctionBuilderPanel.__init__
-    original_add = FunctionBuilderPanel._add
-
-    def init(panel: FunctionBuilderPanel, *args: Any, **kwargs: Any) -> None:
-        original_init(panel, *args, **kwargs)
-        panel.manual_points_default = QCheckBox(
-            panel.tr("Use manual-point initialization by default")
-        )
-        panel.manual_points_default.setToolTip(
-            panel.tr(
-                "Users can still override this in Add component. Manual-point initialization "
-                "locks the resulting parameters by default."
-            )
-        )
-        panel.layout().insertRow(3, panel.tr("Default insertion"), panel.manual_points_default)
-
-    def add(panel: FunctionBuilderPanel) -> None:
-        identifier = re.sub(
-            r"[^a-z0-9_]+", "_", panel.identifier.text().strip().lower()
-        ).strip("_")
-        original_add(panel)
-        if not identifier:
-            return
-        try:
-            definition = panel.registry.get(identifier)
-        except Exception:
-            return
-        enabled = bool(panel.manual_points_default.isChecked())
-        definition.custom_metadata["manual_points_default"] = enabled
-        if panel.project is not None:
-            for value in panel.project.custom_functions:
-                if value.get("identifier") == identifier:
-                    value["manual_points_default"] = enabled
-            panel.project.touch()
-
-    FunctionBuilderPanel.__init__ = init
-    FunctionBuilderPanel._add = add
-    FunctionBuilderPanel._curvemole_manual_points = True
 
 
 def _install_plot_workspace() -> None:
@@ -235,23 +190,7 @@ def _install_plot_workspace() -> None:
 def _install_main_window() -> None:
     if getattr(MainWindow, "_curvemole_general_manual_points", False):
         return
-    original_load_custom_functions = MainWindow._load_custom_functions
     original_graphical_spline_placed = MainWindow._graphical_spline_placed
-
-    def load_custom_functions(window: MainWindow) -> None:
-        original_load_custom_functions(window)
-        for value in window.project.custom_functions:
-            identifier = str(value.get("identifier", ""))
-            if not identifier:
-                continue
-            try:
-                definition = window.registry.get(identifier)
-            except Exception:
-                continue
-            if "manual_points_default" in value:
-                definition.custom_metadata["manual_points_default"] = bool(
-                    value["manual_points_default"]
-                )
 
     def add_component(window: MainWindow) -> None:
         if not window._ensure_editable():
@@ -338,7 +277,6 @@ def _install_main_window() -> None:
         except Exception as exc:
             window._show_error(window.tr("Manual-point initialization"), exc)
 
-    MainWindow._load_custom_functions = load_custom_functions
     MainWindow.add_component = add_component
     MainWindow._graphical_spline_placed = graphical_points_placed
     MainWindow._curvemole_general_manual_points = True
@@ -347,7 +285,6 @@ def _install_main_window() -> None:
 def install_manual_point_support() -> None:
     """Install the generalized manual-point UI before the main window is built."""
     _install_add_component_dialog()
-    _install_function_builder()
     _install_plot_workspace()
     _install_main_window()
     from curvemole.gui.manual_points_live import _install_live_manual_points

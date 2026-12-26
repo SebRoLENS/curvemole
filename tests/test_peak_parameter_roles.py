@@ -107,6 +107,27 @@ def test_builder_role_selection_tracks_formula_parameters() -> None:
     assert panel.peak_parameter_roles() == wanted
 
 
+def test_roles_survive_an_intermediate_invalid_formula() -> None:
+    _app()
+    panel = FunctionBuilderPanel(default_registry())
+    panel.formula.setPlainText("h*exp(-0.5*((x-c)/s)**2)")
+    wanted = {"h": "height", "c": "center", "s": "sigma"}
+    for row in range(panel.peak_roles_table.rowCount()):
+        combo = panel.peak_roles_table.cellWidget(row, 1)
+        combo.setCurrentIndex(combo.findData(wanted[panel.peak_roles_table.item(row, 0).text()]))
+    for text in ("h*exp(-0.5*((x-c)/s)**2)+", "h*exp(-0.5*((x-c)/s)**2)+b",
+                 "h*exp(-0.5*((x-)/s)**2)+b", "h*exp(-0.5*((x-1)/s)**2)+b", "h*exp(-0.5*((x-c)/s)**2)+b"):
+        panel.formula.setPlainText(text)
+    assert panel.peak_parameter_roles() == wanted
+    # A role given to another parameter meanwhile is not duplicated.
+    panel.formula.setPlainText("h*exp(-0.5*((x-m)/s)**2)")
+    combo = next(panel.peak_roles_table.cellWidget(row, 1) for row in range(3)
+                 if panel.peak_roles_table.item(row, 0).text() == "m")
+    combo.setCurrentIndex(combo.findData("center"))
+    panel.formula.setPlainText("h*exp(-0.5*((x-m-c)/s)**2)")
+    assert panel.peak_parameter_roles() == {"h": "height", "m": "center", "s": "sigma"}
+
+
 def test_peak_roles_round_trip_through_custom_function_json(tmp_path) -> None:
     definition = formula_definition(
         "role_round_trip_test",
@@ -131,19 +152,19 @@ def test_builder_does_not_write_a_library_file_for_a_builtin_clash(main_window, 
     """Audit FUN-13: the file was written before the registry refused the identifier."""
     from PySide6.QtWidgets import QMessageBox
 
-    import curvemole.gui.peak_parameter_roles as roles_module
+    from curvemole.gui import quick_function_library
 
     window = main_window()
     panel = FunctionBuilderPanel(window.registry, window)
     panel.identifier.setText("gaussian")
     panel.formula.setPlainText("A*exp(-(x-x0)**2/w)")
     panel.kind.setCurrentIndex(panel.kind.findData("generic"))
-    monkeypatch.setattr(roles_module.quick_library, "_choose_library_directory", lambda _host: tmp_path)
+    monkeypatch.setattr(quick_function_library, "_choose_library_directory", lambda _host: tmp_path)
     warnings_shown = []
     monkeypatch.setattr(QMessageBox, "warning", lambda *args: warnings_shown.append(args[-1]))
     monkeypatch.setattr(QMessageBox, "information", lambda *args: None)
     monkeypatch.setattr(panel, "_validate", lambda: True)
-    assert isinstance(panel.window(), roles_module.MainWindow)
-    roles_module._builder_add(panel)
+    assert panel.window() is window
+    panel._add()
     assert warnings_shown and "builtin" in warnings_shown[0]
     assert not list(tmp_path.glob("gaussian*"))

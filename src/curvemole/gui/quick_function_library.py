@@ -7,7 +7,6 @@ compatibility while presenting the complete Functions group in the UI.
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -31,7 +30,6 @@ from PySide6.QtWidgets import (
 )
 
 from curvemole.core.data import Curve
-from curvemole.core.functions import formula_definition
 from curvemole.core.initialization import (
     PeakSuggestion,
     find_peak_suggestions,
@@ -39,9 +37,10 @@ from curvemole.core.initialization import (
 )
 from curvemole.core.models import Component
 from curvemole.core.plugin_identity import function_tooltip
-from curvemole.core.plugins import export_custom_function, import_custom_function
+from curvemole.core.plugins import import_custom_function
 from curvemole.core.transactions import restore_model_state
 from curvemole.gui import window_extensions
+from curvemole.gui.custom_functions import embed_used_functions
 from curvemole.gui.data_directories import library_directory, prepare_library_directory
 from curvemole.gui.function_composition import (
     ensure_insertion_operator,
@@ -54,7 +53,6 @@ from curvemole.gui.function_composition import (
 from curvemole.gui.function_info import show_function_info, sync_function_info
 from curvemole.gui.function_picker import FunctionComboBox
 from curvemole.gui.icons import resource_icon as _resource_icon
-from curvemole.gui.panels import FunctionBuilderPanel
 from curvemole.gui.windowing import transient_widget
 from curvemole.i18n import _
 
@@ -568,80 +566,6 @@ def _find_peaks(window: MainWindow) -> None:
         )
 
 
-def _builder_add(panel: FunctionBuilderPanel) -> None:
-    if not panel._validate():
-        return
-    identifier = re.sub(
-        r"[^a-z0-9_]+", "_", panel.identifier.text().strip().lower()
-    ).strip("_")
-    if not identifier:
-        QMessageBox.warning(panel, panel.tr("Function Builder"), panel.tr("Enter an identifier."))
-        return
-
-    derived: dict[str, str] = {}
-    if panel.derived_area.text().strip():
-        derived["area"] = panel.derived_area.text().strip()
-    if panel.derived_fwhm.text().strip():
-        derived["FWHM"] = panel.derived_fwhm.text().strip()
-
-    try:
-        definition = formula_definition(
-            identifier,
-            panel.display_name.text().strip() or identifier,
-            panel.formula.toPlainText(),
-            kind=str(panel.kind.currentData()),
-            derived_formulas=derived,
-            strict=True,
-        )
-    except Exception as exc:
-        QMessageBox.warning(panel, panel.tr("Function Builder"), str(exc))
-        return
-
-    host = panel.window()
-    if not hasattr(host, "quick_function_selector"):
-        # The normal desktop path always has a MainWindow. Preserve the historical
-        # behaviour for isolated/embed use where no persistent settings host exists.
-        _ORIGINAL_BUILDER_ADD(panel)
-        return
-
-    directory = _choose_library_directory(host)
-    if directory is None:
-        return
-    destination = directory / f"{identifier}{_FUNCTION_SUFFIX}"
-    try:
-        # Check that the registry accepts it (no clash with a built-in), then
-        # save: a function must never appear to have been added successfully
-        # if its reusable on-disk representation could not be written, nor be
-        # written when it cannot be registered (it would be skipped at startup).
-        panel.registry.copy().register_custom(definition, replace=True)
-        export_custom_function(definition, destination)
-        panel.registry.register_custom(definition, replace=True)
-        if panel.project is not None:
-            panel.project.custom_functions = [
-                value
-                for value in panel.project.custom_functions
-                if value.get("identifier") != identifier
-            ]
-            panel.project.custom_functions.append(
-                {
-                    "identifier": identifier,
-                    "display_name": definition.display_name,
-                    "kind": definition.kind,
-                    **definition.custom_metadata,
-                }
-            )
-            panel.project.touch()
-        panel.functionAdded.emit(identifier)
-        _refresh_quick_function_selector(host)
-        QMessageBox.information(
-            panel,
-            panel.tr("Function Builder"),
-            panel.tr("Function added and saved in the reusable library:\n{path}").format(path=destination),
-        )
-    except Exception as exc:
-        QMessageBox.warning(panel, panel.tr("Function Builder"), str(exc))
-
-
 def _install() -> None:
     def build_actions(window: MainWindow) -> None:
         window.quick_peak_action.setText(window.tr("Add function"))
@@ -756,7 +680,10 @@ def _install() -> None:
 
     def change_function_library(window: MainWindow) -> None:
         if _choose_library_directory(window, force=True) is not None:
-            _load_user_function_library(window)
+            # The project keeps the formulas it uses; the new library supplies the others.
+            if embed_used_functions(window.project, window.registry) and not window.project.read_only:
+                window.project.touch()
+            window._load_custom_functions()
             window.refresh_all()
 
     window_extensions.register("actions", build_actions, key="quick_function_library.actions")
@@ -764,6 +691,4 @@ def _install() -> None:
     window_extensions.register("signals", connect_signals, key="quick_function_library.signals")
 
 
-_ORIGINAL_BUILDER_ADD = FunctionBuilderPanel._add
 _install()
-FunctionBuilderPanel._add = _builder_add

@@ -5614,6 +5614,14 @@ selector, and automatic peak-shape selector without requiring a particular proje
 be open. Copy the folder between computers to move a personal function library; open
 that folder when CurveMole asks for the library location.
 
+Adding a function with an identifier that already exists replaces its definition. If
+the spectra of the project use that function, CurveMole names them and asks first:
+the change marks their fits as outdated, and Undo restores the previous formula in
+the project (the reusable library keeps the new one). A formula with different
+parameters, or one used by saved model candidates, needs another identifier.
+Every library function used by a project is stored in the project, so choosing
+another library folder never changes the project's own formulas.
+
 Project-contained definitions remain portable. When a project reopens, CurveMole
 reconstructs and validates each restricted expression. A malformed user function or
 library file is skipped and recorded in the Log rather than executed. Formula files
