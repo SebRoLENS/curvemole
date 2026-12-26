@@ -548,3 +548,12 @@ def test_peak_width_uses_local_coordinates_on_irregular_grid(ordering):
 def test_peak_search_reports_duplicate_coordinates_explicitly():
     with pytest.raises(DataValidationError, match='unique X'):
         find_peak_suggestions(Curve('duplicates', [0, 1, 1, 2], [0, 1, 2, 0]))
+
+
+def test_clearing_a_mask_also_clears_temporarily_deleted_points():
+    curve = Curve("c", np.arange(6.), np.arange(6.))
+    curve.mask_interval(2, 3)
+    curve.delete_points([3])
+    curve.clear_mask()
+    curve.undo_transformation()
+    assert not curve.masks[curve.active_mask].excluded.any()

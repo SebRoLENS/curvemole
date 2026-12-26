@@ -717,6 +717,8 @@ class Curve:
     def clear_mask(self, name: str | None = None) -> None:
         mask = self._mask(name)
         mask.excluded[:] = False
+        # Points deleted after masking keep their flag here until they come back.
+        self._mask_original_excluded.pop(mask.id, None)
         mask.ranges.clear()
         self._mark_modified()
 
