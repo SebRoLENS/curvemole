@@ -1031,3 +1031,128 @@ def test_laser_of_a_spectrum_in_nm_does_not_change_its_unit(desktop, tmp_path):
     curve = window.project.curves[0]
     assert spe.state_of(curve) == ("nm", None) and spe.curve_laser(curve) == 532.0
     np.testing.assert_array_equal(curve.x, curve.original_x)
+
+
+# -- automatic exporter in the real window ------------------------------------------------
+
+def start_auto(panel, folder, unit="nm"):
+    panel.auto_export.folder.setText(str(folder))
+    panel.auto_export.unit.setCurrentIndex(panel.auto_export.unit.findData(unit))
+    panel.auto_switch.setChecked(True)
+    assert panel.auto_switch.isChecked()
+
+
+def test_another_project_stops_the_exporter_and_brings_its_own_settings(desktop, tmp_path):
+    window, panel = desktop
+    loaded(desktop, tmp_path, "cm-1", "a.spe")
+    panel.contains.setText("A-filter")
+    start_auto(panel, tmp_path / "out")
+    other = Project()
+    other.add_series(Series("s", spe.load_curves(tmp_path / "a.spe")))
+    other.ui_state["plugin_data"] = {spe.TAG_KEY: {
+        "contains": "B-filter", "x_unit": "raman", "auto_folder": "/b", "export_format": "csv"}}
+    save_project(other, tmp_path / "other.fitproj")
+    window.project.dirty = False
+    window.open_project(tmp_path / "other.fitproj")
+    assert window.project.id == other.id
+    panel.refresh()
+    panel.refresh()
+    assert not panel.auto_switch.isChecked() and not (tmp_path / "out").exists()
+    assert panel.contains.text() == "B-filter" and panel.display_unit() == "raman"
+    assert panel.auto_export.folder.text() == "/b" and panel.export.format.currentData() == "csv"
+    assert "another project" in panel.log.toPlainText()
+    panel.remember()
+    assert panel.services.settings()["contains"] == "B-filter"
+
+
+def test_failed_writes_are_reported_by_name_and_tried_again(desktop, tmp_path, monkeypatch):
+    window, panel = desktop
+    clock = [1000.0]
+    monkeypatch.setattr(spe.time, "monotonic", lambda: clock[0])
+    out = tmp_path / "out"
+    start_auto(panel, out)
+    real, broken = spe.write_table, {"b"}
+
+    def write_table(path, *args, **kwargs):
+        if any(path.name.startswith(f".{name}") for name in broken):
+            path.write_text("half a fi")
+            raise OSError(28, "No space left on device")
+        return real(path, *args, **kwargs)
+
+    monkeypatch.setattr(spe, "write_table", write_table)
+    loaded(desktop, tmp_path, "cm-1", "a.spe", "b.spe", "c.spe")
+    for _ in range(3):
+        panel.refresh()
+    assert sorted(p.name for p in out.iterdir()) == ["a.spe.txt", "c.spe.txt"]  # nothing half written
+    assert panel.log.toPlainText().count("b.spe: not written (No space left on device)") == 1
+    broken.clear()
+    clock[0] += spe.RETRY_DELAY + 1
+    panel.refresh()
+    panel.refresh()
+    assert sorted(p.name for p in out.iterdir()) == ["a.spe.txt", "b.spe.txt", "c.spe.txt"]
+    broken.add("d")
+    panel.auto_switch.setChecked(True)
+    (tmp_path / "d.spe").write_bytes(spe_bytes(laser=LASER))
+    panel._load([tmp_path / "d.spe"])
+    for _ in range(2 * spe.MAX_ATTEMPTS):
+        clock[0] += 5000
+        panel.refresh()
+    assert panel.log.toPlainText().count("d.spe: not written") == 2  # the first and the last time
+    assert "No more attempts" in panel.log.toPlainText()
+
+
+def test_exports_never_replace_files_written_by_others(tmp_path, monkeypatch):
+    (tmp_path / "a_b.txt").write_text("mine")
+    created, _ = spe.export_spectra(spectra(), tmp_path, ["nm"], "txt")
+    assert [p.name for p in created] == ["a_b_2.txt"] and (tmp_path / "a_b.txt").read_text() == "mine"
+    created, notes = spe.export_spectra(spectra() + [("ok", NM, Y, None)], tmp_path / "a_b.txt", ["nm"], "txt")
+    assert created == [] and len(notes) == 2 and "a b: not written" in notes[0]
+    assert (tmp_path / "a_b.txt").read_text() == "mine"
+
+
+def test_automatic_exporter_does_not_copy_the_project(desktop, tmp_path, monkeypatch):
+    window, panel = desktop
+    copies = []
+    real = type(panel.services).snapshot
+    monkeypatch.setattr(type(panel.services), "snapshot", lambda self: copies.append(1) or real(self))
+    loaded(desktop, tmp_path, "nm", "a.spe")
+    start_auto(panel, tmp_path / "out")
+    copies.clear()
+    clock = [spe.time.monotonic()]
+
+    def monotonic():
+        clock[0] += 0.05  # every copy "takes" at least this long
+        return clock[0]
+
+    monkeypatch.setattr(spe.time, "monotonic", monotonic)
+    for _ in range(10):
+        panel.refresh()
+    assert len(copies) == 0 if panel._light else len(copies) <= 5
+    clock[0] += 100
+    (tmp_path / "b.spe").write_bytes(spe_bytes(laser=LASER))
+    panel._load([tmp_path / "b.spe"])
+    clock[0] += 100
+    panel.refresh()
+    assert [p.name for p in (tmp_path / "out").iterdir()] == ["b.spe.txt"]
+
+
+def test_folder_button_loads_every_file(desktop, tmp_path, monkeypatch):
+    window, panel = desktop
+    for name in ("s1.spe", "other.spe"):
+        (tmp_path / name).write_bytes(spe_bytes())
+    panel.contains.setText("s1")  # the filter of the automatic importer
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *a, **k: str(tmp_path))
+    panel.load_folder()
+    assert len(window.project.curves) == 2
+
+
+def test_new_unit_is_used_by_the_running_automatic_importer(desktop, tmp_path):
+    window, panel = desktop
+    loaded(desktop, tmp_path, "cm-1", "a.spe")
+    (tmp_path / "watch").mkdir()
+    panel.folder.setText(str(tmp_path / "watch"))
+    panel.start_monitor()
+    choose(panel, "raman")
+    (tmp_path / "watch" / "new.spe").write_bytes(spe_bytes(laser=LASER))
+    acquisition, _, _, _ = run_processor(tmp_path / "watch" / "new.spe", panel.services.settings())
+    assert spe.state_of(acquisition.curves[0]) == ("raman", LASER)

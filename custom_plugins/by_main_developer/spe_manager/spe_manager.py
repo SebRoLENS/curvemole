@@ -13,8 +13,11 @@ from __future__ import annotations
 import contextlib
 import functools
 import math
+import os
 import re
 import struct
+import time
+import uuid
 from pathlib import Path
 from typing import NamedTuple
 from xml.etree import ElementTree as ET
@@ -129,6 +132,12 @@ MAX_XML_BYTES = 32 * 1024 * 1024
 TAG_KEY = "org.curvemole.community.spe_manager"
 NEEDS_NEWER = N_("Needs a CurveMole newer than 1.4.3 (plugin API 1.3).")
 UNKNOWN_UNIT = N_("the unit of its X axis is not known; select it and use “Set X unit…”")
+#: Automatic exporter: attempts to write a spectrum, and seconds before the first new attempt.
+MAX_ATTEMPTS = 6
+RETRY_DELAY = 5.0
+#: Spectra exported, and time spent on them, at each check: the interface stays responsive.
+EXPORT_BATCH = 20
+EXPORT_SECONDS = 0.3
 LASER_NEEDED = N_("Enter the laser wavelength (nm) to convert to Raman shift.")
 
 
@@ -238,9 +247,9 @@ def read_laser(path):
     try:
         path = Path(path)
         stat = path.stat()
-    except OSError:
+        return _read_laser(str(path), stat.st_size, stat.st_mtime_ns)
+    except OSError:  # not remembered: the file may be readable next time
         return None
-    return _read_laser(str(path), stat.st_size, stat.st_mtime_ns)
 
 
 @functools.lru_cache(maxsize=1024)
@@ -258,7 +267,7 @@ def _read_laser(path, _size, _modified):
                 stream.seek(footer)
                 return laser_from_xml(stream.read(MAX_XML_BYTES))
             return plausible_laser(struct.unpack_from("<d", head, LASER_OFFSET)[0])
-    except (OSError, OverflowError, ValueError, struct.error):
+    except (OverflowError, ValueError, struct.error):
         return None
 
 
@@ -795,13 +804,66 @@ def write_table(path, columns, file_format, *, header=True):
     return path
 
 
-def _unique(folder, stem, file_format):
-    target = folder / f"{stem}.{file_format}"
-    counter = 2
-    while target.exists() or target.is_symlink():
-        target = folder / f"{stem}_{counter}.{file_format}"
-        counter += 1
+def _reserve(folder, stem, file_format):
+    """Create a new empty file and return its path; an existing file is never opened."""
+    counter = 1
+    while True:
+        name = stem if counter == 1 else f"{stem}_{counter}"
+        target = folder / f"{name}.{file_format}"
+        try:
+            target.open("xb").close()
+            return target
+        except FileExistsError:
+            counter += 1
+
+
+def _write_new(folder, stem, file_format, columns, header):
+    """Write a table under a free name, complete or not at all."""
+    folder.mkdir(parents=True, exist_ok=True)
+    target = _reserve(folder, stem, file_format)
+    temporary = target.with_name(f".{target.stem}.{uuid.uuid4().hex[:8]}.tmp.{file_format}")
+    try:
+        write_table(temporary, columns, file_format, header=header)
+        os.replace(temporary, target)
+    except BaseException:
+        for path in (temporary, target):
+            with contextlib.suppress(OSError):
+                path.unlink(missing_ok=True)
+        raise
     return target
+
+
+def _export_spectrum(item, root, units, file_format, layout, header=True):
+    """Export one spectrum: ``(created, notes)``. On an error none of its files are left."""
+    spectrum = Spectrum(*item)
+    name, laser = spectrum.name, plausible_laser(spectrum.laser)
+    wanted = list(dict.fromkeys(spectrum.unit if u == "display" else u for u in units))
+    usable = [u for u in wanted if u != "raman" or laser]
+    created, notes = [], list(spectrum.notes)
+    if len(usable) < len(wanted):
+        notes.append(_("{name}: no laser wavelength, Raman shift not written").format(name=name))
+    if not usable:
+        return created, notes
+    stem = safe_name(name)
+    if len(usable) == 1 or layout == "columns":
+        plan = [(root, stem, usable)]
+    elif layout == "suffix":
+        plan = [(root, f"{stem}_{SUFFIX[u]}", [u]) for u in usable]
+    else:
+        plan = [(root / SUFFIX[u], stem, [u]) for u in usable]
+    try:
+        for folder, base, group in plan:
+            columns = [(column_label(u, laser),
+                        spectrum.x if u == spectrum.unit and spectrum.x is not None
+                        else convert_x(spectrum.x_nm, u, laser)) for u in group]
+            columns += [(spectrum.y_label, spectrum.y), *spectrum.extra]
+            created.append(_write_new(folder, base, file_format, columns, header))
+    except BaseException:
+        for path in created:
+            with contextlib.suppress(OSError):
+                path.unlink(missing_ok=True)
+        raise
+    return created, notes
 
 
 def export_spectra(spectra, directory, units, file_format, layout="columns", *, header=True):
@@ -821,35 +883,21 @@ def export_spectra(spectra, directory, units, file_format, layout="columns", *, 
     units = tuple(units)
     if not units or any(unit not in (*UNITS, "display") for unit in units):
         raise ValueError(_("Choose at least one unit to export."))
-    root = Path(directory)
     created, notes = [], []
     for item in spectra:
-        spectrum = Spectrum(*item)
-        name, laser = spectrum.name, plausible_laser(spectrum.laser)
-        wanted = list(dict.fromkeys(spectrum.unit if u == "display" else u for u in units))
-        usable = [u for u in wanted if u != "raman" or laser]
-        notes += spectrum.notes
-        if len(usable) < len(wanted):
-            notes.append(_("{name}: no laser wavelength, Raman shift not written").format(
-                name=name))
-        if not usable:
+        try:
+            done, remarks = _export_spectrum(item, Path(directory), units, file_format, layout, header)
+        except OSError as exc:  # report it and go on with the other spectra
+            notes.append(_not_written(item[0], exc))
             continue
-        stem = safe_name(name)
-        if len(usable) == 1 or layout == "columns":
-            plan = [(root, stem, usable)]
-        elif layout == "suffix":
-            plan = [(root, f"{stem}_{SUFFIX[u]}", [u]) for u in usable]
-        else:
-            plan = [(root / SUFFIX[u], stem, [u]) for u in usable]
-        for folder, base, group in plan:
-            folder.mkdir(parents=True, exist_ok=True)
-            columns = [(column_label(u, laser),
-                        spectrum.x if u == spectrum.unit and spectrum.x is not None
-                        else convert_x(spectrum.x_nm, u, laser)) for u in group]
-            columns += [(spectrum.y_label, spectrum.y), *spectrum.extra]
-            created.append(write_table(_unique(folder, base, file_format), columns, file_format,
-                                       header=header))
+        created += done
+        notes += remarks
     return created, notes
+
+
+def _not_written(name, error):
+    return _("{name}: not written ({reason})").format(
+        name=name, reason=getattr(error, "strerror", None) or error)
 
 
 def convert_files(paths, directory, units, file_format, layout="columns", *, header=True):
@@ -873,8 +921,7 @@ def convert_files(paths, directory, units, file_format, layout="columns", *, hea
             named = [(f"{path.stem}_{i:03d}", x, y, laser) for i, (_name, x, y) in enumerate(spectra, 1)]
         done, notes = export_spectra(named, directory, units, file_format, layout, header=header)
         created += done
-        if notes:
-            skipped.append((path.name, _("no laser wavelength, Raman shift not written")))
+        skipped += [(path.name, note.removeprefix(f"{path.stem}: ")) for note in notes]
     return created, skipped
 
 
@@ -986,6 +1033,12 @@ class ExportOptions(QWidget):
         return (resolve_units(self.unit.currentData(), display), self.format.currentData(),
                 self.layout_box.currentData())
 
+    def restore(self, config):
+        """Show the choices saved in ``config``."""
+        for box, name in ((self.unit, "unit"), (self.layout_box, "layout"), (self.format, "format")):
+            box.setCurrentIndex(max(0, box.findData(config[f"{self.prefix}_{name}"])))
+        self.folder.setText(config[f"{self.prefix}_folder"])
+
     def snapshot(self):
         return {f"{self.prefix}_unit": self.unit.currentData(),
                 f"{self.prefix}_layout": self.layout_box.currentData(),
@@ -1006,6 +1059,9 @@ class SpePanel(QWidget):
         self._laser_text = ""  # what the laser box showed before the user typed in it
         self._laser_targets = None  # the spectra the user is typing a laser for
         self._seen = set()  # spectra the automatic exporter has handled
+        self._retries = {}  # {curve id: (failed attempts, time of the next one)}
+        self._next_check = 0.0
+        self._project_id = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(4)
@@ -1048,6 +1104,7 @@ class SpePanel(QWidget):
     def guard(self, action):
         """Qt slots are not guarded by the host: report errors in the panel instead."""
         try:
+            self._check_project()
             action()
         except Exception as exc:
             self.say(_("Error: {error}").format(error=exc))
@@ -1191,6 +1248,30 @@ class SpePanel(QWidget):
         with contextlib.suppress(ValueError):  # read-only project, or a fit is running
             self.remember()
 
+    def _check_project(self):
+        """Another project was opened: stop exporting and use the settings saved in it."""
+        if not hasattr(self.services, "active_spectrum_state"):
+            return
+        project = self.services.active_spectrum_state()[0]
+        if project == self._project_id:
+            return
+        first, self._project_id = self._project_id is None, project
+        if first:
+            return
+        if self.auto_switch.isChecked():
+            self._stop_auto(_("Automatic export stopped: another project was opened."))
+        self._seen, self._retries = set(), {}
+        self.config = settings(self.services.settings())
+        self._last_unit = self._saved_unit = self.config["x_unit"]
+        self._set_unit_button(self._last_unit)
+        self.contains.setText(self.config["contains"])
+        for options in (self.export, self.convert, self.auto_export):
+            options.restore(self.config)
+        self.auto_existing.setChecked(False)
+        self.hint.setText("")
+        self.laser.setModified(False)
+        self._laser_targets, self._shown = None, None
+
     def _follow_saved_unit(self):
         """Undo and Redo also bring back the unit chosen at that time."""
         saved = settings(self.services.settings())["x_unit"]
@@ -1254,7 +1335,7 @@ class SpePanel(QWidget):
     def load_folder(self):
         folder = QFileDialog.getExistingDirectory(self, _("Load all SPE files in folder"))
         if folder:
-            self._load(find_spe_files(folder, contains=self.contains.text().strip()))
+            self._load(find_spe_files(folder))
 
     # display unit and laser
     def _spe_curves(self, snapshot):
@@ -1586,36 +1667,101 @@ class SpePanel(QWidget):
             self.hint.setText(_(LASER_NEEDED))
 
     # automatic exporter
+    def _stop_auto(self, message):
+        self.auto_switch.blockSignals(True)
+        self.auto_switch.setChecked(False)
+        self.auto_switch.blockSignals(False)
+        self._retries = {}
+        self.say(message)
+
+    def _spectrum_ids(self):
+        """Identifiers of the spectra of the project, copying as little as possible."""
+        if self._light:
+            return self.services.spectrum_ids()
+        return tuple(c.id for c in self.services.snapshot().project.curves)
+
     def toggle_auto(self, checked):
+        if checked != self.auto_switch.isChecked():
+            return  # the project changed meanwhile and the exporter was stopped
         if not checked:
-            self.say(_("Automatic export stopped."))
+            self._stop_auto(_("Automatic export stopped."))
             return
         folder = self._destination(self.auto_export)
         if not folder:
-            self.auto_switch.blockSignals(True)
-            self.auto_switch.setChecked(False)
-            self.auto_switch.blockSignals(False)
+            self._stop_auto(_("Automatic export stopped: choose a destination folder."))
             return
-        self.remember()
+        self._remember_quietly()
         # Spectra already in the project are left alone unless asked for.
-        self._seen = set() if self.auto_existing.isChecked() \
-            else set(self._spe_curves(self.services.snapshot()))
+        self._seen = set() if self.auto_existing.isChecked() else set(self._spectrum_ids())
+        self._retries, self._next_check = {}, 0.0
         self.say(_("Automatic export started: new spectra go to {folder}.").format(folder=folder))
         self.export_new()
 
     def export_new(self):
         """Export the SPE spectra that appeared since the last check."""
-        curves = self._spe_curves(self.services.snapshot())
-        fresh = [c for i, c in curves.items() if i not in self._seen]
+        now = time.monotonic()
+        if now < self._next_check:
+            return
+        curves = None
+        if self._light:
+            ids = self.services.spectrum_ids()
+        else:
+            # Older CurveMole versions can only copy the whole project. Do it rarely enough to
+            # spend at most a twentieth of the time on it.
+            curves = {c.id: c for c in self.services.snapshot().project.curves}
+            self._next_check = time.monotonic() + 20 * (time.monotonic() - now)
+            ids = tuple(curves)
+        fresh = [i for i in ids if i not in self._seen
+                 and self._retries.get(i, (0, 0.0))[1] <= now][:EXPORT_BATCH]
         if not fresh:
             return
         folder = self.auto_export.folder.text().strip()
         if not folder:
-            self.auto_switch.setChecked(False)
-            self.say(_("Automatic export stopped: choose a destination folder."))
+            self._stop_auto(_("Automatic export stopped: choose a destination folder."))
             return
-        self._seen.update(c.id for c in fresh)  # never retry: a failure is reported once
-        self._write([curve_spectrum(c, self._sources(c)) for c in fresh], self.auto_export, folder)
+        if curves is None:
+            curves = {c.id: c for c in self.services.spectrum_snapshot(curve_ids=fresh).project.curves}
+        units, file_format, layout = self.auto_export.values("display")
+        count, started = 0, time.monotonic()
+        for identity in fresh:
+            curve = curves.get(identity)
+            if curve is None or not is_spe_curve(curve):
+                self._seen.add(identity)
+                continue
+            try:
+                spectrum = curve_spectrum(curve, self._sources(curve))
+                created, notes = _export_spectrum(spectrum, Path(folder), units, file_format, layout)
+            except OSError as exc:
+                self._export_failed(identity, curve.name, exc)
+            except Exception as exc:  # trying again would not help
+                self._seen.add(identity)
+                self._report_skipped([(curve.name, str(exc))])
+            else:
+                self._seen.add(identity)
+                if self._retries.pop(identity, None):
+                    self.say(_("{name}: written at a new attempt.").format(name=curve.name))
+                count += len(created)
+                for note in notes:
+                    self.say(note)
+            if time.monotonic() - started > EXPORT_SECONDS:
+                break  # the others at the next check
+        if count:
+            self.say(ngettext("Exported {count} file to {folder}.",
+                              "Exported {count} files to {folder}.", count).format(
+                count=count, folder=folder))
+
+    def _export_failed(self, identity, name, error):
+        """Try again later, less and less often; report the first and the last failure."""
+        attempts = self._retries.get(identity, (0, 0.0))[0] + 1
+        if attempts >= MAX_ATTEMPTS:
+            self._retries.pop(identity, None)
+            self._seen.add(identity)
+            self.say(_("{message}. No more attempts: export it by hand.").format(
+                message=_not_written(name, error)))
+            return
+        self._retries[identity] = (attempts, time.monotonic() + RETRY_DELAY * 3 ** (attempts - 1))
+        if attempts == 1:
+            self.say(_("{message}. It will be tried again.").format(message=_not_written(name, error)))
 
     def _convert(self, paths):
         if not paths:
@@ -1668,6 +1814,7 @@ class SpePanel(QWidget):
         except ValueError:  # plugin disabled or unloaded
             self.timer.stop()
             return
+        self._check_project()
         self._follow_saved_unit()
         running = status["running"]
         self.start_button.setEnabled(not running)
