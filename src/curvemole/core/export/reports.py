@@ -55,7 +55,7 @@ def generate_html_report(
          "These statistics cover only this recorded fit, which may contain a subset of the project spectra.</p>") if result else "",
         pd.DataFrame([statistics]).to_html(index=False, border=0) if statistics else "<p>No fit result.</p>",
         "<h2>Parameters</h2>",
-        "<p>Current resolved model values. Recorded errors can be stale for modified or unfitted models; check curve_state.</p>",
+        "<p>Current resolved model values. Errors come from the recorded fit and are empty when it no longer describes the current spectrum.</p>",
         parameters.to_html(index=False, border=0, float_format=lambda value: f"{value:.12g}"),
         "<h2>Warnings</h2>",
         "<ul>" + "".join(f"<li>{_escape(item)}</li>" for item in warnings) + "</ul>" if warnings else "<p>None.</p>",

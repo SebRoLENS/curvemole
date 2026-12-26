@@ -4901,9 +4901,9 @@ unit, human-readable value with uncertainty, and derived area/FWHM where defined
 This format makes the association between every data curve, its model functions,
 and parameter values explicit in a single table.
 
-Values describe the current model. Error and confidence columns can retain recorded
-fit estimates after a model edit; inspect `curve_state` before interpreting them as
-uncertainties of the current values. Refit an edited model to obtain current errors.
+Values describe the current model. Error and confidence columns come from the
+recorded fit and are empty when that fit no longer describes the spectrum, for example
+after a model edit. Refit an edited model to obtain current errors.
 
 ### 14.3 Bundle contents
 
@@ -7414,7 +7414,8 @@ complete runnable examples.
 
 ### 16. Tables, exports, figures, and notebooks
 
-Import from `curvemole.core.export`:
+Import from `curvemole.core.export`; the `xlsx.` functions need
+`from curvemole.core.export import xlsx`:
 
 | Callable | Return |
 | --- | --- |

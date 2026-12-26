@@ -80,7 +80,7 @@ def wide_dataframe(
                     if label in component_labels:
                         label += f" | {component.id}"
                     component_labels.add(label)
-                    columns[label] = components[component.id]
+                    columns.add(label, components[component.id], role=("component", component.id))
     if selection.sigma_y and curve.current_sigma_x is not None:
         # The selection covers data uncertainties; X errors belong with them.
         columns["sigma_x"] = curve.current_sigma_x
@@ -124,12 +124,22 @@ def tidy_dataframe(
             roles = wide.attrs.get("column_roles", {})
             x_column = roles.get("x")
             x_values = curve.x if x_column is None else wide[x_column].to_numpy()
+            model = project.models.get(curve.id)
+            names = [component.name for component in model.components] if model is not None else []
+            identities = {}
+            for component in model.components if model is not None else ():
+                column = roles.get(("component", component.id))
+                if column is not None:
+                    # Two functions with the same name stay apart by their ID.
+                    identities[column] = (component.name if names.count(component.name) == 1
+                                          else f"{component.name} | {component.id}")
             for column in wide.columns:
                 if column in {x_column, roles.get("original_x")}:
                     continue
                 if column == "masked" and wide[column].dtype == bool:
                     continue  # the per-row "masked" column already carries the flag
-                component, quantity = _tidy_column(column)
+                component, quantity = ((identities[column], "component") if column in identities
+                                       else _tidy_column(column))
                 frames.append(
                     pd.DataFrame(
                         {
@@ -824,7 +834,7 @@ def fit_settings_dataframe(result: FitResult | None) -> pd.DataFrame:
 def uncertainty_dataframe(project: Project) -> pd.DataFrame:
     import pandas as pd
 
-    from curvemole.core.uncertainty_summary import summarize
+    from curvemole.core.uncertainty_summary import SUMMARY_COLUMNS, summarize
     rows = []
     by_curve = project.results.get(ResultKey.UNCERTAINTY_REPORTS_BY_CURVE, {})
     for curve_id, reports in by_curve.items():
@@ -836,7 +846,7 @@ def uncertainty_dataframe(project: Project) -> pd.DataFrame:
         rows.extend(row for row in summarize(project, record["baseline"], record["analysis"], method,
                                                        translate=False)
                     if method not in by_curve.get(row["path"].split(".", 1)[0], {}))
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows) if rows else pd.DataFrame(columns=SUMMARY_COLUMNS)
 
 
 def mcmc_dataframe(project: Project) -> pd.DataFrame:

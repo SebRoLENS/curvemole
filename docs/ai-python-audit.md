@@ -1234,7 +1234,8 @@ complete runnable examples.
 
 ## 16. Tables, exports, figures, and notebooks
 
-Import from `curvemole.core.export`:
+Import from `curvemole.core.export`; the `xlsx.` functions need
+`from curvemole.core.export import xlsx`:
 
 | Callable | Return |
 | --- | --- |

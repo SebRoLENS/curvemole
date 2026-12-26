@@ -52,12 +52,16 @@ from curvemole.core.export.reports import (
 from curvemole.core.export.tables import (
     _write_labeled_matrix,  # noqa: F401
     analysis_dataframes,  # noqa: F401
+    curve_metadata_dataframe,  # noqa: F401
     export_dataframe,  # noqa: F401
     export_function_parameters,  # noqa: F401
     export_parameter_covariances,  # noqa: F401
     fit_settings_dataframe,  # noqa: F401
+    fit_statistics_dataframe,  # noqa: F401
     mcmc_dataframe,  # noqa: F401
+    model_grid_dataframes,  # noqa: F401
     parameter_dataframe,  # noqa: F401
+    peaks_dataframe,  # noqa: F401
     tidy_dataframe,  # noqa: F401
     uncertainty_dataframe,  # noqa: F401
     value_with_error,  # noqa: F401

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -92,8 +92,6 @@ class LaboratoryNotebook:
         if entry is None:
             if kind not in {"series", "spectrum", "function"}:
                 raise ValueError(_("Unknown description kind: {kind}").format(kind=kind))
-            if not text.strip():
-                return
             entry = Description(kind, object_id, curve_id)
             self.descriptions[key] = entry
         if entry.text == text:
@@ -107,7 +105,10 @@ class LaboratoryNotebook:
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> LaboratoryNotebook:
-        entries = [Description(**entry) for entry in value.get("descriptions", []) if entry.get("text", "").strip()]
+        # A later version may add fields: ignore them instead of refusing the project.
+        known = {item.name for item in fields(Description)}
+        entries = [Description(**{key: item for key, item in entry.items() if key in known})
+                   for entry in value.get("descriptions", []) if entry.get("text", "").strip()]
         return cls(str(value.get("notes", "")), {entry.key: entry for entry in entries})
 
     def ordered_descriptions(self) -> list[Description]:

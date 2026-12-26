@@ -50,6 +50,11 @@ def _readable_function(project, path, name):
     return name
 
 
+#: Keys of every row of ``summarize``, in order.
+SUMMARY_COLUMNS = ("path", "spectrum", "function", "parameter", "value", "lower", "upper", "status", "reasons",
+                   "reason_items", "method", "background_treatment", "confidence_level")
+
+
 def summarize(project, baseline, analysis, method, *, translate=True):
     """Return recorded values and interpretable intervals, never relative-to-origin errors.
 

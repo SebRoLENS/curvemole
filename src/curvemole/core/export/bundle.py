@@ -702,7 +702,7 @@ def _bundle_file_description(relative: str) -> str:
     descriptions = {
         "fit_results.csv": "Current parameter values, units, bounds and links, with recorded fit errors. One row per parameter.",
         "fit_statistics_by_spectrum.csv": "One row per spectrum with χ², reduced χ², R², AIC, AICc, BIC, N, k and convergence; global fits add one row with their joint statistics.",
-        "workbook.xlsx": "Excel workbook: data and model, components, parameters with uncertainties, fit statistics (long and by spectrum), curves and provenance (units in the headers).",
+        "workbook.xlsx": "Excel workbook: data and model, components, parameters with uncertainties, fit statistics (long and by spectrum), curves and provenance (units in the headers). Tables longer than an Excel sheet continue in 'Data (2)' and so on.",
         "fit_settings.csv": "Solver and loss settings recorded for the last fit.",
         "function_parameters.csv": "Quick-export parameter table: one row per spectrum, with function and parameter names in two header rows.",
         "index.csv": "Look up each spectrum's name, source, axis units and exported filenames using its stable ID.",
@@ -723,7 +723,7 @@ def _bundle_file_description(relative: str) -> str:
         "summary_report.html": "Open in a browser to read the project, parameter and last-fit statistics summary.",
         "report/full_reproducibility.html": "Extended browser report with recorded fit settings and project metadata.",
         "report/summary.pdf": "Combined PDF report, with one page for each spectrum.",
-        "laboratory_notebook.txt": "Project notes and recorded analysis history.",
+        "laboratory_notebook.txt": "Project notes and the descriptions of series, spectra and functions.",
         "uncertainty/covariance.csv": "Last-fit parameter covariance matrix, including relationships across jointly fitted spectra.",
         "uncertainty/correlation.csv": "Last-fit parameter correlation matrix, labeled by parameter path.",
         "uncertainty/parameter_assessments.csv": "Recorded uncertainty estimates, methods, bounds and diagnostic information for parameters.",
@@ -894,7 +894,7 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
     if "function_parameters.csv" in available:
         start.append("function_parameters.csv is the Quick export function parameters table. The first two rows name the function and parameter/error; spectra follow project order. Parameter cells are empty unless the spectrum is in the Fitted state.")
     if any(path.endswith(".csv") for path in paths):
-        start.append("All CSV files use UTF-8 without BOM, the same delimiter, empty cells for missing values, true/false for flags and the shortest decimal text that reproduces each number exactly. The per-spectrum tables in spectra/ and data/ are fully numeric: their flags are 1/0. Units appear as 'name [unit]'.")
+        start.append("All CSV files use UTF-8 without BOM, the same delimiter (except spectra/, which follows each source file), empty cells for missing values, true/false for flags and the shortest decimal text that reproduces each number exactly. The per-spectrum tables in spectra/ and data/ are fully numeric: their flags are 1/0. Units appear as 'name [unit]'.")
     section("Using these files", start)
 
     interpretation = []
@@ -902,7 +902,7 @@ def _bundle_readme(project: Project, paths: list[str], delimiter: str) -> str:
            or path.startswith("figures/") and Path(path).stem != "current_view" for path in paths):
         interpretation.append("Data tables and per-spectrum figures use the CURRENT model and CURRENT transformed observations, even if a model is unfitted or has changed. A model curve is not proof of a converged or up-to-date fit. Background subtraction is not applied to the exported observations.")
     if "fit_results.csv" in available:
-        interpretation.append("fit_results.csv gives current resolved parameter values. Its error and confidence columns may retain recorded fit estimates; these are not uncertainties of a model changed since fitting. Check curve_state/state for the spectrum's fit status.")
+        interpretation.append("fit_results.csv gives current resolved parameter values. Its error and confidence columns come from the recorded fit and are empty when that fit no longer describes the current spectrum; the confidence level is that of the fit (confidence_level in the fit settings).")
     if "fit_statistics_by_spectrum.csv" in available:
         interpretation.append("fit_statistics_by_spectrum.csv has one row per spectrum with the statistics of its recorded fit, computed from that spectrum's own residuals; fit_current=false marks a fit that no longer matches the current data, model or values. In a global fit, k, degrees of freedom, reduced chi-square and the information criteria are given only on the extra 'global fit' row (empty curve_id), because parameters are shared.")
     recorded = {"fit_settings.csv", "python/results.json", "summary_report.html",
