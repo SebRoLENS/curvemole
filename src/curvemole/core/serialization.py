@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import errno
 import hashlib
 import io
 import json
@@ -23,6 +24,7 @@ from typing import Any
 import numpy as np
 
 from curvemole.core.archive_validation import (
+    TRUSTED_LIMITS,
     ArchiveLimits,
     preflight_archive,
     read_array_header,
@@ -420,7 +422,7 @@ def save_project(
         # Make the bytes durable before the rename can publish them: otherwise a
         # power cut may leave a renamed but empty or truncated project.
         _fsync_file(temporary)
-        validate_project_archive(temporary)
+        validate_project_archive(temporary, limits=TRUSTED_LIMITS)
         if pre_commit_check is not None:
             pre_commit_check()
         copy_permissions(temporary, target)
@@ -783,6 +785,8 @@ class ProjectLock(AbstractContextManager["ProjectLock"]):
     project_path: Path
     acquired: bool = False
     lock_path: Path | None = None
+    #: Why no lock can be written here (read-only folder or medium), if so.
+    unavailable: OSError | None = None
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex)
     takeover_from: str | None = None
     _payload: dict[str, Any] = field(default_factory=dict, repr=False)
@@ -810,12 +814,19 @@ class ProjectLock(AbstractContextManager["ProjectLock"]):
             "project": str(self.project_path.resolve()),
         }
         self.acquired = False
+        self.unavailable = None
         for _unused in range(2):
             try:
                 descriptor = os.open(self.lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
             except FileExistsError:
                 if self._discard_stale_lock() or self._discard_authorized_transfer_lock():
                     continue
+                return self
+            except OSError as exc:
+                if not isinstance(exc, PermissionError) and exc.errno != errno.EROFS:
+                    raise
+                # Read-only folder or medium: the project can still be consulted.
+                self.unavailable = exc
                 return self
             try:
                 with os.fdopen(descriptor, "w", encoding="utf-8") as stream:

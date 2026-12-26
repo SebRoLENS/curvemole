@@ -95,7 +95,10 @@ class ProjectSession(QObject):
             adopted = True
             if not lock.acquired:
                 project.read_only = True
-                window._notify(window.tr("Project is already open elsewhere; opened read-only."), warning=True)
+                window._notify(
+                    window.tr("This folder cannot be written; project opened read-only.")
+                    if lock.unavailable is not None else
+                    window.tr("Project is already open elsewhere; opened read-only."), warning=True)
                 owner = ProjectLock.owner(path)
                 if (owner and isinstance(owner.get("session_id"), str)
                         and owner.get("host") != socket.gethostname()):
@@ -239,13 +242,15 @@ class ProjectSession(QObject):
                     window._notify(window.tr("No recoverable sessions are available."))
                 return
             def scan():
+                from curvemole.core.archive_validation import TRUSTED_LIMITS
                 from curvemole.core.serialization import validate_project_archive
                 descriptions = {}
                 for path in paths:
                     if window._session_finished:
                         break
                     info = window.recovery.description(path)
-                    info["valid"] = info["readable"] and not validate_project_archive(path, raise_on_error=False)
+                    info["valid"] = info["readable"] and not validate_project_archive(
+                        path, raise_on_error=False, limits=TRUSTED_LIMITS)
                     if path.exists():
                         descriptions[path] = info
                 return descriptions
@@ -342,6 +347,8 @@ class ProjectSession(QObject):
 
         proposed = ProjectLock(path)
         proposed.__enter__()
+        if proposed.unavailable is not None:
+            raise proposed.unavailable
         if not proposed.acquired:
             raise RuntimeError(window.tr("Cannot save '{name}': another session holds its lock.").format(name=path.name))
         expected = file_digest(path)

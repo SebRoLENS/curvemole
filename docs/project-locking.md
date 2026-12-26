@@ -67,6 +67,7 @@ copies do not change ownership of the original project.
 | File changed externally before save | Cancel overwrite and offer Save As. |
 | Lock changed externally during a session | Local CurveMole switches to read-only on its next poll; a save checks earlier. |
 | Save As to an already locked destination | Refuse overwriting that project. |
+| Folder or medium that cannot be written | No lock can be created: open read-only; use Save As elsewhere to keep changes. |
 | Corrupt or ambiguous lock | Prefer read-only and explicit recovery to unsafe deletion. |
 
 ### Limits: eventual synchronization is not distributed mutual exclusion

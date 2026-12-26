@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from threading import Lock
 
+from curvemole.core.archive_validation import TRUSTED_LIMITS
 from curvemole.core.process import process_alive
 from curvemole.core.project import Project
 from curvemole.core.serialization import (
@@ -178,7 +179,7 @@ class RecoveryManager:
             known = self._verdicts.get(path)
         if known is not None and known[0] == identity:
             return known[1]
-        valid = not validate_project_archive(path, raise_on_error=False)
+        valid = not validate_project_archive(path, raise_on_error=False, limits=TRUSTED_LIMITS)
         with self._lock:
             # Forget copies deleted meanwhile so the cache stays bounded.
             for stale in [item for item in self._verdicts if not item.exists()]:
@@ -207,7 +208,7 @@ class RecoveryManager:
             return {"name": path.name, "source_file": "", "readable": False}
 
     def recover(self, path: str | Path) -> Project:
-        project = load_project(path)
+        project = load_project(path, limits=TRUSTED_LIMITS)
         project.dirty = True
         project.path = None
         info = self.description(Path(path))
