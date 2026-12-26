@@ -7461,6 +7461,9 @@ GUI-provided view. Pass `result` explicitly or set `project.results["last_fit"]`
 `versioned=True` uses a timestamped subdirectory. Default export refuses
 collisions; `overwrite=True` updates CurveMole-owned files and preserves external
 files. Keep the project's ownership metadata when rerunning.
+Of the selected items, it also removes files of the previous export that are no
+longer written (for example after renaming a spectrum), if the project recorded
+their contents and nobody has modified them; `ExportSummary.removed` lists them.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
 UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use

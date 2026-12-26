@@ -81,6 +81,8 @@ class ExportSummary:
     updated: list[Path] = field(default_factory=list)
     unchanged: list[Path] = field(default_factory=list)
     preserved_external: list[Path] = field(default_factory=list)
+    #: Unmodified files of the previous export that this one no longer writes.
+    removed: list[Path] = field(default_factory=list)
 
 
 class _BundleRollbackError(CurveMoleError):

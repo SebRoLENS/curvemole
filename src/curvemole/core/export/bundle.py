@@ -101,6 +101,7 @@ def export_bundle(
     # Ownership remains in the project; the readable manifest is documentation,
     # never sufficient authority to overwrite somebody else's files.
     previous_owned: set[str] = set()
+    previous_hashes: dict[str, str] = {}
     stored_directory = project.export_config.get("directory")
     if stored_directory:
         try:
@@ -112,6 +113,9 @@ def export_bundle(
                 _normalise_owned_path(relative)
                 for relative in project.export_config.get("owned_files", [])
             )
+            hashes = project.export_config.get("owned_hashes")
+            if isinstance(hashes, dict):
+                previous_hashes = {str(relative): str(digest) for relative, digest in hashes.items()}
 
     legacy_manifest = root / ".curvemole-export.json"
     if legacy_manifest.exists():
@@ -175,14 +179,18 @@ def export_bundle(
         stage.mkdir()
         written, config = _write_bundle_files(
             project, stage, root, result, selection, delimiter, current_view, registry,
-            planned, previous_owned, include_uncertainty_samples, _Progress(progress, planned),
+            planned, previous_owned, previous_hashes, include_uncertainty_samples, _Progress(progress, planned),
         )
         updated = {relative for relative in written
                    if relative not in before or before[relative] != _sha256(stage / relative)}
         _publish_bundle(stage, root, written, before, updated)
         removed = _remove_stale_covariances(root, selection, previous_owned, written)
+        removed |= _remove_superseded(root, selection, previous_owned - removed, previous_hashes, written)
         if removed:
-            config = {**config, "owned_files": sorted(set(config["owned_files"]) - removed)}
+            config = {**config, "owned_files": sorted(set(config["owned_files"]) - removed),
+                      "owned_hashes": {relative: digest for relative, digest in config["owned_hashes"].items()
+                                       if relative not in removed}}
+            summary.removed.extend(root / relative for relative in sorted(removed))
         project.export_config.update(config)
     except _BundleRollbackError:
         preserve_staging = True
@@ -240,6 +248,60 @@ def _remove_stale_covariances(root: Path, selection, previous_owned: set[str], w
         removed.add(relative)
     with suppress(OSError):
         folder.rmdir()  # only when now empty
+    return removed
+
+
+#: Files written as a family by each choice of the export: when the choice is
+#: exported again, members it no longer writes describe an earlier state.
+#: Project copies, reports and the current view are never in this list.
+_REGENERATED_FAMILIES = {
+    "spectra": r"spectra/[^/]+",
+    "wide_tables": r"data/[^/]+_wide\.csv",
+    "fitmodel": r"models/[^/]+\.fitmodel",
+    "main_plot_png": r"figures/png/(?!current_view\.)[^/]+\.png",
+    "main_plot_svg": r"figures/svg/(?!current_view\.)[^/]+\.svg",
+    "pdf_summary": r"figures/pdf/(?!current_view\.)[^/]+\.pdf",
+    "fit_settings": r"fit_settings\.csv",
+    "model_grid": r"python/model_grid(?:_components)?\.csv",
+    "uncertainty": r"uncertainty/(?:(?:covariance|correlation|parameter_assessments|mcmc_summary)\.csv|mcmc/[^/]+\.png)",
+    "diagnostics": r"diagnostics/[^/]+_autocorrelation\.csv",
+}
+
+
+def _remove_superseded(root: Path, selection, previous_owned: set[str], previous_hashes: dict[str, str],
+                       written: list[str]) -> set[str]:
+    """Delete files of the previous export that a regenerated family no longer contains.
+
+    Only files recorded by the project as its own, whose content is still exactly
+    what CurveMole wrote. Anything modified, or exported before contents were
+    recorded, stays.
+    """
+    import re
+
+    enabled = selection.to_dict()
+    patterns = [re.compile(pattern) for name, pattern in _REGENERATED_FAMILIES.items() if enabled.get(name)]
+    # A file system that ignores case may hold a renamed file under its old name.
+    current = {relative.casefold() for relative in written}
+    removed = set()
+    for relative in sorted(previous_owned):
+        if relative.casefold() in current or relative not in previous_hashes:
+            continue
+        if not any(pattern.fullmatch(relative) for pattern in patterns):
+            continue
+        target = root / relative
+        parents = [root.joinpath(*Path(relative).parts[:depth]) for depth in range(len(Path(relative).parts) + 1)]
+        try:
+            if (any(path.is_symlink() for path in parents) or not target.is_file()
+                    or not target.resolve(strict=True).is_relative_to(root.resolve(strict=True))
+                    or _sha256(target) != previous_hashes[relative]):
+                continue
+            target.unlink()
+        except OSError:
+            continue
+        removed.add(relative)
+        with suppress(OSError):
+            if target.parent != root:
+                target.parent.rmdir()  # only when now empty
     return removed
 
 
@@ -311,7 +373,7 @@ class _Progress:
 
 
 def _write_bundle_files(project, root, destination, result, selection, delimiter, current_view, registry,
-                        planned, previous_owned, include_uncertainty_samples, step):
+                        planned, previous_owned, previous_hashes, include_uncertainty_samples, step):
     import pandas as pd
 
     base = _safe_name(project.name)[:100] or "curvemole"
@@ -525,7 +587,9 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
     data_paths = sorted(relative for relative in planned if relative not in metadata_files
                         and ((root / relative).is_file() or selection.project_copy and relative == f"{base}.fitproj"))
     owned = sorted(previous_owned | set(planned))
-    config = {**project.export_config, "directory": str(destination), "owned_files": owned,
+    hashes = {relative: digest for relative, digest in previous_hashes.items() if relative in owned}
+    hashes.update((relative, _sha256(root / relative)) for relative in data_paths if (root / relative).is_file())
+    config = {**project.export_config, "directory": str(destination), "owned_files": owned, "owned_hashes": hashes,
               "selection": selection.to_dict()}
     if selection.project_copy:
         step(f"{base}.fitproj")

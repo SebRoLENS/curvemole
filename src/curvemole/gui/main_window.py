@@ -2113,7 +2113,8 @@ class MainWindow(QMainWindow):
                     self.tr("Confirm export update"),
                     self.tr(
                         "CurveMole will overwrite only files previously recorded as belonging "
-                        "to this project export. Unrelated files will be preserved. Continue?"
+                        "to this project export, and remove those that are no longer part of it "
+                        "if nobody has modified them. Unrelated files will be preserved. Continue?"
                     ),
                 )
                 if answer != QMessageBox.StandardButton.Yes:
