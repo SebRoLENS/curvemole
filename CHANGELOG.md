@@ -9,6 +9,7 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 ### Documentation
 
 - fix(website): expect localized pages in sitemap test. ([`5fb2931d`](https://github.com/SebRoLENS/curvemole/commit/5fb2931d4d37991d5fac512b997ead28b3db0c48))
+- fix(website): let the sitemap test run on an already assembled snapshot. ([`6d4eec27`](https://github.com/SebRoLENS/curvemole/commit/6d4eec2738d24835bc2b327bcb29e1cd46268fe1))
 <!-- END AUTOMATED CHANGES -->
 
 ## [1.7.1] - 2026-12-21
