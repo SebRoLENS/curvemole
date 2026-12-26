@@ -596,8 +596,10 @@ def non_numeric_summary(curves: Iterable[Curve]) -> str | None:
     if not total:
         return " ".join(skipped)
     listed = ", ".join(names[:3]) + (", …" if len(names) > 3 else "")
-    return " ".join([f"{total} non-numeric value(s) were treated as missing and excluded from "
-                     f"{len(names)} curve(s): {listed}. See each curve's import details.", *skipped])
+    return " ".join([
+        _("{total} non-numeric value(s) were treated as missing and excluded from {curves} curve(s): "
+          "{names}. See each curve's import details.").format(total=total, curves=len(names), names=listed),
+        *skipped])
 
 
 def import_many(
