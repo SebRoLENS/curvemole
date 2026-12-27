@@ -7696,6 +7696,8 @@ files. Keep the project's ownership metadata when rerunning.
 Of the selected items, it also removes files of the previous export that are no
 longer written (for example after renaming a spectrum), if the project recorded
 their contents and nobody has modified them; `ExportSummary.removed` lists them.
+Nothing is removed from a folder that another project file (for example a Save As
+variant) or a version before 1.7.2 has also exported to.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
 UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use
