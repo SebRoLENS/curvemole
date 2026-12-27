@@ -6,7 +6,12 @@ from typing import Any
 
 import numpy as np
 
-from curvemole.core.data import Curve, Transformation, align_operand_with_errors
+from curvemole.core.data import (
+    ACCURATE_FORMULA_ERRORS,
+    Curve,
+    Transformation,
+    align_operand_with_errors,
+)
 from curvemole.core.errors import DataValidationError
 from curvemole.core.expressions import SafeExpression, formula_source
 from curvemole.i18n import _
@@ -63,7 +68,7 @@ def apply_custom_formula(curve: Curve, axis: str, formula: str) -> Transformatio
             _("Formula for {axis} may only use {variable}; unknown symbol(s): {names}.").format(
                 axis=target.upper(), variable=target, names=names)
         )
-    parameters = {"axis": target, "formula": source}
+    parameters = {"axis": target, "formula": source, ACCURATE_FORMULA_ERRORS: True}
     transformation = Transformation(
         "custom_formula",
         parameters,
@@ -178,7 +183,8 @@ def apply_column_formula(curve: Curve, target: str, formula: str) -> Transformat
     from curvemole.core.columns import compile_column_formula
 
     compile_column_formula(formula, target).check_argument_counts()
-    transformation = Transformation("column_formula", {"target": target, "formula": formula},
+    transformation = Transformation("column_formula",
+                                    {"target": target, "formula": formula, ACCURATE_FORMULA_ERRORS: True},
                                     description=f"Custom formula {target} = {formula}")
     curve.apply_transformation(transformation)
     return transformation

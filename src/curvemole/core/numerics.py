@@ -102,25 +102,37 @@ def _without_cancellation(evaluate, values, errors, h, result):
     vanish in the rounding of the formula: in ``y + 100`` with y = 1e-10 both
     evaluations are equal and the derivative would be 0 instead of 1. Rows where
     the first step is accurate keep it, because the longer one could cross a
-    singularity or a kink (``sqrt(y)``, ``abs(y)``) next to the value.
+    singularity or a kink (``sqrt(y)``, ``abs(y)``) next to the value. So do rows
+    where both agree, and rows where the slopes on the two sides of the value
+    differ over the longer step: there is a kink in between.
     """
     errors = np.broadcast_to(np.asarray(errors, dtype=float), values.shape)
     smaller = np.isfinite(errors) & np.isfinite(values) & (np.abs(values) < errors)
     if not np.any(smaller):
         return result
     with np.errstate(all="ignore"):
-        rounding = 4 * np.finfo(float).eps * np.abs(evaluate(values))
+        centre = evaluate(values)
+        rounding = 4 * np.finfo(float).eps * np.abs(centre)
         wide = np.where(smaller, derivative_steps(values, errors), h)
         doubtful = smaller & (rounding / h > 1e-6 * np.abs(result)) & (wide > h)
         if not np.any(doubtful):
             return result
-        repeated = _richardson(evaluate, values, np.where(doubtful, wide, h))
-        # A step across a singularity gives a non-finite value and is not used.
-        return np.where(doubtful & np.isfinite(repeated), repeated, result)
+        step = np.where(doubtful, wide, h)
+        repeated = _richardson(evaluate, values, step)
+        above = (evaluate(values + step) - centre) / step
+        below = (centre - evaluate(values - step)) / step
+        smooth = np.abs(above - below) <= 1e-2 * np.abs(repeated) + 2 * rounding / step
+        different = np.abs(repeated - result) > 1e-3 * np.abs(repeated)
+        # A step across a singularity gives non-finite values, for which every comparison is false.
+        return np.where(doubtful & smooth & different, repeated, result)
 
 
-def local_derivative(evaluate, values, errors=None):
-    """Elementwise first derivative, with Richardson cancellation of O(h**2)."""
+def local_derivative(evaluate, values, errors=None, *, avoid_cancellation=False):
+    """Elementwise first derivative, with Richardson cancellation of O(h**2).
+
+    ``avoid_cancellation`` also corrects values so much smaller than their error
+    that the formula rounds the step away.
+    """
     values = np.asarray(values, dtype=float)
     nonzero = np.abs(values[np.isfinite(values) & (values != 0)])
     fallback = float(np.median(nonzero)) if nonzero.size else 1.0
@@ -129,7 +141,7 @@ def local_derivative(evaluate, values, errors=None):
     scales = np.where(values != 0, np.abs(values), zero_scale)
     h = derivative_steps(values, scales)
     result = _richardson(evaluate, values, h)
-    if errors is not None:
+    if avoid_cancellation and errors is not None:
         result = _without_cancellation(evaluate, values, errors, h, result)
     if not np.all(np.isfinite(result)):
         # Missing rows (missing input or missing formula value) carry no derivative.

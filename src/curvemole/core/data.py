@@ -24,6 +24,11 @@ from curvemole.core.filters import (
 )
 from curvemole.i18n import _
 
+#: Set in the parameters of formula steps recorded since version 1.7.2. Opening a
+#: project replays its steps, and a recorded fit is current only while the data are
+#: identical to the last bit: older steps keep the error derivative they were
+#: recorded with. Version 1.7.1 ignores the entry.
+ACCURATE_FORMULA_ERRORS = "accurate_errors"
 DEFAULT_CURVE_COLOUR = "#0072B2"
 
 
@@ -194,7 +199,8 @@ def _formula_partials(transformation, target, x, y, columns, labels, axes, sigma
                 xx, yy, _unused = transformation.apply(xx, yy, None)
             return xx if target == "x" else yy
 
-        return local_derivative(evaluate, data, errors)
+        return local_derivative(evaluate, data, errors,
+                                avoid_cancellation=bool(transformation.parameters.get(ACCURATE_FORMULA_ERRORS)))
 
     return partial("x", x, sigma_x), partial("y", y, sigma_y)
 
