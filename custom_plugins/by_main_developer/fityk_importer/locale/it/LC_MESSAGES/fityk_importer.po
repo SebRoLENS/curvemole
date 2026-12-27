@@ -123,8 +123,8 @@ msgstr "${variable} era condiviso da più parametri, che ora non sono tutti coll
 #, python-brace-format
 msgid "{count} more message is stored in the project."
 msgid_plural "{count} more messages are stored in the project."
-msgstr[0] "Un altro messaggio ({count}) è salvato nel progetto."
-msgstr[1] "Altri {count} messaggi sono salvati nel progetto."
+msgstr[0] "{count} altro messaggio è salvato nel progetto."
+msgstr[1] "{count} altri messaggi sono salvati nel progetto."
 
 #, python-brace-format
 msgid "Unresolved Fityk variable: {name}"

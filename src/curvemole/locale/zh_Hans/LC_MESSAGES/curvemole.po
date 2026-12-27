@@ -199,7 +199,7 @@ msgid "FTIR, NIR and UV-Vis baselines with smooth curvature"
 msgstr "基线曲率平滑的 FTIR、NIR 和 UV-Vis 光谱"
 
 msgid "A good first choice for smooth backgrounds measured with visible noise"
-msgstr "对于带有可见噪声的平滑背景，是不错的首选"
+msgstr "对于带有可见噪声的平滑本底，是不错的首选"
 
 msgid "Step-like backgrounds (XPS): use Shirley or Tougaard"
 msgstr "台阶状本底（XPS）：请使用 Shirley 或 Tougaard"
@@ -208,7 +208,7 @@ msgid "Very dense, overlapping peaks that leave almost no baseline points"
 msgstr "非常密集、重叠的峰，几乎不留下基线数据点"
 
 msgid "Data with little noise and a strongly curved background: a stiff baseline then ignores real background (a warning is shown); reduce λ or use ALS"
-msgstr "噪声很小且背景弯曲明显的数据：过硬的基线会忽略部分真实背景（会显示警告）；请减小 λ 或使用 ALS"
+msgstr "噪声很小且本底弯曲明显的数据：过硬的基线会忽略部分真实本底（会显示警告）；请减小 λ 或使用 ALS"
 
 msgid "Smoothness λ; larger values give a stiffer baseline."
 msgstr "平滑度 λ；值越大，基线越刚硬。"
@@ -262,7 +262,7 @@ msgid "SNIP (statistics-sensitive non-linear iterative peak clipping)"
 msgstr "SNIP（统计敏感非线性迭代峰削波）"
 
 msgid "Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed. The passes add up: broader structure is lowered too, more so with a larger half width or a finer x step."
-msgstr "对 p = 1 … 半宽，当距离为 p 的相邻点均值更低时，反复用该均值替换每个点。比削峰窗口窄的峰会被去除。各次处理会累积：较宽的结构也会降低，半宽越大或 x 步长越细，降低越多。"
+msgstr "对 p = 1 … 半宽，当距离为 p 的相邻点均值更低时，反复用该均值替换每个点。比削波窗口窄的峰会被去除。各次处理会累积：较宽的结构也会降低，半宽越大或 x 步长越细，降低越多。"
 
 msgid "XRF, gamma and other counting spectra with many peaks on a continuum"
 msgstr "在连续谱上具有许多峰的 XRF、伽马射线和其他计数光谱"
@@ -274,7 +274,7 @@ msgid "Peaks are broader than the background structure"
 msgstr "峰比本底结构更宽"
 
 msgid "A broad hump must be kept as background (amorphous XRD halo): use a rolling ball with smoothing"
-msgstr "需要把宽鼓包保留为背景（XRD 非晶晕）：请使用带平滑的滚球法"
+msgstr "需要把宽隆起保留为本底（XRD 非晶晕）：请使用带平滑的滚动球"
 
 msgid "Spectra measured with different x steps are to be compared"
 msgstr "需要比较以不同 x 步长测量的光谱"
@@ -286,7 +286,7 @@ msgid "Clipping half-width in x units. Choose about the full width of the broade
 msgstr "以 x 为单位的削波半宽。请选择约最宽峰的全宽（会用中位间距将其转换为数据点数）。"
 
 msgid "Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra. It is meant for counts: on normalised or very small values it has almost no effect."
-msgstr "先应用 log-log-平方根变换。它压缩计数数据的动态范围，推荐用于 XRF 和伽马能谱。该变换针对计数数据：对归一化或很小的数值几乎没有作用。"
+msgstr "先应用对数-对数-平方根变换。它压缩计数数据的动态范围，推荐用于 XRF 和伽马射线光谱。该变换针对计数数据：对归一化或很小的数值几乎没有作用。"
 
 msgid "Run the window from wide to narrow instead of narrow to wide (smoother result for noisy data)."
 msgstr "使窗口由宽到窄运行，而不是由窄到宽（噪声数据的结果更平滑）。"
@@ -364,7 +364,7 @@ msgid "Upper x end of the window; empty = last point."
 msgstr "窗口的 x 上端；空 = 最后一个数据点。"
 
 msgid "‘binding’ if x is binding energy, ‘kinetic’ if x is kinetic energy. It does not change the background, which joins both window ends whatever the scale; it only serves to warn when the step goes the wrong way."
-msgstr "x 为结合能时选 ‘binding’，x 为动能时选 ‘kinetic’。它不改变背景（无论哪种标度，背景都连接窗口两端），只用于在台阶方向错误时发出警告。"
+msgstr "x 为结合能时选“binding”，x 为动能时选“kinetic”。它不改变本底（无论哪种标度，本底都连接窗口两端），只用于在台阶方向错误时发出警告。"
 
 msgid "Number of points averaged at each window end to reduce noise (at most half the window)."
 msgstr "为降低噪声在窗口每端取平均的点数（最多为窗口的一半）。"
@@ -478,13 +478,13 @@ msgid "A slowly varying baseline is handled well by ALS. Decrease p to push the 
 msgstr "ALS 能很好地处理缓慢变化的基线。减小 p 可将基线压得更低于峰，增大 λ 可使其更刚硬。"
 
 msgid "arPLS treated a large part of the spectrum, or one of its ends, as peaks. This happens when the data have little noise and the baseline is too stiff to follow the background. Check the preview; if it leaves the data, reduce λ or use ALS."
-msgstr "arPLS 将光谱的大部分或某一端当作峰处理。当数据噪声很小而基线过硬、无法跟随背景时会出现这种情况。请检查预览；如果偏离数据，请减小 λ 或使用 ALS。"
+msgstr "arPLS 将光谱的大部分或某一端当作峰处理。当数据噪声很小而基线过硬、无法跟随本底时会出现这种情况。请检查预览；如果偏离数据，请减小 λ 或使用 ALS。"
 
 msgid "The background window must contain at least three data points."
 msgstr "本底窗口必须至少包含三个数据点。"
 
 msgid "The Shirley background leaves the range of the data: the peak is too weak for this window. Use a narrower window around the peak and average more end points."
-msgstr "Shirley 背景超出数据范围：对于该窗口，峰太弱。请在峰周围使用更窄的窗口，并增加端点平均的点数。"
+msgstr "Shirley 本底超出数据范围：对于该窗口，峰太弱。请在峰周围使用更窄的窗口，并增加端点平均的点数。"
 
 msgid "Window start"
 msgstr "窗口起点"
@@ -511,7 +511,7 @@ msgid "A strong, broad fluorescence or scattering background is best followed by
 msgstr "强而宽的荧光或散射本底最适合用 arPLS 跟随：它对噪声稳健，且仅需平滑度 λ。若基线进入峰内，请增大 λ。"
 
 msgid "The step in the data goes the opposite way to the one expected for this energy scale: inelastic losses raise the background at higher binding energy (lower kinetic energy). Check the window and the energy scale."
-msgstr "数据中的台阶方向与该能量标度的预期相反：非弹性损失会使较高结合能（较低动能）处的背景升高。请检查窗口和能量标度。"
+msgstr "数据中的台阶方向与该能量标度的预期相反：非弹性损失会使较高结合能（较低动能）处的本底升高。请检查窗口和能量标度。"
 
 msgid "The three-parameter Tougaard cross-section with D = 0 is infinite at an energy loss on this grid; use D greater than 0."
 msgstr "D = 0 时，三参数 Tougaard 截面在此网格的某个能量损失处为无穷大；请使用大于 0 的 D。"
@@ -541,7 +541,7 @@ msgid "XPS core levels usually sit on a loss step; Shirley over a window a few e
 msgstr "XPS 芯能级通常位于能量损失台阶上；在峰周围几 eV 的窗口上使用 Shirley 是标准的首选。对于包含能量损失尾部的宽窗口，请使用 Tougaard。"
 
 msgid "An amorphous hump under Bragg peaks is followed well by a rolling ball a few times wider than the peaks, with some smoothing against noise. SNIP is not suggested here: it would lower the hump itself. arPLS is an alternative for very broad humps."
-msgstr "布拉格峰下的非晶鼓包可以用比峰宽几倍的滚球法很好地跟随，并加少量平滑以抑制噪声。此处不建议使用 SNIP：它会降低鼓包本身。对于很宽的鼓包，可改用 arPLS。"
+msgstr "布拉格峰下的非晶隆起可以用比峰宽几倍的滚动球很好地跟随，并加少量平滑以抑制噪声。此处不建议使用 SNIP：它会降低隆起本身。对于很宽的隆起，可改用 arPLS。"
 
 #, python-brace-format
 msgid "Automatic background estimation needs at least {minimum} usable points."
@@ -549,7 +549,7 @@ msgstr "自动本底估计至少需要 {minimum} 个可用数据点。"
 
 #, python-brace-format
 msgid "With D = {D:g} and C = {C:g} the three-parameter cross-section is a narrow resonance at an energy loss of {loss:.1f} eV, which adds an artificial peak to the background. Use a published set, for example B = 434, C = 551, D = 436 for polymers."
-msgstr "当 D = {D:g}、C = {C:g} 时，三参数截面在能量损失 {loss:.1f} eV 处是一个窄共振，会给背景增加人为峰。请使用已发表的参数组，例如聚合物的 B = 434、C = 551、D = 436。"
+msgstr "当 D = {D:g}、C = {C:g} 时，三参数截面在能量损失 {loss:.1f} eV 处是一个窄共振，会给本底增加人为峰。请使用已发表的参数组，例如聚合物的 B = 434、C = 551、D = 436。"
 
 #, python-brace-format
 msgid "Unknown parameter(s) for {method}: {unknown}. Available: {available}."
@@ -585,7 +585,7 @@ msgstr "{label} 必须至多为 {maximum:g}。"
 
 #, python-brace-format
 msgid "The Shirley background had not converged after {count} iterations. Use a narrower window, average more end points or allow more iterations."
-msgstr "Shirley 背景在 {count} 次迭代后仍未收敛。请使用更窄的窗口、增加端点平均的点数或允许更多迭代。"
+msgstr "Shirley 本底在 {count} 次迭代后仍未收敛。请使用更窄的窗口、增加端点平均的点数或允许更多迭代。"
 
 msgid "Smoothness λ"
 msgstr "平滑度 λ"
@@ -1468,7 +1468,7 @@ msgstr[0] "{count} 个潜在的 |标准化残差| >= 3 异常值。"
 
 #, python-brace-format
 msgid "Unknown block-length rule: {rule}"
-msgstr "未知的块长规则：{rule}"
+msgstr "未知的分块长度规则：{rule}"
 
 #, python-brace-format
 msgid "{name}: these operations cannot be replayed together ({error}). Keep the required earlier operation, or also exclude the dependent operation."
@@ -1853,7 +1853,7 @@ msgid "Characteristic parameter scale; 'jac' adapts it to the Jacobian columns."
 msgstr "特征参数尺度；'jac' 使其适应雅可比矩阵的列。"
 
 msgid "When it converges, a short TRF least-squares refinement follows, within the same bounds and links; it is kept only when it does not worsen the objective."
-msgstr "收敛后会在相同的边界和关联约束下进行一次简短的 TRF 最小二乘精修；仅当目标函数没有变差时才保留。"
+msgstr "收敛后会在相同的界限和关联约束下进行一次简短的 TRF 最小二乘精修；仅当目标函数没有变差时才保留。"
 
 msgid "Local least squares (automatic)"
 msgstr "局部最小二乘法（自动）"
@@ -2341,7 +2341,7 @@ msgstr "雅可比矩阵奇异，协方差计算失败。"
 
 #, python-brace-format
 msgid "The residual noise differs strongly between the fitted spectra ('{high}' has {ratio:.0f} times the variance of '{low}'), but this global fit assumes the same noise for all: standard errors can be far too small for one spectrum and too large for another, and the noisier spectrum dominates shared parameters. Provide Y errors for every spectrum."
-msgstr "各拟合光谱的残差噪声差异很大（'{high}' 的方差是 '{low}' 的 {ratio:.0f} 倍），但此全局拟合假定所有光谱噪声相同：标准误差可能对某个光谱过小、对另一个过大，且噪声较大的光谱会主导共享参数。请为每个光谱提供 Y 误差。"
+msgstr "各拟合光谱的残差噪声差异很大（“{high}”的方差是“{low}”的 {ratio:.0f} 倍），但此全局拟合假定所有光谱噪声相同：标准误差可能对某个光谱过小、对另一个过大，且噪声较大的光谱会主导共享参数。请为每个光谱提供 Y 误差。"
 
 #, python-brace-format
 msgid "Completed {count} fit(s)."
@@ -2634,11 +2634,11 @@ msgstr "无"
 
 #, python-brace-format
 msgid "'{name}' holds complex numbers: only the real part was imported."
-msgstr "'{name}' 含有复数：仅导入了实部。"
+msgstr "“{name}”含有复数：仅导入了实部。"
 
 #, python-brace-format
 msgid "'{name}' was converted with its attributes {attributes}."
-msgstr "已按属性 {attributes} 转换 '{name}'。"
+msgstr "已按属性 {attributes} 转换“{name}”。"
 
 msgid "The file contains no numeric 1-D or 2-D arrays with at least two values."
 msgstr "文件不包含至少有两个值的数值一维或二维数组。"
@@ -2665,7 +2665,7 @@ msgstr "工作簿没有工作表。"
 #, python-brace-format
 msgid "Sheet '{name}' has {count} formula without a stored result, imported as missing. Open and save the file in a spreadsheet program to calculate it."
 msgid_plural "Sheet '{name}' has {count} formulas without a stored result, imported as missing. Open and save the file in a spreadsheet program to calculate them."
-msgstr[0] "工作表 '{name}' 有 {count} 个公式没有保存结果，已作为缺失值导入。请在电子表格程序中打开并保存文件以计算结果。"
+msgstr[0] "工作表“{name}”有 {count} 个公式没有保存结果，已作为缺失值导入。请在电子表格程序中打开并保存文件以计算结果。"
 
 #, python-brace-format
 msgid "Sheet '{name}' contains no readable table rows."
@@ -2685,7 +2685,7 @@ msgstr "工作表“{name}”超过 {limit:,} 行。"
 
 #, python-brace-format
 msgid "Sheet '{name}' spans {rows:,} rows and {columns:,} columns, above the import limit of {limit:,} cells. Delete stray cells far from the table or split the sheet."
-msgstr "工作表 '{name}' 占用 {rows:,} 行和 {columns:,} 列，超过 {limit:,} 个单元格的导入上限。请删除远离表格的零散单元格或拆分工作表。"
+msgstr "工作表“{name}”占用 {rows:,} 行和 {columns:,} 列，超过 {limit:,} 个单元格的导入上限。请删除远离表格的零散单元格或拆分工作表。"
 
 msgid "The file contains no NeXus NXdata group and no numeric datasets."
 msgstr "文件不包含 NeXus NXdata 组，也不包含数值数据集。"
@@ -2701,19 +2701,19 @@ msgstr "读取 HDF5/NeXus 文件需要“h5py”包。"
 
 #, python-brace-format
 msgid "HDF5 dataset '{name}' reads its values from a file outside the folder of the opened file; CurveMole only reads data stored in that folder or below it."
-msgstr "HDF5 数据集 '{name}' 从所打开文件的文件夹之外的文件读取数值；CurveMole 只读取该文件夹及其子文件夹中的数据。"
+msgstr "HDF5 数据集“{name}”从所打开文件的文件夹之外的文件读取数值；CurveMole 只读取该文件夹及其子文件夹中的数据。"
 
 #, python-brace-format
 msgid "HDF5 dataset '{name}' keeps non-numeric values in external files."
-msgstr "HDF5 数据集 '{name}' 在外部文件中保存非数值数据。"
+msgstr "HDF5 数据集“{name}”在外部文件中保存非数值数据。"
 
 #, python-brace-format
 msgid "HDF5 dataset '{name}' is truncated: its external file holds fewer values than declared."
-msgstr "HDF5 数据集 '{name}' 被截断：其外部文件包含的数值少于声明的数量。"
+msgstr "HDF5 数据集“{name}”被截断：其外部文件包含的数值少于声明的数量。"
 
 #, python-brace-format
 msgid "'{name}' was converted as (value + {offset:g}) × {factor:g}, the current NeXus rule for its fields 'offset' and 'scaling_factor'. Check the values."
-msgstr "'{name}' 已按 (数值 + {offset:g}) × {factor:g} 转换，这是当前 NeXus 对其 'offset' 和 'scaling_factor' 字段的规则。请检查数值。"
+msgstr "“{name}”已按 (数值 + {offset:g}) × {factor:g} 转换，这是当前 NeXus 对其“offset”和“scaling_factor”字段的规则。请检查数值。"
 
 #, python-brace-format
 msgid "NeXus group {group_path} declares no signal dataset."
@@ -2725,7 +2725,7 @@ msgstr "NeXus 信号 {group_path}/{signal_name} 为 {count} 维；仅支持一�
 
 #, python-brace-format
 msgid "The NeXus axis '{axis}' declared for '{signal}' was not found: the point index is used as X."
-msgstr "未找到为 '{signal}' 声明的 NeXus 轴 '{axis}'：使用点序号作为 X。"
+msgstr "未找到为“{signal}”声明的 NeXus 轴“{axis}”：使用点序号作为 X。"
 
 #, python-brace-format
 msgid "NeXus axis '{axis}' does not match the signal length."
@@ -2737,11 +2737,11 @@ msgstr "文件没有数据集或 NXdata 组“{table}”。可用项：{names}�
 
 #, python-brace-format
 msgid "HDF5 dataset '{name}' has an unreadable virtual source: {exc}"
-msgstr "HDF5 数据集 '{name}' 的虚拟源无法读取：{exc}"
+msgstr "HDF5 数据集“{name}”的虚拟源无法读取：{exc}"
 
 #, python-brace-format
 msgid "The scaling fields of '{signal}' were applied to its values; the uncertainties '{errors}' have none of their own and were used as stored. Check them."
-msgstr "'{signal}' 的缩放字段已应用于其数值；不确定度 '{errors}' 没有自己的缩放字段，按存储值使用。请检查。"
+msgstr "“{signal}”的缩放字段已应用于其数值；不确定度“{errors}”没有自己的缩放字段，按存储值使用。请检查。"
 
 msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
 msgstr "JASCO 文件没有 'Y-Data' 或 'DataInfo' 流。"
@@ -3022,7 +3022,7 @@ msgstr "不支持的 SPC 版本字节 0x{version:02X}。"
 #, python-brace-format
 msgid "{count} cell holds text instead of a number and was imported as missing (first: '{text}')."
 msgid_plural "{count} cells hold text instead of numbers and were imported as missing (first: '{text}')."
-msgstr[0] "{count} 个单元格包含文本而非数字，已作为缺失值导入（第一个：'{text}'）。"
+msgstr[0] "{count} 个单元格包含文本而非数字，已作为缺失值导入（第一个：“{text}”）。"
 
 msgid "No numeric data rows were found."
 msgstr "未找到数值数据行。"
@@ -3030,21 +3030,21 @@ msgstr "未找到数值数据行。"
 #, python-brace-format
 msgid "Skipped {count} non-numeric row inside the data table (first: '{line}')."
 msgid_plural "Skipped {count} non-numeric rows inside the data table (first: '{line}')."
-msgstr[0] "已跳过数据表中的 {count} 个非数值行（第一行：'{line}'）。"
+msgstr[0] "已跳过数据表中的 {count} 个非数值行（第一行：“{line}”）。"
 
 #, python-brace-format
 msgid "{count} data row has empty or non-numeric values, imported as missing (first: '{line}')."
 msgid_plural "{count} data rows have empty or non-numeric values, imported as missing (first: '{line}')."
-msgstr[0] "{count} 个数据行含有空值或非数值，已作为缺失值导入（第一行：'{line}'）。"
+msgstr[0] "{count} 个数据行含有空值或非数值，已作为缺失值导入（第一行：“{line}”）。"
 
 #, python-brace-format
 msgid "{count} data row has more values than the first data row; the extra values were ignored (first: '{line}')."
 msgid_plural "{count} data rows have more values than the first data row; the extra values were ignored (first: '{line}')."
-msgstr[0] "{count} 个数据行的数值多于第一个数据行；多余的数值已忽略（第一行：'{line}'）。"
+msgstr[0] "{count} 个数据行的数值多于第一个数据行；多余的数值已忽略（第一行：“{line}”）。"
 
 #, python-brace-format
 msgid "Only the first data block was imported: the rows after '{text}' start again from X = {x:g} and were ignored."
-msgstr "仅导入了第一个数据块：'{text}' 之后的行从 X = {x:g} 重新开始，已被忽略。"
+msgstr "仅导入了第一个数据块：“{text}”之后的行从 X = {x:g} 重新开始，已被忽略。"
 
 msgid "No '>>>>>Begin Spectral Data<<<<<' marker was found."
 msgstr "未找到 '>>>>>Begin Spectral Data<<<<<' 标记。"
@@ -3226,7 +3226,7 @@ msgid "BANK CONS/CONST STD, ESD and FXYE (constant-wavelength, centidegrees)"
 msgstr "BANK CONS/CONST STD、ESD 和 FXYE（恒定波长，百分之一度）"
 
 msgid "title, bank, style; uncertainties (ESD, or √(counts/counters) for STD)"
-msgstr "标题、数据组、样式；不确定度（ESD，或 STD 的 √(计数/计数器数)）"
+msgstr "标题、bank、样式；不确定度（ESD，或 STD 的 √(计数/计数器数)）"
 
 msgid "Fit2D/pyFAI .chi (4 header lines)"
 msgstr "Fit2D/pyFAI .chi（4 行文件头）"
@@ -3299,11 +3299,11 @@ msgstr[0] "{name}：{count} 行不完整的数据已作为缺失值导入。"
 #, python-brace-format
 msgid "Bank {bank}: {count} point with zero counts has no uncertainty in the GSAS STD format; fits weighted by the data errors leave it out."
 msgid_plural "Bank {bank}: {count} points with zero counts have no uncertainty in the GSAS STD format; fits weighted by the data errors leave them out."
-msgstr[0] "数据组 {bank}：GSAS STD 格式中 {count} 个零计数点没有不确定度；按数据误差加权的拟合会排除它。"
+msgstr[0] "Bank {bank}：GSAS STD 格式中 {count} 个零计数点没有不确定度；按数据误差加权的拟合会排除它。"
 
 #, python-brace-format
 msgid "{name}: no 2θ axis was found; X is the axis '{axis}'."
-msgstr "{name}：未找到 2θ 轴；X 为轴 '{axis}'。"
+msgstr "{name}：未找到 2θ 轴；X 为轴“{axis}”。"
 
 msgid "Symmetric peaks"
 msgstr "对称峰"
@@ -4490,11 +4490,11 @@ msgstr "多项式次数"
 
 #, python-brace-format
 msgid "'{name}' is a mathematical function, not a parameter: call it as {name}(…) or choose another parameter name."
-msgstr "'{name}' 是数学函数，不是参数：请以 {name}(…) 的形式调用，或选择其他参数名称。"
+msgstr "“{name}”是数学函数，不是参数：请以 {name}(…) 的形式调用，或选择其他参数名称。"
 
 #, python-brace-format
 msgid "Derived formula '{quantity}' uses unknown symbol(s): {symbols}. It may use only the function's parameters."
-msgstr "导出公式 '{quantity}' 使用了未知符号：{symbols}。它只能使用该函数的参数。"
+msgstr "导出公式“{quantity}”使用了未知符号：{symbols}。它只能使用该函数的参数。"
 
 #, python-brace-format
 msgid "'{function}.{parameter}' is outside its intrinsic domain."
@@ -4621,7 +4621,7 @@ msgstr "每个光谱必须有不同的 Y 列，且不同于 X 列。"
 
 #, python-brace-format
 msgid "The file does not say which array is X: '{x}' was used, because '{first}' is not in increasing or decreasing order. Check the axes."
-msgstr "文件未说明哪个数组是 X：已使用 '{x}'，因为 '{first}' 不是递增或递减的。请检查坐标轴。"
+msgstr "文件未说明哪个数组是 X：已使用“{x}”，因为“{first}”不是递增或递减的。请检查坐标轴。"
 
 #, python-brace-format
 msgid "{total} non-numeric value(s) were treated as missing and excluded from {curves} curve(s): {names}. See each curve's import details."
@@ -4688,7 +4688,7 @@ msgstr "无法解析“{name}”：{exc}"
 
 #, python-brace-format
 msgid "Column '{name}' was read with '{used}' as the decimal separator, as its values show, instead of '{selected}'."
-msgstr "根据列 '{name}' 的数值，已使用 '{used}' 而不是 '{selected}' 作为小数分隔符读取。"
+msgstr "根据列“{name}”的数值，已使用“{used}”而不是“{selected}”作为小数分隔符读取。"
 
 #, python-brace-format
 msgid "Table row {number} has more fields ({fields}) than declared columns ({expected})."
@@ -4696,7 +4696,7 @@ msgstr "表格第 {number} 行的字段数（{fields}）多于声明的列数（
 
 #, python-brace-format
 msgid "The blank in '{text}' was read as a column separator, but it could also group thousands. In that case choose the tab as delimiter."
-msgstr "'{text}' 中的空格被读作列分隔符，但也可能表示千位分组。如果是这样，请选择制表符作为分隔符。"
+msgstr "“{text}”中的空格被读作列分隔符，但也可能表示千位分组。如果是这样，请选择制表符作为分隔符。"
 
 msgid "Peak sign must be positive, negative, or both."
 msgstr "峰符号必须为正、负或两者皆可。"
@@ -5238,37 +5238,37 @@ msgstr "未知的描述类型：{kind}"
 
 #, python-brace-format
 msgid "'{text}' is ambiguous: write {decimal} or {thousands}."
-msgstr "'{text}' 有歧义：请输入 {decimal} 或 {thousands}。"
+msgstr "“{text}”有歧义：请输入 {decimal} 或 {thousands}。"
 
 msgid "Enter a number."
 msgstr "请输入一个数字。"
 
 #, python-brace-format
 msgid "'{text}' was read as {value}, but it could also mean {other}. Check the decimal separator of the file."
-msgstr "'{text}' 被读取为 {value}，但也可能表示 {other}。请检查文件的小数分隔符。"
+msgstr "“{text}”被读取为 {value}，但也可能表示 {other}。请检查文件的小数分隔符。"
 
 msgid "Enter a finite number."
 msgstr "请输入一个有限的数字。"
 
 #, python-brace-format
 msgid "'{text}' is not a number."
-msgstr "'{text}' 不是数字。"
+msgstr "“{text}”不是数字。"
 
 #, python-brace-format
 msgid "'{text}' is outside the range of representable numbers."
-msgstr "'{text}' 超出可表示的数字范围。"
+msgstr "“{text}”超出可表示的数字范围。"
 
 #, python-brace-format
 msgid "Unexpected '{rest}' after the number in '{text}'."
-msgstr "'{text}' 中数字后出现意外内容 '{rest}'。"
+msgstr "“{text}”中数字后出现意外内容“{rest}”。"
 
 #, python-brace-format
 msgid "Enter a whole number instead of '{text}'."
-msgstr "请输入整数，而不是 '{text}'。"
+msgstr "请输入整数，而不是“{text}”。"
 
 #, python-brace-format
 msgid "'{text}' can be read in more than one way: separate the numbers with ';'."
-msgstr "'{text}' 可以有多种读法：请用 ';' 分隔数字。"
+msgstr "“{text}”可以有多种读法：请用“;”分隔数字。"
 
 msgid "The formula uncertainty derivative is not finite."
 msgstr "公式不确定度导数不是有限值。"
@@ -5869,7 +5869,7 @@ msgid "Project does not exist: {source}"
 msgstr "项目不存在：{source}"
 
 msgid "No spectrum of this project could be recovered."
-msgstr "无法恢复此项目中的任何谱图。"
+msgstr "无法恢复此项目中的任何光谱。"
 
 #, python-brace-format
 msgid "Project validation failed: {failures}"
@@ -5920,7 +5920,7 @@ msgstr "不支持的项目架构：{schema}"
 
 #, python-brace-format
 msgid "Spectrum '{name}': {item} could not be recovered: {exc}"
-msgstr "谱图“{name}”：无法恢复{item}：{exc}"
+msgstr "光谱“{name}”：无法恢复{item}：{exc}"
 
 #, python-brace-format
 msgid "ZIP CRC/read failed: {filename}: {exc}"
@@ -6178,7 +6178,7 @@ msgid "Profile likelihood needs a finite, increasing interval."
 msgstr "剖面似然需要有限的递增区间。"
 
 msgid "The profile objective does not reproduce the baseline fit at its optimum. Refit before analysis."
-msgstr "轮廓目标函数在最优点处无法重现基准拟合。请在分析前重新拟合。"
+msgstr "剖面目标函数在最优点处无法重现基准拟合。请在分析前重新拟合。"
 
 msgid "The profile found a better fit than its baseline. Refit before interpreting intervals."
 msgstr "剖面找到了比其基准拟合更好的拟合。请在解释区间前重新拟合。"
@@ -6413,7 +6413,7 @@ msgstr "已应用高斯先验分布 {mean:.6g} ± {sigma:.6g}。"
 
 #, python-brace-format
 msgid "Only {dof} residual degrees of freedom: percentile bootstrap intervals are too narrow for so few points; prefer the fit covariance or the profile likelihood."
-msgstr "残差自由度仅为 {dof}：点数如此之少时，百分位自助法区间过窄；建议使用拟合协方差或轮廓似然。"
+msgstr "残差自由度仅为 {dof}：点数如此之少时，百分位自助法区间过窄；建议使用拟合协方差或剖面似然。"
 
 #, python-brace-format
 msgid "The residual correlation is long for this data set: only about {count:.0f} independent blocks of {length} points. The interval is probably too narrow."
@@ -6992,7 +6992,7 @@ msgstr "{prefix}.derived.{name} 只能使用该函数的参数"
 
 #, python-brace-format
 msgid "{prefix}.config.encoding '{encoding}' is not a known text encoding"
-msgstr "{prefix}.config.encoding '{encoding}' 不是已知的文本编码"
+msgstr "{prefix}.config.encoding “{encoding}”不是已知的文本编码"
 
 #, python-brace-format
 msgid "{prefix}.x_scale must be jac or a positive number"

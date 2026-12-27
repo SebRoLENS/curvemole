@@ -113,7 +113,7 @@ msgid "Correct the fit uncertainty for correlated noise"
 msgstr "Correggi l'incertezza del fit per il rumore correlato"
 
 msgid "Widens the 1σ fit uncertainty when neighbouring background points are correlated, for example by smoothing or by the detector's resolution. The pressure does not change."
-msgstr "Aumenta l'incertezza del fit a 1σ quando punti vicini del fondo sono correlati, per esempio per lo smoothing o per la risoluzione del rivelatore. La pressione non cambia."
+msgstr "Aumenta l'incertezza del fit a 1σ quando punti vicini del fondo sono correlati, per esempio per lo smussamento o per la risoluzione del rivelatore. La pressione non cambia."
 
 msgid "λ₀ was measured with the same instrument (its calibration error mostly cancels)"
 msgstr "λ₀ è stato misurato con lo stesso strumento (il suo errore di calibrazione si cancella quasi del tutto)"
@@ -464,7 +464,7 @@ msgid "Stop"
 msgstr "Ferma"
 
 msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues."
-msgstr "Modifica questo spettro, esegui il fit se necessario, quindi ricalcola. Il monitoraggio continua."
+msgstr "Modifica questo spettro, esegui il fit se necessario, quindi premi Ricalcola. Il monitoraggio continua."
 
 #, python-brace-format
 msgid "Pressure: {value} ± ? GPa (calculating uncertainty…)"

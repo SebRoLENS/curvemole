@@ -19,7 +19,7 @@ msgid "the unit of its X axis is not known; select it and use “Set X unit…�
 msgstr "l'unità del suo asse X non è nota; selezionalo e usa “Imposta unità X…”"
 
 msgid "Computed as 10⁷/λ from the wavelengths as calibrated. If the calibration is in air, as is common, wavenumbers are about 0.03% too high (4 cm⁻¹ at 690 nm) and Raman shifts also change slightly. Intensities are not rescaled."
-msgstr "Calcolato come 10⁷/λ dalle lunghezze d'onda così come sono calibrate. Se la calibrazione è in aria, come di solito, i numeri d'onda sono più alti di circa lo 0,03% (4 cm⁻¹ a 690 nm) e anche gli shift Raman cambiano leggermente. Le intensità non vengono riscalate."
+msgstr "Calcolato come 10⁷/λ dalle lunghezze d'onda così come sono calibrate. Se la calibrazione è in aria, come di solito, i numeri d'onda sono più alti di circa lo 0.03% (4 cm⁻¹ a 690 nm) e anche gli shift Raman cambiano leggermente. Le intensità non vengono riscalate."
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
 msgstr "Inserisci la lunghezza d'onda del laser (nm) per convertire in shift Raman."

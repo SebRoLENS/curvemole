@@ -396,7 +396,7 @@
     </message>
     <message>
         <source>Warning: {message}</source>
-        <translation>Avertissement : {message}</translation>
+        <translation>Avertissement : {message}</translation>
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra.</source>
@@ -411,15 +411,15 @@
     </message>
     <message>
         <source>⚠ This spectrum already has the active background {names}. The estimate covers the whole background, so together they count it twice: disable or delete the existing one.</source>
-        <translation>⚠ Ce spectre a déjà le fond actif {names}. L&apos;estimation couvre tout le fond ; ensemble, ils le comptent deux fois : désactivez ou supprimez l&apos;existant.</translation>
+        <translation>⚠ Ce spectre a déjà le fond actif {names}. L’estimation couvre tout le fond ; ensemble, ils le comptent deux fois : désactivez ou supprimez l’existant.</translation>
     </message>
     <message>
         <source>⚠ Other chosen spectra with an active background: {count}.</source>
-        <translation>⚠ Autres spectres choisis avec un fond actif : {count}.</translation>
+        <translation>⚠ Autres spectres choisis avec un fond actif : {count}.</translation>
     </message>
     <message>
         <source>Another background is active in {spectra}: together they count it twice.</source>
-        <translation>Un autre fond est actif dans {spectra} : ensemble, ils le comptent deux fois.</translation>
+        <translation>Un autre fond est actif dans {spectra} : ensemble, ils le comptent deux fois.</translation>
     </message>
     <message>
         <source>The replaced background was disabled in {spectra} and stays disabled.</source>
@@ -451,9 +451,9 @@
         <source>Automatic background added to %n spectrum/spectra; check the result:
 {notes}</source>
         <translation>
-            <numerusform>Fond automatique ajouté à %n spectre(s) ; vérifiez le résultat :
+            <numerusform>Fond automatique ajouté à %n spectre ; vérifiez le résultat :
 {notes}</numerusform>
-            <numerusform>Fond automatique ajouté à %n spectre(s) ; vérifiez le résultat :
+            <numerusform>Fond automatique ajouté à %n spectres ; vérifiez le résultat :
 {notes}</numerusform>
         </translation>
     </message>
@@ -543,7 +543,7 @@ Choisir une automatisation YAML à la première exécution</translation>
     </message>
     <message>
         <source>Warnings: {count}</source>
-        <translation>Avertissements : {count}</translation>
+        <translation>Avertissements : {count}</translation>
     </message>
     <message>
         <source>WARNING: {message}</source>
@@ -882,11 +882,11 @@ Cliquez sur le carré coloré pour choisir la couleur du spectre sans changer la
     </message>
     <message>
         <source>&apos;{function}&apos; is used by {spectra}. Changing its formula changes these models and marks their fits as outdated. Undo restores the previous formula in the project. Change it?</source>
-        <translation>&apos;{function}&apos; est utilisée par {spectra}. Changer sa formule modifie ces modèles et marque leurs ajustements comme obsolètes. Annuler rétablit la formule précédente dans le projet. La changer ?</translation>
+        <translation>« {function} » est utilisée par {spectra}. Changer sa formule modifie ces modèles et marque leurs ajustements comme obsolètes. Annuler rétablit la formule précédente dans le projet. La changer ?</translation>
     </message>
     <message>
         <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
-        <translation>&apos;{function}&apos; est utilisée par des modèles candidats enregistrés de {spectra}. Leurs résultats correspondent à la formule actuelle : choisissez un autre identifiant pour la nouvelle.</translation>
+        <translation>« {function} » est utilisée par des modèles candidats enregistrés de {spectra}. Leurs résultats correspondent à la formule actuelle : choisissez un autre identifiant pour la nouvelle.</translation>
     </message>
     <message>
         <source>Redefine function</source>
@@ -900,7 +900,7 @@ Cliquez sur le carré coloré pour choisir la couleur du spectre sans changer la
     </message>
     <message>
         <source>&apos;{function}&apos; is used by {spectra} with the parameters {parameters}. Choose another identifier for a function with different parameters.</source>
-        <translation>&apos;{function}&apos; est utilisée par {spectra} avec les paramètres {parameters}. Choisissez un autre identifiant pour une fonction ayant d&apos;autres paramètres.</translation>
+        <translation>« {function} » est utilisée par {spectra} avec les paramètres {parameters}. Choisissez un autre identifiant pour une fonction ayant d’autres paramètres.</translation>
     </message>
     <message>
         <source>Constrain changes to X, Y or both data coordinates.</source>
@@ -1140,7 +1140,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>For manual initialization, select nodes on the graph after pressing Add. Otherwise edit the node values below.</source>
-        <translation>Pour l&apos;initialisation manuelle, sélectionnez les nœuds sur le graphique après avoir appuyé sur Ajouter. Sinon, modifiez les valeurs des nœuds ci-dessous.</translation>
+        <translation>Pour l’initialisation manuelle, sélectionnez les nœuds sur le graphique après avoir appuyé sur Ajouter. Sinon, modifiez les valeurs des nœuds ci-dessous.</translation>
     </message>
     <message>
         <source>Function</source>
@@ -1608,8 +1608,8 @@ Are you sure? This will also unload all data in this series from the project. Th
     <message numerus="yes">
         <source>%n ticked spectrum(s) of other series are hidden and will not be fitted: choose All series to include them.</source>
         <translation>
-            <numerusform>%n spectre coché d&apos;une autre série est masqué et ne sera pas ajusté : choisissez Toutes les séries pour l&apos;inclure.</numerusform>
-            <numerusform>%n spectres cochés d&apos;autres séries sont masqués et ne seront pas ajustés : choisissez Toutes les séries pour les inclure.</numerusform>
+            <numerusform>%n spectre coché d’une autre série est masqué et ne sera pas ajusté : choisissez Toutes les séries pour l’inclure.</numerusform>
+            <numerusform>%n spectres cochés d’autres séries sont masqués et ne seront pas ajustés : choisissez Toutes les séries pour les inclure.</numerusform>
         </translation>
     </message>
     <message>
@@ -1742,7 +1742,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>⚠ The algorithm “{solver}” used before is not available (is its plugin enabled?): “{replacement}” is selected instead.</source>
-        <translation>⚠ L&apos;algorithme « {solver} » utilisé auparavant n&apos;est pas disponible (son plugin est-il activé ?) : « {replacement} » est sélectionné à la place.</translation>
+        <translation>⚠ L’algorithme « {solver} » utilisé auparavant n’est pas disponible (son plugin est-il activé ?) : « {replacement} » est sélectionné à la place.</translation>
     </message>
     <message>
         <source>Fit plan</source>
@@ -1750,11 +1750,11 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>The spectrum weight of “{name}” must be finite and positive.</source>
-        <translation>Le poids du spectre « {name} » doit être fini et positif.</translation>
+        <translation>Le poids du spectre « {name} » doit être fini et positif.</translation>
     </message>
     <message>
         <source>Spectrum weight of “{name}”: {error}</source>
-        <translation>Poids du spectre « {name} » : {error}</translation>
+        <translation>Poids du spectre « {name} » : {error}</translation>
     </message>
     <message>
         <source>A linked parameter depends on another spectrum that is not selected. Select both the source and target spectra.</source>
@@ -1994,7 +1994,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Take the prior from an independent source: a calibration, another measurement or the literature. A value and error fitted to these same data would count the data twice and make the uncertainties too small.</source>
-        <translation>Prenez l&apos;a priori d&apos;une source indépendante : un étalonnage, une autre mesure ou la littérature. Une valeur et une erreur ajustées sur ces mêmes données compteraient les données deux fois et rendraient les incertitudes trop petites.</translation>
+        <translation>Prenez la distribution a priori d’une source indépendante : un étalonnage, une autre mesure ou la littérature. Une valeur et une erreur ajustées sur ces mêmes données compteraient les données deux fois et rendraient les incertitudes trop petites.</translation>
     </message>
     <message>
         <source>Save PNG…</source>
@@ -2160,7 +2160,7 @@ Approuver et exécuter ce plugin maintenant ?</translation>
     </message>
     <message>
         <source>⚠ The data or the model have changed since this fit: these minima may no longer apply.</source>
-        <translation>⚠ Les données ou le modèle ont changé depuis cet ajustement : ces minima ne sont peut-être plus valables.</translation>
+        <translation>⚠ Les données ou le modèle ont changé depuis cet ajustement : ces minima ne sont peut-être plus valables.</translation>
     </message>
     <message>
         <source>Apply selected minimum</source>
@@ -2268,7 +2268,7 @@ Approuver et exécuter ce plugin maintenant ?</translation>
     </message>
     <message>
         <source>Exporting analysis…</source>
-        <translation>Exportation de l&apos;analyse…</translation>
+        <translation>Exportation de l’analyse…</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -2281,15 +2281,15 @@ Approuver et exécuter ce plugin maintenant ?</translation>
     <message numerus="yes">
         <source>Ignored %n other project(s): only one project can be open at a time.</source>
         <translation>
-            <numerusform>%n autre projet ignoré : un seul projet peut être ouvert à la fois.</numerusform>
-            <numerusform>%n autres projets ignorés : un seul projet peut être ouvert à la fois.</numerusform>
+            <numerusform>%n autre projet ignoré : un seul projet peut être ouvert à la fois.</numerusform>
+            <numerusform>%n autres projets ignorés : un seul projet peut être ouvert à la fois.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>The project was not opened, so %n data file(s) were not imported.</source>
         <translation>
-            <numerusform>Le projet n&apos;a pas été ouvert ; %n fichier de données n&apos;a donc pas été importé.</numerusform>
-            <numerusform>Le projet n&apos;a pas été ouvert ; %n fichiers de données n&apos;ont donc pas été importés.</numerusform>
+            <numerusform>Le projet n’a pas été ouvert ; %n fichier de données n’a donc pas été importé.</numerusform>
+            <numerusform>Le projet n’a pas été ouvert ; %n fichiers de données n’ont donc pas été importés.</numerusform>
         </translation>
     </message>
     <message>
@@ -2390,8 +2390,8 @@ Approuver et exécuter ce plugin maintenant ?</translation>
     <message numerus="yes">
         <source>Fit completed. On %n spectrum(s) the copied functions already existed: they kept their own values and started from them, not from the previous spectrum. Remove them from the targets to propagate the source values.</source>
         <translation>
-            <numerusform>Ajustement terminé. Sur %n spectre, les fonctions copiées existaient déjà : elles ont conservé leurs propres valeurs et sont parties de celles-ci, et non du spectre précédent. Supprimez-les des cibles pour propager les valeurs de la source.</numerusform>
-            <numerusform>Ajustement terminé. Sur %n spectres, les fonctions copiées existaient déjà : elles ont conservé leurs propres valeurs et sont parties de celles-ci, et non du spectre précédent. Supprimez-les des cibles pour propager les valeurs de la source.</numerusform>
+            <numerusform>Ajustement terminé. Sur %n spectre, les fonctions copiées existaient déjà : elles ont conservé leurs propres valeurs et sont parties de celles-ci, et non du spectre précédent. Supprimez-les des cibles pour propager les valeurs de la source.</numerusform>
+            <numerusform>Ajustement terminé. Sur %n spectres, les fonctions copiées existaient déjà : elles ont conservé leurs propres valeurs et sont parties de celles-ci, et non du spectre précédent. Supprimez-les des cibles pour propager les valeurs de la source.</numerusform>
         </translation>
     </message>
     <message>
@@ -2537,7 +2537,7 @@ AVERTISSEMENT : {issues}</translation>
     </message>
     <message>
         <source>Used for text tables and worksheets. Instrument formats, SPE included, use their own axes and import every spectrum.</source>
-        <translation>Valable pour les tableaux texte et les feuilles de calcul. Les formats d&apos;instrument, SPE compris, utilisent leurs propres axes et importent tous les spectres.</translation>
+        <translation>Valable pour les tableaux texte et les feuilles de calcul. Les formats d’instrument, SPE compris, utilisent leurs propres axes et importent tous les spectres.</translation>
     </message>
     <message>
         <source>Closing this panel keeps import running. Use Stop to end the session.</source>
@@ -2573,7 +2573,7 @@ AVERTISSEMENT : {issues}</translation>
     </message>
     <message>
         <source>The project cannot be changed now. Nothing was imported.</source>
-        <translation>Le projet ne peut pas être modifié pour le moment. Rien n&apos;a été importé.</translation>
+        <translation>Le projet ne peut pas être modifié pour le moment. Rien n’a été importé.</translation>
     </message>
     <message>
         <source>Running: {folder} | contains: {contains}</source>
@@ -2609,11 +2609,11 @@ AVERTISSEMENT : {issues}</translation>
     </message>
     <message>
         <source>The folder is available again: {folder}</source>
-        <translation>Le dossier est de nouveau disponible : {folder}</translation>
+        <translation>Le dossier est de nouveau disponible : {folder}</translation>
     </message>
     <message>
         <source>The folder is not available: {folder}. The import resumes when it is back.</source>
-        <translation>Le dossier n&apos;est pas disponible : {folder}. L&apos;importation reprendra à son retour.</translation>
+        <translation>Le dossier n’est pas disponible : {folder}. L’importation reprendra à son retour.</translation>
     </message>
     <message>
         <source>Multiply</source>
@@ -3670,7 +3670,7 @@ Cadrer uniquement les données expérimentales non masquées.</translation>
     </message>
     <message>
         <source>Wait until the project has been read or exported.</source>
-        <translation>Attendez la fin de la lecture ou de l&apos;exportation du projet.</translation>
+        <translation>Attendez la fin de la lecture ou de l’exportation du projet.</translation>
     </message>
     <message>
         <source>Task cancelled; the previous valid result was retained.</source>
@@ -3714,7 +3714,7 @@ Cadrer uniquement les données expérimentales non masquées.</translation>
     </message>
     <message>
         <source>CurveMole will overwrite only files previously recorded as belonging to this project export, and remove those that are no longer part of it if nobody has modified them. Unrelated files will be preserved. Continue?</source>
-        <translation>CurveMole n&apos;écrasera que les fichiers précédemment enregistrés comme appartenant à cette exportation du projet et supprimera ceux qui n&apos;en font plus partie si personne ne les a modifiés. Les autres fichiers seront conservés. Continuer ?</translation>
+        <translation>CurveMole n’écrasera que les fichiers précédemment enregistrés comme appartenant à cette exportation du projet et supprimera ceux qui n’en font plus partie si personne ne les a modifiés. Les autres fichiers seront conservés. Continuer ?</translation>
     </message>
     <message>
         <source>Export current view</source>
@@ -3800,7 +3800,7 @@ Modifiez la relation dans le tableau des paramètres.</translation>
     </message>
     <message>
         <source>Export cancelled. No file was changed.</source>
-        <translation>Exportation annulée. Aucun fichier n&apos;a été modifié.</translation>
+        <translation>Exportation annulée. Aucun fichier n’a été modifié.</translation>
     </message>
     <message>
         <source>Export analysis</source>
@@ -3846,7 +3846,7 @@ Modifiez la relation dans le tableau des paramètres.</translation>
     </message>
     <message>
         <source>Columns not present in the first file were not imported: {files}. Import these files separately to choose their columns.</source>
-        <translation>Les colonnes absentes du premier fichier n&apos;ont pas été importées : {files}. Importez ces fichiers séparément pour choisir leurs colonnes.</translation>
+        <translation>Les colonnes absentes du premier fichier n’ont pas été importées : {files}. Importez ces fichiers séparément pour choisir leurs colonnes.</translation>
     </message>
     <message>
         <source>Functions parameters exported: {path}</source>
@@ -3877,7 +3877,7 @@ Modifiez la relation dans le tableau des paramètres.</translation>
     </message>
     <message>
         <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
-        <translation>Exportation terminée : {created} créés, {updated} mis à jour, {removed} obsolètes supprimés (liste dans le journal).</translation>
+        <translation>Exportation terminée : {created} créés, {updated} mis à jour, {removed} obsolètes supprimés (liste dans le journal).</translation>
     </message>
     <message>
         <source>Export complete: {created} created, {updated} updated.</source>
@@ -3889,7 +3889,7 @@ Modifiez la relation dans le tableau des paramètres.</translation>
     </message>
     <message>
         <source>Superseded file deleted: {path}</source>
-        <translation>Fichier obsolète supprimé : {path}</translation>
+        <translation>Fichier obsolète supprimé : {path}</translation>
     </message>
     <message>
         <source>Check the X and Y columns for this file.
@@ -4140,7 +4140,7 @@ Modifiez la relation dans le tableau des paramètres.</translation>
     </message>
     <message>
         <source>Delete {function} from {spectrum}? This action can be undone.</source>
-        <translation>Supprimer {function} de {spectrum} ? Cette action peut être annulée.</translation>
+        <translation>Supprimer {function} de {spectrum} ? Cette action peut être annulée.</translation>
     </message>
     <message>
         <source>Delete the selected components? This action can be undone.</source>
@@ -4156,7 +4156,7 @@ Modifiez la relation dans le tableau des paramètres.</translation>
     </message>
     <message>
         <source>Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}.</source>
-        <translation>Seules les fonctions composées avec Add ou Subtract peuvent être des fonds. Non marquées : {functions}.</translation>
+        <translation>Seules les fonctions composées avec Ajouter ou Soustraire peuvent être des fonds. Non marquées : {functions}.</translation>
     </message>
     <message>
         <source>Copy parameter</source>
@@ -4665,7 +4665,7 @@ Les options d’affichage ne changent que l’affichage.</translation>
     </message>
     <message>
         <source>⚠ The operand “{name}” is also a spectrum to change: it is combined with itself.</source>
-        <translation>⚠ L&apos;opérande « {name} » est aussi un spectre à modifier : il est combiné avec lui-même.</translation>
+        <translation>⚠ L’opérande « {name} » est aussi un spectre à modifier : il est combiné avec lui-même.</translation>
     </message>
     <message>
         <source>Apply to {count} spectra</source>
@@ -4689,15 +4689,15 @@ Les options d’affichage ne changent que l’affichage.</translation>
     </message>
     <message>
         <source>Durbin–Watson statistic: {value}</source>
-        <translation>Statistique de Durbin–Watson : {value}</translation>
+        <translation>Statistique de Durbin–Watson : {value}</translation>
     </message>
     <message>
         <source>Lag-1 autocorrelation: {value}</source>
-        <translation>Autocorrélation de décalage 1 : {value}</translation>
+        <translation>Autocorrélation de décalage 1 : {value}</translation>
     </message>
     <message>
         <source>Potential outliers: {count}</source>
-        <translation>Valeurs aberrantes potentielles : {count}</translation>
+        <translation>Valeurs aberrantes potentielles : {count}</translation>
     </message>
     <message>
         <source>The spectrum changed after this fit; refit to update.</source>
@@ -4817,7 +4817,7 @@ Les options d’affichage ne changent que l’affichage.</translation>
     </message>
     <message>
         <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra. AIC, AICc and BIC use k + 1 when the noise scale is estimated from the residuals.</source>
-        <translation>k : nombre de paramètres libres. Pour un ajustement global, il n&apos;apparaît que sur la ligne de l&apos;ajustement global, car les paramètres sont partagés entre les spectres. AIC, AICc et BIC utilisent k + 1 lorsque l&apos;échelle du bruit est estimée à partir des résidus.</translation>
+        <translation>k : nombre de paramètres libres. Pour un ajustement global, il n’apparaît que sur la ligne de l’ajustement global, car les paramètres sont partagés entre les spectres. AIC, AICc et BIC utilisent k + 1 lorsque l’échelle du bruit est estimée à partir des résidus.</translation>
     </message>
     <message>
         <source>Degrees of freedom: N − k. For a global fit it is shown only on the global-fit row.</source>
@@ -4833,7 +4833,7 @@ Les options d’affichage ne changent que l’affichage.</translation>
     </message>
     <message>
         <source>χ²: sum of squared residuals weighted by the data uncertainties. Without uncertainties it equals the RSS. After a fit with a robust loss it is still this sum, not the quantity that was minimised.</source>
-        <translation>χ² : somme des carrés des résidus pondérée par les incertitudes des données. Sans incertitudes, elle est égale à la RSS. Après un ajustement avec une perte robuste, c&apos;est toujours cette somme, et non la quantité minimisée.</translation>
+        <translation>χ² : somme des carrés des résidus pondérée par les incertitudes des données. Sans incertitudes, elle est égale à la RSS. Après un ajustement avec une perte robuste, c’est toujours cette somme, et non la quantité minimisée.</translation>
     </message>
     <message>
         <source>Reduced χ²: χ² divided by the degrees of freedom; about 1 when the model and the uncertainties are adequate. For a global fit it is shown only on the global-fit row.</source>
@@ -5279,7 +5279,7 @@ Les options d’affichage ne changent que l’affichage.</translation>
     </message>
     <message>
         <source>“{name}” is preferred by BIC (weight {bic}); {criterion} is defined for fewer than two candidates and ranks none of them.</source>
-        <translation>« {name} » est préféré par le BIC (poids {bic}) ; {criterion} est défini pour moins de deux candidats et n&apos;en classe aucun.</translation>
+        <translation>« {name} » est préféré par le BIC (poids {bic}) ; {criterion} est défini pour moins de deux candidats et n’en classe aucun.</translation>
     </message>
     <message>
         <source>{criterion} prefers “{akaike}”, BIC prefers “{bic}”: AIC favours predictive accuracy, BIC parsimony.</source>
@@ -5551,7 +5551,7 @@ Le surlignage des lignes sélectionne les fonctions à modifier. Modifier une ca
     </message>
     <message>
         <source>Background components support Add or Subtract only.</source>
-        <translation>Les composantes de fond n&apos;acceptent que Add ou Subtract.</translation>
+        <translation>Les composantes de fond ne prennent en charge qu’Ajouter ou Soustraire.</translation>
     </message>
     <message>
         <source>Linked (advanced) → {source}</source>
@@ -5835,7 +5835,7 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
     </message>
     <message>
         <source>X error model</source>
-        <translation>Modèle d&apos;erreurs X</translation>
+        <translation>Modèle d’erreurs X</translation>
     </message>
     <message>
         <source>Confidence level</source>
@@ -5910,7 +5910,7 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
     </message>
     <message>
         <source>{parameter} — not free: this prior is not used</source>
-        <translation>{parameter} — non libre : cet a priori n&apos;est pas utilisé</translation>
+        <translation>{parameter} — non libre : cette distribution a priori n’est pas utilisée</translation>
     </message>
     <message>
         <source>{name} — {shown}/{total} rows shown</source>
@@ -6174,7 +6174,7 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
     </message>
     <message>
         <source>⚠ The source of this link no longer exists ({path}). Choose a new source or remove the link.</source>
-        <translation>⚠ La source de ce lien n&apos;existe plus ({path}). Choisissez une nouvelle source ou supprimez le lien.</translation>
+        <translation>⚠ La source de ce lien n’existe plus ({path}). Choisissez une nouvelle source ou supprimez le lien.</translation>
     </message>
     <message>
         <source>Keeps {spectrum} as its source, including after copying the functions.</source>
@@ -6302,7 +6302,7 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
     </message>
     <message>
         <source>The peak was not moved: the background cannot be evaluated at this position.</source>
-        <translation>Le pic n&apos;a pas été déplacé : le fond ne peut pas être évalué à cette position.</translation>
+        <translation>Le pic n’a pas été déplacé : le fond ne peut pas être évalué à cette position.</translation>
     </message>
     <message>
         <source>Active spectrum only</source>
@@ -6526,7 +6526,7 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
     </message>
     <message>
         <source>The point was not placed: the background cannot be evaluated at this position.</source>
-        <translation>Le point n&apos;a pas été placé : le fond ne peut pas être évalué à cette position.</translation>
+        <translation>Le point n’a pas été placé : le fond ne peut pas être évalué à cette position.</translation>
     </message>
     <message>
         <source>Drag peak centre/height. Hold Ctrl to change a fixed value.</source>
@@ -6606,7 +6606,7 @@ Case : inclure cette fonction dans le modèle et l’ajustement. Décochez pour
     </message>
     <message>
         <source>The project changed while {action} was running. The changes made to the plugin&apos;s own copy of the project were not applied; run the action again.</source>
-        <translation>Le projet a changé pendant l&apos;exécution de {action}. Les modifications apportées à la copie du projet utilisée par le plugin n&apos;ont pas été appliquées ; relancez l&apos;action.</translation>
+        <translation>Le projet a changé pendant l’exécution de {action}. Les modifications apportées à la copie du projet utilisée par le plugin n’ont pas été appliquées ; relancez l’action.</translation>
     </message>
     <message>
         <source>Some plugins are disabled. CurveMole can be used normally.
@@ -6620,7 +6620,7 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
     </message>
     <message>
         <source>{action}: the project could not be changed. Run the action again.</source>
-        <translation>{action} : le projet n&apos;a pas pu être modifié. Exécutez de nouveau l&apos;action.</translation>
+        <translation>{action} : le projet n’a pas pu être modifié. Exécutez de nouveau l’action.</translation>
     </message>
     <message>
         <source>Warning: this plugin declares no permissions, so it runs unrestricted with full access to your files, the network and other programs.</source>
@@ -6628,13 +6628,13 @@ Ouvrez Fichier → Gestionnaire de plugins pour les examiner, les activer ou les
     </message>
     <message>
         <source>Permissions: none. The plugin declares no system access; CurveMole stops undeclared network use, programs and file changes as a safety check, not as a security sandbox.</source>
-        <translation>Autorisations : aucune. Le plugin ne déclare aucun accès au système ; CurveMole bloque l’utilisation du réseau, le lancement de programmes et les modifications de fichiers non déclarés à titre de garde-fou, et non comme un bac à sable de sécurité.</translation>
+        <translation>Autorisations : aucune. Le plugin ne déclare aucun accès au système ; CurveMole bloque l’utilisation du réseau, le lancement de programmes et les modifications de fichiers non déclarés à titre de garde-fou, et non comme un bac à sable de sécurité.</translation>
     </message>
     <message>
         <source>Permissions requested:
 {permissions}
 CurveMole enforces this list as a safety check, not as a security sandbox.</source>
-        <translation>Autorisations demandées :
+        <translation>Autorisations demandées :
 {permissions}
 CurveMole applique cette liste à titre de garde-fou, et non comme un bac à sable de sécurité.</translation>
     </message>
@@ -6704,7 +6704,7 @@ CurveMole applique cette liste à titre de garde-fou, et non comme un bac à sab
     </message>
     <message>
         <source>The plugin service &apos;{name}&apos; was called from a worker thread. Call it on the GUI thread, for example from a slot connected to a signal of the worker.</source>
-        <translation>Le service de plugin &apos;{name}&apos; a été appelé depuis un thread secondaire. Appelez-le depuis le thread de l&apos;interface, par exemple dans un slot connecté à un signal du thread secondaire.</translation>
+        <translation>Le service de plugin « {name} » a été appelé depuis un thread secondaire. Appelez-le depuis le thread de l’interface, par exemple dans un slot connecté à un signal du thread secondaire.</translation>
     </message>
     <message>
         <source>The requested mask no longer exists.</source>
@@ -6752,7 +6752,7 @@ CurveMole applique cette liste à titre de garde-fou, et non comme un bac à sab
     </message>
     <message>
         <source>Permissions: not listed in the catalog; you will review them before the plugin runs.</source>
-        <translation>Autorisations : non indiquées dans le catalogue ; vous les examinerez avant l’exécution du plugin.</translation>
+        <translation>Autorisations : non indiquées dans le catalogue ; vous les examinerez avant l’exécution du plugin.</translation>
     </message>
     <message>
         <source>Review plugin permissions</source>
@@ -6961,11 +6961,11 @@ Installer cette mise à jour et faire confiance à ses autorisations ?</transl
 {requested}
 
 Install this plugin and trust its permissions?</source>
-        <translation>Le catalogue n’indique pas les autorisations de {plugin}. Son manifeste déclare :
+        <translation>Le catalogue n’indique pas les autorisations de {plugin}. Son manifeste déclare :
 
 {requested}
 
-Installer ce plugin et accepter ses autorisations ?</translation>
+Installer ce plugin et accepter ses autorisations ?</translation>
     </message>
     <message>
         <source>Could not load the catalog: {error}</source>
@@ -6985,7 +6985,7 @@ Installer ce plugin et accepter ses autorisations ?</translation>
     </message>
     <message>
         <source>Installation cancelled: its permissions were not approved.</source>
-        <translation>Installation annulée : ses autorisations n’ont pas été approuvées.</translation>
+        <translation>Installation annulée : ses autorisations n’ont pas été approuvées.</translation>
     </message>
     <message>
         <source>Choose a writable folder for the updated plugin</source>
@@ -7110,13 +7110,13 @@ Essayer de l’ouvrir quand même ? L’intégrité du fichier et la validatio
     <message numerus="yes">
         <source>The project was opened read-only without %n damaged item(s). Check the list before using the results.</source>
         <translation>
-            <numerusform>(plural) Le projet a été ouvert en lecture seule sans %n élément endommagé. / … sans %n éléments endommagés. Vérifiez la liste avant d&apos;utiliser les résultats.</numerusform>
-            <numerusform>(plural) Le projet a été ouvert en lecture seule sans %n élément endommagé. / … sans %n éléments endommagés. Vérifiez la liste avant d&apos;utiliser les résultats.</numerusform>
+            <numerusform>Le projet a été ouvert en lecture seule sans %n élément endommagé. Vérifiez la liste avant d’utiliser les résultats.</numerusform>
+            <numerusform>Le projet a été ouvert en lecture seule sans %n éléments endommagés. Vérifiez la liste avant d’utiliser les résultats.</numerusform>
         </translation>
     </message>
     <message>
         <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
-        <translation>Ce projet est verrouillé par une autre instance. Utilisez Enregistrer sous pour créer une copie modifiable.</translation>
+        <translation>Ce projet est verrouillé par une autre instance. Utilisez Enregistrer le projet sous pour créer une copie modifiable.</translation>
     </message>
     <message>
         <source>Unsaved changes</source>
@@ -7144,7 +7144,7 @@ Essayer de l’ouvrir quand même ? L’intégrité du fichier et la validatio
     </message>
     <message>
         <source>Project changed on disk (possibly through synchronization). Saving over that version was blocked. Use Save As to preserve your changes.</source>
-        <translation>Le projet a changé sur le disque (peut-être par synchronisation). L’écrasement de cette version a été bloqué. Utilisez Enregistrer sous pour conserver vos modifications.</translation>
+        <translation>Le projet a changé sur le disque (peut-être par synchronisation). L’écrasement de cette version a été bloqué. Utilisez Enregistrer le projet sous pour conserver vos modifications.</translation>
     </message>
     <message>
         <source>Project lock changed before save completed; write was cancelled.</source>
@@ -7171,10 +7171,10 @@ Essayer de l’ouvrir quand même ? L’intégrité du fichier et la validatio
 {error}
 
 Open what can still be read? The recovered project is read-only: check it, then use Save As to keep it. The damaged file is not changed.</source>
-        <translation>Ce projet est endommagé et ne peut pas être ouvert normalement :
+        <translation>Ce projet est endommagé et ne peut pas être ouvert normalement :
 {error}
 
-Ouvrir ce qui est encore lisible ? Le projet récupéré est en lecture seule : vérifiez-le, puis utilisez Enregistrer sous pour le conserver. Le fichier endommagé n&apos;est pas modifié.</translation>
+Ouvrir ce qui est encore lisible ? Le projet récupéré est en lecture seule : vérifiez-le, puis utilisez Enregistrer le projet sous pour le conserver. Le fichier endommagé n’est pas modifié.</translation>
     </message>
     <message>
         <source>Recovery backup cleanup</source>
@@ -7197,11 +7197,11 @@ Ouvrir ce qui est encore lisible ? Le projet récupéré est en lecture seule : 
     </message>
     <message>
         <source>Project control was transferred. Save As to keep your work.</source>
-        <translation>Le contrôle du projet a été transféré. Utilisez Enregistrer sous pour conserver votre travail.</translation>
+        <translation>Le contrôle du projet a été transféré. Utilisez Enregistrer le projet sous pour conserver votre travail.</translation>
     </message>
     <message>
         <source>This folder cannot be written; project opened read-only.</source>
-        <translation>Ce dossier n&apos;est pas accessible en écriture ; projet ouvert en lecture seule.</translation>
+        <translation>Ce dossier n’est pas accessible en écriture ; projet ouvert en lecture seule.</translation>
     </message>
     <message>
         <source>Project is already open elsewhere; opened read-only.</source>
@@ -7213,15 +7213,15 @@ Ouvrir ce qui est encore lisible ? Le projet récupéré est en lecture seule : 
     </message>
     <message>
         <source>This project was recovered from a damaged file. Check it, then use Save As to create an editable copy.</source>
-        <translation>Ce projet a été récupéré depuis un fichier endommagé. Vérifiez-le, puis utilisez Enregistrer sous pour créer une copie modifiable.</translation>
+        <translation>Ce projet a été récupéré depuis un fichier endommagé. Vérifiez-le, puis utilisez Enregistrer le projet sous pour créer une copie modifiable.</translation>
     </message>
     <message>
         <source>This project was saved by a newer version of CurveMole. Update CurveMole, or use Save As to create an editable copy without the content this version does not know.</source>
-        <translation>Ce projet a été enregistré par une version plus récente de CurveMole. Mettez CurveMole à jour, ou utilisez Enregistrer sous pour créer une copie modifiable sans les contenus que cette version ne connaît pas.</translation>
+        <translation>Ce projet a été enregistré par une version plus récente de CurveMole. Mettez CurveMole à jour, ou utilisez Enregistrer le projet sous pour créer une copie modifiable sans les contenus que cette version ne connaît pas.</translation>
     </message>
     <message>
         <source>The folder of this project cannot be written. Use Save As to create an editable copy in another folder.</source>
-        <translation>Le dossier de ce projet n&apos;est pas accessible en écriture. Utilisez Enregistrer sous pour créer une copie modifiable dans un autre dossier.</translation>
+        <translation>Le dossier de ce projet n’est pas accessible en écriture. Utilisez Enregistrer le projet sous pour créer une copie modifiable dans un autre dossier.</translation>
     </message>
     <message>
         <source>No recent projects</source>
@@ -7245,7 +7245,7 @@ Ouvrir ce qui est encore lisible ? Le projet récupéré est en lecture seule : 
     </message>
     <message>
         <source>No response from the other computer yet. You may keep waiting, or use Save As to save a separate copy.</source>
-        <translation>Aucune réponse de l’autre ordinateur pour le moment. Vous pouvez continuer à attendre, ou utiliser Enregistrer sous pour enregistrer une copie séparée.</translation>
+        <translation>Aucune réponse de l’autre ordinateur pour le moment. Vous pouvez continuer à attendre, ou utiliser Enregistrer le projet sous pour enregistrer une copie séparée.</translation>
     </message>
     <message>
         <source>Project control request expired; reopen to request again.</source>
@@ -7552,11 +7552,11 @@ Le projet d’origine ne sera pas écrasé. Décider plus tard conserve cette pr
     </message>
     <message>
         <source>Replace existing file?</source>
-        <translation>Remplacer le fichier existant ?</translation>
+        <translation>Remplacer le fichier existant ?</translation>
     </message>
     <message>
         <source>“{name}” already exists in this folder. Replace it?</source>
-        <translation>« {name} » existe déjà dans ce dossier. Le remplacer ?</translation>
+        <translation>« {name} » existe déjà dans ce dossier. Le remplacer ?</translation>
     </message>
     <message>
         <source>Sequential propagation</source>
@@ -7588,7 +7588,7 @@ Le projet d’origine ne sera pas écrasé. Décider plus tard conserve cette pr
     </message>
     <message>
         <source>The normalized change cannot exceed 200 %; at 200 % this monitor never pauses.</source>
-        <translation>La variation normalisée ne peut pas dépasser 200 % ; à 200 %, ce contrôle ne met jamais en pause.</translation>
+        <translation>La variation normalisée ne peut pas dépasser 200 % ; à 200 %, ce contrôle ne met jamais en pause.</translation>
     </message>
     <message>
         <source>Maximum normalized parameter change</source>
@@ -8008,7 +8008,7 @@ Le projet d’origine ne sera pas écrasé. Décider plus tard conserve cette pr
     </message>
     <message>
         <source>Simplex parameter tolerance, relative to each parameter&apos;s scale.</source>
-        <translation>Tolérance du simplexe sur les paramètres, relative à l&apos;échelle de chaque paramètre.</translation>
+        <translation>Tolérance du simplexe sur les paramètres, relative à l’échelle de chaque paramètre.</translation>
     </message>
     <message>
         <source>Objective tolerance (fatol)</source>
@@ -8016,7 +8016,7 @@ Le projet d’origine ne sera pas écrasé. Décider plus tard conserve cette pr
     </message>
     <message>
         <source>Simplex objective tolerance, on residuals divided by the data range.</source>
-        <translation>Tolérance du simplexe sur l&apos;objectif, pour des résidus divisés par l&apos;étendue des données.</translation>
+        <translation>Tolérance du simplexe sur l’objectif, pour des résidus divisés par l’étendue des données.</translation>
     </message>
     <message>
         <source>Adaptive simplex</source>
@@ -8281,7 +8281,7 @@ Le projet d’origine ne sera pas écrasé. Décider plus tard conserve cette pr
     </message>
     <message>
         <source>Gaussian priors not used, because their parameter is fixed, disabled or deleted: {parameters}.</source>
-        <translation>A priori gaussiens non utilisés, car leur paramètre est fixe, désactivé ou supprimé : {parameters}.</translation>
+        <translation>Distributions a priori gaussiennes non utilisées, car leur paramètre est fixe, désactivé ou supprimé : {parameters}.</translation>
     </message>
     <message>
         <source>Joint fitting is unavailable.</source>
@@ -8407,7 +8407,7 @@ Résultat terminé précédent conservé : {summary}</translation>
     </message>
     <message>
         <source>Block length: {length} ({rule})</source>
-        <translation>Longueur de bloc : {length} ({rule})</translation>
+        <translation>Longueur du bloc : {length} ({rule})</translation>
     </message>
     <message>
         <source>Replica timeout: {seconds:g} seconds</source>
@@ -8423,7 +8423,7 @@ Résultat terminé précédent conservé : {summary}</translation>
     </message>
     <message>
         <source>Likelihood with X uncertainties: {likelihood}</source>
-        <translation>Vraisemblance avec incertitudes sur X : {likelihood}</translation>
+        <translation>Vraisemblance avec incertitudes X : {likelihood}</translation>
     </message>
     <message>
         <source>No reasons were recorded.</source>
@@ -8683,7 +8683,7 @@ Résultat terminé précédent conservé : {summary}</translation>
     </message>
     <message>
         <source>CurveMole was not closed, so the update was not installed.</source>
-        <translation>CurveMole n&apos;a pas été fermé ; la mise à jour n&apos;a donc pas été installée.</translation>
+        <translation>CurveMole n’a pas été fermé ; la mise à jour n’a donc pas été installée.</translation>
     </message>
     <message>
         <source>The verified CurveMole installer will now open. The existing portable copy is not deleted automatically.</source>

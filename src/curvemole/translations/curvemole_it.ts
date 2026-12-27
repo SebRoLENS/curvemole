@@ -411,7 +411,7 @@
     </message>
     <message>
         <source>⚠ This spectrum already has the active background {names}. The estimate covers the whole background, so together they count it twice: disable or delete the existing one.</source>
-        <translation>⚠ Questo spettro ha già il fondo attivo {names}. La stima comprende tutto il fondo, quindi insieme lo contano due volte: disattivare o eliminare quello esistente.</translation>
+        <translation>⚠ Questo spettro ha già il fondo attivo {names}. La stima comprende tutto il fondo, quindi insieme lo contano due volte: disattiva o elimina quello esistente.</translation>
     </message>
     <message>
         <source>⚠ Other chosen spectra with an active background: {count}.</source>
@@ -451,9 +451,9 @@
         <source>Automatic background added to %n spectrum/spectra; check the result:
 {notes}</source>
         <translation>
-            <numerusform>Fondo automatico aggiunto a %n spettro/spettri; controlla il risultato:
+            <numerusform>Fondo automatico aggiunto a %n spettro; controlla il risultato:
 {notes}</numerusform>
-            <numerusform>Fondo automatico aggiunto a %n spettro/spettri; controlla il risultato:
+            <numerusform>Fondo automatico aggiunto a %n spettri; controlla il risultato:
 {notes}</numerusform>
         </translation>
     </message>
@@ -882,11 +882,11 @@ Fai clic sul quadrato colorato per scegliere il colore dello spettro senza modif
     </message>
     <message>
         <source>&apos;{function}&apos; is used by {spectra}. Changing its formula changes these models and marks their fits as outdated. Undo restores the previous formula in the project. Change it?</source>
-        <translation>&apos;{function}&apos; è usata da {spectra}. Cambiarne la formula modifica questi modelli e segna i loro fit come superati. Annulla ripristina la formula precedente nel progetto. Cambiarla?</translation>
+        <translation>&apos;{function}&apos; è usata da {spectra}. Cambiarne la formula modifica questi modelli e segna i loro fit come non aggiornati. Annulla ripristina la formula precedente nel progetto. Cambiarla?</translation>
     </message>
     <message>
         <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
-        <translation>&apos;{function}&apos; è usata da modelli candidati salvati di {spectra}. I loro risultati appartengono alla formula attuale: scegliere un altro identificatore per quella nuova.</translation>
+        <translation>&apos;{function}&apos; è usata da modelli candidati salvati di {spectra}. I loro risultati appartengono alla formula attuale: scegli un altro identificatore per quella nuova.</translation>
     </message>
     <message>
         <source>Redefine function</source>
@@ -900,7 +900,7 @@ Fai clic sul quadrato colorato per scegliere il colore dello spettro senza modif
     </message>
     <message>
         <source>&apos;{function}&apos; is used by {spectra} with the parameters {parameters}. Choose another identifier for a function with different parameters.</source>
-        <translation>&apos;{function}&apos; è usata da {spectra} con i parametri {parameters}. Scegliere un altro identificatore per una funzione con parametri diversi.</translation>
+        <translation>&apos;{function}&apos; è usata da {spectra} con i parametri {parameters}. Scegli un altro identificatore per una funzione con parametri diversi.</translation>
     </message>
     <message>
         <source>Constrain changes to X, Y or both data coordinates.</source>
@@ -1136,11 +1136,11 @@ Sei sicuro? Verranno rimossi dal progetto anche tutti i dati di questa serie. L&
     </message>
     <message>
         <source>Separate the nodes with semicolons, for example 0; 2.5; 10. A comma inside a number is a decimal comma.</source>
-        <translation>Separare i nodi con punto e virgola, per esempio 0; 2.5; 10. Una virgola dentro un numero è una virgola decimale.</translation>
+        <translation>Separa i nodi con punto e virgola, per esempio 0; 2.5; 10. Una virgola dentro un numero è una virgola decimale.</translation>
     </message>
     <message>
         <source>For manual initialization, select nodes on the graph after pressing Add. Otherwise edit the node values below.</source>
-        <translation>Per l&apos;inizializzazione manuale, selezionare i nodi sul grafico dopo aver premuto Aggiungi. Altrimenti modificare i valori dei nodi qui sotto.</translation>
+        <translation>Per l&apos;inizializzazione manuale, seleziona i nodi sul grafico dopo aver premuto Aggiungi. Altrimenti modifica i valori dei nodi qui sotto.</translation>
     </message>
     <message>
         <source>Function</source>
@@ -1994,7 +1994,7 @@ Sei sicuro? Verranno rimossi dal progetto anche tutti i dati di questa serie. L&
     </message>
     <message>
         <source>Take the prior from an independent source: a calibration, another measurement or the literature. A value and error fitted to these same data would count the data twice and make the uncertainties too small.</source>
-        <translation>Prendere il prior da una fonte indipendente: una calibrazione, un&apos;altra misura o la letteratura. Un valore e un errore ottenuti dal fit di questi stessi dati conterebbero i dati due volte e renderebbero le incertezze troppo piccole.</translation>
+        <translation>Prendi la distribuzione a priori da una fonte indipendente: una calibrazione, un&apos;altra misura o la letteratura. Un valore e un errore ottenuti dal fit di questi stessi dati conterebbero i dati due volte e renderebbero le incertezze troppo piccole.</translation>
     </message>
     <message>
         <source>Save PNG…</source>
@@ -3670,7 +3670,7 @@ Inquadra solo i dati sperimentali non mascherati.</translation>
     </message>
     <message>
         <source>Wait until the project has been read or exported.</source>
-        <translation>Attendere che la lettura o l&apos;esportazione del progetto sia terminata.</translation>
+        <translation>Attendi che la lettura o l&apos;esportazione del progetto sia terminata.</translation>
     </message>
     <message>
         <source>Task cancelled; the previous valid result was retained.</source>
@@ -4156,7 +4156,7 @@ Modifica la relazione nella tabella dei parametri.</translation>
     </message>
     <message>
         <source>Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}.</source>
-        <translation>Solo le funzioni composte con Add o Subtract possono essere fondi. Non contrassegnate: {functions}.</translation>
+        <translation>Solo le funzioni composte con Aggiungi o Sottrai possono essere fondi. Non contrassegnate: {functions}.</translation>
     </message>
     <message>
         <source>Copy parameter</source>
@@ -4262,7 +4262,7 @@ Modifica la relazione nella tabella dei parametri.</translation>
     </message>
     <message>
         <source>Enter a number between {minimum} and {maximum}.</source>
-        <translation>Inserire un numero tra {minimum} e {maximum}.</translation>
+        <translation>Inserisci un numero tra {minimum} e {maximum}.</translation>
     </message>
     <message>
         <source>{problem}
@@ -4382,7 +4382,7 @@ Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
     </message>
     <message>
         <source>Choose a spectrum…</source>
-        <translation>Scegliere uno spettro…</translation>
+        <translation>Scegli uno spettro…</translation>
     </message>
     <message>
         <source>Allow extrapolation (advanced)</source>
@@ -4604,7 +4604,7 @@ Le opzioni di visualizzazione cambiano solo la visualizzazione.</translation>
     </message>
     <message>
         <source>Choose the operand spectrum.</source>
-        <translation>Scegliere lo spettro operando.</translation>
+        <translation>Scegli lo spettro operando.</translation>
     </message>
     <message>
         <source>Modifies the chosen spectra. The step is added to their history: it can be undone and the original data are kept.</source>
@@ -5551,7 +5551,7 @@ L&apos;evidenziazione delle righe seleziona le funzioni da modificare. Cambiare 
     </message>
     <message>
         <source>Background components support Add or Subtract only.</source>
-        <translation>Le componenti di fondo ammettono solo Add o Subtract.</translation>
+        <translation>Le componenti di fondo supportano solo Aggiungi o Sottrai.</translation>
     </message>
     <message>
         <source>Linked (advanced) → {source}</source>
@@ -5910,7 +5910,7 @@ Casella: includi questa funzione nel modello e nel fit. Deselezionala per esclud
     </message>
     <message>
         <source>{parameter} — not free: this prior is not used</source>
-        <translation>{parameter} — non libero: questo prior non è usato</translation>
+        <translation>{parameter} — non libero: questa distribuzione a priori non è usata</translation>
     </message>
     <message>
         <source>{name} — {shown}/{total} rows shown</source>
@@ -6174,7 +6174,7 @@ Casella: includi questa funzione nel modello e nel fit. Deselezionala per esclud
     </message>
     <message>
         <source>⚠ The source of this link no longer exists ({path}). Choose a new source or remove the link.</source>
-        <translation>⚠ La sorgente di questo link non esiste più ({path}). Scegliere una nuova sorgente o rimuovere il link.</translation>
+        <translation>⚠ L&apos;origine di questo collegamento non esiste più ({path}). Scegli una nuova origine o rimuovi il collegamento.</translation>
     </message>
     <message>
         <source>Keeps {spectrum} as its source, including after copying the functions.</source>
@@ -6620,7 +6620,7 @@ Apri File → Gestione plugin per esaminarli, attivarli o rimuoverli.
     </message>
     <message>
         <source>{action}: the project could not be changed. Run the action again.</source>
-        <translation>{action}: non è stato possibile modificare il progetto. Eseguire di nuovo l&apos;azione.</translation>
+        <translation>{action}: non è stato possibile modificare il progetto. Esegui di nuovo l&apos;azione.</translation>
     </message>
     <message>
         <source>Warning: this plugin declares no permissions, so it runs unrestricted with full access to your files, the network and other programs.</source>
@@ -7110,8 +7110,8 @@ Provare comunque ad aprirlo? Il controllo di integrità del file e la convalida 
     <message numerus="yes">
         <source>The project was opened read-only without %n damaged item(s). Check the list before using the results.</source>
         <translation>
-            <numerusform>(plural) Il progetto è stato aperto in sola lettura senza %n elemento danneggiato. / … senza %n elementi danneggiati. Controllare l&apos;elenco prima di usare i risultati.</numerusform>
-            <numerusform>(plural) Il progetto è stato aperto in sola lettura senza %n elemento danneggiato. / … senza %n elementi danneggiati. Controllare l&apos;elenco prima di usare i risultati.</numerusform>
+            <numerusform>Il progetto è stato aperto in sola lettura senza %n elemento danneggiato. Controlla l&apos;elenco prima di usare i risultati.</numerusform>
+            <numerusform>Il progetto è stato aperto in sola lettura senza %n elementi danneggiati. Controlla l&apos;elenco prima di usare i risultati.</numerusform>
         </translation>
     </message>
     <message>
@@ -7174,7 +7174,7 @@ Open what can still be read? The recovered project is read-only: check it, then 
         <translation>Questo progetto è danneggiato e non può essere aperto normalmente:
 {error}
 
-Aprire ciò che è ancora leggibile? Il progetto recuperato è in sola lettura: controllarlo, poi usare Salva con nome per conservarlo. Il file danneggiato non viene modificato.</translation>
+Aprire ciò che è ancora leggibile? Il progetto recuperato è in sola lettura: controllalo, poi usa Salva progetto come per conservarlo. Il file danneggiato non viene modificato.</translation>
     </message>
     <message>
         <source>Recovery backup cleanup</source>
@@ -7213,15 +7213,15 @@ Aprire ciò che è ancora leggibile? Il progetto recuperato è in sola lettura: 
     </message>
     <message>
         <source>This project was recovered from a damaged file. Check it, then use Save As to create an editable copy.</source>
-        <translation>Questo progetto è stato recuperato da un file danneggiato. Controllarlo, poi usare Salva con nome per creare una copia modificabile.</translation>
+        <translation>Questo progetto è stato recuperato da un file danneggiato. Controllalo, poi usa Salva progetto come per creare una copia modificabile.</translation>
     </message>
     <message>
         <source>This project was saved by a newer version of CurveMole. Update CurveMole, or use Save As to create an editable copy without the content this version does not know.</source>
-        <translation>Questo progetto è stato salvato da una versione più recente di CurveMole. Aggiornare CurveMole, oppure usare Salva con nome per creare una copia modificabile senza i contenuti che questa versione non conosce.</translation>
+        <translation>Questo progetto è stato salvato da una versione più recente di CurveMole. Aggiorna CurveMole, oppure usa Salva progetto come per creare una copia modificabile senza i contenuti che questa versione non conosce.</translation>
     </message>
     <message>
         <source>The folder of this project cannot be written. Use Save As to create an editable copy in another folder.</source>
-        <translation>La cartella di questo progetto non è scrivibile. Usare Salva con nome per creare una copia modificabile in un&apos;altra cartella.</translation>
+        <translation>La cartella di questo progetto non è scrivibile. Usa Salva progetto come per creare una copia modificabile in un&apos;altra cartella.</translation>
     </message>
     <message>
         <source>No recent projects</source>
@@ -8269,7 +8269,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>The profile limits do not contain the fitted value {value} of {parameter}. Change or clear them.</source>
-        <translation>I limiti del profilo non contengono il valore del fit {value} di {parameter}. Modificarli o cancellarli.</translation>
+        <translation>I limiti del profilo non contengono il valore del fit {value} di {parameter}. Modificali o cancellali.</translation>
     </message>
     <message>
         <source>An estimated background was subtracted from {spectra}.</source>
@@ -8281,7 +8281,7 @@ Il progetto originale non verrà sovrascritto. Decidi più tardi conserva questa
     </message>
     <message>
         <source>Gaussian priors not used, because their parameter is fixed, disabled or deleted: {parameters}.</source>
-        <translation>Prior gaussiani non usati, perché il loro parametro è fisso, disattivato o eliminato: {parameters}.</translation>
+        <translation>Distribuzioni a priori gaussiane non usate, perché il loro parametro è fisso, disattivato o eliminato: {parameters}.</translation>
     </message>
     <message>
         <source>Joint fitting is unavailable.</source>
@@ -8407,7 +8407,7 @@ Ultimo risultato completato mantenuto: {summary}</translation>
     </message>
     <message>
         <source>Block length: {length} ({rule})</source>
-        <translation>Lunghezza dei blocchi: {length} ({rule})</translation>
+        <translation>Lunghezza del blocco: {length} ({rule})</translation>
     </message>
     <message>
         <source>Replica timeout: {seconds:g} seconds</source>
@@ -8423,7 +8423,7 @@ Ultimo risultato completato mantenuto: {summary}</translation>
     </message>
     <message>
         <source>Likelihood with X uncertainties: {likelihood}</source>
-        <translation>Verosimiglianza con incertezze su X: {likelihood}</translation>
+        <translation>Verosimiglianza con incertezze X: {likelihood}</translation>
     </message>
     <message>
         <source>No reasons were recorded.</source>

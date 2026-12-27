@@ -94,7 +94,7 @@ msgid "the limits of {parameter} are not valid; they were not imported"
 msgstr "los límites de {parameter} no son válidos; no se han importado"
 
 msgid "The file is not UTF-8: check accented letters in titles."
-msgstr "El archivo no está en UTF-8: compruebe las letras acentuadas de los títulos."
+msgstr "El archivo no está en UTF-8: comprueba las letras acentuadas de los títulos."
 
 #, python-brace-format
 msgid "No readable Fityk spectra found. {details}"
@@ -118,7 +118,7 @@ msgstr "@{index}: menos de dos puntos"
 
 #, python-brace-format
 msgid "${variable} was shared by several parameters that are not all linked now"
-msgstr "${variable} era compartido por varios parámetros, que ahora no están todos vinculados"
+msgstr "${variable} era compartido por varios parámetros, que ahora no están todos enlazados"
 
 #, python-brace-format
 msgid "{count} more message is stored in the project."
