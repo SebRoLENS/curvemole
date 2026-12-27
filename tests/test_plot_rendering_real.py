@@ -46,8 +46,14 @@ def test_spectra_with_uncertainties_are_drawn_at_every_size(shown, count, axis):
     item = workspace._error_items[curve.id]
     left, right, low, high = _finite_extent(item)
     margin = 0.1 if axis == "y" else 0.0
-    assert low == pytest.approx(2 - margin, abs=0.01)
-    assert high == pytest.approx(4 + margin, abs=0.01)
+    # Dense X bars are drawn once per pixel column, at the middle of its values:
+    # beside an extremum of sin(x) that is up to width**2 / 4 inside the data, and
+    # the width of the plot depends on the platform's fonts.
+    view = item.getViewBox()
+    column = np.ptp(view.viewRange()[0]) / int(view.width())
+    tolerance = 0.002 + (column**2 / 4 if axis == "x" and count > 4000 else 0.0)
+    assert low == pytest.approx(2 - margin, abs=tolerance)
+    assert high == pytest.approx(4 + margin, abs=tolerance)
     assert left <= 1.2 and right >= 99.8
     # Hidden and shown again, zoomed, refreshed and on a logarithmic axis.
     workspace.error_bars_toggle.setChecked(False)

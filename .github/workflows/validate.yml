@@ -102,7 +102,7 @@ jobs:
       cancel-in-progress: true
       queue: single
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -120,9 +120,9 @@ jobs:
       - run: uv sync --locked --no-default-groups --group test
       - name: Tests
         # Linux coverage with the Python tracer and native desktop tests can exceed
-        # ten minutes, and Windows runners need about twenty. Keep the full checks
+        # ten minutes, and Windows runners up to about twenty-six. Keep the full checks
         # and allow bounded runner headroom.
-        timeout-minutes: 32
+        timeout-minutes: 40
         shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
