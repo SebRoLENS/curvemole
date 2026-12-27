@@ -15,6 +15,12 @@ def _reverse_connections(connect):
     return np.append(connect[:-1][::-1], False) if isinstance(connect, np.ndarray) else connect
 
 
+def _pixel_columns(x, left, right, columns):
+    """Pixel column of each displayed X value."""
+    with np.errstate(over="ignore", invalid="ignore"):
+        return np.floor((x - left) * (columns / (right - left)))
+
+
 def visible_samples(x, y, left, right, columns, connect=None):
     """Indices of the samples that draw the same picture as all of them.
 
@@ -28,8 +34,7 @@ def visible_samples(x, y, left, right, columns, connect=None):
     # Below about twice the size of the result, selecting costs more than drawing.
     if count <= 8 * columns or not right > left:
         return None
-    with np.errstate(over="ignore", invalid="ignore"):
-        column = np.floor((x - left) * (columns / (right - left)))
+    column = _pixel_columns(x, left, right, columns)
     starts = np.r_[0, np.flatnonzero(column[1:] != column[:-1]) + 1]
     if 2 * len(starts) >= count:
         return None
@@ -60,10 +65,18 @@ def visible_samples(x, y, left, right, columns, connect=None):
     return np.flatnonzero(keep)
 
 
-def _reduced_connections(connect, indices):
-    """Two kept samples stay joined only when nothing between them is interrupted."""
+def _reduced_connections(connect, indices, column=None):
+    """Two kept samples stay joined only when nothing between them is interrupted.
+
+    ``column`` is the pixel column of each kept sample. An interruption inside
+    one column cannot be seen, while leaving its samples apart would hide the
+    extent of the data there, so samples of the same column are always joined.
+    """
     gaps = np.r_[0, np.cumsum(~connect)]
-    return np.append(gaps[indices[1:]] == gaps[indices[:-1]], False)
+    joined = gaps[indices[1:]] == gaps[indices[:-1]]
+    if column is not None:
+        joined |= column[1:] == column[:-1]
+    return np.append(joined, False)
 
 
 class _PixelReduction:
@@ -121,16 +134,23 @@ class _PixelReduction:
             last = min(len(inside), int(np.searchsorted(inside, right, "right")) + 1)
             start, stop = start + first, start + max(first, last)
         x, y = x[start:stop], y[start:stop]
+        present = None if full.yAllFinite is True else np.isfinite(y)
+        if present is not None and present.all():
+            present = None
         if connect is not None:
             connect = np.asarray(connect[start:stop], dtype=bool)
-            if full.yAllFinite is not True:
-                # pyqtgraph would bridge missing values when flags are given.
-                present = np.isfinite(y)
-                connect = connect & present & np.append(present[1:], False)
+        if present is not None:
+            # pyqtgraph would bridge missing values when flags are given.
+            joined = present & np.append(present[1:], False)
+            connect = joined if connect is None else connect & joined
         indices = visible_samples(x, y, left, right, columns, connect)
         if indices is not None:
+            if present is not None and present[indices].any():
+                indices = indices[present[indices]]  # the flags hold the interruptions
             x, y = x[indices], y[indices]
-            connect = None if connect is None else _reduced_connections(connect, indices)
+            if connect is not None:
+                connect = _reduced_connections(
+                    connect, indices, _pixel_columns(x, left, right, columns))
         return type(full)(x, y, True if full.xAllFinite else None,
                           True if full.yAllFinite else None, connect)
 

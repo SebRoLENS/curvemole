@@ -356,3 +356,113 @@ def test_exported_view_keeps_the_gaps_of_masked_regions(shown):
     np.testing.assert_array_equal(data.x[np.isfinite(data.y)], x[~curve.effective_mask])
     masked = [trace.x.tolist() for trace in snapshot.traces if trace.kind == "masked"]
     assert masked == [[5, 6, 7], [12, 13, 14]]
+
+
+def _drawn(item, reduced):
+    """Lit pixels of the plot with this item alone, thinned or with every sample."""
+    import pyqtgraph as pg
+    from PySide6.QtGui import QImage
+
+    view = item.getViewBox()
+    plot, graphics = view.parentItem(), view.scene().views()[0]
+    others = [other for other in plot.items if other is not item and other.isVisible()]
+    for other in others:
+        other.setVisible(False)
+    pen, reduction = item.opts["pen"], item._getDisplayDataset
+    if not reduced:
+        item._getDisplayDataset = lambda: pg.PlotDataItem._getDisplayDataset(item)
+    item._datasetDisplay = None
+    item.setPen(pg.mkPen("#ff0000", width=1))
+    # No events here: a pending refresh would show the hidden items again.
+    image = graphics.grab().toImage()
+    image = image.convertToFormat(QImage.Format.Format_RGB32)
+    pixels = np.frombuffer(image.constBits(), np.uint8).reshape(image.height(), -1, 4)
+    lit = (pixels[..., 2] > 150) & (pixels[..., 1] < 110) & (pixels[..., 0] < 110)
+    item._getDisplayDataset = reduction
+    item._datasetDisplay = None
+    item.setPen(pen)
+    for other in others:
+        other.setVisible(True)
+    return lit
+
+
+def _assert_same_picture(item, tolerance=0.01):
+    def grown(lit):
+        for axis in (0, 1):
+            lit = lit | np.roll(lit, 1, axis) | np.roll(lit, -1, axis)
+        return lit
+
+    assert len(item._getDisplayDataset().x) < len(item.getOriginalDataset()[0])
+    every, thinned = _drawn(item, False), _drawn(item, True)
+    assert every.sum() > 300
+    assert (every & ~grown(thinned)).sum() <= tolerance * every.sum()  # nothing disappears
+    assert (thinned & ~grown(every)).sum() <= 2 * tolerance * every.sum()  # nothing is added
+
+
+_ROWS = np.arange(120_000)
+_MASKS = {
+    "10%": lambda: np.random.default_rng(1).random(len(_ROWS)) < 0.1,
+    "30%": lambda: np.random.default_rng(1).random(len(_ROWS)) < 0.3,
+    "50%": lambda: np.random.default_rng(1).random(len(_ROWS)) < 0.5,
+    "90%": lambda: np.random.default_rng(1).random(len(_ROWS)) < 0.9,
+    "2 of 20": lambda: _ROWS % 20 < 2,
+    "3 of 60": lambda: _ROWS % 60 < 3,
+    "10 of 12": lambda: _ROWS % 12 < 10,
+    "wide": lambda: _ROWS % 40_000 < 7_000,
+}
+
+
+@pytest.mark.parametrize("mask, kind", [
+    *((mask, "plain") for mask in _MASKS),
+    ("30%", "missing"), ("wide", "missing"), ("30%", "log"), ("2 of 20", "log"),
+    ("30%", "descending"), ("2 of 20", "descending"),
+])
+def test_masked_dense_line_draws_the_same_picture_as_every_sample(shown, mask, kind):
+    rng = np.random.default_rng(2)
+    x = np.linspace(1, 1000, len(_ROWS))
+    y = rng.normal(0, 1, len(x))
+    if kind == "missing":
+        y[rng.random(len(x)) < 0.1] = np.nan
+        y[50_000:55_000] = np.nan
+    curve = Curve("d", x[::-1] if kind == "descending" else x, y)
+    curve._mask(None).excluded[:] = _MASKS[mask]()
+    window, workspace = shown(curve)
+    workspace.set_log_x(kind == "log")
+    workspace.auto_range()
+    _process()
+    item = workspace._data_items[curve.id]
+    _assert_same_picture(item)
+    # Zoomed until the gaps are wider than a pixel.
+    for width in (200, 30, 4):
+        view = np.array([400.0, 400.0 + width])
+        workspace.view_box.setXRange(*(np.log10(view) if kind == "log" else view), padding=0)
+        _process()
+        _assert_same_picture(item)
+
+
+def test_residuals_and_masked_line_draw_the_same_picture_as_every_sample(shown):
+    x = np.linspace(0, 1000, len(_ROWS))
+    curve = Curve("d", x, np.random.default_rng(2).normal(0, 1, len(x)))
+    curve._mask(None).excluded[:] = _ROWS % 20 < 5
+    window, workspace = shown(
+        curve, components=[(curve, Component.create("constant", initial={"offset": 0.5}))])
+    _process()
+    _assert_same_picture(workspace._render_items[("residual", curve.id)][1])
+    lines = [item for item in workspace.plot.listDataItems()
+             if getattr(item, "_curvemole_masked_data", False) and item.opts["pen"] is not None]
+    assert len(lines) == 1
+    _assert_same_picture(lines[0])
+
+
+@pytest.mark.parametrize("sigma", [60, -60])
+def test_an_outlier_between_many_masked_gaps_is_drawn(shown, sigma):
+    x = np.linspace(0, 1000, 200_000)
+    y = np.random.default_rng(2).normal(0, 1, len(x))
+    y[100_010] = sigma
+    curve = Curve("d", x, y)
+    curve._mask(None).excluded[:] = np.arange(len(x)) % 20 < 2
+    window, workspace = shown(curve)
+    path = workspace._data_items[curve.id].curve.getPath()
+    points = [path.elementAt(index) for index in range(path.elementCount())]
+    index = next(i for i, point in enumerate(points) if point.y == pytest.approx(sigma))
+    assert points[index].isLineTo() or points[index + 1].isLineTo()
