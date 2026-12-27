@@ -5,10 +5,8 @@
 Cite the **exact version used** in your bibliography. The current stable reference
 is for **1.7.2**:
 
-Zenodo archival is pending; use this version's GitHub release until its DOI is available.
-
-> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.7.2) [Computer software]. GitHub.
-> https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.2
+> Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version 1.7.2) [Computer software]. Zenodo.
+> https://doi.org/10.5281/zenodo.25676456
 
 [Download version BibTeX](citation.bib). For another version, open its
 [GitHub release](https://github.com/SebRoLENS/curvemole/releases) and use the verified **Zenodo DOI**
