@@ -21,7 +21,7 @@ from curvemole.core.data import Curve, CurveState
 from curvemole.core.dynamic_bounds import DynamicParameterCoordinates
 from curvemole.core.errors import ConstraintError, FitCancelled, FitError
 from curvemole.core.extensions import with_owner_extensions
-from curvemole.core.jacobians import jacobian_svd, residual_sparsity, weighted_gram
+from curvemole.core.jacobians import curve_columns, jacobian_svd, residual_sparsity, weighted_gram
 from curvemole.core.matrices import (
     BlockDiagonalMatrix,
     covariance_statistics,
@@ -591,16 +591,42 @@ class _Problem:
         owners = sorted(self.curves, key=lambda curve: len(curve.id), reverse=True)
         cache = ComponentCache()
 
-        def model_values(point, curves):
-            values = self.values(point)
+        # Without links every value stands alone: change one instead of resolving them all.
+        unlinked = self.coordinates is None and not any(p.link for p in self.parameters.values())
+        start = self.values(vector) if unlinked else {}
+
+        def model_values(point, curves, changed=None):
+            if unlinked:
+                values = start if changed is None else {
+                    **start, self.free_paths[changed]: float(point[changed])}
+            else:
+                values = self.values(point)
             return [np.asarray(self.models[curve.id].evaluate_for_curve(
                 curve, self._data[curve.id][3], values=values, registry=self.registry,
                 component_cache=cache), dtype=float) for curve in curves]
 
         base: dict[str, np.ndarray] = {}
+        usable: bool | None = None  # every spectrum has a finite, nonzero magnitude
+
+        def magnitude_of(curve):
+            return max(float(np.max(np.abs(base[curve.id]), initial=0.0)),
+                       float(np.max(np.abs(self._data[curve.id][1]), initial=0.0)))
+
+        dependents: list[list[Curve]] = []
+
+        def curves_linked_to(index):
+            """The spectra whose model depends on a free parameter, itself or through links."""
+            if not dependents:
+                dependents.extend([] for _path in self.free_paths)
+                for curve, columns in zip(self.curves, curve_columns(
+                        self.curves, self.models, self.parameters, self.free_paths), strict=True):
+                    for column in columns:
+                        dependents[column].append(curve)
+            return dependents[index]
 
         def response(index, step, curves):
             """(relative change, is it linear) for a displacement, or None if impossible."""
+            self.cancellation.raise_if_cancelled()
             forward = vector[index] + step <= upper[index]
             backward = vector[index] - step >= lower[index]
             if not forward and not backward:
@@ -612,11 +638,10 @@ class _Problem:
                 point = vector.copy()
                 point[index] += offset
                 return [side - base[curve.id] for curve, side in
-                        zip(curves, model_values(point, curves), strict=True)]
+                        zip(curves, model_values(point, curves, index), strict=True)]
 
             first = differences(offsets[0])
-            magnitudes = [max(float(np.max(np.abs(base[curve.id]), initial=0.0)),
-                              float(np.max(np.abs(self._data[curve.id][1]), initial=0.0))) for curve in curves]
+            magnitudes = [magnitude_of(curve) for curve in curves]
             if not all(magnitude > 0 for magnitude in magnitudes):
                 return None
             sizes = [float(np.max(np.abs(change), initial=0.0)) for change in first]
@@ -650,8 +675,14 @@ class _Problem:
                     measured = response(index, scales[index], affected)
                     if measured is not None and measured[0] == 0 and len(self.curves) > 1:
                         # A shared parameter may act only through links on other spectra.
-                        affected = self.curves
-                        measured = response(index, scales[index], affected)
+                        if usable is None:
+                            usable = all(0 < magnitude_of(curve) < math.inf for curve in self.curves)
+                        if not usable:
+                            continue
+                        linked = curves_linked_to(index)
+                        if any(curve is not owner for curve in linked):
+                            affected = linked
+                            measured = response(index, scales[index], affected)
                     if measured is not None and measured[0] >= RESPONSE:
                         self._responsive.add(path)
                     if measured is None or not measured[1] or measured[0] >= RESPONSE:
@@ -669,6 +700,8 @@ class _Problem:
                             scales[index] = step * RESPONSE / measured[0]
                             self.negligible[index] = abs(vector[index]) < RESPONSE * scales[index]
                             break
+        except FitCancelled:
+            raise
         except Exception:
             # User code may fail in any way near an undefined start; the solver
             # then reports it with the usual message.
