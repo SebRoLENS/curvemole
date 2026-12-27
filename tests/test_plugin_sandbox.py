@@ -970,6 +970,54 @@ def test_signals_need_the_subprocess_permission(box):
             child.terminate()
 
 
+@pytest.mark.skipif(not hasattr(os, "pidfd_open"), reason="Linux process descriptors")
+def test_signals_through_process_descriptors_need_the_subprocess_permission(box):
+    import _signal
+    import signal
+
+    plugin_sandbox.install()
+    # Code that runs later, outside a scope, is recognised from the call stack.
+    source = box.outside / "later.py"
+    source.write_text("def send(function, *args):\n    return function(*args)\n")
+    namespace = {}
+    exec(compile(source.read_text(), str(source), "exec"), namespace)
+    with subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"]) as child:
+        descriptor = os.pidfd_open(child.pid)
+        try:
+            for send in (signal.pidfd_send_signal, _signal.pidfd_send_signal):
+                with plugin_scope("p", ()):
+                    send(descriptor, 0)
+                    with pytest.raises(PluginPermissionError, match="'subprocess' permission"):
+                        send(descriptor, signal.SIGTERM)
+                register_code_root("p", (source,), ())
+                try:
+                    with pytest.raises(PluginPermissionError, match="'subprocess' permission"):
+                        namespace["send"](send, descriptor, signal.SIGTERM)
+                finally:
+                    unregister_code_root("p")
+            assert child.poll() is None
+            with plugin_scope("p", ("subprocess",)):
+                signal.pidfd_send_signal(descriptor, signal.SIGTERM)
+        finally:
+            os.close(descriptor)
+            child.kill()
+
+
+def test_ending_a_windows_process_needs_the_subprocess_permission():
+    # Popen.terminate and os.kill end a process with this call on Windows.
+    plugin_sandbox.install()
+    with plugin_scope("p", ()), pytest.raises(PluginPermissionError, match="'subprocess' permission"):
+        sys.audit("_winapi.TerminateProcess", 1, 1)
+    with plugin_scope("p", ("subprocess",)):
+        sys.audit("_winapi.TerminateProcess", 1, 1)
+
+
+def test_the_sandbox_file_itself_is_never_the_responsible_code():
+    for name in (plugin_sandbox.__file__, "curvemole/core/plugin_sandbox.py", "curvemole\\core\\plugin_sandbox.py"):
+        assert plugin_sandbox._classify_file(name, ()) is None
+    assert plugin_sandbox._classify_file("curvemole/core/data.py", ()) is not None
+
+
 @pytest.mark.parametrize("event", ["winreg.CreateKey", "winreg.SetValue", "winreg.DeleteKey", "winreg.DeleteValue"])
 def test_registry_changes_need_write_files(event):
     plugin_sandbox.install()
