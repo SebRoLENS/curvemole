@@ -7567,15 +7567,17 @@ lock and `save_project` does not itself honor another process's lock: coordinate
 shared-file writes. `load_fitmodel` retains IDs and links; retarget links or use
 `Project.copy_fit` when applying to a different curve.
 
-`curvemole.core.workflow` exports `load_workflow(path) -> dict`,
-`validate_workflow(value) -> list[str]`,
-`run_workflow(path, *, trust_plugins=None, registry=None) -> WorkflowOutcome`,
+`curvemole.core.workflow` exports `load_workflow(path, *, content=None) -> dict`,
+`validate_workflow(value, *, registry=None) -> list[str]`,
+`run_workflow(path, *, trust_plugins=None, registry=None, content=None) -> WorkflowOutcome`,
 `dump_workflow(project, path) -> Path`. Current dumping emits workflow schema 3;
 new YAML keys require schema 3 so older software rejects them instead
 of ignoring processing stages. Outcome fields are `project`, `result`,
 `outputs`. Since 1.2.0 it also has `imported_files: list[Path]` and
-`warnings: list[str]`, both defaulting to empty lists so the original three-field
-constructor remains valid. Relative paths resolve against the YAML directory. Dumping references
+`warnings: list[str]`, and since 1.7.2 `comparisons`, `series_summary` and
+`failed_candidates` (the `compare_models` section); all have defaults, so the original
+three-field constructor remains valid. `content` is the file's content when the caller
+already read it. Relative paths resolve against the YAML directory. Dumping references
 source imports/models; it does not embed arbitrary transformed current data or
 all project state. Since 1.1.0, dumps include saved `curve_ids`, which the loader
 maps to newly imported curve IDs in model selectors and `${...}` references.
@@ -8836,7 +8838,8 @@ An automatic background added by `preprocess.background` (without `subtract`) be
 to every candidate model, as it does to the curve's own model, so all of them describe
 the same data. Do not list another background for it in the candidates.
 
-A candidate that cannot be fitted, or does not converge, on a curve is left out of
+A candidate that cannot be fitted (for example because a start value lies outside its own
+bounds), or does not converge, on a curve is left out of
 that curve's comparison; the fit, the other candidates and the exports are kept.
 It is reported in `warnings` and `failed_candidates`, and in `output` as a row that is
 not compared, and `run` ends with exit code 4. `run --json` adds `model_comparison`

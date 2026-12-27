@@ -185,6 +185,30 @@ def test_a_failed_candidate_keeps_the_fit_and_is_reported(scans, monkeypatch, ca
     assert payload["success"] is True and len(payload["failed_candidates"]) == 3
 
 
+def test_a_candidate_with_an_impossible_start_value_keeps_the_fit_and_exports(scans, capsys):
+    from curvemole import cli
+
+    recipe = write(scans, {
+        "imports": imports(1), "models": [{"curves": "all", "components": [CONSTANT, gaussian()]}],
+        "fit": {"mode": "independent"},
+        "compare_models": {"output": "table.csv", "candidates": [
+            {"name": "good", "components": [CONSTANT, gaussian()]},
+            {"name": "bad", "components": [CONSTANT, {
+                "function": "gaussian", "parameters": {"center": 5},
+                "constraints": {"sigma": {"minimum": 5, "maximum": 6}}}]}]},
+        "export": {"project": "out.fitproj", "bundle": "bundle"}})
+    outcome = run_workflow(recipe)
+    assert outcome.result.success and (scans / "out.fitproj").exists() and any((scans / "bundle").iterdir())
+    (failure,) = outcome.failed_candidates
+    assert failure["candidate"] == "bad" and "sigma" in failure["message"]
+    assert [row.name for row in outcome.comparisons[0].rows] == ["good"]
+    assert "bad" in (scans / "table.csv").read_text(encoding="utf-8")
+    text = recipe.read_text(encoding="utf-8").replace("bundle: bundle", "bundle: second")
+    recipe.write_text(text, encoding="utf-8")
+    assert cli.main(["run", str(recipe)]) == cli.EXIT_FIT
+    capsys.readouterr()
+
+
 def test_every_candidate_can_fail_without_losing_the_project(scans):
     empty_range = {"imports": imports(1), "preprocess": [{"fit_ranges": [[4.99, 4.995]]}],
                    "compare_models": comparison(), "export": {"project": "out.fitproj"}}
