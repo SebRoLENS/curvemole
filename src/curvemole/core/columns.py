@@ -32,6 +32,7 @@ def compile_column_formula(formula: str, target: str) -> SafeExpression:
 
 
 def evaluate_columns(formula, target, x, y, columns, labels, axes):
+    """Apply one recorded column formula; ``columns`` is updated in place."""
     destination = axes.get(target, target)
     if target not in {"x", "y"} and destination not in columns:
         raise DataValidationError(_("Column {column!r} is unavailable in this spectrum.").format(
@@ -45,7 +46,7 @@ def evaluate_columns(formula, target, x, y, columns, labels, axes):
         raise DataValidationError(_("Unavailable column(s): {columns}.").format(
             columns=", ".join(sorted(missing))))
     with np.errstate(all="ignore"):
-        result = np.asarray(expression.evaluate(environment, references), dtype=np.float64)
+        result = np.asarray(expression.evaluate(environment, references, recorded_step=True), dtype=np.float64)
     if result.ndim == 0:
         result = np.full(len(x), float(result))
     if result.shape != x.shape:

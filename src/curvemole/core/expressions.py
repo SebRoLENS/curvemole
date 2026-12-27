@@ -220,7 +220,16 @@ class SafeExpression:
         self,
         variables: Mapping[str, Any] | None = None,
         references: Mapping[str, Any] | None = None,
+        *,
+        recorded_step: bool = False,
     ) -> Any:
+        """Value of the expression.
+
+        ``recorded_step`` is for the transformations of a curve, which must give the
+        data they were recorded with: before version 1.7.2, a surplus array argument
+        was overwritten with the result of the call, and later terms or columns used
+        it. New formulas cannot have one (see :meth:`check_argument_counts`).
+        """
         environment: dict[str, Any] = dict(_CONSTANTS)
         environment.update(variables or {})
         reference_values = references or {}
@@ -229,7 +238,7 @@ class SafeExpression:
                 raise ExpressionError(_("Unknown parameter reference: {path}").format(path=path))
             environment[internal] = reference_values[path]
         try:
-            return _Interpreter(environment).visit(self._tree.body)
+            return _Interpreter(environment, numpy_out=recorded_step).visit(self._tree.body)
         except ExpressionError:
             raise
         except Exception as exc:
@@ -276,8 +285,9 @@ class _Validator(ast.NodeVisitor):
 
 
 class _Interpreter(ast.NodeVisitor):
-    def __init__(self, environment: Mapping[str, Any]) -> None:
+    def __init__(self, environment: Mapping[str, Any], *, numpy_out: bool = False) -> None:
         self.environment = environment
+        self.numpy_out = numpy_out
         self.remaining_elements = MAX_EVALUATION_ELEMENTS
 
     def visit(self, node):
@@ -348,11 +358,13 @@ class _Interpreter(ast.NodeVisitor):
         self._check_broadcast(values)
         expected = _ARGUMENT_COUNTS[node.func.id]
         if len(values) == expected + 1 and isinstance(values[-1], np.ndarray):
+            if self.numpy_out:
+                return function(*values[:-1], out=values[-1])
             # A saved formula whose surplus argument NumPy took for ``out``. Its
             # value never depended on that argument: keep the value, not the
             # overwriting of the caller's data.
             values.pop()
-        if len(values) != expected:
+        if len(values) > expected:
             raise _argument_count_error(node.func.id, len(values))
         return function(*values)
 

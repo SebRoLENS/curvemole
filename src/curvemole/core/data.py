@@ -280,7 +280,7 @@ class Transformation:
                 raise DataValidationError(_("Custom formula target must be x or y."))
             source = x_new if axis == "x" else y_new
             with np.errstate(all="ignore"):
-                values = SafeExpression.compile(formula).evaluate({axis: source})
+                values = SafeExpression.compile(formula).evaluate({axis: source}, recorded_step=True)
             result = np.asarray(values, dtype=np.float64)
             if result.ndim == 0:
                 result = np.full(len(x_new), float(result), dtype=np.float64)

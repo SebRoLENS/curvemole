@@ -37,11 +37,12 @@ def test_new_custom_formulas_and_functions_are_rejected():
         formula_definition("f", "F", "a*x", derived_formulas={"d": "maximum(a)"}, strict=True)
 
 
-def test_saved_formula_still_opens_with_the_same_value_and_leaves_the_data_alone():
+def test_saved_formula_still_opens_with_the_data_it_was_recorded_with():
     target = curve()
     target.apply_transformation(Transformation("column_formula", {"target": "x", "formula": "minimum(x, 2, y)"}))
     np.testing.assert_array_equal(target.x, np.minimum(X, 2))
-    np.testing.assert_array_equal(target.y, 10 * X)
+    # 1.7.1 overwrote Y here. The step was recorded, seen and perhaps fitted with it.
+    np.testing.assert_array_equal(target.y, np.minimum(X, 2))
     x = X.copy()
     definition = formula_definition("f", "F", "a*maximum(x, 2, x)")
     np.testing.assert_array_equal(definition.evaluate(x, {"a": 2.0}), 2 * np.maximum(X, 2))
