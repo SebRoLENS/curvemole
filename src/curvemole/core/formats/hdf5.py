@@ -525,7 +525,9 @@ def _read_handle(handle: Any, table: str | None, *, matlab: bool = False) -> For
                 if not matlab and np.asarray(handle.attrs[key]).size <= 16}
     metadata["dataset"] = table
     frame = _generic_frame(handle, kind, datasets, notes)
-    axes = proposed_axes({str(name): frame[name].to_numpy() for name in frame}) if kind == "vectors" else None
+    axes = None
+    if kind == "vectors" and not matlab:
+        axes = proposed_axes({str(name): frame[name].to_numpy() for name in frame})
     return FormatResult(frame=frame, metadata=metadata, tables=names, table=table, proposed_axes=axes,
                         warnings=notes.info, data_warnings=notes.data)
 

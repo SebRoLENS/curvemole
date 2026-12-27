@@ -842,12 +842,19 @@ signs and Fortran `D` exponents are read. When nothing in the table settles the 
 for example when every value looks like `1,000`, CurveMole uses the proposed separator and
 **warns you** with both readings (1 or 1000): if the choice is wrong, change **Decimal**
 in the import window. The same warning appears when a single value such as `1,5` makes the
-whole column decimal although all the others look like thousands (`1,000`, `2,000`). Cells
+whole column decimal although all the others look like thousands (`1,000`, `2,000`), and
+when `1,234` is read as 1234 only because other columns have decimal points. Cells
 that contradict the rest of the column are treated as missing and reported, never guessed.
 
-In a table separated by blanks, a row with fewer values than the other rows does not show
-which value is missing. Only its first value is imported; the others become missing points
-and a warning lists the rows. Export with tabs, commas or semicolons to keep them.
+In a table separated by blanks, a row with fewer values than the other rows keeps them: the
+last columns are left empty and a warning lists the rows. If a wider gap shows that an inner
+value is missing, blanks do not tell which one: only the first value of that row is imported,
+again with a warning. Tabs, commas or semicolons avoid the problem.
+
+A blank between digits separates columns whenever that explains every row: `100 829,5` is two
+columns. If tab-separated rows such as `1 234<TAB>5` can be read both ways and no column names
+settle it, they are split at every blank and a warning tells you to choose the tab delimiter
+if the blank groups thousands.
 
 #### Instrument and data-container formats
 
@@ -879,8 +886,9 @@ What happens after detection:
   2-D dataset, and every group of equally long 1-D datasets, is a table whose
   columns you map like a text file. Such a group does not say which dataset is X:
   when the first one is neither in order nor named like an axis (HDF5 lists
-  `counts` before `wavelength`), CurveMole proposes an increasing or decreasing one
-  and warns; the same holds for NumPy, MATLAB and NetCDF arrays. Excel sheets use exactly the same header and
+  `counts` before `wavelength`), CurveMole proposes an ordered one with a name such
+  as energy, wavelength, wavenumber, frequency, 2theta, x or q, and warns; the same
+  holds for NetCDF. NumPy and MATLAB arrays keep the order in which they were saved. Excel sheets use exactly the same header and
   ignored-rows controls as text files. HDF5 values kept in other files (virtual
   datasets, external raw storage, external links) are read only when those files
   are in the folder of the opened file or below it; others are refused.

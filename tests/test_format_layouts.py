@@ -394,6 +394,37 @@ def test_short_rows_of_a_blank_separated_table_do_not_shift_columns(tmp_path):
     assert non_numeric_summary([curve]) is None
 
 
+def test_short_rows_without_an_inner_gap_keep_their_values(tmp_path):
+    path = tmp_path / "short.txt"
+    x = np.linspace(1, 200, 40)
+
+    def read(row, **columns):
+        path.write_text("a b c d\n".replace("d", "" if columns.pop("three", False) else "d")
+                        + "\n".join(row(i, v) for i, v in enumerate(x)) + "\n")
+        return import_file(path, ColumnMapping(x=0, y=[1]))[0]
+
+    def short(i, v, extra, full):
+        return f"{v:.3f} {2 * v:.3f}" + (extra if full else "")
+
+    def aligned(i, v, extra, full):
+        return f"{v:8.3f} {2 * v:8.3f}" + (extra if full else "")
+
+    for make in (short, aligned):
+        for three, extra, full in (
+                (False, " 7.5 8.5", lambda i: i < 25),  # A second, shorter spectrum.
+                (True, " 1", lambda i: i in (0, 30)),  # A flag on a few rows.
+                (True, " 0.1", lambda i: i < 10),  # Uncertainties at the beginning only.
+                (True, " 0.1", lambda i: i != 20)):  # One value missing at the end of its row.
+            curve = read(lambda i, v, make=make, extra=extra, full=full: make(i, v, extra, full(i)), three=three)
+            np.testing.assert_allclose(curve.y, 2 * x, atol=1e-3)
+            assert "last column" in non_numeric_summary([curve])
+    # An aligned table shows the missing inner cell: nothing is invented.
+    curve = read(lambda i, v: f"{v:8.3f} " + (" " * 8 if i == 20 else f"{2 * v:8.3f}") + "    0.25", three=True)
+    assert np.flatnonzero(np.isnan(curve.y)).tolist() == [20]
+    imported = curve.metadata["import"]
+    assert len(imported["data_warnings"]) == 1 and imported["data_warnings"][0] not in imported["warnings"]
+
+
 def test_text_that_is_not_utf8_is_read_as_cp1252(tmp_path):
     text = "Länge (µm)\tIntensität\n" + "".join(f"{i}\t{i * i}\n" for i in range(5))
     for encoding, expected in (("cp1252", "cp1252"), ("utf-8", "utf-8-sig"), ("utf-8-sig", "utf-8-sig")):
@@ -420,33 +451,119 @@ def test_lone_decimal_comma_among_apparent_thousands_is_reported(tmp_path):
         assert non_numeric_summary([read(cells)]) is None
 
 
-@pytest.mark.parametrize("kind", ["npz", "h5", "mat"])
-def test_containers_propose_a_monotonic_column_as_x(tmp_path, kind):
+def _arrays(tmp_path, kind, **arrays):
+    path = tmp_path / f"arrays.{kind}"
+    if kind == "npz":
+        np.savez(path, **arrays)
+    elif kind == "mat":
+        pytest.importorskip("scipy.io").savemat(path, arrays)
+    else:
+        path.unlink(missing_ok=True)
+        with pytest.importorskip("h5py").File(path, "w") as handle:
+            for key, values in arrays.items():
+                handle[key] = values
+    return path
+
+
+def test_hdf5_vectors_propose_the_column_named_like_an_axis_as_x(tmp_path):
     x, y = np.linspace(400, 409, 10), np.array([1., 5, 2, 8, 3, 9, 4, 7, 6, 0])
-
-    def write(name, **arrays):
-        path = tmp_path / f"{name}.{kind}"
-        if kind == "npz":
-            np.savez(path, **arrays)
-        elif kind == "mat":
-            pytest.importorskip("scipy.io").savemat(path, arrays)
-        else:
-            with pytest.importorskip("h5py").File(path, "w") as handle:
-                for key, values in arrays.items():
-                    handle[key] = values
-        return path
-
-    path = write("swapped", counts=y, wavelength=x)
-    curve = curves(path)[0]
+    curve = curves(_arrays(tmp_path, "h5", counts=y, wavelength=x))[0]
     np.testing.assert_array_equal(curve.x, x)
     np.testing.assert_array_equal(curve.y, y)
-    assert "wavelength" in non_numeric_summary([curve])
-    # A usable first column, or no better one, keeps the order of the file.
-    for name, arrays in (("plain", {"a": x, "b": y}), ("none", {"a": y, "b": y[::-1]}),
-                         ("both", {"a": x, "wavelength": x + 1})):
-        curve = curves(write(name, **arrays))[0]
-        np.testing.assert_array_equal(curve.x, arrays["a"])
-        assert non_numeric_summary([curve]) is None
-    # Two possible axes: the known name wins.
-    curve = curves(write("named", counts=y, row=np.arange(10.), energy=x))[0]
+    assert non_numeric_summary([curve]).count("wavelength") == 1
+    imported = curve.metadata["import"]
+    assert not set(imported["warnings"]) & set(imported["data_warnings"])
+    # Only a recognised name counts, not the first ordered column.
+    curve = curves(_arrays(tmp_path, "h5", counts=y, index=np.arange(10.), energy=x))[0]
     np.testing.assert_array_equal(curve.x, x)
+
+
+@pytest.mark.parametrize(("kind", "names"), [
+    ("npz", ("counts", "wavelength")), ("mat", ("counts", "wavelength")),  # In the order chosen by the user.
+    ("mat", ("V", "t")), ("h5", ("field", "moment", "point")), ("h5", ("bias", "current", "time")),
+    ("h5", ("counts", "index"))])
+def test_vectors_keep_their_order_without_clear_evidence(tmp_path, kind, names):
+    values = [np.array([1., 5, 2, 8, 3, 9, 4, 7, 6, 0]), np.arange(10.), np.arange(10.) * 2]
+    curve = curves(_arrays(tmp_path, kind, **dict(zip(names, values, strict=False))))[0]
+    np.testing.assert_array_equal(curve.x, values[0])
+    np.testing.assert_array_equal(curve.y, values[1])
+    assert non_numeric_summary([curve]) is None
+
+
+def test_ordered_first_vector_may_have_repeated_and_missing_values(tmp_path):
+    position = np.array([1., 1, 2, 2, 3, 4, 4, 5, 6, np.nan])
+    curve = curves(_arrays(tmp_path, "h5", a=position, energy=np.arange(10.)))[0]
+    np.testing.assert_array_equal(curve.x, position)
+
+
+@pytest.mark.parametrize("rows, expected", [
+    ("100 829,5\n101 830,4\n102 128,1", ([100, 101, 102], [829.5, 830.4, 128.1])),
+    ("400,25 829,29\n401,25 830,41", ([400.25, 401.25], [829.29, 830.41])),
+    ("10,04 300\n10,08 451\n10,12 999", ([10.04, 10.08, 10.12], [300, 451, 999]))])
+@pytest.mark.parametrize("header", ["", "x y\n"])
+def test_blank_before_three_digits_separates_columns(tmp_path, rows, expected, header):
+    path = tmp_path / "blank.txt"
+    path.write_text(header + rows + "\n")
+    curve = curves(path)[0]
+    np.testing.assert_array_equal((curve.x, curve.y), expected)
+    assert non_numeric_summary([curve]) is None
+
+
+_NUMBERS = {"integer": lambda v: str(int(v)), "point": lambda v: f"{v:.2f}",
+            "comma": lambda v: f"{v:.2f}".replace(".", ",")}
+
+
+@pytest.mark.parametrize("separator", [" ", "   ", "\t", ";", ","])
+@pytest.mark.parametrize("y_kind", _NUMBERS)
+@pytest.mark.parametrize("x_kind", _NUMBERS)
+def test_delimiter_of_every_number_style_and_length(tmp_path, x_kind, y_kind, separator):
+    if separator == "," and "comma" in (x_kind, y_kind):
+        pytest.skip("not a readable table")
+    path = tmp_path / "table.txt"
+    for x_digits in range(1, 6):
+        for y_digits in range(1, 6):
+            for columns in (2, 3, 4):
+                x = np.array([10 ** (x_digits - 1) + i + (.25 if x_kind != "integer" else 0) for i in range(6)])
+                y = np.array([min(10 ** (y_digits - 1) * (1.13 + i), 10 ** y_digits - 1) for i in range(6)])
+                y = np.floor(y) if y_kind == "integer" else np.round(y, 2)
+                rows = [separator.join([_NUMBERS[x_kind](a), *[_NUMBERS[y_kind](b)] * (columns - 1)])
+                        for a, b in zip(x, y, strict=True)]
+                for header in ([], [separator.join("abcd"[:columns])]):
+                    path.write_text("\n".join(header + rows) + "\n")
+                    config = detect_config(path)
+                    curve = import_file(path, ColumnMapping(x=0, y=[columns - 1]), config)[0]
+                    np.testing.assert_allclose((curve.x, curve.y), (x, y), rtol=1e-12, err_msg=rows[0])
+
+
+def test_blank_groups_between_tabs(tmp_path):
+    path = tmp_path / "tab.txt"
+    # Rows of different length, or the column names, show that blanks group thousands.
+    path.write_text("998,5\t5\n999,5\t6\n1 000,5\t7\n1 001,5\t8\n")
+    np.testing.assert_array_equal(curves(path)[0].x, [998.5, 999.5, 1000.5, 1001.5])
+    path.write_text("x\ty\n1 234\t5\n1 235\t6\n")
+    np.testing.assert_array_equal(curves(path)[0].x, [1234, 1235])
+    # Otherwise the columns stay separated at every blank, with a warning.
+    path.write_text("1 234\t5\n2 345\t6\n")
+    curve = curves(path)[0]
+    np.testing.assert_array_equal((curve.x, curve.y), ([1, 2], [234, 345]))
+    assert "'1 234'" in non_numeric_summary([curve])
+
+
+def test_quoted_decimal_commas_are_not_a_header(tmp_path):
+    path = tmp_path / "quoted.csv"
+    path.write_text("\n".join(f'"{i},5","{2 * i},25"' for i in range(10)) + "\n")
+    curve = curves(path)[0]
+    np.testing.assert_array_equal((curve.x, curve.y), (np.arange(10) + .5, 2 * np.arange(10) + .25))
+    path.write_text('x,y\n"0,5","0,25"\n"1,5","1,25"\n')
+    curve = curves(path)[0]
+    assert (curve.x_label, len(curve)) == ("x", 2)
+
+
+def test_thousands_inferred_from_another_column_are_reported(tmp_path):
+    path = tmp_path / "mixed.txt"
+    path.write_text("400.5\t1,234\n401.5\t12,345\n")
+    curve = curves(path)[0]
+    np.testing.assert_array_equal(curve.y, [1234, 12345])
+    assert "'1,234'" in non_numeric_summary([curve])
+    path.write_text("400.5\t1,234.5\n401.5\t12,345\n")
+    assert non_numeric_summary([curves(path)[0]]) is None

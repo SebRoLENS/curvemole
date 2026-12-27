@@ -230,6 +230,14 @@ def format_default_mapping(frame: pd.DataFrame) -> ColumnMapping | None:
     return ColumnMapping(spectra=mappings)
 
 
+def proposed_mapping(frame: pd.DataFrame) -> ColumnMapping | None:
+    """The mapping the import window starts from; None for the first two columns."""
+    if (mapping := format_default_mapping(frame)) is not None:
+        return mapping
+    axes = (frame.attrs.get("format") or {}).get("proposed_axes")
+    return ColumnMapping(x=axes[0], y=[axes[1]]) if axes else None
+
+
 def default_mapping(path: str | Path, config: ImportConfig | None = None) -> tuple[ColumnMapping, ImportConfig]:
     """Mapping for unattended imports: every spectrum of a format, else columns 1 and 2.
 
@@ -355,7 +363,11 @@ def _detect_text_config(source: Path) -> ImportConfig:
             else "."
         )
         first = _split(candidate_lines[0], delimiter)
-        header = any(not _is_number(value, decimal) for value in first)
+        if delimiter == ",":
+            # Quoted cells may have a decimal comma: "0,5","0,25" is a data row.
+            first = next(csv.reader([candidate_lines[0]]))
+        header = not any(all(_is_number(value, separator) for value in first)
+                         for separator in {decimal, "," if delimiter == "," else decimal})
         return ImportConfig(delimiter=delimiter, decimal=decimal, header=header, encoding=encoding)
 
     numeric_lines = [
@@ -363,7 +375,9 @@ def _detect_text_config(source: Path) -> ImportConfig:
         for _index, line in indexed_lines[data_position : data_position + 20]
         if _looks_like_numeric_row(line)
     ]
-    delimiter = _detect_delimiter(numeric_lines, source.suffix.lower())
+    names = (indexed_lines[data_position - 1][1] if data_position > 0 else
+             _strip_comment(comments[max(comments)], ("#", ";", "%", "!")) if comments else None)
+    delimiter = _detect_delimiter(numeric_lines, source.suffix.lower(), names)
     first_index, first_data_line = indexed_lines[data_position]
     # Between commas a decimal comma needs quotes: numeric_columns() finds those.
     decimal = "." if delimiter == "," else _detect_decimal(source, encoding, first_index, numeric_lines, delimiter)
@@ -509,7 +523,8 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
         sample_grid = (
             frame.attrs.get("sample_grid") if x_name == "Wavelength [nm]" and y_name != x_name else None
         )
-        curve_warnings = list(warnings)
+        table_warnings = list(frame.attrs.get("data_warnings", []))
+        curve_warnings = [message for message in warnings if message not in table_warnings]
         spectrum_info = format_spectra.get(y_name)
         kept_rows = None
         if padded:
@@ -567,12 +582,11 @@ def _curves_from_frame(source: Path, mapping: ColumnMapping, selected: ImportCon
             instrument = {**format_info.get("metadata", {}), **spectrum_info.get("metadata", {})}
         elif format_info:
             instrument = dict(format_info.get("metadata", {}))
-        data_warnings = [*format_info.get("data_warnings", []), *frame.attrs.get("data_warnings", [])]
+        data_warnings = [*format_info.get("data_warnings", []), *table_warnings]
         if format_info.get("proposed_axes") == (x_name, y_name):
             message = _("The file does not say which array is X: '{x}' was used, because '{first}' is not "
                         "in increasing or decreasing order. Check the axes.").format(x=x_name, first=frame.columns[0])
             data_warnings.append(message)
-            curve_warnings.append(message)
         curve = Curve(
             name=(str(y_name) if selected.header else f"Y — column {frame.columns.get_loc(y_name) + 1}")
             if mapping.as_separated_files or mapping.spectra else source.stem,
@@ -741,7 +755,7 @@ def _read_frame(
                     (_split(line, None) if separator == r"\s+" else re.split(separator, line.strip())
                      for line in filtered))
             expected = len(next(rows))
-            short: list[int] = []
+            short: list[int] = []  # Data rows (from 0) with fewer cells than the first line.
             for number, fields in enumerate(rows, 2):
                 if len(fields) < expected:
                     short.append(number - 1 - int(bool(config.header)))
@@ -750,6 +764,25 @@ def _read_frame(
                         _("Table row {number} has more fields ({fields}) than declared columns ({expected}).").format(
                             number=number, fields=len(fields), expected=expected)
                     )
+            messages = []
+            if separator == r"\s+":
+                filtered.seek(0)
+                body = islice(filtered, int(bool(config.header)), None)
+                if (example := _blank_groups_example([line.rstrip("\n") for line in islice(body, 20)])):
+                    messages.append(_(
+                        "The blank in '{text}' was read as a column separator, but it could also group thousands. "
+                        "In that case choose the tab as delimiter.").format(text=example))
+                filtered.seek(0)
+                body = islice(filtered, int(bool(config.header)), None)
+                rows_read = count - int(bool(config.header))
+                # When every row is short the header has extra words, and nothing is missing.
+                if expected > 2 and 0 < len(short) < rows_read - int(not config.header):
+                    shifted = _rows_with_inner_gap(body, short) if 2 * len(short) <= rows_read else []
+                    messages += _short_row_messages(sorted(set(short) - set(shifted)), shifted)
+                else:
+                    shifted = []
+            else:
+                shifted = []
             filtered.seek(0)
             # The C parser is ~30x faster; it supports single-character
             # separators and runs of whitespace. Other patterns need Python.
@@ -779,19 +812,11 @@ def _read_frame(
     )
 
     warnings: list[str] = []
-    if separator == r"\s+" and frame.shape[1] > 2 and 0 < len(short) < len(frame) - int(not config.header):
-        # Blanks cannot show which cell is empty: "3    0.3" would shift sigma into Y.
-        # When every row is short the header has extra words, and nothing is missing.
-        frame.iloc[short, 1:] = ""
-        shown = ", ".join(str(row + 1) for row in short[:5]) + (", …" if len(short) > 5 else "")
-        message = ngettext(
-            "{count} row has fewer values than the table has columns, and blanks do not show which one is "
-            "missing: only its first value was imported (data row {rows}).",
-            "{count} rows have fewer values than the table has columns, and blanks do not show which ones are "
-            "missing: only their first value was imported (data rows {rows}).", len(short)).format(
-                count=len(short), rows=shown)
-        frame.attrs["data_warnings"] = [message]
-        warnings.append(message)
+    if shifted:
+        frame.iloc[shifted, 1:] = ""
+    if messages:
+        frame.attrs["data_warnings"] = messages
+        warnings.extend(messages)
     if config.skip_rows:
         warnings.append(ngettext("Ignored {count} leading row(s).", "Ignored {count} leading row(s).",
                                  config.skip_rows).format(count=config.skip_rows))
@@ -799,6 +824,63 @@ def _read_frame(
         warnings.append(ngettext("Ignored {count} comment line(s).", "Ignored {count} comment line(s).",
                                  comments).format(count=comments))
     return frame, warnings
+
+
+def _rows_with_inner_gap(body: Iterable[str], short: list[int]) -> list[int]:
+    """The short rows of a blank-separated table whose blanks show a missing inner cell.
+
+    A wider gap than in the complete rows ("3    0.3" for "3 30 0.3") hides a
+    missing cell, but not which one. In tables with aligned columns the number must
+    also stand outside its column: a gap widens there for shorter numbers too.
+    Rows without such a gap only lack their last cells.
+    """
+    cell = re.compile(r"[^ \t\r\n\f\v]+")
+    wanted = set(short)
+    complete: list[list[tuple[int, int]]] = []
+    candidates: list[tuple[int, list[tuple[int, int]]]] = []
+    for row, line in enumerate(body):
+        if row in wanted:
+            candidates.append((row, [match.span() for match in cell.finditer(line)]))
+        elif len(complete) < 10_000:
+            complete.append([match.span() for match in cell.finditer(line)])
+
+    def gaps(spans):
+        return [start - end for (start, _stop), end in zip(spans, [0, *(stop for _start, stop in spans)], strict=False)]
+
+    columns = [(min(start for start, _stop in column), max(stop for _start, stop in column))
+               for column in zip(*complete, strict=False)]
+    known = [gaps(spans) for spans in complete]
+    widest = [max(column) for column in zip(*known, strict=False)]
+    single = all(gap == 1 for row in known for gap in row[1:])
+    result = []
+    for row, spans in candidates:
+        for index, ((start, stop), gap) in enumerate(zip(spans, gaps(spans), strict=True)):
+            first, last = columns[index]
+            if gap > widest[index] and ((single and index > 0) or stop <= first or start >= last):
+                result.append(row)
+                break
+    return result
+
+
+def _short_row_messages(kept: list[int], shifted: list[int]) -> list[str]:
+    def listed(rows):
+        return ", ".join(str(row + 1) for row in rows[:5]) + (", …" if len(rows) > 5 else "")
+
+    messages = []
+    if shifted:
+        messages.append(ngettext(
+            "{count} row has fewer values than the table has columns, and blanks do not show which one is "
+            "missing: only its first value was imported (data row {rows}).",
+            "{count} rows have fewer values than the table has columns, and blanks do not show which ones are "
+            "missing: only their first value was imported (data rows {rows}).", len(shifted)).format(
+                count=len(shifted), rows=listed(shifted)))
+    if kept:
+        messages.append(ngettext(
+            "{count} row has fewer values than the table has columns: its last columns were left empty "
+            "(data row {rows}).",
+            "{count} rows have fewer values than the table has columns: their last columns were left empty "
+            "(data rows {rows}).", len(kept)).format(count=len(kept), rows=listed(kept)))
+    return messages
 
 
 def _column_name(frame: pd.DataFrame, column: str | int | None) -> str:
@@ -954,10 +1036,36 @@ def _first_numeric_data_position(indexed_lines: list[tuple[int, str]]) -> int | 
     return None
 
 
-def _detect_delimiter(lines: list[str], suffix: str = "") -> str | None:
+def _blank_groups_example(lines: list[str]) -> str:
+    """A cell such as ``1 234`` when tab-separated rows are also complete rows of a
+    blank-separated table (``1 234<TAB>5``), else ``""``."""
+    tabbed = [_data_fields(line, "\t") for line in lines]
+    blank = [_split(line, None) for line in lines]
+    if (not lines or len(tabbed[0]) < 2 or len({len(row) for row in tabbed}) > 1
+            or len({len(row) for row in blank}) > 1
+            or not all(_numeric_fields(row) for row in [*tabbed, *blank])):
+        return ""
+    return next((cell.strip() for row in tabbed for cell in row if " " in cell.strip()), "")
+
+
+def _detect_delimiter(lines: list[str], suffix: str = "", names: str | None = None) -> str | None:
+    """The delimiter of numeric rows; ``names`` is the line before them, if any."""
     if suffix == ".tsv":
         return "\t"
 
+    # "100 829,5" is two columns, not "100 829" and "5": a blank inside a cell is
+    # evidence for the comma only when nothing else explains the rows.
+    delimiter = _scored_delimiter(lines, blank_groups=False)
+    if delimiter in {"\t", None} and _blank_groups_example(lines):
+        # "1 234<TAB>5" can be two columns or three. Only the column names can tell;
+        # without them the rows are split at every blank, and _read_frame() warns.
+        tabbed, blank = len(_data_fields(lines[0], "\t")), len(_split(lines[0], None))
+        named = names is not None and len(_split(names, "\t")) == tabbed and len(_split(names, None)) != blank
+        return "\t" if named else None
+    return delimiter
+
+
+def _scored_delimiter(lines: list[str], *, blank_groups: bool) -> str | None:
     best_delimiter: str | None = None
     best_score = (-1, -1, -1)
     for delimiter in (",", ";", "\t", "|", None):
@@ -973,6 +1081,8 @@ def _detect_delimiter(lines: list[str], suffix: str = "") -> str | None:
         full_numeric_rows = 0
         numeric_fields = 0
         for row in consistent:
+            if delimiter == "," and not blank_groups and any(" " in value.strip() for value in row):
+                continue
             dot_numeric = sum(_is_number(value, ".") for value in row)
             comma_numeric = sum(_is_number(value, ",") for value in row)
             row_numeric = max(dot_numeric, comma_numeric)
@@ -987,6 +1097,8 @@ def _detect_delimiter(lines: list[str], suffix: str = "") -> str | None:
 
     if best_score[0] > 0:
         return best_delimiter
+    if not blank_groups:
+        return _scored_delimiter(lines, blank_groups=True)
 
     sample = "\n".join(lines[:20])
     try:
