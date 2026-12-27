@@ -21,7 +21,14 @@ from curvemole.core.formats.base import (
     suffix_matches,
     zip_names,
 )
-from curvemole.core.formats.containers import array_tables, table_result, unpacked, unpacked_message
+from curvemole.core.formats.containers import (
+    VECTORS,
+    array_tables,
+    proposed_axes,
+    table_result,
+    unpacked,
+    unpacked_message,
+)
 from curvemole.core.formats.hdf5 import has_signature
 from curvemole.core.formats.registry import register
 from curvemole.i18n import N_, _
@@ -304,6 +311,8 @@ def read_netcdf(path: Path, config: Any = None) -> FormatResult:
         raise TableNotFoundError(_("The NetCDF file has no variable table '{selected}'.").format(selected=selected))
     result = table_result(generic, selected, metadata=metadata, kind="variable", warnings=notes)
     result.tables = names
+    if selected.startswith(VECTORS):
+        result.proposed_axes = proposed_axes(generic[selected])
     return result
 
 
