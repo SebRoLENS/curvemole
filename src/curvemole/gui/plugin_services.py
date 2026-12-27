@@ -520,7 +520,13 @@ class PluginServices:
                 if current.redo_transformations and mine(current.redo_transformations[-1], identity):
                     current.redo_transformation()
                 elif not any(mine(t, identity) for t in current.transformations):
-                    applied[identity] = apply_custom_formula(current, "x", formulas[identity])
+                    # Later steps may hold copies of the first one: always the same operation,
+                    # or Undo would not recognise it and leave X converted.
+                    if identity in applied:
+                        current.apply_transformation(copy.deepcopy(applied[identity]))
+                    else:
+                        applied[identity] = copy.deepcopy(
+                            apply_custom_formula(current, "x", formulas[identity]))
                 restore_ranges(current, ranges[identity][1])
                 label, unit = labels[identity]
                 if label is not None:
