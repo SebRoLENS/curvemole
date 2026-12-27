@@ -5,6 +5,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-27
+
 ### Results worth checking after this update
 
 Saved projects keep their stored numbers. The items below matter when you import, fit, analyse or export again.
@@ -31,7 +33,6 @@ Saved projects keep their stored numbers. The items below matter when you import
 - **Older versions:** CurveMole 1.7.1 cannot open a project that contains a normalisation to the area of an X interval made with 1.7.2 or later, because it would show different values. Projects saved by 1.7.1 open in 1.7.2 with unchanged data.
 - **Profile analysis:** for a fit made by 1.7.1 with L-BFGS-B, simplex or Powell it can ask for a new fit, because 1.7.2 can find a slightly better minimum. Fit again, then run the profile.
 
-<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
 ### Added
 
 - Add one shared set of rules for reading numbers written with commas or points. ([`422d69a3`](https://github.com/SebRoLENS/curvemole/commit/422d69a3a0153780317f386be7cffbf2fa223ec5))
@@ -244,7 +245,6 @@ Saved projects keep their stored numbers. The items below matter when you import
 - Document that weak cosmic rays may now need a lower threshold. ([`11db75c8`](https://github.com/SebRoLENS/curvemole/commit/11db75c882088e10a8eca30e509c85afd069b23d))
 - List the results to check and the behaviour changes of 1.7.2. ([`887bc317`](https://github.com/SebRoLENS/curvemole/commit/887bc317286b84aa37c69243b82174f341c3c43b))
 - Explain that old export folders keep superseded files. ([`fca758a2`](https://github.com/SebRoLENS/curvemole/commit/fca758a27d36f0c914427dad31d2ef220cda5e57))
-<!-- END AUTOMATED CHANGES -->
 
 ## [1.7.1] - 2026-12-21
 

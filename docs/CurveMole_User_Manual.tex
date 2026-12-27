@@ -156,7 +156,7 @@
 
 \clearpairofpagestyles
 \ihead{\textcolor{CurveMoleTeal}{CurveMole User Manual}}
-\ohead{Version 1.7.1}
+\ohead{Version 1.7.2}
 \cfoot{\pagemark}
 \renewcommand*{\chapterpagestyle}{scrheadings}
 
@@ -175,7 +175,7 @@
     \vspace{1.5cm}
     {\sffamily\bfseries\fontsize{30}{35}\selectfont\color{CurveMoleTeal}\@title\par}
     \vspace{0.45cm}
-    {\sffamily\Large\color{CurveMoleGrey}Version 1.7.1\par}
+    {\sffamily\Large\color{CurveMoleGrey}Version 1.7.2\par}
     \vspace{0.55cm}
     {\color{CurveMoleGold}\rule{0.58\textwidth}{1.5pt}\par}
     \vfill
@@ -200,9 +200,9 @@
   \apptocmd{\@title}{\par {\large #1 \par}}{}{}
 }
 \makeatother
-\subtitle{Version 1.7.1}
+\subtitle{Version 1.7.2}
 \author{Sebastiano Romi}
-\date{Updated for CurveMole 1.7.1}
+\date{Updated for CurveMole 1.7.2}
 
 \begin{document}
 \maketitle
@@ -215,12 +215,12 @@
 }
 CurveMole is a desktop-first, scriptable application for fitting
 one-dimensional scientific curves. The stable API baseline is CurveMole
-1.7.1 Stable. This release edition documents the released scientific
+1.7.2 Stable. This release edition documents the released scientific
 engine and application. The Markdown file is the authoritative source.
 The LaTeX source and PDF edition are generated automatically from it and
 must carry the same version number.
 
-\textbf{Stable edition for CurveMole 1.7.1.} This release includes the
+\textbf{Stable edition for CurveMole 1.7.2.} This release includes the
 workflow features documented in Appendices F/G and the scientific and
 data-integrity corrections summarized in Appendices I/J. Earlier
 executables can differ; keep the matching manual and automation
@@ -570,8 +570,8 @@ In a terminal opened in the download directory:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.7.1{-}linux{-}x86\_64.AppImage}
-\ExtensionTok{./CurveMole{-}1.7.1{-}linux{-}x86\_64.AppImage}
+\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.7.2{-}linux{-}x86\_64.AppImage}
+\ExtensionTok{./CurveMole{-}1.7.2{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -579,7 +579,7 @@ If the system cannot mount AppImages through FUSE, use extraction mode:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.7.1{-}linux{-}x86\_64.AppImage}
+\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.7.2{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -623,7 +623,7 @@ On macOS:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.7.1{-}macos{-}arm64.dmg}
+\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.7.2{-}macos{-}arm64.dmg}
 \end{Highlighting}
 \end{Shaded}
 
@@ -631,7 +631,7 @@ On Windows PowerShell:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{1}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
+\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{2}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
 \end{Highlighting}
 \end{Shaded}
 
@@ -648,7 +648,7 @@ Use an isolated environment. From a downloaded wheel:
 \begin{Highlighting}[]
 \ExtensionTok{python3}\NormalTok{ {-}m venv \textasciitilde{}/.venv/curvemole}
 \BuiltInTok{source}\NormalTok{ \textasciitilde{}/.venv/curvemole/bin/activate}
-\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.7.1{-}py3{-}none{-}any.whl}
+\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.7.2{-}py3{-}none{-}any.whl}
 \ExtensionTok{curvemole}\NormalTok{ gui}
 \end{Highlighting}
 \end{Shaded}
@@ -659,7 +659,7 @@ On Windows PowerShell, activation is:
 \begin{Highlighting}[]
 \NormalTok{py {-}m venv }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole}
 \NormalTok{\& }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole\textbackslash{}Scripts\textbackslash{}Activate.}\FunctionTok{ps1}
-\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{1}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
+\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{2}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
 \NormalTok{curvemole gui}
 \end{Highlighting}
 \end{Shaded}
@@ -1016,7 +1016,7 @@ The left dock contains a search field and a tree with \textbf{Visible},
 \item
   Double-click an editable name, or right-click and choose
   \textbf{Rename data\ldots{}} or \textbf{Rename series\ldots{}}. Series
-  names must remain unique.
+  names must remain unique. A rename supports Undo/Redo.
 \item
   Select one or more series headers and choose \textbf{Delete
   series\ldots{}} or \textbf{Delete selected series\ldots{}}. If any
@@ -1050,6 +1050,8 @@ The left dock contains a search field and a tree with \textbf{Visible},
   palettes. The operation is a single Undo/Redo step.
 \item
   Use the search field to filter curves by name without removing them.
+  The filter stays active while you edit or import data, until you clear
+  the field.
 \end{itemize}
 
 Curve states are:
@@ -1142,15 +1144,21 @@ waterfall offsets.
 
 The compact coordinate readout displays the pointer position on one
 line. Hover over it to see the full values and the nearest finite point
-from the active curve. Overlay and Waterfall views use adaptive
-peak-preserving downsampling and clip drawing to the visible range for
-dense spectra. Single view keeps the full display resolution. Descending
-x arrays may be reversed only in the temporary display copy so that fast
-clipping remains available. Fitting, project storage, and numeric export
-use full-resolution data, rather than that display copy. Fits use
-current transformed observations with the selected masks and fit ranges;
-numeric exports can optionally keep only unmasked rows. Projects retain
-immutable originals as well as reversible transformations.
+from the active curve.
+
+In every display mode, a spectrum with many more samples than the plot
+has pixels is drawn from a selection of its samples. Each pixel column
+of the plot, as displayed (also on logarithmic axes and with a variable
+step), keeps its first, lowest, highest and last sample, so peaks,
+isolated outliers and sparse regions are always visible in the Lines and
+Points styles; nothing is averaged or moved. Zoom in to see every
+sample. Descending x arrays may be reversed only in the temporary
+display copy so that fast clipping remains available. Fitting, project
+storage, and numeric export use full-resolution data, rather than that
+display copy. Fits use current transformed observations with the
+selected masks and fit ranges; numeric exports can optionally keep only
+unmasked rows. Projects retain immutable originals as well as reversible
+transformations.
 
 Model functions initially receive names such as \textbf{Voigt1},
 \textbf{Voigt2}, and \textbf{Gaussian1}. Right-click a function and
@@ -1466,13 +1474,19 @@ Choose \textbf{View \textgreater{} Language}:
 
 The new language is used the next time you start CurveMole. Standard Qt
 dialogs (file choosers, buttons) follow the same language. The language
-never changes numbers: `.' remains the decimal separator, and projects,
-exported tables, reports, YAML workflows and the command-line interface
-stay identical whatever language the interface uses. Method explanations
-shown inside CurveMole are translated; this manual is available in
-English only. The environment variable \texttt{CURVEMOLE\_LANGUAGE} (for
-example \texttt{CURVEMOLE\_LANGUAGE=en}) overrides the setting for one
-session.
+never changes numbers: `.' remains the decimal separator shown, and
+projects, exported tables, reports, YAML workflows and the command-line
+interface stay identical whatever language the interface uses. Method
+explanations shown inside CurveMole are translated; this manual is
+available in English only. The environment variable
+\texttt{CURVEMOLE\_LANGUAGE} (for example
+\texttt{CURVEMOLE\_LANGUAGE=en}) overrides the setting for one session.
+
+When you type a number, both \texttt{1.5} and \texttt{1,5} are accepted,
+as are exponents (\texttt{1e-3}) and grouped digits (\texttt{1\ 234,5}).
+\texttt{1,234} is refused, because it may mean 1.234 or 1234: write one
+or the other. When a text is not one clear number, or is outside the
+allowed range, the field returns to its previous value and says why.
 
 To improve a translation or add a language, see
 \href{translations.md}{docs/translations.md}: translations are edited on
@@ -1513,6 +1527,34 @@ CurveMole detects common delimiters:
 It also proposes decimal point or decimal comma and whether the first
 data row is a header. Always inspect the preview before accepting the
 mapping.
+
+The decimal separator is decided from the whole table, not only from its
+first rows, and each column can correct it: \texttt{0,125} or
+\texttt{1,5} can only contain a decimal comma, \texttt{1,234.5} only a
+thousands comma. Thousands groups (\texttt{1,234.5}, \texttt{1.234,5},
+\texttt{1\ 234,5}), Unicode minus signs and Fortran \texttt{D} exponents
+are read. When nothing in the table settles the question, for example
+when every value looks like \texttt{1,000}, CurveMole uses the proposed
+separator and \textbf{warns you} with both readings (1 or 1000): if the
+choice is wrong, change \textbf{Decimal} in the import window. The same
+warning appears when a single value such as \texttt{1,5} makes the whole
+column decimal although all the others look like thousands
+(\texttt{1,000}, \texttt{2,000}), and when \texttt{1,234} is read as
+1234 only because other columns have decimal points. Cells that
+contradict the rest of the column are treated as missing and reported,
+never guessed.
+
+In a table separated by blanks, a row with fewer values than the other
+rows keeps them: the last columns are left empty and a warning lists the
+rows. If a wider gap shows that an inner value is missing, blanks do not
+tell which one: only the first value of that row is imported, again with
+a warning. Tabs, commas or semicolons avoid the problem.
+
+A blank between digits separates columns whenever that explains every
+row: \texttt{100\ 829,5} is two columns. If tab-separated rows such as
+\texttt{1\ 234\textless{}TAB\textgreater{}5} can be read both ways and
+no column names settle it, they are split at every blank and a warning
+tells you to choose the tab delimiter if the blank groups thousands.
 
 \hypertarget{instrument-and-data-container-formats}{%
 \subsection{Instrument and data-container
@@ -1556,11 +1598,24 @@ What happens after detection:
   become one spectrum per row, \texttt{*\_errors} datasets become
   \texttt{sigma\_y}). For generic HDF5 files every numeric 2-D dataset,
   and every group of equally long 1-D datasets, is a table whose columns
-  you map like a text file. Excel sheets use exactly the same header and
-  ignored-rows controls as text files. HDF5 values kept in other files
-  (virtual datasets, external raw storage, external links) are read only
-  when those files are in the folder of the opened file or below it;
-  others are refused.
+  you map like a text file. Such a group does not say which dataset is
+  X: when the first one is neither in order nor named like an axis (HDF5
+  lists \texttt{counts} before \texttt{wavelength}), CurveMole proposes
+  an ordered one with a name such as energy, wavelength, wavenumber,
+  frequency, 2theta, x or q, and warns; the same holds for NetCDF. NumPy
+  and MATLAB arrays keep the order in which they were saved. Excel
+  sheets use exactly the same header and ignored-rows controls as text
+  files. HDF5 values kept in other files (virtual datasets, external raw
+  storage, external links) are read only when those files are in the
+  folder of the opened file or below it; others are refused. Packed
+  values are converted: the NetCDF attributes \texttt{scale\_factor} and
+  \texttt{add\_offset} (\texttt{stored\ ×\ scale\ +\ offset}, NetCDF-3
+  and NetCDF-4/HDF5 alike), the NeXus fields
+  \texttt{\textless{}signal\textgreater{}\_scaling\_factor} and
+  \texttt{\textless{}signal\textgreater{}\_offset}
+  (\texttt{(stored\ +\ offset)\ ×\ factor}), and
+  \texttt{\_FillValue}/\texttt{missing\_value}, which become missing
+  points. The import details list the attributes applied.
 \item
   \textbf{Text-based instrument exports} (JCAMP-DX, LabSpec, WITec,
   Ocean Optics, Cary, FLS, RAS, GSAS, XYE, CHI, VAMAS) can still be
@@ -1971,9 +2026,11 @@ XRD\strut
 \end{minipage} & \begin{minipage}[t]{0.14\columnwidth}\raggedright
 \texttt{.gsa}, \texttt{.gss}, \texttt{.fxye}, \texttt{.gsas}\strut
 \end{minipage} & \begin{minipage}[t]{0.14\columnwidth}\raggedright
-BANK CONS STD, ESD and FXYE (constant-wavelength, centidegrees)\strut
+BANK CONS/CONST STD, ESD and FXYE (constant-wavelength,
+centidegrees)\strut
 \end{minipage} & \begin{minipage}[t]{0.14\columnwidth}\raggedright
-title, bank, style; uncertainties (ESD, or √counts for STD)\strut
+title, bank, style; uncertainties (ESD, or √(counts/counters) for
+STD)\strut
 \end{minipage} & \begin{minipage}[t]{0.14\columnwidth}\raggedright
 documented\strut
 \end{minipage}\tabularnewline
@@ -1984,7 +2041,8 @@ XRD\strut
 \end{minipage} & \begin{minipage}[t]{0.14\columnwidth}\raggedright
 \texttt{.xrdml}\strut
 \end{minipage} & \begin{minipage}[t]{0.14\columnwidth}\raggedright
-XRDML 1.0-2.x (start/end and listed positions; several scans)\strut
+XRDML 1.0-2.x (start/end and listed positions; several scans); raw
+\texttt{counts} × attenuation factors\strut
 \end{minipage} & \begin{minipage}[t]{0.14\columnwidth}\raggedright
 wavelengths (Kα1, Kα2, Kβ, ratio), anode, sample, comment, author,
 counting time, start time\strut
@@ -2052,7 +2110,9 @@ encoding}\label{comments-blank-lines-and-encoding}}
 Blank lines are ignored. Lines whose first non-space character is
 \texttt{\#}, \texttt{;}, \texttt{\%}, or \texttt{!} are treated as
 comments by the default importer. UTF-8 with an optional byte order mark
-is the default encoding.
+is the default encoding; a file that is not valid UTF-8 is read as
+Western Windows text (cp1252), so that names such as
+\texttt{Länge\ (µm)} stay readable.
 
 CurveMole also detects leading instrument metadata or preamble lines
 before the rectangular table. \textbf{Ignore first rows} shows the
@@ -2177,9 +2237,9 @@ supplied errors at their original confidence.
 The spectrum preview below the numeric table updates as you change X/Y
 columns, uncertainty mappings, delimiter, decimal separator, header or
 skipped rows. It plots the complete file, reusing the main graph's
-peak-preserving downsampling and clipping rules. Parsed data are cached
+extreme-preserving reduction and clipping rules. Parsed data are cached
 while changing columns. Descending X is reversed for display;
-nonmonotonic X is not clipped/downsampled. The view bounds always come
+nonmonotonic X is not clipped or reduced. The view bounds always come
 from full-resolution finite X/Y pairs. With no selected Y or an invalid
 mapping, the preview clears and explains the problem. For batch import,
 it previews the file named in the mapping dialog.
@@ -2192,13 +2252,22 @@ in this batch} reuses the first file's parsing and column mapping.
 Enable it only if all files truly share a layout. CurveMole does not
 silently guess a new mapping for an incompatible file in the same batch.
 
-Separated-spectrum mappings reuse column positions, so files with the
-same layout can have different headers. Each spectrum keeps the Y name
-from its own file. Ordinary batch mappings continue to use the selected
-column names.
+If you keep the spectra proposed for an instrument format, every file of
+the batch uses its own spectra, so a file with more spectra or another
+column layout is imported completely and correctly. An edited instrument
+mapping is reused only for files with the same kinds of columns;
+CurveMole reopens the dialog for the others. In text tables, separated
+spectra are matched by column name. When only the headers were renamed
+and the layout is the same, the column positions are used, so each
+spectrum keeps the name found in its own file; if a column moved or the
+number of columns differs, CurveMole asks. Columns that a later file has
+in addition to the first one are listed in a warning. Ordinary batch
+mappings use the selected column names.
 
-Files are imported in natural filename order: \texttt{scan\_2} precedes
-\texttt{scan\_10}, regardless of the order returned by the file chooser.
+Files are imported in natural filename order, as in workflows:
+\texttt{scan\_2} precedes \texttt{scan\_10}, and names starting with a
+digit precede names starting with a letter, regardless of the order
+returned by the file chooser.
 
 \hypertarget{calibrated-spe-files}{%
 \subsection{Calibrated SPE files}\label{calibrated-spe-files}}
@@ -2255,9 +2324,10 @@ operation. Failed files appear in the log; correct them or the settings
 and choose \textbf{Retry failed files}. Imports wait while fitting, a
 desktop automation or a modal dialog is active. Closing the monitor
 panel leaves it running; choose \textbf{Stop} or \textbf{File
-\textgreater{} Stop automatic import} to stop. Changing projects ends
-the session, and reopening CurveMole does not start monitoring
-automatically.
+\textgreater{} Stop automatic import} to stop. If the folder disappears
+(unplugged drive, network share), the log says so and the import resumes
+when it is back. Changing projects ends the session, and reopening
+CurveMole does not start monitoring automatically.
 
 \hypertarget{invalid-numeric-cells}{%
 \section{6.5 Invalid numeric cells}\label{invalid-numeric-cells}}
@@ -2396,7 +2466,9 @@ transferred point masks.
 
 A graphical mask action is placed on the application Undo stack. Press
 \textbf{Ctrl+Z} to undo it or \textbf{Ctrl+Y} to redo it. The project
-also stores mask arrays and numeric mask intervals.
+also stores mask arrays and numeric mask intervals. A mask that changes
+no data point, for example a range outside the data, leaves the fit
+current.
 
 Fits, including Quick Fit and sequential fitting, also support
 Undo/Redo. Undo restores the pre-fit models, parameter values, fit
@@ -2405,7 +2477,9 @@ without running the solver again. Cancelled or failed worker operations
 restore the previous state. The Undo stack retains the latest 20
 operations (fits and other edits combined); input data arrays are not
 duplicated for fit history. Undo/Redo are disabled while a worker is
-running.
+running. Undoing a fit or a removal keeps the uncertainty analyses run
+later on other spectra. An analysis of the undone fit itself is
+withdrawn with it and returns with Redo.
 
 Quick Fit is available before opening Fit\ldots: its first run uses the
 default independent-fit settings on the selected curves, falling back to
@@ -2527,14 +2601,28 @@ uncertainty analyses requiring the data noise model are unavailable on
 the normalized data. Dividing by zero and normalizing a zero or invalid
 signal are rejected.
 
+When an operation changes X (shift, scale or formula), the fit ranges
+and mask ranges follow it, so they keep selecting the same points; Undo
+restores them. If that is not possible, for example because the formula
+folds the axis, the ranges are kept and a warning asks you to set them
+again. Model parameters are not converted: if the spectrum has a model,
+a warning reminds you to check positions, widths and limits before
+fitting.
+
 \hypertarget{more-normalisations}{%
 \subsection{More normalisations}\label{more-normalisations}}
 
 All of them use every finite point, including masked ones, and propagate
 the Y uncertainties at first order (exactly for symmetric errors); the
-result has correlated errors. Min-max and SNV also subtract a
-data-dependent offset; the rows that define the scale (minimum and
-maximum, or the reference point) get zero error.
+result has correlated errors. The area of an interval is the trapezoidal
+area between exactly the two limits, with Y interpolated linearly at
+both of them. Steps recorded by versions before 1.7.2 integrated from
+the first to the last point inside the interval; saved projects keep
+that result until you apply the operation again. Version 1.7.1 refuses
+to open a project with a step of this kind recorded by version 1.7.2 or
+later, because it would show different values. Min-max and SNV also
+subtract a data-dependent offset; the rows that define the scale
+(minimum and maximum, or the reference point) get zero error.
 
 \hypertarget{normalise-to-a-value-or-peak-at-x}{%
 \subsubsection{Normalise to a value or peak at
@@ -2702,6 +2790,11 @@ weights) are propagated exactly, and the results are marked as having
 \textbf{correlated} Y errors, because neighbouring points now share the
 same measurements. Fits of such data report point estimates, but
 covariance-based uncertainties and information criteria are not offered.
+A Savitzky-Golay window needs more distinct X values than the polynomial
+order; with too many repeated X values the operation is refused. A
+derivative has the unit of Y divided by the unit of X (squared for the
+second derivative), but the Y label and unit of the spectrum are not
+changed: edit them before exporting.
 
 \begin{quote}
 \textbf{Fit raw data.} Smoothing broadens peaks and biases fitted
@@ -2733,6 +2826,13 @@ spectrum (points outside a spectrum's own range stay empty). There is no
 X crop: use masks or fit ranges to restrict fits. The new spectra record
 their origin (operation, parameters, source spectra, time and CurveMole
 version) in their metadata.
+
+Masked points are left out of averages, sums and resampling, so a masked
+spike does not come back in the new spectrum. A mean uses the other
+spectra at that X; a sum is empty there. Resampling and interpolation
+never bridge a masked gap: the grid points inside it stay empty. The
+origin record states how many masked points were left out. Fit ranges
+have no effect on these operations.
 
 Interpolation (here and in curve-to-curve arithmetic) needs one Y per X:
 when a spectrum repeats an X value, only the first of those points is
@@ -3165,7 +3265,11 @@ scale-aware perturbations and Richardson extrapolation. For
 \texttt{z=y**3}, the audited tiny-value example now agrees with
 \texttt{sigma\_z=abs(3*y**2)*sigma\_y}. Propagation remains a
 first-order local approximation; input correlations and uncertainties in
-other columns are not jointly propagated.
+other columns are not jointly propagated. Formula steps saved by
+versions before 1.7.2 keep the errors they were recorded with. In those,
+the error of a value far smaller than its own uncertainty could be wrong
+or zero when the formula adds a large constant (\texttt{y\ +\ 100} with
+y = 1e-10); undo the formula and apply it again to correct it.
 
 \textbf{Load formula} and \textbf{Save formula} appear side by side
 below the expression. \textbf{Save formula} is always available in
@@ -3210,8 +3314,9 @@ previously stored axes, exposed as \texttt{c1\ (X)} and
 \section{7.6 Curve-to-curve
 calculations}\label{curve-to-curve-calculations}}
 
-The calculator can add, subtract, multiply, or divide by another curve.
-The operand is aligned to the target x grid by:
+No operand is chosen in advance, and the panel warns when it is also a
+spectrum to change. The calculator can add, subtract, multiply, or
+divide by another curve. The operand is aligned to the target x grid by:
 
 \begin{itemize}
 \tightlist
@@ -3223,16 +3328,17 @@ The operand is aligned to the target x grid by:
   cubic spline interpolation.
 \end{itemize}
 
-The operand uses its unmasked points with finite X and Y. A point whose
-Y error is zero, negative or missing (or whose inverse-variance weight
-is zero) keeps its measured value; its propagated error becomes unknown
-(missing), so that row is not used by fits that rely on data errors. The
-same rule applies to Combine spectra (except the weighted mean, which
-leaves such points out) and to resampling. Without extrapolation,
-out-of-range values become missing and are excluded from later fits.
-With extrapolation, linear interpolation extends the first or last
-segment. Nearest neighbor uses the closest endpoint. Cubic interpolation
-requires four distinct usable X values.
+The operand uses its unmasked points with finite X and Y, inside and
+outside its fit ranges. A point whose Y error is zero, negative or
+missing (or whose inverse-variance weight is zero) keeps its measured
+value; its propagated error becomes unknown (missing), so that row is
+not used by fits that rely on data errors. The same rule applies to
+Combine spectra (except the weighted mean, which leaves such points out)
+and to resampling. Without extrapolation, out-of-range values become
+missing and are excluded from later fits. With extrapolation, linear
+interpolation extends the first or last segment. Nearest neighbor uses
+the closest endpoint. Cubic interpolation requires four distinct usable
+X values.
 
 Available Y uncertainties from both spectra propagate at first order.
 This assumes independent errors between the two spectra and between the
@@ -3255,9 +3361,11 @@ action is also integrated with application Undo.
 \section{7.8 Worksheet}\label{worksheet}}
 
 The Worksheet is a read-only inspection view. It shows up to 100,000
-rows for the active curve with columns for x, y, \texttt{sigma\_y},
-weight, and mask state. It is not a spreadsheet editor and does not
-modify source arrays.
+rows for the active curve with columns for x, y, \texttt{sigma\_x} (only
+for data with X uncertainties), \texttt{sigma\_y}, weight, and mask
+state. Data imported with confidence-interval errors show the lower and
+upper error and their confidence level instead of \texttt{sigma\_y}. It
+is not a spreadsheet editor and does not modify source arrays.
 
 \hypertarget{editing-individual-data-points}{%
 \section{7.9 Editing individual data
@@ -3347,11 +3455,12 @@ The same dialog can apply the operation to every eligible spectrum,
 using the enabled functions already marked as background in each model.
 \textbf{Data \textgreater{} Revert background\ldots{}} lists only
 spectra changed by this dedicated subtraction command and restores the
-selected ones, including the relevant function states. \textbf{View
-options \textgreater{} Background \textgreater{} Remove fitted
-background in this view} instead removes the enabled marked background
-only from the plot; it never changes curve arrays, fit inputs, or
-exported values.
+selected ones, including the relevant function states. A spectrum is
+shown as fitted afterwards only if its recorded fit matches the restored
+data and model. \textbf{View options \textgreater{} Background
+\textgreater{} Remove fitted background in this view} instead removes
+the enabled marked background only from the plot; it never changes curve
+arrays, fit inputs, or exported values.
 
 The \textbf{View options (display only)} toolbar button opens a menu
 with \textbf{Current spectrum} and \textbf{All spectra} scopes. The menu
@@ -3490,10 +3599,13 @@ evaluations are rejected by the fitter.
 \section{8.2 Built-in peak
 parameterization}\label{built-in-peak-parameterization}}
 
-Every built-in peak uses signed integrated \texttt{area}, not peak
-height, as its intensity parameter. Negative areas produce negative
-peaks. This common parameterization makes areas comparable between
-different line shapes.
+The four peaks in this section (Gaussian, Lorentzian, Voigt and
+pseudo-Voigt) use signed integrated \texttt{area}, not peak height, as
+their intensity parameter. Negative areas produce negative peaks. This
+common parameterization makes areas comparable between line shapes. Most
+peaks of section 8.3a do the same; Breit-Wigner-Fano, Fano and
+Doniach-Šunjić use a height or amplitude instead, because their area is
+not finite.
 
 \hypertarget{gaussian}{%
 \subsection{Gaussian}\label{gaussian}}
@@ -3597,14 +3709,17 @@ Calculator when scientifically appropriate.
 \hypertarget{cubic-spline}{%
 \subsection{Cubic spline}\label{cubic-spline}}
 
-Spline x nodes are metadata, rather than optimizer parameters. Their y
-values (\texttt{y0}, \texttt{y1}, and so on) are normal parameters that
-may be fitted, fixed, bounded, or linked. Two nodes produce a straight
-line. Three or more nodes produce a natural cubic spline. Outside the
-node range the spline continues as a straight line with the slope at the
-end node, as a natural spline does (its curvature is zero there), in
-both cases. Versions before 1.7.1 extended the end cubic (three or more
-nodes) or held the end value (two nodes).
+When you add a spline, separate the x nodes with semicolons
+(\texttt{0;\ 2,5;\ 10}); a comma inside a number is a decimal comma, and
+lists that could be read in two ways are refused. Spline x nodes are
+metadata, rather than optimizer parameters. Their y values (\texttt{y0},
+\texttt{y1}, and so on) are normal parameters that may be fitted, fixed,
+bounded, or linked. Two nodes produce a straight line. Three or more
+nodes produce a natural cubic spline. Outside the node range the spline
+continues as a straight line with the slope at the end node, as a
+natural spline does (its curvature is zero there), in both cases.
+Versions before 1.7.1 extended the end cubic (three or more nodes) or
+held the end value (two nodes).
 
 New graphically placed spline y nodes are fixed by default so an
 intentionally drawn baseline does not move when fitting begins. Uncheck
@@ -4679,9 +4794,11 @@ amplitude.
 \begin{itemize}
 \tightlist
 \item
-  \texttt{amplitude}: Height of the alpha = 0 Lorentzian limit.
+  \texttt{amplitude}: Height of the alpha = 0 Lorentzian limit (the
+  maximum is higher).
 \item
-  \texttt{center}: Line position.
+  \texttt{center}: Line position; for alpha \textgreater{} 0 the maximum
+  lies at slightly higher x.
 \item
   \texttt{gamma}: Lifetime half width.
 \item
@@ -4696,6 +4813,12 @@ amplitude.
 \item
   The tail extends to higher x (binding-energy axis). For a
   kinetic-energy axis, reverse the axis.
+\item
+  With alpha = 0.1 the maximum lies 0.08 gamma above center and is 1.06
+  times amplitude; with alpha = 0.2, 0.18 gamma and 1.13 times.
+\item
+  The FWHM is searched within 200 gamma of center; above alpha of about
+  0.8 the upper half-maximum lies beyond it and no FWHM is reported.
 \end{itemize}
 
 \textbf{References}
@@ -5595,7 +5718,7 @@ Backgrounds \& baselines, Growth \& other, Custom \& plugins). Type to
 filter by name, alias, keyword or category, for example \texttt{xps},
 \texttt{raman}, \texttt{asym} or \texttt{decay}; the arrow keys move
 through the matches. In the toolbar picker, a click selects the function
-and \textbf{Enter} or a double click selects it and adds it at once.
+and closes the picker; \textbf{Enter} selects it and adds it at once.
 
 Click the star beside a function to add it to \textbf{Favourites}, shown
 at the top together with the five \textbf{Recently used} functions. The
@@ -5756,6 +5879,20 @@ starts with two distinct x positions and adapts its degree as points are
 added or removed. Cubic spline requires at least two distinct x
 positions.
 
+Points are read where you see them. When the model has a background and
+it is shown in the plot, a function that is added to the model is drawn
+on top of it: clicking points on the data therefore gives the function
+that, together with the background, passes through them. A subtracted
+function hangs from the background in the same way. With the background
+removed from the view, and for functions marked \textbf{Background} or
+used as a factor or convolution kernel, points are the function's own
+values. The saved points are always the function's own values, so
+projects from earlier versions are unchanged; only where the points are
+drawn differs. (Up to 1.7.1 the background was not taken into account,
+and points clicked on the data gave a function that was too high by the
+background.) If the background cannot be evaluated at the position you
+click, the point is refused with a message.
+
 The placement bar offers \textbf{Add points}, \textbf{Delete points} and
 \textbf{Move points}. Delete points removes the point you click;
 clicking empty space does nothing. Move points lets you click and drag a
@@ -5859,8 +5996,14 @@ a point in x and y. For a spline, unlock that node's y parameter:
 dragging also updates its stored x position and keeps nodes sorted. For
 other functions, at least one parameter must be free; CurveMole refines
 those free values against the moved control points while retaining fixed
-and linked values. Each completed drag is undoable. Exact numeric
-parameter edits are available in the table.
+and linked values. Handles are drawn on the curve they edit, on top of
+the background when it is shown, and follow linked parameters; a drag
+that a fixed or linked parameter does not allow puts the handle back.
+Dragging a handle of a background that was already subtracted
+recalculates that subtraction with the new function, like \textbf{Edit
+function points}: the data and the function change together and one
+\textbf{Undo} restores both. Each completed drag is undoable. Exact
+numeric parameter edits are available in the table.
 
 For normal peak centre/width handles, fixed values cannot normally be
 changed by a drag. Hold \textbf{Ctrl} while dragging to change the
@@ -6023,20 +6166,38 @@ Options:
   next to wide gaps, that penalty becomes badly conditioned and the
   baseline can miss the data by far more than the noise. Resample such
   spectra to a uniform grid (see \emph{Combining spectra and
-  resampling}) before estimating the background.
+  resampling}) before estimating the background. Rows that share an X
+  value count as repeated measurements of the same baseline point.
 \item
   \textbf{Let fits adjust a scale factor} and \textbf{Let fits adjust an
   offset}. The background shape stays frozen; these make the
   \texttt{scale} and \texttt{offset} parameters free in fits.
 \item
   \textbf{Replace the existing automatic background}. An automatic
-  background that has not been subtracted is updated in place (it keeps
-  its name and enabled state) instead of adding another one.
+  background that has not been subtracted is updated in place instead of
+  adding another one. It keeps its enabled state and, if you renamed it,
+  its name. Its scale and offset restart from 1 and 0, so the model
+  shows exactly the previewed curve; a later fit adjusts them again.
 \item
   \textbf{Apply to} this spectrum, the selected spectra or the whole
   series. Each spectrum gets its own estimate with the same parameters,
   as one \textbf{Undo} step.
 \end{itemize}
+
+The estimate always describes the whole background of the data. When the
+model already contains another active background, the dialog and the
+notification say so: disable or delete one of them, otherwise the
+baseline is counted twice.
+
+An estimate that needs checking is reported in the dialog and in the
+message after adding it, and in the output of a workflow: arPLS that
+ignored a large part or one end of the spectrum, a Shirley background
+that did not converge or whose step goes against the energy scale, or
+three-parameter Tougaard constants that form a narrow resonance. A
+Shirley background that leaves the range of the data is refused.
+Choosing the three-parameter cross-section in the dialog fills in the
+published constants for polymers (B = 434, C = 551, D = 436 eV²) unless
+you have typed your own.
 
 \textbf{Add background} adds a model function called \emph{Automatic
 background} (for example ``arPLS background'') marked as background. It
@@ -6056,9 +6217,10 @@ If the spectrum's data change after the estimate (X calibration,
 scaling, edited points), the stored curve is interpolated onto the new X
 values and the dialog reports that it was estimated on different data.
 \textbf{Recompute automatic backgrounds} re-runs the stored algorithm on
-the current data of the selected spectra (one Undo step). A background
-that has already been subtracted is not recomputed: revert the
-subtraction first.
+the current data of the selected spectra (one Undo step). If the curve
+changes, a free scale and offset restart from 1 and 0; fixed or linked
+values are kept. A background that has already been subtracted is not
+recomputed: revert the subtraction first.
 
 YAML workflows use the same algorithms through a \texttt{background}
 preprocessing step; see the workflow reference (W7.1). Widths and radii
@@ -6163,7 +6325,7 @@ noise rather than its lower edge.
 \item
   FTIR, NIR and UV-Vis baselines with smooth curvature
 \item
-  A robust default for most smooth backgrounds
+  A good first choice for smooth backgrounds measured with visible noise
 \end{itemize}
 
 \textbf{Avoid when}
@@ -6174,6 +6336,10 @@ noise rather than its lower edge.
   Step-like backgrounds (XPS): use Shirley or Tougaard
 \item
   Very dense, overlapping peaks that leave almost no baseline points
+\item
+  Data with little noise and a strongly curved background: a stiff
+  baseline then ignores real background (a warning is shown); reduce λ
+  or use ALS
 \end{itemize}
 
 \textbf{Parameters}
@@ -6263,6 +6429,9 @@ until the negative residual becomes negligible.
 \item
   Masked points, points outside the fit ranges (when that option is on)
   and missing values do not influence the estimate.
+\item
+  The stopping rule measures the signal from its minimum, so a constant
+  detector offset does not change the result.
 \end{itemize}
 
 \textbf{References}
@@ -6283,8 +6452,9 @@ clipping)}\label{snip-statistics-sensitive-non-linear-iterative-peak-clipping}}
 
 Repeatedly replaces each point by the mean of its neighbours at distance
 p when that mean is lower, for p = 1 \ldots{} half width. Peaks narrower
-than the clipping window are removed; broader structure is kept as
-background.
+than the clipping window are removed. The passes add up: broader
+structure is lowered too, more so with a larger half width or a finer x
+step.
 
 \textbf{Good for}
 
@@ -6292,8 +6462,6 @@ background.
 \tightlist
 \item
   XRF, gamma and other counting spectra with many peaks on a continuum
-\item
-  XRD patterns with an amorphous hump or air-scatter background
 \item
   Fast estimates with a single intuitive width parameter
 \end{itemize}
@@ -6305,6 +6473,11 @@ background.
 \item
   Peaks are broader than the background structure
 \item
+  A broad hump must be kept as background (amorphous XRD halo): use a
+  rolling ball with smoothing
+\item
+  Spectra measured with different x steps are to be compared
+\item
   The background has sharp steps (XPS)
 \end{itemize}
 
@@ -6315,11 +6488,12 @@ background.
 \item
   \texttt{half\_width}: Clipping half-width in x units. Choose about the
   full width of the broadest peak (it is converted to points with the
-  median spacing). (typical: 1 to 3 × the FWHM of the broadest peak)
+  median spacing). (typical: about 1 × the FWHM of the broadest peak)
 \item
   \texttt{lls}: Apply the log-log-square-root transform first. It
   compresses the dynamic range of counting data and is recommended for
-  XRF and gamma spectra. (typical: on for counts)
+  XRF and gamma spectra. It is meant for counts: on normalised or very
+  small values it has almost no effect. (typical: on for counts)
 \item
   \texttt{decreasing}: Run the window from wide to narrow instead of
   narrow to wide (smoother result for noisy data). (typical: off)
@@ -6474,11 +6648,12 @@ intensities at the two window ends. It is iterated until self-consistent
   a few eV above the peak)
 \item
   \texttt{energy\_scale}: `binding' if x is binding energy, `kinetic' if
-  x is kinetic energy. This sets on which side the loss step rises.
-  (typical: binding)
+  x is kinetic energy. It does not change the background, which joins
+  both window ends whatever the scale; it only serves to warn when the
+  step goes the wrong way. (typical: binding)
 \item
   \texttt{average}: Number of points averaged at each window end to
-  reduce noise. (typical: 3 to 10)
+  reduce noise (at most half the window). (typical: 3 to 10)
 \item
   \texttt{max\_iterations}: Maximum Shirley iterations. (typical: 10 to
   50)
@@ -6568,7 +6743,8 @@ D·T²) (3-parameter).
   \texttt{fit\_B}: Choose B so that the background meets the data at the
   far window end. (typical: on)
 \item
-  \texttt{average}: Number of points averaged at each window end.
+  \texttt{average}: Number of points averaged at each window end (at
+  most half the window).
 \end{itemize}
 
 \textbf{Notes}
@@ -6582,6 +6758,11 @@ D·T²) (3-parameter).
   x must be in eV for the default C and D values to apply.
 \item
   With D = 4C the three-parameter form equals the two-parameter form.
+\item
+  The three-parameter form needs C and D that belong together. The
+  initial D = 1 is only a placeholder: with C = 1643 it makes an
+  artificial peak 40.5 eV from the line (a warning is shown). Published
+  sets (B, C, D in eV²): polymers 434, 551, 436; SiO₂ 325, 542, 275.
 \end{itemize}
 
 \textbf{References}
@@ -7081,9 +7262,12 @@ referenced spectrum in the global fit.
 The Fit dialog uses the same \textbf{Active series / All series} scope
 for independent, sequential and global fits, with colored series
 headings. Hidden spectra are excluded from the plan; the sequential
-source chooser follows the same scope. Weights and checkbox choices are
-retained while switching scope. Function selection and
-enabled/background checkboxes are described in Section 5.4.
+source chooser follows the same scope. The dialog opens with \textbf{All
+series} when the selected spectra belong to several series, and tells
+when ticked spectra are hidden. Weights and checkbox choices are
+retained while switching scope. After a fit of the same spectra the
+dialog reopens with its mode, weights and balancing. Function selection
+and enabled/background checkboxes are described in Section 5.4.
 
 The Fit dialog accepts a positive numeric spectrum weight for every
 selected curve. If \(s_j\) is the spectrum weight, all point residuals
@@ -7199,6 +7383,17 @@ Differential Evolution it limits the local refinement;
 generations/population control the global search. Numerical Jacobian
 probes and L-BFGS-B numerical gradients may require additional model
 calls beyond the solver's reported evaluation budget.
+
+When Nelder-Mead, Powell or L-BFGS-B converges, CurveMole finishes with
+a short TRF least-squares refinement that respects the same bounds and
+links. These methods stop on small changes of the objective, which can
+happen several standard errors away from the minimum. The refined point
+is kept only when its objective is not worse; its evaluations are
+included in the reported count and the fit record stores the objective
+before and after it. \texttt{xatol} is relative to each parameter's
+scale (its starting magnitude, or the X range for a position) and
+\texttt{fatol} applies to residuals divided by the data range; neither
+is an absolute value in the units of the data.
 
 An iteration limit of \texttt{0} retains the minimizer's automatic
 limit. An optional Nelder-Mead simplex is a JSON matrix with N+1 rows
@@ -7569,18 +7764,20 @@ cancelled.
 \textbf{Distinct minima.} Multi-start (and basin-hopping) group the
 solutions they find: two solutions are the same minimum when every
 parameter differs by less than \texttt{ms\_cluster\_tolerance} of its
-search interval. \textbf{Fit \textgreater{} Distinct minima of the last
-fit\ldots{}} lists each minimum with its chi-square, the difference from
-the best one, the number of starts that reached it and the parameter
-values. When a clearly different minimum fits as well as the best one,
-with its chi-square difference, divided by the residual variance if the
-noise level was estimated, is below the chi-square quantile of the
-confidence level for one degree of freedom (3.84 at 95 \%), the fit
-reports a warning: the data cannot decide between the solutions (for
-example two peaks exchanging roles). Select a row and \textbf{Apply
-selected minimum} to load its parameter values; Undo restores the
-previous ones. Refit with a local solver to update errors and
-statistics.
+search interval. Solutions that only swap interchangeable functions
+(same type, operator, role and limits, all parameters free, no links)
+count as one minimum. \textbf{Fit \textgreater{} Distinct minima of the
+last fit\ldots{}} lists each minimum with its chi-square, the difference
+from the best one, the number of starts that reached it and the
+parameter values. When a clearly different minimum fits as well as the
+best one, with its chi-square difference, divided by the residual
+variance if the noise level was estimated, is below the chi-square
+quantile of the confidence level for one degree of freedom (3.84 at 95
+\%), the fit reports a warning: the data cannot decide between the
+solutions (for example two overlapping peaks whose areas and widths
+compensate each other). Select a row and \textbf{Apply selected minimum}
+to load its parameter values; Undo restores the previous ones. Refit
+with a local solver to update errors and statistics.
 
 \hypertarget{cancellation-and-failed-fits}{%
 \section{10.7 Cancellation and failed
@@ -7779,7 +7976,9 @@ of every spectrum. The view is a dockable panel like the other tools
 \item
   Rows of an outdated fit, whose data, model or parameter values changed
   after fitting, are greyed: they still show the statistics of the fit
-  as it was recorded. Refit to update them.
+  as it was recorded. Refit to update them. A global-fit row is outdated
+  when any of its spectra is, and is shown with the series of each of
+  them.
 \item
   \textbf{Show} limits the table to the selected series, and
   \textbf{Hide spectra without a fit} removes empty rows.
@@ -7907,7 +8106,8 @@ Free fitted parameters and fitted (unmasked, in-range) points\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 chi2, reduced chi2, R2\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Weighted residual sum of squares, chi2/(N-k), coefficient of
+Weighted residual sum of squares, chi2/(N-k) when the noise level is
+known (blank otherwise, as in the fit statistics), coefficient of
 determination\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
@@ -7959,11 +8159,18 @@ component.
 \textbf{Comparability.} Information criteria are only meaningful for
 models fitted to exactly the same data with the same likelihood.
 Candidates fitted after changing the mask, fit ranges, transformations,
-data errors, the ``use data errors'' choice, the loss, the noise-scale
-treatment (absolute uncertainties versus estimated scale) or the
-spectrum weighting are flagged and not compared; the last column
+data errors, X uncertainties or their treatment (ignore, effective
+variance, ODR), the ``use data errors'' choice, the loss, the
+noise-scale treatment (absolute uncertainties versus estimated scale) or
+the spectrum weighting are flagged and not compared; the last column
 explains the difference. Robust losses and arbitrary point weights have
-no Gaussian likelihood, so their candidates show no AIC/BIC.
+no Gaussian likelihood, so their candidates show no AIC/BIC and no
+F-test. Candidates saved before CurveMole 1.7.2 do not record how they
+treated X uncertainties: they are not compared with a fit that used
+them. With X uncertainties the likelihood is evaluated at the chi-square
+solution, not at its own maximum. In simulations -2 ln L was too high by
+0.1 to 0.9 (at most 2), depending on the model, so do not interpret
+differences below about 2.
 
 \textbf{Nested F-test.} When one candidate contains every function of
 another plus at least one more, the view also reports the
@@ -8345,8 +8552,39 @@ lie in segments of at least two samples. Fixed-count block bootstrap
 defaults to 500 replicas. With Y errors it resamples standardized
 residuals and restores the destination row's noise scale, as in residual
 bootstrap. Enter a block length or choose Automatic. The automatic
-estimate uses the first lag at which the absolute residual
-autocorrelation falls below \(e^{-1}\), subject to practical limits.
+estimate is the rule of Politis and White (2004) with the correction of
+Patton, Politis and White (2009) for the moving and circular block
+bootstrap, limited to \(\min(3\sqrt N, N/3)\) and to the longest
+segment. The length grows as \(N^{1/3}\), as the method requires.
+
+CurveMole 1.7.1 and older used the first lag at which the residual
+autocorrelation falls below \(e^{-1}\). That length does not grow with
+the number of points, so the intervals of correlated residuals stayed
+too narrow. Simulated coverage of 95 \% intervals for the slope of a
+line with autoregressive noise of lag-one correlation \(\rho\) (1000
+data sets, 300 replicas, uncertainty about 1 \%):
+
+\begin{longtable}[]{@{}lllll@{}}
+\toprule
+Points & \(\rho\) & Fit covariance & Old rule & New rule\tabularnewline
+\midrule
+\endhead
+200 & 0 & 0.94 & 0.94 & 0.93\tabularnewline
+200 & 0.5 & 0.74 & 0.80 & 0.88\tabularnewline
+200 & 0.8 & 0.46 & 0.72 & 0.82\tabularnewline
+200 & 0.95 & 0.26 & 0.59 & 0.67\tabularnewline
+1000 & 0 & 0.95 & 0.94 & 0.94\tabularnewline
+1000 & 0.5 & 0.74 & 0.82 & 0.91\tabularnewline
+1000 & 0.8 & 0.47 & 0.76 & 0.90\tabularnewline
+1000 & 0.95 & 0.28 & 0.73 & 0.86\tabularnewline
+\bottomrule
+\end{longtable}
+
+The assessment warns when fewer than 20 blocks fit in the data, because
+no block length then gives reliable intervals: collect a longer trace or
+model the correlated structure. The length and the rule are recorded
+with the analysis. To repeat an older analysis enter its recorded block
+length, or use \texttt{block\_length\_rule="first\_lag"} from Python.
 
 Block resampling is often preferable for spectra or kinetic traces with
 local correlation, but the block length remains a scientific modeling
@@ -8370,10 +8608,14 @@ bootstrap for those cases. Interval arrays ignored with data-error
 weighting disabled do not trigger that restriction. A zero-residual
 baseline without known noise cannot estimate the noise scale and is
 rejected with an explanation. Convolution is evaluated on the full
-regular grid before masked rows are selected. The default grid spans
-approximately three covariance standard errors on either side, or a
-fallback span when no standard error is available, while respecting
-bounds.
+regular grid before masked rows are selected. The default grid spans at
+least three covariance standard errors on either side, and 1.3 times the
+expected half-width of the interval when the confidence level or few
+degrees of freedom need more, or a fallback span when no standard error
+is available, while respecting bounds. A side whose profile is still
+below the cutoff at the end of the automatic range is extended up to
+four times; explicit limits are never extended. X uncertainties enter
+every trial exactly as in the baseline fit.
 
 The default uses 31 grid points. With unknown noise the cutoff uses the
 finite-sample F reference that is exact for an unconstrained linear
@@ -8382,29 +8624,40 @@ materially improves the baseline invalidates the profile and prompts the
 user to refit. At an active parameter bound the scan shows exploratory
 regions and leaves calibrated confidence limits unavailable. The grid
 size, confidence level and lower/upper scan limits can be changed in the
-panel; blank limits select the automatic range, and explicit limits must
-respect parameter bounds. Failed grid points are counted. The desktop
-profile currently requires a single-spectrum baseline; it does not
-profile a global multi-spectrum fit. Profile threshold crossings are
-refined by bracketed refits. \texttt{confidence\_regions} contains every
-connected region detected by the scan. The calibrated \texttt{interval}
-uses the region containing the fitted estimate. An endpoint remains
-unavailable when its threshold crossing lies beyond the scan or next to
-a failed refit. A known physical bound can close a region. Disconnected
-sets are marked \textbf{Critical}. \texttt{warnings} reports incomplete
-scans or unrefined endpoints; inspect every region and extend the scan
-where needed. A finite grid can still miss a narrow remote mode. The
-default Gaussian-location example now agrees with the analytic 95\%
-interval, approximately +/-1.959964 standard errors.
+panel (the limits must contain the fitted value and are cleared when the
+parameter changes); blank limits select the automatic range, and
+explicit limits must respect parameter bounds. Failed grid points are
+counted. The desktop profile currently requires a single-spectrum
+baseline; it does not profile a global multi-spectrum fit. Profile
+threshold crossings are refined by bracketed refits.
+\texttt{confidence\_regions} contains every connected region detected by
+the scan. The calibrated \texttt{interval} uses the region containing
+the fitted estimate. An endpoint remains unavailable when its threshold
+crossing lies beyond the scan or next to a failed refit. A known
+physical bound can close a region. Disconnected sets are marked
+\textbf{Critical}. \texttt{warnings} reports incomplete scans or
+unrefined endpoints; inspect every region and extend the scan where
+needed. A finite grid can still miss a narrow remote mode. The default
+Gaussian-location example now agrees with the analytic 95\% interval,
+approximately +/-1.959964 standard errors.
 
 \hypertarget{reproducibility-and-failed-replicates}{%
 \section{12.5 Reproducibility and failed
 replicates}\label{reproducibility-and-failed-replicates}}
 
-The default seed is 1729 unless changed through programmatic settings.
-Resampling outputs record configuration and up to the first 100 failure
-messages. Do not report an empirical interval without also reporting how
-many replicates completed and failed. Selecting \textbf{Intervals,
+The default fit seed is 1729 unless changed through programmatic
+settings. Each analysis combines it with the fitted data of its
+spectrum, so the spectra of a series receive independent random draws
+and their samples can be combined (differences, trends), while the same
+data always give the same result. The derived seed is recorded with the
+analysis. Up to CurveMole 1.7.1 every spectrum used the fit seed itself:
+repeating an analysis therefore gives slightly different endpoints from
+a saved one. The saved result is unchanged, and passing its recorded
+seed explicitly from Python restores its random draws; an explicit MCMC
+\textbf{Random seed} is used as given for every spectrum. Resampling
+outputs record configuration and up to the first 100 failure messages.
+Do not report an empirical interval without also reporting how many
+replicates completed and failed. Selecting \textbf{Intervals,
 assessments and matrices} in the export dialog also writes
 \texttt{uncertainty/parameter\_assessments.csv} for the recorded
 analyses, including spectrum/function names, parameter paths, fitted
@@ -8445,18 +8698,38 @@ constraints are respected.
   noise scale factor \texttt{s} is sampled too, with
   \texttt{log\ L\ =\ -chi2\ /\ (2\ s\^{}2)\ -\ N\ log\ s} and a Jeffreys
   prior on \texttt{s}. \textbf{Noise scale} can force either behaviour.
-  With X uncertainties (effective variance, or Full ODR marginalised
-  over the x shifts) \texttt{sigma\_eff} depends on the model slope, so
-  the likelihood also contains the normalisation
-  \texttt{-sum(log\ sigma\_eff)}; it is independent of \texttt{s}, so it
-  is consistent with the sampled noise scale.
+\item
+  \textbf{X uncertainties}: \texttt{chi2} uses the effective variance
+  \texttt{sigma\_eff\^{}2\ =\ sigma\_y\^{}2\ +\ (f\textquotesingle{}(x)\ sigma\_x)\^{}2}
+  (also after a Full ODR fit). \textbf{X error model} states what the
+  errors are. \emph{Classical (measured X)}, the default, means recorded
+  X = true X + noise: the likelihood is \texttt{exp(-chi2\ /\ 2)}, as in
+  the fit, in ODR and in Deming regression. \emph{Berkson (nominal X)}
+  means that the recorded X are set points around which the true X
+  scatter: the likelihood then also contains
+  \texttt{-sum(log\ sigma\_eff)}. Do not use it for measured X: the term
+  is equivalent to a flat prior on every true X value and pulls slopes
+  towards zero however many points there are (Gull 1989; Bartlett and
+  Desmond 2023, arXiv:2309.00948; compare Hogg, Bovy and Lang 2010, eq.
+  32, arXiv:1008.4686). In simulated straight lines with 95 \% intervals
+  (300 data sets each) and measured X, the true slope was covered in 96
+  \% (400 points, sigma\_x = sigma\_y = 0.3) and 95 \% (100 points,
+  sigma\_x = 1) of the cases without the term, but only in 52 \% and 11
+  \% with it; with Berkson errors the two likelihoods exchange roles.
+  For peaks the difference is small while sigma\_x is well below the
+  peak width; when sigma\_x approaches the width the linearised
+  effective variance undercovers with either choice. CurveMole 1.7.1
+  always included the term. Its saved results stay readable and are
+  marked in the assessment; run the analysis again to replace them.
 \item
   \textbf{Priors}: uniform within the parameter bounds (flat and
   improper where a bound is infinite; set bounds for poorly constrained
   parameters). \textbf{Gaussian priors\ldots{}} adds an optional normal
   prior per parameter, for example \texttt{center\ =\ 520.5\ ±\ 0.3}
-  from a calibration. Priors are saved with the project and recorded in
-  each result.
+  from a calibration. Take it from an independent source: the value and
+  error of a fit of the same data would count the data twice. Priors are
+  saved with the project; each analysis uses, and records, those of its
+  own free parameters.
 \item
   \textbf{Convergence}: every few hundred steps the integrated
   autocorrelation time \texttt{tau} is estimated. With \textbf{Stop when
@@ -8663,6 +8936,10 @@ encrypted storage for confidential data.
 \hypertarget{autosave-recovery}{%
 \section{13.5 Autosave recovery}\label{autosave-recovery}}
 
+A missing \texttt{.fitproj} extension is appended to the name you type:
+\texttt{Cu\ 0.5} is saved as \texttt{Cu\ 0.5.fitproj}. If that file
+already exists, CurveMole asks before replacing it.
+
 Manual Save, Save As and portable-copy writing also run on a background
 worker. The status bar identifies the file being saved while the plot
 and controls remain available. Edits made during writing remain unsaved;
@@ -8820,10 +9097,10 @@ defined.
 This format makes the association between every data curve, its model
 functions, and parameter values explicit in a single table.
 
-Values describe the current model. Error and confidence columns can
-retain recorded fit estimates after a model edit; inspect
-\texttt{curve\_state} before interpreting them as uncertainties of the
-current values. Refit an edited model to obtain current errors.
+Values describe the current model. Error and confidence columns come
+from the recorded fit and are empty when that fit no longer describes
+the spectrum, for example after a model edit. Refit an edited model to
+obtain current errors.
 
 \hypertarget{bundle-contents}{%
 \section{14.3 Bundle contents}\label{bundle-contents}}
@@ -9271,7 +9548,10 @@ does not simply add to the model has its operator at the end of its
 header (\texttt{\_subtract}, \texttt{\_multiply}, \texttt{\_divide} or
 \texttt{\_convolve}): its column holds the raw function, not an additive
 trace. Numbers use the shortest text that reads back exactly. An unknown
-original extension is preserved. \textbf{File format} chooses the
+original extension is preserved, except \texttt{.spe}: a text table is
+never named like a detector file. Characters that a file system cannot
+store are replaced by \texttt{\_}, and very long spectrum names are
+shortened and completed with a code. \textbf{File format} chooses the
 layout: \emph{Same as the imported text file} (default), \emph{CSV
 (comma-separated)} or \emph{Excel workbook (XLSX)} (one workbook per
 spectrum with a Data sheet and a Provenance sheet holding axis units,
@@ -9378,11 +9658,17 @@ index. Optional initial values are \texttt{-\/-center},
 If no initial peak override is supplied, the CLI uses the strongest
 automatic positive peak suggestion when available. \texttt{-\/-peaks\ N}
 fits the N most prominent suggestions (the overrides apply to the first
-peak); a warning reports additional candidates that were not fitted.
+peak); a warning reports additional candidates that were not fitted. If
+fewer than N peaks are found, only those are fitted and a warning says
+so; without any clear peak, one peak starts from the highest point.
 \texttt{-\/-sigma-y\ COLUMN} weights the fit with Y standard
 uncertainties. Background choices are none, constant, or linear.
 Parameters are printed as
 \texttt{spectrum\ /\ function\ /\ parameter:\ value\ ±\ standard\ error}.
+
+\texttt{-\/-output} always names a \texttt{.fitproj} file: the suffix is
+added if missing. An existing file is replaced only with
+\texttt{-\/-force}.
 
 Exit codes: 0 success, 2 usage (for example an existing
 \texttt{-\/-output} without \texttt{-\/-force}), 3 data (including a
@@ -9406,10 +9692,15 @@ numbers as \texttt{null}.
 \end{Shaded}
 
 Modes are \texttt{independent}, \texttt{sequential}, and
-\texttt{global}. Use \texttt{-\/-global-search} to request Differential
-Evolution. Missing finite bounds are generated from current parameter
-values; use a YAML workflow or the Python API to customize percentages
-or explicit parameter bounds.
+\texttt{global}. In sequential mode, peak suggestions and initial values
+apply to the first file only: it is fitted first, and each following
+spectrum then starts from the fitted functions of the previous one. If
+the first fit fails, or a sequence safety check asks for a review, the
+command stops with exit code 4 and reports the spectrum concerned. Use
+\texttt{-\/-global-search} to request Differential Evolution. Missing
+finite bounds are generated from current parameter values; use a YAML
+workflow or the Python API to customize percentages or explicit
+parameter bounds.
 
 \hypertarget{inspect-and-validate}{%
 \section{15.6 Inspect and validate}\label{inspect-and-validate}}
@@ -9500,7 +9791,9 @@ nested-model F-tests. \texttt{-\/-curve\ NAME\_OR\_ID} (repeatable)
 limits the spectra, \texttt{-\/-akaike\ auto\textbar{}AIC\textbar{}AICc}
 chooses the Akaike criterion, and \texttt{-\/-json} returns the full
 tables. A \texttt{.csv} output is comma-separated; any other suffix is
-tab-separated text.
+tab-separated text. Existing tables are replaced only with
+\texttt{-\/-force}. If several spectra share a name, \texttt{-\/-curve}
+needs the ID; the error message lists them.
 
 \hypertarget{reproducible-yaml-workflows}{%
 \chapter{16. Reproducible YAML
@@ -9560,11 +9853,13 @@ another file.
 The workflow executes in a separate process and uses its own imported
 spectra, models and output settings. It does not operate on the
 currently open GUI project. Completion reports the processed spectra,
-fit convergence and output paths. Relative paths resolve against the
-workflow's folder. To keep results, specify \texttt{export} in the
-workflow. Reruns respect its overwrite/versioning settings. Stopping or
-failing does not roll back files already written. Wait for completion or
-stop the automation before closing CurveMole.
+fit convergence, warnings, the preferred model of
+\texttt{compare\_models} and output paths; all warnings are also in the
+log panel. Relative paths resolve against the workflow's folder. To keep
+results, specify \texttt{export} in the workflow. Reruns respect its
+overwrite/versioning settings. Stopping or failing does not roll back
+files already written. Wait for completion or stop the automation before
+closing CurveMole.
 
 Python plugins referenced by a desktop automation must first be reviewed
 and enabled in \textbf{File \textgreater{} Plugin Manager}. Their source
@@ -9883,6 +10178,15 @@ normal Add dialog, the Functions group selector, and automatic
 peak-shape selector without requiring a particular project to be open.
 Copy the folder between computers to move a personal function library;
 open that folder when CurveMole asks for the library location.
+
+Adding a function with an identifier that already exists replaces its
+definition. If the spectra of the project use that function, CurveMole
+names them and asks first: the change marks their fits as outdated, and
+Undo restores the previous formula in the project (the reusable library
+keeps the new one). A formula with different parameters, or one used by
+saved model candidates, needs another identifier. Every library function
+used by a project is stored in the project, so choosing another library
+folder never changes the project's own formulas.
 
 Project-contained definitions remain portable. When a project reopens,
 CurveMole reconstructs and validates each restricted expression. A
@@ -10450,12 +10754,15 @@ code.
 CurveMole}\label{research-using-curvemole}}
 
 Cite the exact software version used in your bibliography. This manual
-describes \textbf{CurveMole 1.7.1}, whose reference is:
+describes \textbf{CurveMole 1.7.2}, whose reference is:
+
+Zenodo archival is pending; use this version's GitHub release until its
+DOI is available.
 
 \begin{quote}
 Romi, S. (2026). CurveMole: Modular Scientific Curve Fitting (Version
-1.7.1) {[}Computer software{]}. Zenodo.
-https://doi.org/10.5281/zenodo.25506141
+1.7.2) {[}Computer software{]}. GitHub.
+https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.2
 \end{quote}
 
 If you used another release, including a beta, use that release's own
@@ -10470,7 +10777,7 @@ Use the software name, exact version and version-independent SciCrunch
 RRID:
 
 \begin{quote}
-Data were analysed with CurveMole version 1.7.1 (RRID:SCR\_029214).
+Data were analysed with CurveMole version 1.7.2 (RRID:SCR\_029214).
 \end{quote}
 
 \href{https://scicrunch.org/resolver/RRID:SCR_029214}{RRID:SCR\_029214}
@@ -10865,9 +11172,9 @@ macOS disk image\strut
 \bottomrule
 \end{longtable}
 
-\hypertarget{appendix-d.-version-1.7.1-limitations}{%
-\chapter{Appendix D. Version 1.7.1
-limitations}\label{appendix-d.-version-1.7.1-limitations}}
+\hypertarget{appendix-d.-version-1.7.2-limitations}{%
+\chapter{Appendix D. Version 1.7.2
+limitations}\label{appendix-d.-version-1.7.2-limitations}}
 
 The following boundaries apply to this release:
 
@@ -10940,7 +11247,7 @@ contracts.
 \chapter{Appendix F. Python scripting
 reference}\label{appendix-f.-python-scripting-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.7.1.} \textbf{Current release
+\textbf{Stable API baseline: CurveMole 1.7.2.} \textbf{Current release
 behavior.} This edition includes the November 2026 scientific and
 data-integrity corrections. Use the documents matching your installed
 release; these corrections are not implied for older executables.
@@ -10965,7 +11272,7 @@ executables.
 \hypertarget{installation-and-imports}{%
 \section{1. Installation and imports}\label{installation-and-imports}}
 
-Install the 1.7.1 wheel in a Python environment, or run
+Install the 1.7.2 wheel in a Python environment, or run
 \texttt{python\ -m\ pip\ install\ -e\ .} from a source checkout. A
 desktop executable is not a general Python interpreter. Run scripts with
 \texttt{python\ analysis.py}; no Qt event loop or open CurveMole window
@@ -10989,8 +11296,9 @@ Import \texttt{FitMode} and \texttt{CancellationToken} from
 \texttt{curvemole.core.sequential\_fit} (also exported by
 \texttt{curvemole.core}). The additional module-level helpers below are
 not root exports. \texttt{FunctionRegistry()} starts empty;
-\texttt{default\_registry()} is a shared mutable registry containing the
-eight built-ins.
+\texttt{default\_registry()} is a shared mutable registry containing all
+built-in functions (listed in the YAML automation audit and by
+\texttt{curvemole\ functions\ list}).
 
 Choose Python for loops, conditionals, existing-project editing,
 transformations, masks, explicit uncertainty analysis, custom export
@@ -11398,8 +11706,11 @@ they are copied\strut
 Boolean exclusions. \texttt{active\_mask} selects the target for edits;
 it does not deactivate other masks.
 \texttt{curve.fit\_ranges={[}(lo,hi),\ ...{]}} defines a union of
-fitting intervals. \texttt{row\_indices} retains original identities
-after point deletion.
+fitting intervals. The intervals are in the current X coordinate: a
+later X transformation does not move them, unless you call
+\texttt{curvemole.core.calculator.follow\_x\_change(before,\ after)}
+with a copy of the curve made before the change. \texttt{row\_indices}
+retains original identities after point deletion.
 
 \texttt{Transformation(operation,\ parameters=\{\},\ description="",\ created\_at=generated,\ operand=None,\ operand\_errors=None)}
 is replayable. Prefer checked helpers from
@@ -11652,6 +11963,10 @@ missing keys use defaults, unknown initial keys are ignored, and values
 are clipped to spec bounds. Later explicit parameter validation rejects
 invalid values.
 
+The table lists the eight basic functions;
+\texttt{curvemole\ functions\ list} prints every built-in ID, and the
+manual (section 8) describes all of them.
+
 \begin{longtable}[]{@{}lll@{}}
 \toprule
 \begin{minipage}[b]{0.30\columnwidth}\raggedright
@@ -11729,10 +12044,10 @@ finite increasing nodes\strut
 \end{longtable}
 
 Peak widths have lower bound \texttt{np.finfo(np.float64).tiny} (about
-2.2e-308); area/center may be negative. Two-node splines use
-\texttt{np.interp} linear interpolation with constant endpoint tails.
-Splines with three or more nodes use natural cubic boundaries and cubic
-extrapolation. Components are not automatically marked as background:
+2.2e-308); area/center may be negative. Splines use natural cubic
+boundaries (two nodes give a straight line) and continue as a straight
+line outside the nodes, with the slope at the end node, whatever the
+number of nodes. Components are not automatically marked as background:
 set \texttt{.is\_background=True}. Other component fields:
 \texttt{enabled=True}, \texttt{group=None}, \texttt{metadata},
 \texttt{id}, \texttt{name}, \texttt{function\_id}, \texttt{parameters},
@@ -12120,8 +12435,9 @@ formulas; loading data does not execute plugins:
 \end{Shaded}
 
 Plugin modules expose \texttt{register(api)} (the legacy entry point can
-accept a registry-compatible facade). \texttt{api.version\ ==\ "1"};
-\texttt{api.register(FunctionDefinition)} adds a function;
+accept a registry-compatible facade). \texttt{api.version} is the plugin
+API version, \texttt{"1.4"}: compare its parts as numbers, not the whole
+string; \texttt{api.register(FunctionDefinition)} adds a function;
 \texttt{api.add(kind,\ identifier,\ label,\ callback,\ *,\ description="",\ auto\_show=False)}
 returns
 \texttt{\textless{}plugin\_identifier\textgreater{}:\textless{}local\_id\textgreater{}};
@@ -12684,7 +13000,9 @@ instrument noise.
 \texttt{warnings}, \texttt{settings}, \texttt{free\_parameter\_paths},
 \texttt{covariance}, \texttt{correlation}, \texttt{timestamp},
 \texttt{elapsed\_seconds}, \texttt{cancelled},
-\texttt{paused\_curve\_id}, \texttt{provenance}.
+\texttt{paused\_curve\_id}, \texttt{provenance}, \texttt{x\_warnings}
+(the warnings about X uncertainties, also included in
+\texttt{warnings}).
 
 \texttt{parameters{[}path{]}} is \texttt{ParameterEstimate} with
 \texttt{path}, \texttt{value}, \texttt{standard\_error},
@@ -12757,14 +13075,16 @@ global fit have empty \texttt{k}, \texttt{degrees\_of\_freedom},
 shared); the global-fit row holds the joint values. \texttt{chi\_square}
 falls back to the weighted residual sum when no likelihood is defined.
 \texttt{fit\_current} is False when data, model or values changed after
-fitting; the recorded statistics are kept. A spectrum without a fit
-keeps its row with missing values. Dtypes: \texttt{boolean} for
+fitting (on a global-fit row, those of any of its spectra); the recorded
+statistics are kept. A spectrum without a fit keeps its row with missing
+values. Dtypes: \texttt{boolean} for
 \texttt{fit\_current}/\texttt{converged}, \texttt{Int64} for
 \texttt{spectra}, \texttt{evaluations}, \texttt{N}, \texttt{k},
 \texttt{degrees\_of\_freedom}, \texttt{Float64} for the other
 statistics; missing values are \texttt{pd.NA}.
 \texttt{fit\_statistics\_rows(project,\ result=None)} returns the same
-rows as dictionaries.
+rows as dictionaries, with the \texttt{curve\_ids} of a global fit on
+its row.
 
 \texttt{result.to\_dict(arrays=False)} omits sampled curve/matrix
 arrays; \texttt{to\_dict(arrays=True)} includes them.
@@ -12797,9 +13117,10 @@ Durbin-Watson statistic, outlier indices, warnings; \texttt{.summary()}
 returns compact statistics. Pass the fitted rows' \texttt{indices} and
 \texttt{x} (e.g.~from \texttt{CurveFitOutput}) so autocorrelation is not
 computed across gaps.
-\texttt{estimate\_block\_length(residual,\ segments=None)} estimates
-bootstrap block length; \texttt{segments} is a sequence of slices of
-contiguous residuals.
+\texttt{estimate\_block\_length(residual,\ segments=None,\ *,\ rule="politis\_white")}
+estimates bootstrap block length; \texttt{segments} is a sequence of
+slices of contiguous residuals and \texttt{rule="first\_lag"} restores
+the estimate of CurveMole 1.7.1 and older.
 
 \hypertarget{explicit-uncertainty-analysis}{%
 \section{14. Explicit uncertainty
@@ -12827,14 +13148,15 @@ Three methods return \texttt{ResamplingResult} and share arguments
   \texttt{residual\_bootstrap(...)}: resamples residuals around the
   fitted model.
 \item
-  \texttt{block\_bootstrap(...,\ block\_length=None,\ ...)}: residual
-  blocks; None estimates block length for each curve. Blocks never cross
-  gaps: masked or deleted rows, or an X jump/reversal relative to the
-  local spacing, split a curve into contiguous segments (calibrated SPE
-  spectra use detector-pixel adjacency instead of X spacing). If fewer
-  than half of the fitted rows remain in segments of at least two
-  samples, \texttt{FitError} is raised. The configuration records
-  \texttt{block\_grid} and \texttt{contiguous\_segments}.
+  \texttt{block\_bootstrap(...,\ block\_length=None,\ block\_length\_rule="politis\_white",\ ...)}:
+  residual blocks; None estimates block length for each curve with the
+  rule (\texttt{"first\_lag"} is the rule of CurveMole 1.7.1 and older).
+  Blocks never cross gaps: masked or deleted rows, or an X jump/reversal
+  relative to the local spacing, split a curve into contiguous segments
+  (calibrated SPE spectra use detector-pixel adjacency instead of X
+  spacing). If fewer than half of the fitted rows remain in segments of
+  at least two samples, \texttt{FitError} is raised. The configuration
+  records \texttt{block\_grid} and \texttt{contiguous\_segments}.
 \end{itemize}
 
 \textbf{Worker processes.} Resampling and profile replicas always run in
@@ -12885,11 +13207,19 @@ Result fields: \texttt{method}, \texttt{requested}, \texttt{completed},
 (low,high)), \texttt{confidence\_level}, \texttt{configuration},
 \texttt{failure\_messages}, \texttt{provenance}.
 \texttt{to\_dict(include\_samples=True)} controls stored samples.
-Inspect failed attempts; \texttt{seed=None} uses the baseline settings
-seed. Replicas use local optimization, including when the baseline used
-another solver. \texttt{replicates} must be positive; replica failures
-reduce the number of accepted samples, rather than silently counting as
-successful fits.
+Inspect failed attempts; \texttt{seed=None} combines the baseline
+settings seed with a hash of the fitted data, so different spectra get
+independent draws while the same data give the same samples in any order
+and with any worker count. The seed actually used is the result's
+\texttt{seed}; passing it explicitly repeats the analysis. Results saved
+before CurveMole 1.7.2 recorded the fit seed itself: pass that value
+(for example \texttt{seed=1729}) to repeat their draws.
+\texttt{configuration{[}"linked"{]}} holds the median and interval of
+every equality-linked parameter, which \texttt{samples} does not
+contain. Replicas use local optimization, including when the baseline
+used another solver. \texttt{replicates} must be positive; replica
+failures reduce the number of accepted samples, rather than silently
+counting as successful fits.
 
 \texttt{AdaptiveReplicateSettings(initial\_successes=500,\ batch\_successes=200,\ tolerance=0.05,\ consecutive\_checks=3,\ maximum\_attempts=10000)}
 stops when all percentile endpoints stabilize for the required checks;
@@ -12937,17 +13267,23 @@ uses \texttt{(fraction,text)}.
 \texttt{UncertaintyAnalyzer().mcmc(baseline,\ plan,\ curves,\ models,\ *,\ settings=None,\ workers=1,\ cancellation=None,\ progress=None)}
 samples the Bayesian posterior with emcee
 (\texttt{curvemole.core.mcmc.run\_mcmc}).
-\texttt{McmcSettings(walkers=0,\ max\_steps=10000,\ check\_interval=500,\ stop\_when\_converged=True,\ tau\_factor=50.0,\ tau\_tolerance=0.01,\ burn\_in=0,\ thin=0,\ seed=None,\ initial\_spread=0.1,\ noise\_scale="auto",\ priors=\{\})}
+\texttt{McmcSettings(walkers=0,\ max\_steps=10000,\ check\_interval=500,\ stop\_when\_converged=True,\ tau\_factor=50.0,\ tau\_tolerance=0.01,\ burn\_in=0,\ thin=0,\ seed=None,\ initial\_spread=0.1,\ noise\_scale="auto",\ priors=\{\},\ x\_error\_model="classical")}
 uses 0 for automatic values; \texttt{priors} maps parameter paths to
 \texttt{GaussianPrior(mean,\ sigma)}. The result is a
 \texttt{ResamplingResult} with \texttt{method\ ==\ "mcmc"}, equal-tailed
 \texttt{intervals}, and \texttt{configuration} holding \texttt{median},
 \texttt{hpd\_intervals}, \texttt{derived}, \texttt{noise\_scale},
 \texttt{autocorrelation\_time}, \texttt{converged}, \texttt{warnings}
-and a thinned \texttt{trace}. Linear loss and unit spectrum weights are
-required. \texttt{mcmc\_summary(result)} gives table rows;
-\texttt{curvemole.core.mcmc\_plots.export\_mcmc\_figures} writes corner
-and trace PNGs.
+and a thinned \texttt{trace}. With \texttt{sigma\_x} in the fit,
+\texttt{x\_error\_model="classical"} (measured X, the default) uses
+\texttt{exp(-chi2/2)} with the effective variance; \texttt{"berkson"}
+(nominal X) adds \texttt{-sum(log\ sigma\_eff)}, which CurveMole 1.7.1
+always did. \texttt{configuration{[}"x\_error\_model"{]}} records the
+choice; \texttt{x\_likelihood\_convention(configuration)} returns
+\texttt{"legacy\_normalised"} for 1.7.1 results. Linear loss and unit
+spectrum weights are required. \texttt{mcmc\_summary(result)} gives
+table rows; \texttt{curvemole.core.mcmc\_plots.export\_mcmc\_figures}
+writes corner and trace PNGs.
 
 \hypertarget{uncertainty-after-background-subtraction}{%
 \subsection{14.1 Uncertainty after background
@@ -13021,12 +13357,13 @@ Return/behavior\strut
 \texttt{save\_project(project,\ path,\ *,\ include\_uncertainty\_samples=True,\ portable=False,\ update\_project\_path=True,\ pre\_commit\_check=None,\ strip\_source\_paths=False)}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{Path}; atomic, durable (fsync) \texttt{.fitproj}, creates parent
-and normalizes suffix\strut
+and appends a missing extension\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
-\texttt{load\_project(path,\ *,\ partial\_recovery=False,\ limits=None,\ cancellation=None)}\strut
+\texttt{load\_project(path,\ *,\ partial\_recovery=False,\ limits=None,\ cancellation=None,\ problems=None)}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Restored \texttt{Project}\strut
+Restored \texttt{Project}; with \texttt{partial\_recovery} damaged items
+are listed in \texttt{problems}\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{validate\_project\_archive(path,\ *,\ raise\_on\_error=True,\ limits=None)}\strut
@@ -13093,7 +13430,7 @@ Python API.
 \texttt{strip\_source\_paths=True} keeps only the source file names (the
 export bundle's project copy uses it). Detached snapshots require
 \texttt{update\_project\_path=False} when saving. Project schema is
-\textbf{4} and model schema is \textbf{2}. Workflow schema is \textbf{2}
+\textbf{5} and model schema is \textbf{2}. Workflow schema is \textbf{2}
 in 1.1.0 and \textbf{3} from 1.2.0 additions; legacy workflow schemas
 1/2 remain accepted for their older fields. Archives contain
 JSON/numeric arrays, not pickle. Older project schemas remain readable.
@@ -13107,26 +13444,28 @@ retains IDs and links; retarget links or use \texttt{Project.copy\_fit}
 when applying to a different curve.
 
 \texttt{curvemole.core.workflow} exports
-\texttt{load\_workflow(path)\ -\textgreater{}\ dict},
-\texttt{validate\_workflow(value)\ -\textgreater{}\ list{[}str{]}},
-\texttt{run\_workflow(path,\ *,\ trust\_plugins=None,\ registry=None)\ -\textgreater{}\ WorkflowOutcome},
+\texttt{load\_workflow(path,\ *,\ content=None)\ -\textgreater{}\ dict},
+\texttt{validate\_workflow(value,\ *,\ registry=None)\ -\textgreater{}\ list{[}str{]}},
+\texttt{run\_workflow(path,\ *,\ trust\_plugins=None,\ registry=None,\ content=None)\ -\textgreater{}\ WorkflowOutcome},
 \texttt{dump\_workflow(project,\ path)\ -\textgreater{}\ Path}. Current
 dumping emits workflow schema 3; new YAML keys require schema 3 so older
 software rejects them instead of ignoring processing stages. Outcome
 fields are \texttt{project}, \texttt{result}, \texttt{outputs}. Since
 1.2.0 it also has \texttt{imported\_files:\ list{[}Path{]}} and
-\texttt{warnings:\ list{[}str{]}}, both defaulting to empty lists so the
-original three-field constructor remains valid. Relative paths resolve
-against the YAML directory. Dumping references source imports/models; it
-does not embed arbitrary transformed current data or all project state.
-Since 1.1.0, dumps include saved \texttt{curve\_ids}, which the loader
-maps to newly imported curve IDs in model selectors and
-\texttt{\$\{...\}} references. Ambiguous display-name aliases are not
-used as selectors; explicit saved curve identities disambiguate them.
-Links are resolved project-wide before fitting or export. Save
-\texttt{.fitproj} for full scientific state. The YAML automation audit
-(\texttt{ai-yaml-audit.md}) details the complete import identity and
-reference format.
+\texttt{warnings:\ list{[}str{]}}, and since 1.7.2 \texttt{comparisons},
+\texttt{series\_summary} and \texttt{failed\_candidates} (the
+\texttt{compare\_models} section); all have defaults, so the original
+three-field constructor remains valid. \texttt{content} is the file's
+content when the caller already read it. Relative paths resolve against
+the YAML directory. Dumping references source imports/models; it does
+not embed arbitrary transformed current data or all project state. Since
+1.1.0, dumps include saved \texttt{curve\_ids}, which the loader maps to
+newly imported curve IDs in model selectors and \texttt{\$\{...\}}
+references. Ambiguous display-name aliases are not used as selectors;
+explicit saved curve identities disambiguate them. Links are resolved
+project-wide before fitting or export. Save \texttt{.fitproj} for full
+scientific state. The YAML automation audit (\texttt{ai-yaml-audit.md})
+details the complete import identity and reference format.
 
 \hypertarget{workflow-discovery-selection-and-preprocessing}{%
 \subsection{15.1 Workflow discovery, selection and
@@ -13236,7 +13575,8 @@ examples.
 \section{16. Tables, exports, figures, and
 notebooks}\label{tables-exports-figures-and-notebooks}}
 
-Import from \texttt{curvemole.core.export}:
+Import from \texttt{curvemole.core.export}; the \texttt{xlsx.} functions
+need \texttt{from\ curvemole.core.export\ import\ xlsx}:
 
 \begin{longtable}[]{@{}ll@{}}
 \toprule
@@ -13345,11 +13685,13 @@ Long-format fit statistics / import and instrument metadata\strut
 Formatted value/error string\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
-\texttt{export\_bundle(project,\ directory,\ *,\ result=None,\ delimiter=",",\ versioned=False,\ overwrite=False,\ include\_uncertainty\_samples=True,\ selection=None,\ current\_view=None)}\strut
+\texttt{export\_bundle(project,\ directory,\ *,\ result=None,\ delimiter=",",\ versioned=False,\ overwrite=False,\ include\_uncertainty\_samples=True,\ selection=None,\ current\_view=None,\ progress=None)}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{ExportSummary}: directory and the \texttt{created},
 \texttt{updated}, \texttt{unchanged}, \texttt{preserved\_external} path
-lists\strut
+lists. \texttt{progress(done,\ total,\ relative\_path)} is called before
+each file; an exception it raises cancels the export and no file is
+published\strut
 \end{minipage}\tabularnewline
 \bottomrule
 \end{longtable}
@@ -13388,7 +13730,12 @@ explicitly or set \texttt{project.results{[}"last\_fit"{]}}.
 \texttt{versioned=True} uses a timestamped subdirectory. Default export
 refuses collisions; \texttt{overwrite=True} updates CurveMole-owned
 files and preserves external files. Keep the project's ownership
-metadata when rerunning.
+metadata when rerunning. Of the selected items, it also removes files of
+the previous export that are no longer written (for example after
+renaming a spectrum), if the project recorded their contents and nobody
+has modified them; \texttt{ExportSummary.removed} lists them. Nothing is
+removed from a folder that another project file (for example a Save As
+variant) or a version before 1.7.2 has also exported to.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files
 are UTF-8 without BOM with \texttt{\textbackslash{}n} line endings and
@@ -13550,7 +13897,7 @@ command. Supply a few non-sensitive representative rows when needed;
 repository source is unnecessary for this documented surface.
 
 \begin{quote}
-Using the attached CurveMole 1.7.1 Python audit, write
+Using the attached CurveMole 1.7.2 Python audit, write
 \texttt{analysis.py} for Python 3.12+. CSV has named columns \texttt{x},
 \texttt{signal}, \texttt{sigma}. Fit constant background plus an
 area-normalized Gaussian near 520 with positive sigma, mask 530-532,
@@ -13569,9 +13916,9 @@ analysis.
 \chapter{Appendix G. YAML workflow
 reference}\label{appendix-g.-yaml-workflow-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.7.1.} \textbf{Workflow schema:
+\textbf{Stable API baseline: CurveMole 1.7.2.} \textbf{Workflow schema:
 3; legacy schemas 1 and 2 remain accepted. Checked on 2026-11-02.} This
-reference documents CurveMole 1.7.1, including folder/pattern imports,
+reference documents CurveMole 1.7.2, including folder/pattern imports,
 templates, shared selectors, preprocessing, validation and output
 controls. Use \texttt{schema\_version:\ 3} for these workflow fields.
 Schemas 1 and 2 retain their legacy fields; older executables can reject
@@ -13652,7 +13999,7 @@ existing import options for batch imports.
 inspect}\label{w2.-run-validate-and-inspect}}
 
 Install the exact downloaded CurveMole wheel in a Python 3.12+
-environment. For the current operations install the \texttt{1.7.1}
+environment. For the current operations install the \texttt{1.7.2}
 wheel; older wheels may support only a subset of this interface. Then
 run:
 
@@ -13703,7 +14050,8 @@ and \texttt{warnings} reports skipped empty selections, for example when
 in the 1.1.0 baseline. \texttt{run} returns exit code 4 when the fit
 does not succeed (\texttt{success} is false), so batch callers can rely
 on the process status. A failed fit can still produce exports for
-inspection.
+inspection. The code is also 4 when a \texttt{compare\_models} candidate
+could not be fitted (\texttt{failed\_candidates}).
 
 \begin{longtable}[]{@{}ll@{}}
 \toprule
@@ -13722,7 +14070,8 @@ Success\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 2\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Command-line usage error\strut
+Command-line usage error, or a bundle file that already exists while
+\texttt{overwrite} is false\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 3\strut
@@ -13736,7 +14085,8 @@ a missing column or invalid values\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 4\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-The fit failed or did not succeed (\texttt{success:\ false})\strut
+The fit failed or did not succeed (\texttt{success:\ false}), or a
+comparison candidate could not be fitted\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 5\strut
@@ -13752,8 +14102,7 @@ matches, plugin trust/loading errors, refused project overwrite\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 10\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-Unexpected failure, including some malformed nested YAML or bundle file
-collisions\strut
+Unexpected failure, including some malformed nested YAML\strut
 \end{minipage}\tabularnewline
 \bottomrule
 \end{longtable}
@@ -13761,9 +14110,11 @@ collisions\strut
 Run \texttt{validate} first: it lists all problems at once, including
 misspelt function IDs, parameter names and curve names (with a ``Did you
 mean'' suggestion), while \texttt{run} stops with exit code 3. Curve
-names are checked when every import declares \texttt{aliases} or
-\texttt{curve\_ids}; functions supplied by plugins, column selectors and
-data are checked only by \texttt{run}.
+names are checked when every import is a \texttt{path} with an entry in
+\texttt{aliases} for each of its curves and no \texttt{average} or
+\texttt{resample} step creates more; otherwise only \texttt{run} knows
+the names. Functions supplied by plugins, column selectors and data are
+checked only by \texttt{run}.
 
 For desktop use, select \textbf{Run automation} in the bottom
 \textbf{Automations} toolbar. The first run asks for a \texttt{.yml} or
@@ -13880,11 +14231,11 @@ of silently accepting typos. Function-specific initial-parameter and
 constraint names are checked at execution after the function
 configuration/plugins are available. The 1.1.0 runner can ignore some
 unused keys, so validation there is weaker. Some checks happen only at
-\texttt{run}: custom function identifiers that collide with built-ins,
-percentage link tolerances of 100 or more, \texttt{similar} links with
-zero tolerance, and non-integer construction options such as polynomial
-\texttt{order:\ 2.0}. Validation is not a substitute for inspecting
-imported curves, resolved parameters, convergence and output contents.
+\texttt{run}: percentage link tolerances of 100 or more,
+\texttt{similar} links with zero tolerance, and non-integer construction
+options such as polynomial \texttt{order:\ 2.0}. Validation is not a
+substitute for inspecting imported curves, resolved parameters,
+convergence and output contents.
 
 \hypertarget{w5.-top-level-fields}{%
 \section{W5. Top-level fields}\label{w5.-top-level-fields}}
@@ -13909,7 +14260,8 @@ Use \texttt{3}; legacy \texttt{1} and \texttt{2} accept only their older
 fields, with current global composition semantics. Any schema-3 feature
 (batch imports, \texttt{curves}/\texttt{match} selectors,
 \texttt{preprocess}, nested \texttt{spectra}, templates,
-\texttt{project\_overwrite}) in a schema 1/2 file fails validation\strut
+\texttt{project\_overwrite}) in a schema 1/2 file fails validation;
+\texttt{compare\_models} is accepted with every schema\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.30\columnwidth}\raggedright
 \texttt{name}\strut
@@ -14694,6 +15046,15 @@ Disabled components do not contribute to model evaluation\strut
 Marks background components for relevant operations/exports\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.30\columnwidth}\raggedright
+\texttt{output\_scale}\strut
+\end{minipage} & \begin{minipage}[t]{0.30\columnwidth}\raggedright
+\texttt{1.0}\strut
+\end{minipage} & \begin{minipage}[t]{0.30\columnwidth}\raggedright
+Finite nonzero factor on the function's output; written by
+\texttt{dump\_workflow} when a joint background uncertainty analysis or
+a script set it (1.7.2+)\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.30\columnwidth}\raggedright
 \texttt{constraints}\strut
 \end{minipage} & \begin{minipage}[t]{0.30\columnwidth}\raggedright
 \texttt{\{\}}\strut
@@ -14783,21 +15144,370 @@ run fails\strut
 \bottomrule
 \end{longtable}
 
+The other built-in functions, with the defaults of version 1.7.2
+(\texttt{curvemole\ functions\ list} prints the list of the installed
+version):
+
+\begin{longtable}[]{@{}llll@{}}
+\toprule
+\begin{minipage}[b]{0.22\columnwidth}\raggedright
+Identifier\strut
+\end{minipage} & \begin{minipage}[b]{0.22\columnwidth}\raggedright
+Function\strut
+\end{minipage} & \begin{minipage}[b]{0.22\columnwidth}\raggedright
+Kind\strut
+\end{minipage} & \begin{minipage}[b]{0.22\columnwidth}\raggedright
+Parameters and defaults\strut
+\end{minipage}\tabularnewline
+\midrule
+\endhead
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{pearson\_vii}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Pearson VII\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm:\ 1},
+\texttt{m:\ 2}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{moffat}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Moffat\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{alpha:\ 1},
+\texttt{beta:\ 2.5}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{logistic\_peak}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Logistic peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{pearson\_iv}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Pearson IV\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{width:\ 1},
+\texttt{m:\ 2}, \texttt{nu:\ 0}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{split\_pseudo\_voigt}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Split pseudo-Voigt\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm\_left:\ 1},
+\texttt{fwhm\_right:\ 1}, \texttt{eta:\ 0.5}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{split\_gaussian}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Split Gaussian\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm\_left:\ 1},
+\texttt{fwhm\_right:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{split\_lorentzian}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Split Lorentzian\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm\_left:\ 1},
+\texttt{fwhm\_right:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{exp\_modified\_gaussian}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Exponentially modified Gaussian\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{sigma:\ 1},
+\texttt{tau:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{skew\_normal}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Skew-normal Gaussian\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{sigma:\ 1},
+\texttt{alpha:\ 0}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{asymmetric\_gaussian}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Asymmetric Gaussian (variable width)\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm:\ 1},
+\texttt{asymmetry:\ 0}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{asymmetric\_lorentzian}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Asymmetric Lorentzian (variable width)\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm:\ 1},
+\texttt{asymmetry:\ 0}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{lognormal\_peak}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Log-normal peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm:\ 1},
+\texttt{rho:\ 1.5}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{breit\_wigner\_fano}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Breit-Wigner-Fano\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{height:\ 1}, \texttt{center:\ 0}, \texttt{gamma:\ 1},
+\texttt{q:\ -10}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{fano}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Fano resonance\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{center:\ 0}, \texttt{gamma:\ 1},
+\texttt{q:\ 3}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{doniach\_sunjic}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Doniach-Šunjić\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{center:\ 0}, \texttt{gamma:\ 1},
+\texttt{alpha:\ 0.1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{tch\_pseudo\_voigt}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Thompson-Cox-Hastings pseudo-Voigt\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{fwhm\_g:\ 1},
+\texttt{fwhm\_l:\ 0.5}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{hypermet}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Hypermet (Gaussian + tail)\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+peak\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{area:\ 1}, \texttt{center:\ 0}, \texttt{sigma:\ 1},
+\texttt{tail\_fraction:\ 0.1}, \texttt{tail\_slope:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{exp\_decay}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Exponential decay\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{tau:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{exp\_decay\_2}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Double exponential decay\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude1:\ 1}, \texttt{tau1:\ 1}, \texttt{amplitude2:\ 1},
+\texttt{tau2:\ 10}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{exp\_decay\_3}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Triple exponential decay\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude1:\ 1}, \texttt{tau1:\ 1}, \texttt{amplitude2:\ 1},
+\texttt{tau2:\ 10}, \texttt{amplitude3:\ 1}, \texttt{tau3:\ 100}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{stretched\_exponential}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Stretched exponential (KWW)\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{tau:\ 1}, \texttt{beta:\ 0.5}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{rise\_decay}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Rise and decay exponential\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{t0:\ 0}, \texttt{tau\_rise:\ 1},
+\texttt{tau\_decay:\ 10}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{arrhenius}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Arrhenius\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{prefactor:\ 1e+09}, \texttt{ea:\ 50000}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{sigmoid}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Sigmoid (logistic step)\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{center:\ 0}, \texttt{width:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{erf\_step}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Error-function step\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{center:\ 0}, \texttt{sigma:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{arctan\_step}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Arctangent step\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{center:\ 0}, \texttt{width:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{fermi\_dirac\_edge}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Fermi-Dirac edge\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{center:\ 0}, \texttt{kt:\ 0.025}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{power\_law}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Power law\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{x0:\ 0}, \texttt{exponent:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{logarithmic\_growth}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Logarithm\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{x0:\ 0}, \texttt{scale:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{gompertz}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Gompertz\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{center:\ 0}, \texttt{rate:\ 1}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{planck\_wavelength}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Planck black body (wavelength, nm)\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{temperature:\ 5000}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{planck\_wavenumber}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Planck black body (wavenumber, cm⁻¹)\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{amplitude:\ 1}, \texttt{temperature:\ 1000}\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{chebyshev}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Chebyshev polynomial\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{c0\ \ldots{}\ cN:\ 0};
+\texttt{metadata:\ \{order:\ N,\ x\_min:\ -1,\ x\_max:\ 1\}}, default
+N=3; set \texttt{x\_min}/\texttt{x\_max} to the fitted range\strut
+\end{minipage}\tabularnewline
+\begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{tabulated\_background}\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+Automatic background estimated in the desktop application\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+generic\strut
+\end{minipage} & \begin{minipage}[t]{0.22\columnwidth}\raggedright
+\texttt{scale:\ 1}, \texttt{offset:\ 0}; \textbf{required}
+\texttt{metadata.x} and \texttt{metadata.y}, the stored background
+table. Normally written by \texttt{dump\_workflow}, not by hand\strut
+\end{minipage}\tabularnewline
+\bottomrule
+\end{longtable}
+
 Peak areas and centers are unbounded by default. Positive built-in width
 lower bounds are the float64 normal minimum (about \texttt{2.225e-308}).
 \texttt{Component.create} clamps initial values to the function's
 default bounds; explicit constraint bounds are subsequently validated
 against the resulting value. Set sensible positive initial widths and
-physically appropriate bounds explicitly. All eight functions are usable
-as any component role. Construction options are distinct from fitted
-parameters: polynomial \texttt{metadata.order} must be an actual integer
-from 0 through 50 (not \texttt{2.0}, a string, or a Boolean).
+physically appropriate bounds explicitly. All built-in functions are
+usable as any component role. Construction options are distinct from
+fitted parameters: polynomial \texttt{metadata.order} must be an actual
+integer from 0 through 50 (not \texttt{2.0}, a string, or a Boolean).
 Function-declared option defaults are inserted by
 \texttt{Component.create}; declared option types/ranges are validated
 before parameter construction. Python/plugin point-initialization
-callbacks are not YAML stages. Two spline nodes use linear interpolation
-between the nodes and constant endpoint values outside that interval;
-three or more use a natural cubic spline with extrapolation.
+callbacks are not YAML stages. A spline is a natural cubic spline (a
+straight line with two nodes). Outside the nodes it continues as a
+straight line with the slope at the end node.
 
 Global composition first sums all Add functions and subtracts all
 Subtract functions. Multiply, Divide and Convolve then act on that
@@ -14928,7 +15638,9 @@ List of finite pairs; clear matching active-mask exclusions\strut
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{fit\_ranges}\strut
 \end{minipage} & \begin{minipage}[t]{0.47\columnwidth}\raggedright
-List of finite pairs; replaces the fitting-interval union\strut
+List of finite pairs in the X coordinate of this step; replaces the
+fitting-interval union. A later step that changes X keeps the values and
+gives a warning\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.47\columnwidth}\raggedright
 \texttt{background}\strut
@@ -15014,7 +15726,9 @@ The same filters and normalisations can also be listed in
 \texttt{normalize\_minmax}, \texttt{normalize\_snv} with the fields
 above). Smoothing and derivatives propagate Y uncertainties exactly and
 mark them as correlated; fit raw data when you need unbiased widths and
-χ². \texttt{average} adds its spectrum (default name ``Average of N
+χ². \texttt{normalize\_interval\_area} integrates between exactly the
+two limits. \texttt{average} and \texttt{resample} leave masked points
+out. \texttt{average} adds its spectrum (default name ``Average of N
 spectra'') to the series of the first selected curve; \texttt{resample}
 adds a series `` (resampled)'' per source series. Select the created
 spectra in later steps or models with \texttt{match} on their names, for
@@ -15433,7 +16147,8 @@ selector\strut
 \end{minipage} & \begin{minipage}[t]{0.30\columnwidth}\raggedright
 \texttt{\{\}}\strut
 \end{minipage} & \begin{minipage}[t]{0.30\columnwidth}\raggedright
-Curve selector → finite positive weight\strut
+Curve selector → finite positive weight; two selectors for the same
+curve are an error, and a curve outside the plan gives a warning\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.30\columnwidth}\raggedright
 \texttt{equal\_contribution}\strut
@@ -15572,9 +16287,18 @@ Table files, written relative to the workflow\strut
 \bottomrule
 \end{longtable}
 
-A candidate that does not converge on a curve stops the run with an
-error naming the candidate and the curve. \texttt{run\ -\/-json} adds
-\texttt{model\_comparison} with the preferred candidate per curve.
+An automatic background added by \texttt{preprocess.background} (without
+\texttt{subtract}) belongs to every candidate model, as it does to the
+curve's own model, so all of them describe the same data. Do not list
+another background for it in the candidates.
+
+A candidate that cannot be fitted (for example because a start value
+lies outside its own bounds), or does not converge, on a curve is left
+out of that curve's comparison; the fit, the other candidates and the
+exports are kept. It is reported in \texttt{warnings} and
+\texttt{failed\_candidates}, and in \texttt{output} as a row that is not
+compared, and \texttt{run} ends with exit code 4. \texttt{run\ -\/-json}
+adds \texttt{model\_comparison} with the preferred candidate per curve.
 
 \hypertarget{w11.-complete-solver-settings-and-defaults}{%
 \section{W11. Complete solver settings and
@@ -15991,8 +16715,9 @@ Meaning\strut
 \end{minipage} & \begin{minipage}[t]{0.30\columnwidth}\raggedright
 Absent\strut
 \end{minipage} & \begin{minipage}[t]{0.30\columnwidth}\raggedright
-Save the generated project; parent directories are created and suffix
-becomes \texttt{.fitproj}\strut
+Save the generated project; parent directories are created and
+\texttt{.fitproj} is appended when missing (\texttt{Cu\ 0.5} becomes
+\texttt{Cu\ 0.5.fitproj})\strut
 \end{minipage}\tabularnewline
 \begin{minipage}[t]{0.30\columnwidth}\raggedright
 \texttt{project\_overwrite}\strut
@@ -16129,8 +16854,14 @@ The workflow module also exposes:
 \end{Shaded}
 
 Exact runner signature:
-\texttt{run\_workflow(path,\ *,\ trust\_plugins:\ set{[}str{]}\ \textbar{}\ None\ =\ None,\ registry:\ FunctionRegistry\ \textbar{}\ None\ =\ None)\ -\textgreater{}\ WorkflowOutcome}.
-Passing a registry permits caller-provided functions.
+\texttt{run\_workflow(path,\ *,\ trust\_plugins:\ Collection{[}str{]}\ \textbar{}\ Mapping{[}str,\ str\ \textbar{}\ None{]}\ \textbar{}\ None\ =\ None,\ registry:\ FunctionRegistry\ \textbar{}\ None\ =\ None,\ content:\ bytes\ \textbar{}\ None\ =\ None)\ -\textgreater{}\ WorkflowOutcome}.
+\texttt{content} (1.7.2+) is the file's content when the caller already
+read and checked it; \texttt{path} still gives the folder of the
+relative paths. A \texttt{trust\_plugins} mapping pins each plugin
+identifier to its reviewed source fingerprint (\texttt{None} accepts any
+source). Passing a registry permits caller-provided functions; check
+such a recipe with
+\texttt{validate\_workflow(value,\ registry=registry)}.
 \texttt{dump\_workflow(project,\ path)\ -\textgreater{}\ pathlib.Path}
 writes YAML containing imports and model/component specifications.
 Current dumping emits schema 3; the stable 1.1.0 dumper emits schema 2.
@@ -16139,7 +16870,12 @@ Current dumping emits schema 3; the stable 1.1.0 dumper emits schema 2.
 (\texttt{list{[}Path{]}}). Since 1.2.0 it also has
 \texttt{imported\_files} (\texttt{list{[}Path{]}}) and \texttt{warnings}
 (\texttt{list{[}str{]}}) with empty-list defaults, preserving the
-original three-positional-argument constructor.
+original three-positional-argument constructor. \texttt{comparisons}
+(one \texttt{ComparisonResult} per curve), \texttt{series\_summary}
+(\texttt{SeriesSummary} or \texttt{None}) and
+\texttt{failed\_candidates} (a list of mappings with \texttt{candidate},
+\texttt{spectrum}, \texttt{curve\_id} and \texttt{message}) describe
+\texttt{compare\_models}.
 
 \texttt{dump\_workflow} is a starting recipe, \textbf{not a complete
 project round trip}. It does not embed data arrays, transformed data,
@@ -16178,7 +16914,7 @@ Example prompt:
 
 \begin{quote}
 Use the attached CurveMole YAML audit as the API contract. I am running
-CurveMole 1.7.1. Create one schema-3 workflow for the attached column
+CurveMole 1.7.2. Create one schema-3 workflow for the attached column
 layout. Use only documented fields and function names. Ask for missing
 scientific assumptions. Return the complete YAML, the validate/run
 commands, the expected outputs, and any limitations. If the task needs
@@ -16279,10 +17015,10 @@ editions are available here:
 \begin{itemize}
 \tightlist
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.1/docs/ai-python-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.2/docs/ai-python-audit.md}{Download
   Python audit}
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.1/docs/ai-yaml-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.2/docs/ai-yaml-audit.md}{Download
   YAML audit}
 \end{itemize}
 
@@ -16349,7 +17085,7 @@ cannot describe every user-installed extension.
 A YAML request can be written as:
 
 \begin{verbatim}
-Use the attached audit for CurveMole 1.7.1. Generate a complete schema-3
+Use the attached audit for CurveMole 1.7.2. Generate a complete schema-3
 workflow and the CLI commands to validate and run it. Import *.csv from data/
 in natural filename order. Files have a comma separator, a header and x, y, sigma_y
 columns; sigma_y means one standard deviation. Apply a constant background and
@@ -16364,7 +17100,7 @@ A Python request can be written as:
 
 \begin{verbatim}
 Use the attached Python automation audit as the interface reference for CurveMole
-1.7.1. Write a complete runnable script, including imports, for the input layout
+1.7.2. Write a complete runnable script, including imports, for the input layout
 and model I describe below. Use the documented core API and exact argument names.
 Check fit success and warnings, keep input files unchanged, and save a new project
 and an analysis bundle. Include installation and execution commands. Ask for
