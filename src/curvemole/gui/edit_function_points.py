@@ -74,21 +74,19 @@ def editable_points(component, registry, *, values=None, curve_id=None):
 
 def push_background_edit(window, curve_id, before, after, history, text):
     """Commit a model edit and its recalculated background subtraction as one Undo step."""
-    project = window.project
-    curve = project.dataset.curve(curve_id)
+    curve = window.project.dataset.curve(curve_id)
     before_history = copy.deepcopy(curve.transformations)
     before_redo = copy.deepcopy(curve.redo_transformations)
-    before_state = curve.state
 
-    # Undo callbacks outlive the editing session: they use the project and the
-    # curve identity captured here, never the editor's fields.
+    # Undo callbacks outlive the editing session: they use the curve
+    # identity captured here and the current project (Undo of a general plugin
+    # command replaces the Project object), never the editor's fields. The fit state is left to the Undo service.
     def restore(model_state, transformations, redo):
-        restore_model_state(project, curve_id, model_state)
-        target = project.dataset.curve(curve_id)
+        restore_model_state(window.project, curve_id, model_state)
+        target = window.project.dataset.curve(curve_id)
         target.transformations = copy.deepcopy(transformations)
         target.redo_transformations = copy.deepcopy(redo)
         target._recompute()
-        target.state = before_state
 
     window._push_change(text,
         lambda: restore(after, history, []),

@@ -6,6 +6,7 @@ states, the active spectrum and the modified flag.
 
 from __future__ import annotations
 
+import random
 from contextlib import contextmanager
 from types import SimpleNamespace
 
@@ -20,6 +21,7 @@ from curvemole.core.data import CurveState, Series
 from curvemole.core.fitting import FitMode, FitPlan
 from curvemole.core.results_store import ResultKey
 from curvemole.gui.data_series_management import _duplicate_data, delete_selected_series
+from curvemole.gui.plugin_services import PluginServices
 
 
 def _plain(value):
@@ -383,3 +385,236 @@ def test_undoing_a_fit_keeps_the_project_modified_after_an_edit_during_the_fit(f
     fit(window, [curve.id])
     window.undo_stack.undo()
     assert window.project.dirty
+
+
+def plugin_command(window, change=None):
+    """A general plugin action: its Undo and Redo replace the whole Project."""
+    def callback(context):
+        (change or (lambda project: project.curves[0].metadata.update(plugin=1)))(context.project)
+
+    window.plugin_host.run(SimpleNamespace(kind="actions", owner="undo_test", label="Plugin command",
+                                           identifier="undo_test.command", callback=callback))
+    assert "undo_test" not in window.plugin_manager.errors
+
+
+def convert_x(window, curve_id, formula="x*2+1"):
+    service = PluginServices(window.plugin_host, "undo_test")
+    service._window = lambda: window  # no plugin is installed: skip the check that it is enabled
+    service.apply_x_formula(
+        [curve_id], formula, x_label="Position", x_unit="u", metadata_key="k", metadata={"a": 1})
+
+
+def multiply(window, curve_id):
+    window._set_active_curve(curve_id)
+    window.apply_calculator({"operation": "y_multiply", "value": 2., "scope": 0})
+
+
+def import_series(window):
+    x = np.linspace(-5, 5, 101)
+    window._commit_import(Series("Imported", [Curve("new", x, np.cos(x))]), None)
+
+
+def calculate(operation):
+    def run(window):
+        window._set_active_curve(cid(window))
+        window.apply_calculator({"operation": operation, "scope": 2, "parameters": {}})
+    return run
+
+
+CREATIONS = {
+    "import": import_series,
+    "duplicate spectrum": lambda w: _duplicate_data(w, [cid(w)], []),
+    "duplicate series": lambda w: _duplicate_data(w, [], [sid(w)]),
+    "average": calculate("combine_average"),
+    "resample": calculate("resample"),
+}
+
+
+def _project_state(window):
+    """Without the active spectrum (activating one is not an Undo step) and the
+    redo list kept inside each spectrum, which only speeds up the next Redo."""
+    state = _snapshot(window)
+    state.pop("active")
+    for curve in state["curves"].values():
+        curve.pop("redo_transformations", None)
+    if not state["ui_state"].get("plugin_data", True):
+        state["ui_state"].pop("plugin_data")
+    return state
+
+
+def replay(window, states):
+    """Undo everything and redo it, twice, comparing every state on the way."""
+    stack = window.undo_stack
+    assert stack.count() == len(states) - 1
+    for _round in range(2):
+        for undo in (True, False):
+            while stack.canUndo() if undo else stack.canRedo():
+                command = stack.undoText() if undo else stack.redoText()
+                (stack.undo if undo else stack.redo)()
+                found = _differences(states[stack.index()], _project_state(window))
+                assert not found, f"{'Undo' if undo else 'Redo'} {command}: {found[:3]}"
+
+
+def record(window, commands):
+    window.undo_stack.clear()
+    states = [_project_state(window)]
+    for command in commands:
+        command()
+        if window.undo_stack.count() == len(states):
+            states.append(_project_state(window))
+        else:  # Nothing was changed.
+            states[-1] = _project_state(window)
+    return states
+
+
+@pytest.mark.parametrize("removal", ["spectrum", "series"])
+def test_undoing_a_removal_keeps_edits_made_after_a_plugin_command(fitted, removal):
+    window, curve_id = fitted, cid(fitted)
+
+    def remove_data():
+        if removal == "spectrum":
+            select(window, 0)
+            window.remove_selected_curves()
+        else:
+            delete_selected_series(window, [sid(window)])
+
+    replay(window, record(window, [
+        lambda: plugin_command(window),
+        lambda: multiply(window, curve_id),
+        lambda: window._rename_curve(curve_id, "Renamed"),
+        lambda: window._rename_series(sid(window), "Renamed series"),
+        remove_data,
+    ]))
+
+
+@pytest.mark.parametrize("name", CREATIONS)
+def test_redoing_a_creation_does_not_bring_later_edits_forward(fitted, name):
+    window = fitted
+    existing = {curve.id for curve in window.project.curves}
+    created = []
+
+    def create():
+        CREATIONS[name](window)
+        created.extend(curve.id for curve in window.project.curves if curve.id not in existing)
+
+    def remove_created():
+        window.curve_tree.clearSelection()
+        window.curve_tree._items_by_key[("curve", created[0])].setSelected(True)
+        window.remove_selected_curves()
+
+    replay(window, record(window, [
+        create,
+        lambda: multiply(window, created[0]),
+        lambda: window._commit_component(Component.create("gaussian"), created[0]),
+        lambda: plugin_command(window),
+        lambda: window._rename_curve(created[0], "Renamed"),
+        remove_created,
+    ]))
+
+
+def test_undo_of_a_plugin_x_conversion_after_a_calculator_step_was_redone(fitted):
+    window, curve_id = fitted, cid(fitted)
+    replay(window, record(window, [
+        lambda: multiply(window, curve_id),
+        lambda: convert_x(window, curve_id),
+        lambda: multiply(window, curve_id),
+    ]))
+
+
+def test_undo_of_a_subtracted_background_edit_after_a_plugin_command(fitted):
+    window, curve_id = fitted, cid(fitted)
+    peak = fid(window)
+
+    def drag_background():
+        window._set_active_curve(curve_id)
+        window.drag_peak(peak, 0., 2., False)
+
+    states = record(window, [
+        lambda: plugin_command(window),
+        lambda: window.set_component_background(peak, True),
+        lambda: (window._set_active_curve(curve_id), window.subtract_background()),
+        lambda: fit(window, [curve_id]),
+        drag_background,
+    ])
+    assert len(states) == 6
+    replay(window, states)
+
+
+def test_removed_spectra_are_kept_without_copies(fitted):
+    window = fitted
+    curve = window.project.curves[0]
+    model = window.project.models[curve.id]
+    select(window, 0)
+    window.remove_selected_curves()
+    window.undo_stack.undo()
+    assert window.project.curves[0] is curve
+    assert window.project.models[curve.id] is model
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_random_sequences_are_undone_and_redone_exactly(fitted, seed):
+    window, rng, names = fitted, random.Random(seed), iter(range(1000))
+
+    def any_curve():
+        return rng.choice(window.project.curves).id
+
+    def any_series():
+        return rng.choice(window.project.dataset.series).id
+
+    def edit_function(change):
+        def run():
+            curve_id = any_curve()
+            components = window.project.model_for(curve_id).components
+            if components:
+                window._set_active_curve(curve_id)
+                change(rng.choice(components))
+        return run
+
+    def remove_one():
+        if len(window.project.curves) > 2:
+            window.curve_tree.clearSelection()
+            window.curve_tree._items_by_key[("curve", any_curve())].setSelected(True)
+            window.remove_selected_curves()
+
+    def delete_one_series():
+        series = rng.choice(window.project.dataset.series)
+        if len(window.project.curves) - len(series.curves) > 1:
+            delete_selected_series(window, [series.id])
+
+    def average():
+        if len(window.project.dataset.series_for(cid(window)).curves) > 1:
+            CREATIONS["average"](window)
+
+    def mask():
+        window._set_active_curve(any_curve())
+        start = rng.uniform(-5, 4)
+        window.mask_range(start, start + 1)
+
+    def change_plugin_model(project):
+        project.model_for(rng.choice(project.curves).id).add(Component.create("linear"))
+
+    commands = [
+        lambda: import_series(window),
+        lambda: _duplicate_data(window, [any_curve()], []),
+        lambda: _duplicate_data(window, [], [any_series()]),
+        average,
+        lambda: CREATIONS["resample"](window),
+        remove_one,
+        delete_one_series,
+        lambda: plugin_command(window),
+        lambda: plugin_command(window, change_plugin_model),
+        lambda: convert_x(window, any_curve(), rng.choice(["x*2+1", "1000/(x+1e4)"])),
+        lambda: multiply(window, any_curve()),
+        lambda: window._rename_curve(any_curve(), f"Spectrum {next(names)}"),
+        lambda: window._rename_series(any_series(), f"Series {next(names)}"),
+        lambda: window.move_curves_to_series([any_curve()], any_series()),
+        lambda: window._commit_component(Component.create("gaussian"), any_curve()),
+        edit_function(lambda item: window.delete_component(item.id)),
+        edit_function(lambda item: window.enable_component(item.id, not item.enabled)),
+        mask,
+        window.subtract_all_backgrounds,
+        lambda: fit(window, [next(curve.id for curve in window.project.curves
+                                  if window.project.model_for(curve.id).components)]),
+    ]
+    replay(window, record(window, [rng.choice(commands) for _step in range(18)]))
+    assert window.test_errors == []

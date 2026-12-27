@@ -32,6 +32,50 @@ class ChangeRefused(RuntimeError):
     """The project could not be edited, so a change was not applied."""
 
 
+class _RemovedData:
+    """The spectra, models and series that one command took out of the project.
+
+    Callables that remove or create spectra put back the objects of their first
+    run. After a general plugin command is undone and redone, the project holds
+    new objects, and later edits were made on those: the old ones would lose or
+    anticipate them. Keeping the live objects at each removal is exact, and holds
+    references only: no array is copied.
+    """
+
+    def __init__(self) -> None:
+        self._curves: dict[str, tuple[Any, Any, Any]] = {}
+        self._series: dict[str, Any] = {}
+
+    def run(self, operation: Callable[[], None], project_of: Callable[[], Any]) -> None:
+        project = project_of()
+        curves = {curve.id: (curve, curve.state) for curve in project.curves}
+        models = dict(project.models)
+        series = {item.id: item for item in project.dataset.series}
+        operation()
+        if project_of() is not project:
+            return  # A plugin snapshot replaced the whole project; it is exact by itself.
+        remaining = set()
+        for group_index, group in enumerate(project.dataset.series):
+            for index, curve in enumerate(group.curves):
+                remaining.add(curve.id)
+                if curve.id not in curves and curve.id in self._curves:
+                    live, state, model = self._curves.pop(curve.id)
+                    live.state = state
+                    group.curves[index] = live
+                    if model is not None:
+                        project.models[curve.id] = model
+            if group.id not in series and group.id in self._series:
+                live = self._series.pop(group.id)
+                if live is not group:
+                    live.curves[:] = group.curves
+                    project.dataset.series[group_index] = live
+        for identity, (curve, state) in curves.items():
+            if identity not in remaining:
+                self._curves[identity] = curve, state, models.get(identity)
+        present = {item.id for item in project.dataset.series}
+        self._series.update((identity, item) for identity, item in series.items() if identity not in present)
+
+
 class UndoService(QObject):
     def __init__(self, window: Any, stack: Any) -> None:
         super().__init__(window)
@@ -115,6 +159,7 @@ class UndoService(QObject):
         # unless something else changed that curve's state in between.
         before: dict[str, Any] = {}
         after: dict[str, Any] = {}
+        removed = _RemovedData()
 
         def states() -> dict[str, Any]:
             return {curve.id: curve.state for curve in window.project.curves}
@@ -123,10 +168,12 @@ class UndoService(QObject):
             if not undoing:
                 before.clear()
                 before.update(states())
-            operation()
             if refresh:
+                removed.run(operation, lambda: window.project)
                 window._after_edit(modified, preserved,
                                    curve_states=(before, after) if undoing else None)
+            else:
+                operation()  # Display and layout changes: no spectrum is added or removed.
             if not undoing:
                 after.clear()
                 after.update(states())
