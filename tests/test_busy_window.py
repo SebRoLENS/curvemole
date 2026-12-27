@@ -77,15 +77,31 @@ def _data(path):
     return path
 
 
+def _acquired(controller, seconds=30):
+    """Wait for a finished import job that is not collected yet.
+
+    The timer is stopped: on a slow computer it can collect the job inside the same
+    ``processEvents`` call in which the job ends, and nobody would see it waiting.
+    """
+    controller.timer.stop()
+    end = time.monotonic() + seconds
+    while controller.future is None and time.monotonic() < end:
+        controller.tick()
+        time.sleep(0.02)
+    assert controller.future is not None, controller.window.log.toPlainText()
+    controller.future.result(timeout=seconds)
+
+
 def test_a_spectrum_acquired_during_an_export_is_imported_afterwards(window, tmp_path, monkeypatch):
     watched = tmp_path / "watched"
     watched.mkdir()
     controller = window.folder_import
     controller.start(watched, settle=0.05)
     _data(watched / "b.csv")
-    _spin(lambda: controller.future is not None and controller.future.done())
+    _acquired(controller)
     _export(window, monkeypatch, tmp_path, controller.tick)
     assert controller.future is not None and "b.csv" not in window.log.toPlainText()
+    controller.timer.start()
     _spin(lambda: len(window.project.curves) == 2)
     assert "b.csv" in window.log.toPlainText()
 
@@ -95,13 +111,8 @@ def test_a_refused_import_is_kept_for_later(window, tmp_path, monkeypatch):
     watched.mkdir()
     controller = window.folder_import
     controller.start(watched, settle=0.05)
-    controller.timer.stop()
     _data(watched / "b.csv")
-    end = time.monotonic() + 10
-    while (controller.future is None or not controller.future.done()) and time.monotonic() < end:
-        time.sleep(0.02)
-        if controller.future is None:
-            controller.tick()
+    _acquired(controller)
     with monkeypatch.context() as patch:
         patch.setattr(window, "_push_change", lambda *_args, **_kwargs: False)
         controller.tick()
