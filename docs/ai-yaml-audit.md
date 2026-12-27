@@ -1043,7 +1043,8 @@ An automatic background added by `preprocess.background` (without `subtract`) be
 to every candidate model, as it does to the curve's own model, so all of them describe
 the same data. Do not list another background for it in the candidates.
 
-A candidate that cannot be fitted, or does not converge, on a curve is left out of
+A candidate that cannot be fitted (for example because a start value lies outside its own
+bounds), or does not converge, on a curve is left out of
 that curve's comparison; the fit, the other candidates and the exports are kept.
 It is reported in `warnings` and `failed_candidates`, and in `output` as a row that is
 not compared, and `run` ends with exit code 4. `run --json` adds `model_comparison`

@@ -226,7 +226,8 @@ Lifecycle facts:
 def register(api):
     api.version      # "1.4": the running plugin API; compare its parts as numbers
     api.identifier   # the manifest identifier
-    key = api.add(kind, local_id, label, callback, *, description="", auto_show=False)
+    # description and auto_show are keyword-only
+    key = api.add(kind, local_id, label, callback, description="", auto_show=False)
     api.register(function_definition)   # executable model function
 ```
 
@@ -930,7 +931,7 @@ fitter = Fitter(registry)
 | Permission | Allows |
 | --- | --- |
 | `network` | Sockets: connect, bind, send, host-name resolution (`urllib`, `http.client`, `requests`...). |
-| `subprocess` | `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`, and sending signals (`os.kill`, `Popen.terminate`). |
+| `subprocess` | `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`, and sending signals (`os.kill`, `signal.pidfd_send_signal`, `Popen.terminate`). |
 | `write_files` | Creating, writing, appending, truncating, deleting, renaming, linking, `chmod` of files and folders anywhere, also with `dir_fd`; writing to the Windows registry. |
 | `native_code` | Loading native libraries with `ctypes`. |
 

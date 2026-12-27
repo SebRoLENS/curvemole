@@ -23,6 +23,9 @@ Known behaviour:
 * Paths relative to a directory descriptor (``dir_fd``) are resolved through the
   descriptor; if the system cannot resolve it, the change is refused. Python reports
   no descriptor for ``os.open`` and no event at all for ``os.mkfifo``/``os.mknod``.
+* Python reports no event for ``signal.pidfd_send_signal`` either; :func:`install`
+  replaces it with a function that does. ``signal.raise_signal`` and timers act on
+  CurveMole's own process and are not checked, like ``os._exit``.
 * Writes to the files of logging handlers the host configured (including their
   rotation backups) are allowed, so plugin code may log.
 
@@ -46,6 +49,7 @@ string (``exec``) has no plugin file name and is not attributed either.
 """
 from __future__ import annotations
 
+import functools
 import logging
 import os
 import sys
@@ -227,7 +231,8 @@ def _classify_file(filename: str, roots: tuple[_Root, ...]) -> object:
         return None
     if not os.path.isabs(filename):
         # Frozen applications may record package-relative file names.
-        return _HOST if filename.replace("\\", "/").startswith("curvemole/") else None
+        name = filename.replace("\\", "/")
+        return _HOST if name.startswith("curvemole/") and name != "curvemole/core/plugin_sandbox.py" else None
     path = os.path.realpath(filename)
     if path == _THIS_FILE:
         return None
@@ -273,7 +278,25 @@ def install() -> None:
     with _install_lock:
         if not _installed:
             sys.addaudithook(_audit)
+            _report_pidfd_signals()
             _installed = True
+
+
+def _report_pidfd_signals() -> None:
+    """Make ``signal.pidfd_send_signal`` (Linux) raise the audit event Python omits."""
+    import _signal
+    import signal
+
+    send = getattr(_signal, "pidfd_send_signal", None)
+    if send is None:
+        return
+
+    @functools.wraps(send)
+    def pidfd_send_signal(*args, **kwargs):
+        sys.audit("signal.pidfd_send_signal", *args)
+        return send(*args, **kwargs)
+
+    _signal.pidfd_send_signal = signal.pidfd_send_signal = pidfd_send_signal  # type: ignore[attr-defined]
 
 
 _NETWORK_EVENTS = frozenset({
@@ -284,7 +307,10 @@ _PROCESS_EVENTS = frozenset({
     "subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork",
     "os.forkpty", "os.startfile", "pty.spawn",
 })
-_SIGNAL_EVENTS = frozenset({"os.kill", "os.killpg", "signal.pthread_kill"})
+_SIGNAL_EVENTS = frozenset({
+    "os.kill", "os.killpg", "signal.pthread_kill", "_winapi.TerminateProcess",
+    "signal.pidfd_send_signal",  # Raised by _report_pidfd_signals, not by Python.
+})
 _NATIVE_EVENTS = frozenset({"ctypes.dlopen", "ctypes.dlsym", "ctypes.dlsym/handle"})
 # File-system changes of the directory entry named by the first argument (a link is
 # not followed), with the position of the directory descriptor it may be relative to.

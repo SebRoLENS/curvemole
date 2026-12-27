@@ -12,7 +12,7 @@ from typing import Any
 import yaml
 
 from curvemole.core.data import Series
-from curvemole.core.errors import ConstraintError, CurveMoleError, DataValidationError, FitError
+from curvemole.core.errors import CurveMoleError, DataValidationError, FitCancelled
 from curvemole.core.export import export_bundle
 from curvemole.core.fit_records import plan_to_record, record_fit
 from curvemole.core.fitting import FitMode, FitPlan, FitResult, FitSettings, Fitter
@@ -380,13 +380,17 @@ def _run_model_comparison(
             model = Model(name=str(candidate_spec["name"]))
             for component in prepared.get(curve_id, []):
                 model.add(copy.deepcopy(component))
-            _build_components(model, candidate_spec, f"compare_models.candidates[{index}]", identities, registry)
             work = copy.deepcopy(curve)
             plan = FitPlan([curve_id], FitMode.INDEPENDENT, copy.deepcopy(settings))
             try:
+                # A start value outside its own bounds, for example, is found only here.
+                _build_components(model, candidate_spec, f"compare_models.candidates[{index}]",
+                                  identities, registry)
                 result = fitter.fit(plan, {curve_id: work}, {curve_id: model})
                 message = None if result.success else result.message
-            except (FitError, ConstraintError) as exc:
+            except FitCancelled:
+                raise
+            except CurveMoleError as exc:
                 message = str(exc)
             if message is not None:
                 failures.append({"candidate": str(candidate_spec["name"]), "spectrum": curve.name,

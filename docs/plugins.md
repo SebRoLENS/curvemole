@@ -159,7 +159,7 @@ A manifest declares the operating-system resources its code needs:
 | Permission | Covers |
 | --- | --- |
 | `network` | Connecting, binding, sending and resolving host names (`socket`, `urllib`, `http.client`, `requests`...). |
-| `subprocess` | Starting other programs: `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. Also sending signals to processes (`os.kill`, `Popen.terminate`...). |
+| `subprocess` | Starting other programs: `subprocess`, `os.system`, `os.exec*`, `os.spawn*`, `os.posix_spawn`, `os.fork`, `os.startfile`, `pty.spawn`. Also sending signals to processes (`os.kill`, `signal.pidfd_send_signal`, `Popen.terminate`...). |
 | `write_files` | Creating, changing or deleting files and folders anywhere: opening for writing, appending or truncating, `os.remove`, `os.rename`, `os.mkdir`, `os.rmdir`, `shutil.rmtree`, `chmod`, links and similar, also with `dir_fd`; writing to the Windows registry with `winreg`. |
 | `native_code` | Loading native libraries with `ctypes` (`ctypes.CDLL`, `cdll.LoadLibrary`...). |
 
@@ -264,7 +264,8 @@ must still be trusted:
 
 Independent desktop sessions share one list of trusted plugins. Each session adds its
 own changes to the current list, so a plugin removed or disabled in one session is not
-trusted again by another. A plugin already running in the other session keeps running
+trusted again by another. If you enable, update, disable or remove a plugin, your choice
+applies even if another session changed that plugin before. A plugin already running in the other session keeps running
 until that session closes or disables it.
 
 ### Recovery after failures

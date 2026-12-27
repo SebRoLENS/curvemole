@@ -148,3 +148,27 @@ def test_documents_state_the_current_versions() -> None:
         line = next(line for line in text.splitlines() if "api.version" in line)
         following = text[text.index(line):][:200]
         assert f'"{PLUGIN_API_VERSION}"' in following, document
+
+
+@pytest.mark.parametrize("document", sorted(path.name for path in DOCS.glob("*.md")))
+def test_documented_python_code_is_valid(document: str) -> None:
+    import ast
+    import textwrap
+
+    text = (DOCS / document).read_text(encoding="utf-8")
+    for match in re.finditer(r"^ *```python[^\n]*\n(.*?)^ *```\s*$", text, re.MULTILINE | re.DOTALL):
+        line = text[:match.start()].count("\n") + 1
+        compile(textwrap.dedent(match[1]), f"{document}:{line}", "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+
+
+def test_workflow_signatures_in_the_python_reference_are_complete() -> None:
+    import inspect
+
+    from curvemole.core import workflow
+
+    text = (DOCS / "python-api.md").read_text(encoding="utf-8")
+    for name in ("load_workflow", "validate_workflow", "run_workflow", "dump_workflow"):
+        listed = re.search(rf"`{name}\(([^`]*)\) ->", text)
+        assert listed, name
+        documented = [item.split("=")[0].strip() for item in listed[1].split(",") if item.strip() != "*"]
+        assert documented == list(inspect.signature(getattr(workflow, name)).parameters), name

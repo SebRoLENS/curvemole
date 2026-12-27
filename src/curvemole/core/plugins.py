@@ -161,8 +161,9 @@ class PluginManager:
         # installed.json as this session last read or wrote it: the changes made
         # here are the differences between it and self.installed.
         self._saved_payload: str | None = None
-        # Plugins the user trusted in this session, until that is saved.
-        self._granted: set[str] = set()
+        # The user's explicit decisions, until they are saved: "trust", "disable" or
+        # "remove". Automatic changes (failures, missing files) are not listed.
+        self._decisions: dict[str, str] = {}
         self._restoring = False
         # Plugin callbacks also run on fit/analysis worker threads; a failure
         # there updates this state and installed.json concurrently with the GUI.
@@ -212,8 +213,9 @@ class PluginManager:
         """This session's changes applied to the records now on disk.
 
         Another session may have changed them since this one read them. A plugin
-        that was revoked, disabled or replaced there is never enabled again here,
-        unless the user trusted it in this session.
+        that was revoked, disabled or replaced there is never enabled again here by
+        itself. What the user decided in this session always applies, even if this
+        session's own records were older.
         """
         try:
             disk = self._read_installed()
@@ -222,15 +224,25 @@ class PluginManager:
         base = json.loads(self._saved_payload) if self._saved_payload else {}
         current = json.loads(payload)
         merged = dict(disk)
-        for identifier in [*current, *(key for key in base if key not in current)]:
+        for identifier in dict.fromkeys([*current, *base, *self._decisions]):
             ours, before, theirs = (records.get(identifier) for records in (current, base, disk))
-            if ours == before:
-                continue  # Not changed here.
-            if ours is None:
+            decision = self._decisions.get(identifier)
+            if decision == "remove":
                 merged.pop(identifier, None)
-            elif theirs == before or identifier in self._granted:
+            elif decision == "trust" and ours is not None:
                 merged[identifier] = ours
-            elif theirs is not None and not ours.get("enabled"):
+            elif decision == "disable" and theirs is not None:
+                merged[identifier] = {**{key: value for key, value in theirs.items() if key != "error"},
+                                      "enabled": False}
+            elif ours == before:
+                continue  # Not changed here.
+            elif theirs == before:
+                merged.pop(identifier, None)
+                if ours is not None:
+                    merged[identifier] = ours
+            elif (ours is not None and theirs is not None and not ours.get("enabled")
+                    and ours.get("fingerprint") == theirs.get("fingerprint")):
+                # A failure here concerns this source, not one approved elsewhere since.
                 merged[identifier] = {**theirs, "enabled": False,
                                       **({"error": ours["error"]} if "error" in ours else {})}
         return merged
@@ -238,7 +250,7 @@ class PluginManager:
     def _save_unlocked(self) -> None:
         if self.storage:
             payload = json.dumps(self.installed, indent=2)
-            if payload == self._saved_payload and not self._granted:
+            if payload == self._saved_payload and not self._decisions:
                 return
             destination = self.storage / "installed.json"
             temporary = destination.with_suffix(f".{uuid.uuid4().hex}.tmp")
@@ -250,7 +262,7 @@ class PluginManager:
                 finally:
                     temporary.unlink(missing_ok=True)
             self._saved_payload = payload
-            self._granted.clear()
+            self._decisions.clear()
 
     def start_session(self) -> bool:
         """Quarantine persisted plugins after an unclean *previous process* exit."""
@@ -450,9 +462,23 @@ class PluginManager:
             raise CurveMoleError(_("Plugin {owner} failed and was disabled: {exc}").format(owner=owner, exc=exc)) from exc
 
     def disable(self, identifier: str, reason: str | None = None) -> None:
+        """Unload a plugin and keep it disabled: the user's choice, or a failure with ``reason``."""
+        self._unload(identifier)
+        if reason is None:
+            self._decisions[identifier] = "disable"
+        if identifier in self.installed:
+            self.installed[identifier]["enabled"] = False
+            if reason:
+                self.installed[identifier]["error"] = reason
+            else:
+                # A deliberate user choice is normal persisted state, not a
+                # recovery condition that should trigger a warning at startup.
+                self.installed[identifier].pop("error", None)
+        self._save()
+
+    def _unload(self, identifier: str) -> None:
         extensions = self.extensions
         self._disabled_owners.add(identifier)
-        self._granted.discard(identifier)
         extensions.remove_owner(identifier)
         self.registry.remove_owner(identifier)
         for function, owner in list(self.function_owners.items()):
@@ -462,20 +488,15 @@ class PluginManager:
                     self.registry.unregister(function)
                 del self.function_owners[function]
         self.loaded.pop(identifier, None)
-        if identifier in self.installed:
-            self.installed[identifier]["enabled"] = False
-            if reason:
-                self.installed[identifier]["error"] = reason
-            else:
-                # A deliberate user choice is normal persisted state, not a
-                # recovery condition that should trigger a warning at startup.
-                self.installed[identifier].pop("error", None)
-            self._save()
 
     def remove(self, identifier: str) -> None:
+        """Forget a plugin because the user asked for it."""
+        self._decisions[identifier] = "remove"
+        self._forget(identifier)
+
+    def _forget(self, identifier: str) -> None:
         self.installed.pop(identifier, None)
-        self._granted.discard(identifier)
-        self.disable(identifier)
+        self._unload(identifier)
         # Code roots deliberately survive disable(): Qt slots or threads a
         # disabled plugin left behind must stay restricted.
         unregister_code_root(identifier)
@@ -496,7 +517,7 @@ class PluginManager:
             if _missing_plugin_file(manifest) or (
                 isinstance(module, str) and module and _missing_plugin_file(manifest.parent / module)
             ):
-                self.remove(identifier)
+                self._forget(identifier)
                 removed = True
         return removed
 
@@ -622,14 +643,14 @@ class PluginManager:
             record["files"] = previous["files"]
         self.installed[metadata.identifier] = record
         if not self._restoring:
-            self._granted.add(metadata.identifier)
+            self._decisions[metadata.identifier] = "trust"
         try:
             self._save()
         except OSError:
-            self._granted.discard(metadata.identifier)
+            self._decisions.pop(metadata.identifier, None)
             # Unregister live contributions without attempting another disk write.
             self.installed.pop(metadata.identifier)
-            self.disable(metadata.identifier)
+            self._unload(metadata.identifier)
             self.names.pop(metadata.identifier, None)
             self.source_fingerprints.pop(metadata.identifier, None)
             if previous is not None:
