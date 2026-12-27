@@ -34,6 +34,7 @@ def test_sequential_series_fits_every_spectrum_with_one_model_each(tmp_path, cap
     independent = json.loads(capsys.readouterr().out)
 
     assert sequential["statistics"]["k"] == 15
+    assert sequential["message"] == independent["message"] == "Completed 3 fit(s)."
     values = {item["label"]: item["value"] for item in sequential["parameters"].values()}
     expected = {item["label"]: item["value"] for item in independent["parameters"].values()}
     assert values.keys() == expected.keys()

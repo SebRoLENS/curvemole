@@ -556,7 +556,10 @@ def fit_series_from_first(
     executions = [execution for part in parts for execution in part.provenance.get("executions", [])]
     merged = _merge_results(parts, FitMode.SEQUENTIAL, plan.settings)
     merged.provenance = {**sequence.provenance, "executions": executions}
-    if not sequence.success:
+    if sequence.success:
+        merged.message = ngettext("Completed {count} fit(s).", "Completed {count} fit(s).",
+                                  len(merged.curve_outputs)).format(count=len(merged.curve_outputs))
+    else:
         merged.success = False
         merged.status = sequence.status
         merged.message = sequence.message
