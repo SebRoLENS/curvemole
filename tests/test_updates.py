@@ -357,6 +357,19 @@ def test_verified_download_of_declared_size_reaches_the_installer(tmp_path, monk
     assert len(installed) == 1 and path.read_bytes() == payload
 
 
+@pytest.mark.parametrize(("state", "enabled"), [
+    ({"_project_loading": True, "task_running": False}, [True]),  # nothing else would enable it afterwards
+    ({"_project_loading": False, "task_running": True}, [])])  # the end of the task enables it
+def test_fit_is_available_again_after_a_download_that_ends_during_an_export(tmp_path, state, enabled) -> None:
+    payload, seen = b"#!/bin/sh\n", []
+    reply = _Reply(payload)
+    stub, _, _ = _download_stub(tmp_path, payload, len(payload), reply)
+    vars(stub.window).update(state, fit_action=type("Action", (), {"setEnabled": staticmethod(seen.append)}))
+    UpdateController._drain_download(stub)
+    UpdateController._download_finished(stub, reply)
+    assert seen == enabled
+
+
 def test_linux_update_keeps_old_appimage_until_the_new_one_is_in_place(tmp_path, monkeypatch) -> None:
     from types import SimpleNamespace
 

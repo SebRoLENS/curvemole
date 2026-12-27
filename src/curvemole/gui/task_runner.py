@@ -239,11 +239,16 @@ def window_busy(window: Any) -> bool:
 
     True while a fit or analysis runs and while the project is being read or
     exported: these process events, so timers and other windows stay active.
+    """
+    return getattr(window, "_project_loading", False) is True or task_active(window)
+
+
+def task_active(window: Any) -> bool:
+    """Whether a fit or analysis of ``window`` runs.
+
     Also accepts host objects that only provide the historical ``_thread``
     attribute (plugin hosts, test doubles).
     """
-    if getattr(window, "_project_loading", False) is True:
-        return True
     busy = getattr(window, "task_running", None)
     if isinstance(busy, bool):
         return busy
