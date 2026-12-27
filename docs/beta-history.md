@@ -2,6 +2,223 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.7.2-beta.244](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.2-beta.244) — published 2026-12-27
+
+Changes since `v1.7.1-beta.239` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.1-beta.239...v1.7.2-beta.244)).
+
+### Added
+
+- Add one shared set of rules for reading numbers written with commas or points. ([`422d69a3`](https://github.com/SebRoLENS/curvemole/commit/422d69a3a0153780317f386be7cffbf2fa223ec5))
+- Add number fields that keep decimal commas and exponents as typed. ([`7f6af19a`](https://github.com/SebRoLENS/curvemole/commit/7f6af19a17fca6db23136b1b4ade51cbfe812d12))
+- Include the automatic background in workflow model comparisons, and keep the fit when a candidate fails. ([`e1984f75`](https://github.com/SebRoLENS/curvemole/commit/e1984f7549c840596e8d2768c0a853ebda4b64f1))
+- Add no undo step for plugin actions that leave their settings unchanged. ([`f3220bac`](https://github.com/SebRoLENS/curvemole/commit/f3220bac0da7618a57a9ba7a414d5dfb2d5b51f7))
+- Integrate interval normalisation between the exact limits and check calculator inputs. ([`dc118811`](https://github.com/SebRoLENS/curvemole/commit/dc118811fa91ed97d07d7e62350bb9e258298776))
+
+### Changed
+
+- Warn when an imported comma may be a decimal or a thousands separator. ([`af583c10`](https://github.com/SebRoLENS/curvemole/commit/af583c100101753a18a1dd9692f284c8033fe7da))
+- Draw spectra with more than 4000 points and uncertainties. ([`05c0c45b`](https://github.com/SebRoLENS/curvemole/commit/05c0c45bb5871e09782f2075223538e4e877ad25))
+- Keep error bars that reach zero visible on logarithmic axes. ([`b8946d63`](https://github.com/SebRoLENS/curvemole/commit/b8946d63fb579d958d85b1c32f7a59de5d0e0c74))
+- Make compare-models ask for --force before replacing tables and refuse ambiguous spectrum names. ([`8335b667`](https://github.com/SebRoLENS/curvemole/commit/8335b66798ac9b8bc00f35ffce35b331b4e143cb))
+- Frame the data again when an axis becomes logarithmic or linear. ([`5e393ae3`](https://github.com/SebRoLENS/curvemole/commit/5e393ae383250fa9ff1641b95fd57023776783ca))
+- Update or integrate only the AppImage CurveMole is running from. ([`be5503ff`](https://github.com/SebRoLENS/curvemole/commit/be5503ff457df9d125464f7849ffa45665508aed))
+- Accept workflows with compare_models when the interface is not in English. ([`f282515e`](https://github.com/SebRoLENS/curvemole/commit/f282515ecc2f60c5a0795097baa432d6654dcdce))
+- Keep the current project file and outside edits when a plugin command is undone. ([`ed8d65b8`](https://github.com/SebRoLENS/curvemole/commit/ed8d65b81415c414131bd61ca1526b95134036cc))
+- Revert background: show a fit as current only if it still matches the data and model. ([`d614e8ca`](https://github.com/SebRoLENS/curvemole/commit/d614e8ca2a4db13edb4ff7d4098d63a91f771df7))
+- Keep changes plugin actions make through services and report unusable input without disabling the plugin. ([`8f1722fa`](https://github.com/SebRoLENS/curvemole/commit/8f1722fae76c3cb999c73c32d353d914cc52948d))
+- Report unusable workflow values as validation errors, and keep output scales in dumped workflows. ([`c18318ff`](https://github.com/SebRoLENS/curvemole/commit/c18318ff6f4d862efc4dc80fce0c5d3f60e0ca1a))
+- Offer CurveMole's number parsing and number fields to plugins (plugin API 1.4). ([`37da5868`](https://github.com/SebRoLENS/curvemole/commit/37da5868665247696270252c521c2d3b2bb05404))
+- Show untranslated texts in English instead of blank and keep plugin translations to the plugin. ([`f807253d`](https://github.com/SebRoLENS/curvemole/commit/f807253d9ddc556139616e5fce1be92c33ba13b9))
+- Delete the panels and timers of a disabled or removed plugin. ([`cdc8c032`](https://github.com/SebRoLENS/curvemole/commit/cdc8c0322a7d4d82021df565f55ad1d354d80d1f))
+- Keep fit states right when masks, Copy fit and background subtraction are applied or undone. ([`7b0f90a3`](https://github.com/SebRoLENS/curvemole/commit/7b0f90a37a78bdc19dffaa0b1da63a341fdfd48c))
+- Keep solver diagnostics in ruby pressure results and check the X unit and near-zero pressures. ([`98efa820`](https://github.com/SebRoLENS/curvemole/commit/98efa8202d37cbcd8e6afbcf55a35bcaeceddc9b))
+- Keep the chosen sigma_x and error columns when the header option changes. ([`63c03951`](https://github.com/SebRoLENS/curvemole/commit/63c039518bc06625925f3e04a5a1d3194314977f))
+- Keep recovery copies safe from unusual project identifiers. ([`19b1d3fa`](https://github.com/SebRoLENS/curvemole/commit/19b1d3fa65cee5ee6cd9b5bf677928ad5ae9b6f6))
+- Record fits per spectrum in projects made by workflows and the command line. ([`ee92acc0`](https://github.com/SebRoLENS/curvemole/commit/ee92acc095d29a446949922b5501cdb755f90fd8))
+- Remove the installer's running-application check that could never trigger. ([`5ba1804d`](https://github.com/SebRoLENS/curvemole/commit/5ba1804dbf3163fd7cff49b35793ba81a5090474))
+- Install an update only after CurveMole has closed and never mark unsaved work as saved. ([`aaae8ef8`](https://github.com/SebRoLENS/curvemole/commit/aaae8ef89bac87d6f21b4c136b103ae9c9ee77a2))
+- State the ruby reference wavelength in use, and offer a shared reference and vacuum-to-air conversion. ([`0b08472b`](https://github.com/SebRoLENS/curvemole/commit/0b08472bbdc364008fc05b43aeb24ab4c82370bf))
+- Finish L-BFGS-B, Nelder-Mead and Powell fits at the true least-squares minimum. ([`e5e1ec34`](https://github.com/SebRoLENS/curvemole/commit/e5e1ec341777652db2cc1665013411b329d46a7e))
+- Let the ruby pressure uncertainty include temperature, reference and wavelength-calibration uncertainties. ([`b73a86a3`](https://github.com/SebRoLENS/curvemole/commit/b73a86a3ff708fb58f270d9747d7610ae2931e72))
+- Import waiting files one after another in automatic folder import. ([`f2375f41`](https://github.com/SebRoLENS/curvemole/commit/f2375f41832d3d418b76709c52b8ed131e538988))
+- Append the extension to saved names containing a dot instead of replacing part of the name. ([`613e3d72`](https://github.com/SebRoLENS/curvemole/commit/613e3d72a03d198445aa4f515ffe331505ba05a8))
+- Skip an empty first column and refuse files without numbers in automatic import. ([`ae1652c4`](https://github.com/SebRoLENS/curvemole/commit/ae1652c45dd53aa78a2507b6c5d0a996240dcc53))
+- Keep the newest and unreadable labels after deleting a recovery copy. ([`95013dba`](https://github.com/SebRoLENS/curvemole/commit/95013dbad61a0245d84d85f2a8eae74533e12ba9))
+- Propose recovery copies when the crash damaged the session record. ([`2c5f283a`](https://github.com/SebRoLENS/curvemole/commit/2c5f283a0ecdc9649813af8d5868a6053028318e))
+- Undo keeps later uncertainty analyses and MCMC settings, and a fit undone leaves a saved project unmodified. ([`08d5c7d0`](https://github.com/SebRoLENS/curvemole/commit/08d5c7d0fb78f2f1c478f58214e182743248ae4d))
+- Complete the missing security and permission translations and correct Italian, French and Spanish texts. ([`569e3670`](https://github.com/SebRoLENS/curvemole/commit/569e3670c68de257a6c0d8ddbcc2fefc63cb3126))
+- Do not record a command that fails, and keep the Redo history. ([`81450216`](https://github.com/SebRoLENS/curvemole/commit/81450216a502fe87b684bdd4ec80388519c686fc))
+- Keep file permissions and symbolic links when saving projects, models and spectra. ([`0705054f`](https://github.com/SebRoLENS/curvemole/commit/0705054fd5eb1d19922ceba6d5f1343b4c67ad05))
+- Show number messages as whole sentences and support dialogs with a window attribute. ([`82b1e450`](https://github.com/SebRoLENS/curvemole/commit/82b1e450989452fda2a6a7ec3c2471aa62fa7ce8))
+- Translate the summary of non-numeric cells shown after an import. ([`baf3e1ea`](https://github.com/SebRoLENS/curvemole/commit/baf3e1eaa8ced991ed3a0ee18ba4e95df516624d))
+- Allow plugins without permissions to use temporary folders, and check changes they make through folder descriptors. ([`50f4ad47`](https://github.com/SebRoLENS/curvemole/commit/50f4ad474c2ce953b77dbec242b8a27d2a73e3e7))
+- Warn when correlated noise or a biased background affects a ruby pressure, with an optional correction. ([`37061fa1`](https://github.com/SebRoLENS/curvemole/commit/37061fa119561a2ebbcdf98c3032bfc37d84fcde))
+- Make renames undoable, keep the search filter, and fix read-only export, series activation and mask tolerance. ([`a8d5088f`](https://github.com/SebRoLENS/curvemole/commit/a8d5088f0bdd990fe0d88de5e98070af28940c98))
+- Allow saving projects above the loading size limit and opening them from read-only folders. ([`32ee8995`](https://github.com/SebRoLENS/curvemole/commit/32ee899579d4fb9b42111972b91102f18662170e))
+- Take one project snapshot per event for plugin hooks. ([`0eeb7e88`](https://github.com/SebRoLENS/curvemole/commit/0eeb7e88386d65932037b1d51de0c54d3a9cde2f))
+- Report projects and data files ignored when opening files from the system. ([`b6bd2cd8`](https://github.com/SebRoLENS/curvemole/commit/b6bd2cd8fd005b95bfa27dac2a88c38d6496c892))
+- Run desktop integration tools with the system libraries and log their failures. ([`047175ae`](https://github.com/SebRoLENS/curvemole/commit/047175ae50214fa1f23ae8a3e487350d7fa8a5ed))
+- Keep the ruby monitor panel fast in large projects and stop its calculation when it closes. ([`7496ea82`](https://github.com/SebRoLENS/curvemole/commit/7496ea82139b1b255a586f231ef8b5c620fe75d8))
+- Do not report equal peaks that swapped places as an ambiguous fit. ([`79c8e018`](https://github.com/SebRoLENS/curvemole/commit/79c8e01811becb850e2de949977575b90f89a620))
+- Keep the private SciPy finite-difference calls in one tested module. ([`aa9e33ba`](https://github.com/SebRoLENS/curvemole/commit/aa9e33ba5f980727fd7b739446b2eaabc2145008))
+- Attribute fit warnings to the right spectrum and explain two more cases. ([`75ad7af4`](https://github.com/SebRoLENS/curvemole/commit/75ad7af4d9ecc94a6e93c7db67764d01db9bd755))
+- Keep MCMC priors uniform in the physical parameters when a relational bound applies. ([`5b3318c6`](https://github.com/SebRoLENS/curvemole/commit/5b3318c64f430312a5cfc0224e1cc15ac0073b83))
+- Normalise asymmetric errors correctly in MCMC with Berkson X errors and warn about the approximation. ([`a580b741`](https://github.com/SebRoLENS/curvemole/commit/a580b7413ea3e0633fd9c79f5d1b87ad4b6ea700))
+- Refuse one MCMC run for independent spectra whose noise levels are unknown. ([`6b125eb4`](https://github.com/SebRoLENS/curvemole/commit/6b125eb4a3120fa5a39d0f8cc3daf587fc9847ab))
+- Keep the MCMC burn-in chosen by the user instead of replacing it when the chain stops early. ([`2cc40ce7`](https://github.com/SebRoLENS/curvemole/commit/2cc40ce745c5227537ac410dd6e37c0bc87f0f5f))
+- Keep plugins revoked in one CurveMole session from being trusted again by another. ([`b0a54286`](https://github.com/SebRoLENS/curvemole/commit/b0a54286a1ed23c37889e4ec62fcee4e67537a2b))
+- Report a failed save once, without repeating it. ([`f4095416`](https://github.com/SebRoLENS/curvemole/commit/f4095416919b5d980f6c713aaaa2de924555cfb7))
+- Keep recovery copies, fit results and project locks safe when opening, closing or losing the lock. ([`a6ad5771`](https://github.com/SebRoLENS/curvemole/commit/a6ad5771252b40b487310918cf7d52cde4bdea58))
+- Isolate the plugin unload test from plugins installed by other tests. ([`98486365`](https://github.com/SebRoLENS/curvemole/commit/98486365d63904d0ad6876d585479c7cd5678e22))
+- Keep every fitted point in resampling replicas with X uncertainties. ([`084b85ea`](https://github.com/SebRoLENS/curvemole/commit/084b85ea931f73fab7dc6a1f233b10d6042e2cdd))
+- Refuse uncertainty analyses whose settings differ from the fit in X or noise treatment. ([`33d245c6`](https://github.com/SebRoLENS/curvemole/commit/33d245c6a72cacd8da392c4e89ee2d18dff42058))
+- Draw dense spectra faithfully on logarithmic axes and with variable steps. ([`ab21fb07`](https://github.com/SebRoLENS/curvemole/commit/ab21fb0714ff802037b525f3f47555c3189e7c60))
+- Export every input of a ruby pressure to CSV and update the plugin guide (version 1.4.0). ([`f2fc7920`](https://github.com/SebRoLENS/curvemole/commit/f2fc79207c76e5a45975fd9ba7b9694d0680cb02))
+- Recover every intact spectrum of a damaged project, also from the desktop application. ([`55442d7b`](https://github.com/SebRoLENS/curvemole/commit/55442d7befc747fe27defdab7b25af05bb2e94af))
+- Current-view export: put each error bar on its own point for descending X, and keep dense markers. ([`2863c517`](https://github.com/SebRoLENS/curvemole/commit/2863c5177bba5ca6f19f994ff32faf807cf57d2a))
+- Interrupt data and residual lines at masked regions. ([`2bc0f61e`](https://github.com/SebRoLENS/curvemole/commit/2bc0f61ece848a3fb8a929371ac550bf7c33becc))
+- Let cosmic-ray removal mask repaired points and keep manual candidates. ([`67668e22`](https://github.com/SebRoLENS/curvemole/commit/67668e226f4ac1fd6b0f7b6681ae4ef68ae9385a))
+- Export the right error bars for spectra with descending X. ([`f6584328`](https://github.com/SebRoLENS/curvemole/commit/f6584328f70b784c71af69d01580cb81715c528a))
+- Translate the new ruby monitor messages into Italian, French, Spanish and Chinese. ([`a2103f2f`](https://github.com/SebRoLENS/curvemole/commit/a2103f2f145b1a322472bc8fa676e085985fc129))
+- Do not run single-key commands while typing in a floating panel, and stop rewriting shortcut settings. ([`ad1611e4`](https://github.com/SebRoLENS/curvemole/commit/ad1611e432f12d1bfe0bd318cea17b63a53959de))
+- Open every link from the packaged Linux application without its private libraries. ([`5011fb03`](https://github.com/SebRoLENS/curvemole/commit/5011fb03906017df1ea73942702681f02deb2af5))
+- Show X uncertainties and a clean confidence level in the worksheet. ([`f5a78180`](https://github.com/SebRoLENS/curvemole/commit/f5a78180273ddd91a3f4ee87ee1b7197614a971d))
+- Destroy finished task objects on the application thread. ([`bc401d30`](https://github.com/SebRoLENS/curvemole/commit/bc401d3049cffd9c6a48cf7f637dc2cdb7058735))
+- Show warnings about doubtful automatic backgrounds in the dialog and in workflows. ([`1c6493ad`](https://github.com/SebRoLENS/curvemole/commit/1c6493ada649cc38ca8af67740f82b7e4b9d308b))
+- Mark a recorded uncertainty analysis as outdated after a failed refit. ([`00d31d46`](https://github.com/SebRoLENS/curvemole/commit/00d31d46d794a87fa0b4503ec6f3319936f03d62))
+- Warn that percentile bootstrap intervals are too narrow with few data points. ([`f3eb0fde`](https://github.com/SebRoLENS/curvemole/commit/f3eb0fde86809124ef9b0899c230be17173268e3))
+- Give each spectrum independent random draws and report intervals of linked parameters. ([`046befd4`](https://github.com/SebRoLENS/curvemole/commit/046befd4f9a6790f18809b9b5466da9df870c06c))
+- Show warnings and the model comparison after a desktop automation. ([`e075ccbd`](https://github.com/SebRoLENS/curvemole/commit/e075ccbde9cb601ce81251548b968d0d1c65ae32))
+- Open files in a separate session when the running CurveMole is busy. ([`5dd129ab`](https://github.com/SebRoLENS/curvemole/commit/5dd129ab49565d80c3110f7e019920380949ca56))
+- Do not install plugin files that the checksum does not cover. ([`7ef756e2`](https://github.com/SebRoLENS/curvemole/commit/7ef756e213144b76d84dca12b0a492c07aae58f2))
+- Keep fit history records independent of the objects they were made from. ([`861edba5`](https://github.com/SebRoLENS/curvemole/commit/861edba561f823ae342e6f9c1cbfad9faa317696))
+- Import files with mixed names in the desktop application in the same order as in workflows. ([`d038cf20`](https://github.com/SebRoLENS/curvemole/commit/d038cf20c705f428f6275ac9ece1b47970e315d2))
+- Use each spectrum's own degrees of freedom for profile and covariance intervals of a batch of fits. ([`bebe1d4e`](https://github.com/SebRoLENS/curvemole/commit/bebe1d4edd092b11d4247584b5c6dd863534e2f6))
+- Leave masked points out of averages, sums and resampled spectra. ([`52c5413e`](https://github.com/SebRoLENS/curvemole/commit/52c5413e4f32978248bd253165497e7d89bf7b20))
+- Read OPUS spectra stored as 32-bit integers with their correct values. ([`17cc35cd`](https://github.com/SebRoLENS/curvemole/commit/17cc35cd31d5de650cf834fd4b36fcc1e92e470b))
+- Keep peak handles on their curve and measure heights from the background. ([`2040f166`](https://github.com/SebRoLENS/curvemole/commit/2040f166317aea62014e45bd27776187b5177d5c))
+- Use one rule for whether exported errors, covariances and statistics are current. ([`dea151ba`](https://github.com/SebRoLENS/curvemole/commit/dea151ba330653138c694d3be3e510ef0300d46d))
+- List every stored preference in one place. ([`137a5a49`](https://github.com/SebRoLENS/curvemole/commit/137a5a4913e2a280bcc74ed43c244c933cfb1c47))
+- Offer Estimate background in the Data tree menu and simplify the window's code. ([`e395b1e1`](https://github.com/SebRoLENS/curvemole/commit/e395b1e12918c2e0561a18d46e45c7b016b582ce))
+- Describe undoable renames, the lasting search filter and Undo of fits in the manual. ([`1efecff7`](https://github.com/SebRoLENS/curvemole/commit/1efecff71f930ec3a234b07ba6290df497dfbc28))
+- Merge duplicated helpers and remove unused code. ([`857e2d71`](https://github.com/SebRoLENS/curvemole/commit/857e2d71f9fc095569bab891fd4b6126d54c9cef))
+- Use the number of counters in GSAS STD uncertainties and read CONST banks. ([`47a37e4c`](https://github.com/SebRoLENS/curvemole/commit/47a37e4c2247632f1f1101704628c2c73fe08856))
+- Export spectra and functions with long names, dollar signs or a leading underscore. ([`f27a4d34`](https://github.com/SebRoLENS/curvemole/commit/f27a4d3462367a495125c7955eef187efc2640d3))
+- Import complete Fityk models and report every constraint that is lost. ([`8a91758d`](https://github.com/SebRoLENS/curvemole/commit/8a91758dad9f54cf30a3d30bc6329afcfbfa50c5))
+- Widen automatic block-bootstrap intervals for correlated residuals with the Politis-White block length. ([`5aebb11e`](https://github.com/SebRoLENS/curvemole/commit/5aebb11e81aeab33da26165b88347a468afe524a))
+- Apply scale, offset and fill values to NetCDF-4 and NeXus data. ([`cecdb3f8`](https://github.com/SebRoLENS/curvemole/commit/cecdb3f851019a48b1f480bb6d0fae02686613a5))
+- Let plugins label each spectrum, save settings and find new spectra without extra undo steps or copies. ([`0cee0260`](https://github.com/SebRoLENS/curvemole/commit/0cee026072f2770a800fbc6783c08c8f839e8b35))
+- Read names such as NA and every number exactly in the export reader and replot script. ([`8ae8613d`](https://github.com/SebRoLENS/curvemole/commit/8ae8613d779cf5633980d3d6c2415771ad18a2bb))
+- Share the error scaling and normalisation tables of the data and filter modules. ([`7f44f0b8`](https://github.com/SebRoLENS/curvemole/commit/7f44f0b846eb0cce7b5205053f23fb977bcb65ac))
+- Find NeXus axes and uncertainties written in older styles and report missing axes. ([`f0d53f4d`](https://github.com/SebRoLENS/curvemole/commit/f0d53f4d5328df2819646a3bb1026237ba3a0e7f))
+- Apply XRDML attenuation factors to raw counts and keep incomplete BRML rows in place. ([`168c621a`](https://github.com/SebRoLENS/curvemole/commit/168c621ab396ce0cbbaa5dc249d66865bd2549c2))
+- Use only the spectrum's own statistics when a candidate comes from a batch of fits. ([`48accd1a`](https://github.com/SebRoLENS/curvemole/commit/48accd1ac7435a983f2fc18ef3e9f82767233f82))
+- Disable the F-test when the data have no Gaussian likelihood. ([`abee6a44`](https://github.com/SebRoLENS/curvemole/commit/abee6a446c9fb7859bdcc34d2e1cf90ea66c263b))
+- Leave the reduced chi-square blank in the model comparison when the noise level is unknown. ([`3407c9a2`](https://github.com/SebRoLENS/curvemole/commit/3407c9a2b7d2ced5ec9a42f91a3138eea5662bd9))
+- Do not report disagreeing criteria when AICc ranks fewer than two candidates. ([`3f2b84fc`](https://github.com/SebRoLENS/curvemole/commit/3f2b84fc1f2e5a9f66a116bc99e2e16b75e59548))
+- Do not compare model candidates fitted with different X uncertainties or X treatments. ([`ae002446`](https://github.com/SebRoLENS/curvemole/commit/ae002446532e75b05a2d2c730c912d745cc196fa))
+- Transfer projects whose name contains brackets and remove finished handoff files. ([`13f77906`](https://github.com/SebRoLENS/curvemole/commit/13f7790600f77e598cc556f22fcb4b3d8655f679))
+- Remove source folders from the reproducibility report and import details of shared files. ([`0a30a7cc`](https://github.com/SebRoLENS/curvemole/commit/0a30a7ccb3fc0e536cd2c124a1b382bc7fe184e1))
+- Take the background into account in points placed by hand. ([`93976ecf`](https://github.com/SebRoLENS/curvemole/commit/93976ecf72da2a845d9909dc26be38862fd3492c))
+- Protect the formulas a project uses when a custom function is redefined. ([`0a90aa0c`](https://github.com/SebRoLENS/curvemole/commit/0a90aa0cc6ef80631c6b0721f468955859e98426))
+- Share the uncertainty worker pool, MCMC plot sizes and information-criteria formulas. ([`b46cd44c`](https://github.com/SebRoLENS/curvemole/commit/b46cd44ce211463612a48a0b5cba8c144256d80b))
+- Open real PerkinElmer .sp files, which were refused, and report uncertain OMNIC, ANDI and SPC details. ([`a7f0f51c`](https://github.com/SebRoLENS/curvemole/commit/a7f0f51c656f46c2a3c2fd0eadcf4d095b5544ff))
+- Recalculate a subtracted background when its handles are dragged. ([`cfc08004`](https://github.com/SebRoLENS/curvemole/commit/cfc08004bd548e8a59886ae3c378aa1684628bd5))
+- Make a replaced automatic background match its preview, and warn about a second active background. ([`4e0178aa`](https://github.com/SebRoLENS/curvemole/commit/4e0178aa7233ecc45342cf68a20a044a9c4f62bb))
+- Report JCAMP-DX axes that contradict their data lines and keep every WITec, FLS, Cary and LabSpec value. ([`b93046a0`](https://github.com/SebRoLENS/curvemole/commit/b93046a03bb06bf8f18b4acc59051ce1a273b5b1))
+- Limit the memory used by malformed Excel files and report formulas without a result. ([`ab193657`](https://github.com/SebRoLENS/curvemole/commit/ab1936573996a44535686319f8eb8f8ddc16b3b9))
+- Remove superseded drawing code from the plot. ([`4a483442`](https://github.com/SebRoLENS/curvemole/commit/4a48344223423e56a4577b0d902f40f614ecf60f))
+- Leave the export error-bar order to the dedicated fix. ([`21aa9062`](https://github.com/SebRoLENS/curvemole/commit/21aa9062bfbb916544bd543d907f406ce01a07fa))
+- Show and copy the values linked parameters really have, and refuse edits that break a model. ([`46e82e56`](https://github.com/SebRoLENS/curvemole/commit/46e82e567b6e587901a58a153014451a17b1196c))
+- State plugin API 1.4 in the reference documents. ([`4f45a965`](https://github.com/SebRoLENS/curvemole/commit/4f45a9658032c445058be5cd5c0af519d0db130f))
+- Show progress and allow cancelling the analysis export, and compute each table once. ([`92be5862`](https://github.com/SebRoLENS/curvemole/commit/92be5862049329ad87726aafc422d107d83ea529))
+- Read the laser of SPE 3.0 files only from fields that are certainly a wavelength. ([`65fea6b0`](https://github.com/SebRoLENS/curvemole/commit/65fea6b0f2aabe29b97afdb89948481f2c21c44a))
+- Remove superseded files when an export is updated. ([`4f0416c1`](https://github.com/SebRoLENS/curvemole/commit/4f0416c11ac37da1e4d5bde8eca6f1f78803b742))
+- Make SPE Manager's automatic exporter stop with its project, retry failed writes and stay light. ([`6891a9c2`](https://github.com/SebRoLENS/curvemole/commit/6891a9c212a535a9bdd7178878ab6e308807a28f))
+- Use each Gaussian prior only for its own spectrum and never propose the fit itself as a prior. ([`6f2e922f`](https://github.com/SebRoLENS/curvemole/commit/6f2e922f3dd5b668960858f6d05384fe6b5090c8))
+- Do not choose the calculator operand for the user and show the smoothing window that is used. ([`26539c79`](https://github.com/SebRoLENS/curvemole/commit/26539c79286f7acc62569833158cfeea687b4291))
+- Share the model grid, axis labels and unit columns between figures and tables. ([`3e732c1c`](https://github.com/SebRoLENS/curvemole/commit/3e732c1c580e4d78964819ca363bea5e96021aec))
+- Clear masks on temporarily deleted points too. ([`c877b073`](https://github.com/SebRoLENS/curvemole/commit/c877b073b904e1035ac7b4be04a93740d4043a46))
+- Keep automatic import running when its folder disappears. ([`26edae53`](https://github.com/SebRoLENS/curvemole/commit/26edae53ef159ac857e20713bebb239492f95626))
+- Report ambiguous rows, axes and separators in imported tables. ([`50c7d8f0`](https://github.com/SebRoLENS/curvemole/commit/50c7d8f00b1715964597eb34cf0b270e7906cb71))
+- Mark a global fit as outdated when any of its spectra changed, and keep its row in every series. ([`299fbeeb`](https://github.com/SebRoLENS/curvemole/commit/299fbeeb14f37ab9811c2080c49dabe552d687a2))
+- Fit every selected spectrum, also across series, and reopen the Fit dialog with the last plan. ([`f8142f2a`](https://github.com/SebRoLENS/curvemole/commit/f8142f2a506deefa450632d12aa43751dd16a43b))
+- Move fit and mask ranges with X in the calculator and unit switches. ([`6edd7cd9`](https://github.com/SebRoLENS/curvemole/commit/6edd7cd9241af4e504ca2a95fd64dc2e94d26c75))
+- Check the import previews by what they draw. ([`8d6166b6`](https://github.com/SebRoLENS/curvemole/commit/8d6166b64f2014b473ce7b2762c62ee8295b52d0))
+- Keep closed function categories after a search and call MCMC intervals credible. ([`22061d95`](https://github.com/SebRoLENS/curvemole/commit/22061d954cf98f8b16568d766eb197e9633a2be1))
+- Keep the estimated shape when spline nodes change, ignore masked points in a quick spline, and find peaks with the chosen function. ([`5a831888`](https://github.com/SebRoLENS/curvemole/commit/5a8318887a760f8fc2038c54f0bd6c856e8b07ee))
+- Deliver waiting partial results before a task is closed on a busy computer. ([`a8732e42`](https://github.com/SebRoLENS/curvemole/commit/a8732e42ad9f34c53ee9b2bbc3efcf62ed73f325))
+- Join complete translated sentences in the delete and operand messages. ([`ecf90944`](https://github.com/SebRoLENS/curvemole/commit/ecf90944272f5bc0b1b4fc88181316b8bc5578b0))
+- Update and complete the interface translations. ([`155c3bbb`](https://github.com/SebRoLENS/curvemole/commit/155c3bbbf82f2c30b414c9b0d50249c322a6a299))
+- Refuse to recalculate a ruby pressure after its X axis was converted from nm. ([`1399254e`](https://github.com/SebRoLENS/curvemole/commit/1399254ee1ef2a1d8966bc91144cb7b1eca1b854))
+- Take the unit of averages and resampled spectra in SPE Manager from the spectra they were made from. ([`2ec64f89`](https://github.com/SebRoLENS/curvemole/commit/2ec64f89f9f2e756c1a4f8a225e7e568f0221388))
+- Read blank-separated decimal commas and short rows as before. ([`9d569323`](https://github.com/SebRoLENS/curvemole/commit/9d5693232a77135ae74935045d906ca1282d2ae8))
+- Propose another X only for HDF5 and NetCDF arrays with an axis name. ([`e0375de6`](https://github.com/SebRoLENS/curvemole/commit/e0375de6e385cd6d47e8e510f8b271a3c80cb780))
+- Start the import file preview from the proposed X and Y. ([`72280714`](https://github.com/SebRoLENS/curvemole/commit/722807143c5b111089b44e1fe5d9d913998e5192))
+- Translate the import warnings and correct five plural forms. ([`204ba828`](https://github.com/SebRoLENS/curvemole/commit/204ba8289f8a6d2793e250966aa779b14cf64f89))
+- Keep the formula errors of saved steps bitwise identical. ([`1c9e1f91`](https://github.com/SebRoLENS/curvemole/commit/1c9e1f91daf0a64d160fcbb5573de3d86b694fec))
+- Keep a plugin update or activation when another CurveMole session had changed the plugin. ([`bf05b21d`](https://github.com/SebRoLENS/curvemole/commit/bf05b21dd988846f11e9ee58a246d4e0676fce2b))
+- Describe correctly how --output gets its suffix. ([`dc6e1036`](https://github.com/SebRoLENS/curvemole/commit/dc6e103650d778ad340a8ae32cc04a5c3116d038))
+- Report the number of fitted spectra after a sequential series. ([`a3361183`](https://github.com/SebRoLENS/curvemole/commit/a3361183cfabc0ef1dc036af8b0638e5f6460c0c))
+- Require the subprocess permission for every way of signalling or ending a process. ([`4ef63f85`](https://github.com/SebRoLENS/curvemole/commit/4ef63f85c2bb14eeb229bfbc146868dd1b7d7ea7))
+- Keep the preparation of large global fits fast and cancellable. ([`3b92b892`](https://github.com/SebRoLENS/curvemole/commit/3b92b892d23794f4e670d3b3281f5aaf296e7c3d))
+- Warn when thousands are inferred only from other columns. ([`63ec86bc`](https://github.com/SebRoLENS/curvemole/commit/63ec86bc8f38401c59ce98adbae11b795bb53872))
+- Draw the full extent of dense data with many masked gaps. ([`687cac2b`](https://github.com/SebRoLENS/curvemole/commit/687cac2bd76c79dc85880c178e4376ac2f38d313))
+- Lock the real project file when it is opened or saved through a symbolic link. ([`fc4c0567`](https://github.com/SebRoLENS/curvemole/commit/fc4c0567c9160c1979989c55cb810528ce986828))
+- Keep superseded export files that another project may own and list deleted ones. ([`c72aa401`](https://github.com/SebRoLENS/curvemole/commit/c72aa401a29d27683a4f177dcf7259d06e33e18b))
+- Let imports, opened files and handoffs wait while a project is read or exported. ([`f70d08bd`](https://github.com/SebRoLENS/curvemole/commit/f70d08bdddeb4da207d0073b443ed6dc194c74ed))
+- Keep the fit and exports when a comparison candidate has an impossible start value. ([`9f7a439c`](https://github.com/SebRoLENS/curvemole/commit/9f7a439c3aa9bd5c224865a06aacad576d80a813))
+- Complete the workflow signatures in the Python reference and correct an invalid example. ([`1f5bcd27`](https://github.com/SebRoLENS/curvemole/commit/1f5bcd2786b1e20209a4bc074a3ef0e54b1b19b0))
+- Open projects saved by 1.7.1 with identical data, and test it. ([`354c7a87`](https://github.com/SebRoLENS/curvemole/commit/354c7a8731f0cf9bb072fc2be61209de5b42bc1f))
+- Undo a plugin X conversion completely after earlier calculator steps were redone. ([`51dcb693`](https://github.com/SebRoLENS/curvemole/commit/51dcb69358627bd7de95e8487fc0d3335af578f6))
+- Keep every edit when spectra are removed, imported or duplicated around a plugin command and Undo is used. ([`1f991614`](https://github.com/SebRoLENS/curvemole/commit/1f9916143c32261993f1186b28e55231a4c9f2cd))
+- Undo the edit of a subtracted background after a plugin command, and return the spectrum to its fitted state. ([`d1a67e6a`](https://github.com/SebRoLENS/curvemole/commit/d1a67e6afe99be2988ab4e34e8c6164a9134f6e1))
+- Keep Fit available when an update download ends during an export. ([`f9f2531a`](https://github.com/SebRoLENS/curvemole/commit/f9f2531a2735e12573b40b5b576dd9706b3f50d3))
+- Updated translations. ([`066b3fd5`](https://github.com/SebRoLENS/curvemole/commit/066b3fd5961d961d07d981ca51f1dd25858c82fe))
+
+### Fixed
+
+- Fix imported decimal commas read as thousands and lost rows with a Unicode minus. ([`d96efb77`](https://github.com/SebRoLENS/curvemole/commit/d96efb77bd6b90ec69d9ecb2b3c0b28d279eb0e9))
+- Fix fit-series --mode sequential: fit the first spectrum and stop duplicating functions. ([`5c266e48`](https://github.com/SebRoLENS/curvemole/commit/5c266e4807f6a9c86d4f9812bde9d2c18350f270))
+- Fix curvemole fit replacing an existing project when --output has no .fitproj suffix. ([`910914b1`](https://github.com/SebRoLENS/curvemole/commit/910914b16aee76b23d1ba594986136fbc24f45a3))
+- Fix wrong or missing spectra when one mapping is applied to different files. ([`9273b9f4`](https://github.com/SebRoLENS/curvemole/commit/9273b9f465ec5b9b46519d51c28af6e4a9578e02))
+- Fix model confidence bands for narrow lines at large X and for batch fits. ([`78adc72e`](https://github.com/SebRoLENS/curvemole/commit/78adc72eb0953869b050c909ebcadc4342b7592f))
+- Stop curvemole fit from adding peaks that were not found, and mark its background as background. ([`da3e5f57`](https://github.com/SebRoLENS/curvemole/commit/da3e5f57934ce25364ef97433907217c30dfdae0))
+- Fix ruby monitor changing the temperature and scale of new acquisitions while reviewing old spectra. ([`debd9d5e`](https://github.com/SebRoLENS/curvemole/commit/debd9d5e749e407c094146eaefb4184f486fe61c))
+- Fix workflow checks that refused valid curve names and caller-provided functions. ([`664385ef`](https://github.com/SebRoLENS/curvemole/commit/664385ef4edfb082ffc3ff6e9b6736591b4c0b7c))
+- Fix fits that stay at tiny starting values and Dogbox failures at active limits. ([`dd38c585`](https://github.com/SebRoLENS/curvemole/commit/dd38c58581d6eb0c26aa81a845a3c74fa8cd8851))
+- Fix sequential fits that always stopped when limits were not propagated. ([`0ab0d193`](https://github.com/SebRoLENS/curvemole/commit/0ab0d193e417f0f311cf06232779635fa8f81c97))
+- Fix decimal commas and exponents typed in calculator, fit, uncertainty and other fields. ([`3a490c7d`](https://github.com/SebRoLENS/curvemole/commit/3a490c7d2c2d3c255e54b49e1e8bd225fa4dc2b0))
+- Correct MCMC intervals with X uncertainties: measured X values no longer bias slopes towards zero. ([`7b95a8d6`](https://github.com/SebRoLENS/curvemole/commit/7b95a8d6d174a8153ee337755f9e58e673f404a6))
+- Fix cosmic rays missed on top of bands and counting noise repaired as spikes. ([`f9a46c0d`](https://github.com/SebRoLENS/curvemole/commit/f9a46c0db8dc47f16913a4c04a2991fba52e7d6c))
+- Stop formulas with a surplus argument from overwriting data. ([`a3a36353`](https://github.com/SebRoLENS/curvemole/commit/a3a363534212552fce9fff6f75264c52f52750e3))
+- Fix Excel exports longer than a sheet and names read as formulas, and write them several times faster. ([`bb899beb`](https://github.com/SebRoLENS/curvemole/commit/bb899bebc7f0512a1c72c622c4797a1378026c8f))
+- Correct automatic backgrounds on detector offsets, spectrum ends, repeated X and amorphous humps. ([`baa432ae`](https://github.com/SebRoLENS/curvemole/commit/baa432ae889a5dbf42990002a59c6dcd6e9d82d5))
+- Stop worker processes when CurveMole is killed or crashes. ([`f90a5a29`](https://github.com/SebRoLENS/curvemole/commit/f90a5a29bc0d7d7a5066598b36e52ef4a903d273))
+- Fix profile intervals of single-parameter fits with X uncertainties and scan far enough for high confidence levels. ([`1cfb16cd`](https://github.com/SebRoLENS/curvemole/commit/1cfb16cd342b6bc101c187001372cf74ef605355))
+- Correct formula errors of values much smaller than their uncertainty. ([`bc56d2a7`](https://github.com/SebRoLENS/curvemole/commit/bc56d2a74d0c4c13cd162d53dc1e5d3f06bc400d))
+- Fix edits applied to another spectrum's function when copied fits share functions. ([`6665a312`](https://github.com/SebRoLENS/curvemole/commit/6665a312caccbc9c15974725009ba854538369bf))
+- Correct the function list, versions and exit codes in the reference documents. ([`09852dc9`](https://github.com/SebRoLENS/curvemole/commit/09852dc9a7aba7459825d8ae02a6d731a7efb8d0))
+- Correct the documentation of spline tails, peak intensity and the Doniach-Sunjic line. ([`ad1eef3f`](https://github.com/SebRoLENS/curvemole/commit/ad1eef3f4abdd5f68986eb18e37fabbe3ec9443a))
+- Fix Redo of a resample, which lost the resampled spectra. ([`cdcf7b21`](https://github.com/SebRoLENS/curvemole/commit/cdcf7b219a77c16ffccd00b25a518d7cc0738b2a))
+- Correct the self-description of exports and make every documented table importable. ([`76c8301d`](https://github.com/SebRoLENS/curvemole/commit/76c8301dfa719fa9e1889b8083fd95ce947d6f8a))
+- Fix wrong units in SPE Manager after restoring, averaging, deleting points or calibrating X. ([`18f35c99`](https://github.com/SebRoLENS/curvemole/commit/18f35c99708889a15511f91d022b0ab5b873eb87))
+- Fix the SPE Manager laser box changing spectra when it is only visited or given a decimal comma. ([`929b70f3`](https://github.com/SebRoLENS/curvemole/commit/929b70f388a72a7fe404b975bbe7acbd80e76daf))
+- Restore open and coinciding fit limits when an X calibration is removed. ([`28a7df05`](https://github.com/SebRoLENS/curvemole/commit/28a7df058104982f7811da2ad5e5bc91ec5c2903))
+- Stop false correlated-noise warnings on clean ruby spectra with strong peaks. ([`b1d52dd1`](https://github.com/SebRoLENS/curvemole/commit/b1d52dd149173586f09ab1d4c29f8f36a2c0fb2a))
+
+### Documentation
+
+- Website: expect localized pages in sitemap test. ([`5fb2931d`](https://github.com/SebRoLENS/curvemole/commit/5fb2931d4d37991d5fac512b997ead28b3db0c48))
+- Website: let the sitemap test run on an already assembled snapshot. ([`6d4eec27`](https://github.com/SebRoLENS/curvemole/commit/6d4eec2738d24835bc2b327bcb29e1cd46268fe1))
+- Fix lost spectra when an import is redone after undoing a plugin command. ([`51044b43`](https://github.com/SebRoLENS/curvemole/commit/51044b434ea73c436667d4aaf9a2b777142a69aa))
+- Fix undoing an X calibration switching the project back to its earlier file. ([`60a2f72d`](https://github.com/SebRoLENS/curvemole/commit/60a2f72d9809b947dbdbb3c4dde739f036d39e0a))
+- Document the content argument of run_workflow. ([`c8db4ecd`](https://github.com/SebRoLENS/curvemole/commit/c8db4ecde0c59fe82713fd661b514fdb9bd5a5b0))
+- Document SPE Manager 1.5: air wavelengths, unscaled intensities, exported columns and unit tracking. ([`45e23eca`](https://github.com/SebRoLENS/curvemole/commit/45e23ecaf4a06b875b7b7d38f2f2f99079b7a1ae))
+- Document that weak cosmic rays may now need a lower threshold. ([`11db75c8`](https://github.com/SebRoLENS/curvemole/commit/11db75c882088e10a8eca30e509c85afd069b23d))
+- List the results to check and the behaviour changes of 1.7.2. ([`887bc317`](https://github.com/SebRoLENS/curvemole/commit/887bc317286b84aa37c69243b82174f341c3c43b))
+- Explain that old export folders keep superseded files. ([`fca758a2`](https://github.com/SebRoLENS/curvemole/commit/fca758a27d36f0c914427dad31d2ef220cda5e57))
+
 ## [1.7.1-beta.239](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.1-beta.239) — published 2026-12-21
 
 Changes since `v1.7.0-beta.233` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.0-beta.233...v1.7.1-beta.239)).
@@ -119,6 +336,7 @@ Changes since `v1.7.0-beta.233` ([compare](https://github.com/SebRoLENS/curvemol
 - Keep the import dialog HTML test portable to Windows file names. ([`3db6129a`](https://github.com/SebRoLENS/curvemole/commit/3db6129acf96667df68da477c9c41cbbae8ae01b))
 - Allow rounding at the ends of a log-axis mask drag in the gesture test. ([`963d1be3`](https://github.com/SebRoLENS/curvemole/commit/963d1be31a9c25322b5e72c1d2e507e79ec40090))
 - Allow one grid step at the drawn ends of a log-axis mask in the gesture test. ([`b18432cc`](https://github.com/SebRoLENS/curvemole/commit/b18432cc578e56621290d669fee82999bb644a58))
+- Updated translations. ([`e2895367`](https://github.com/SebRoLENS/curvemole/commit/e28953676d4b8380b6370b53d9367ee6d836670a))
 
 ### Fixed
 
@@ -135,13 +353,12 @@ Changes since `v1.7.0-beta.233` ([compare](https://github.com/SebRoLENS/curvemol
 
 ### Documentation
 
-- docs: link samplot as companion for publication figures. ([`5e6c60ab`](https://github.com/SebRoLENS/curvemole/commit/5e6c60ab0e4a7d680fc7384566474d697be0584c))
-- docs(website): link samplot as companion for publication figures. ([`cd0e0140`](https://github.com/SebRoLENS/curvemole/commit/cd0e0140536fc125968744ccba4131d3ecb5e0a9))
+- Link samplot as companion for publication figures. ([`5e6c60ab`](https://github.com/SebRoLENS/curvemole/commit/5e6c60ab0e4a7d680fc7384566474d697be0584c))
+- Website: link samplot as companion for publication figures. ([`cd0e0140`](https://github.com/SebRoLENS/curvemole/commit/cd0e0140536fc125968744ccba4131d3ecb5e0a9))
 - Draw the website's worked-example figures with samplot. ([`ec5916f3`](https://github.com/SebRoLENS/curvemole/commit/ec5916f367d56de732dd41d95ee95e5a051945c7))
 - Draw the website examples in samplot's own style. ([`bd07015b`](https://github.com/SebRoLENS/curvemole/commit/bd07015b214cb37021081bc2a7d1df779874bc8d))
-- docs: add Weblate translation badge. ([`06742922`](https://github.com/SebRoLENS/curvemole/commit/06742922621366d171c9cc82343b26c74e0ce18f))
-- fix(release): keep website translation catalogs current with the release citation. ([`b6e8c3da`](https://github.com/SebRoLENS/curvemole/commit/b6e8c3dab746830769d069f72f842a2cf20f75df))
-- chore(l10n): refresh website catalogs for the v1.7.0 citation. ([`e2895367`](https://github.com/SebRoLENS/curvemole/commit/e28953676d4b8380b6370b53d9367ee6d836670a))
+- Add Weblate translation badge. ([`06742922`](https://github.com/SebRoLENS/curvemole/commit/06742922621366d171c9cc82343b26c74e0ce18f))
+- Keep website translation catalogs current with the release citation. ([`b6e8c3da`](https://github.com/SebRoLENS/curvemole/commit/b6e8c3dab746830769d069f72f842a2cf20f75df))
 - Document that smoothing and normalisation use masked points too. ([`ddae8089`](https://github.com/SebRoLENS/curvemole/commit/ddae80897917af1179d9f7b4ea48eaaddbba2249))
 - Document how repeated X values and non-uniform grids affect interpolation and smoothing. ([`b505908b`](https://github.com/SebRoLENS/curvemole/commit/b505908bba574ff0156b61f616c50c76165fb139))
 - Explain candidates whose AICc is undefined in model comparison. ([`513909f4`](https://github.com/SebRoLENS/curvemole/commit/513909f41964b0010ede4809b1069de3790f0ff2))
@@ -156,28 +373,23 @@ Changes since `v1.7.0-beta.217` ([compare](https://github.com/SebRoLENS/curvemol
 
 ### Changed
 
-- chore(l10n): update Italian translation. ([`d86fe1e1`](https://github.com/SebRoLENS/curvemole/commit/d86fe1e1a5192bf02b7e4ab51277b96f5b6821c9))
-- fix(ci): allow Weblate translation catalogs. ([`fc735559`](https://github.com/SebRoLENS/curvemole/commit/fc735559cf362bfa1132cb491ba0e7dcf2e530e9))
-- fix(i18n): accept Weblate catalog formatting. ([`d4b7df5d`](https://github.com/SebRoLENS/curvemole/commit/d4b7df5d23e692fd4e1aee66f7f4524b8a8fb97d))
-- test(i18n): pin shipped languages in system language choice test (#158). ([`9b3fcb4f`](https://github.com/SebRoLENS/curvemole/commit/9b3fcb4f44354c86b6d811e1e065e8a4b2f7c290))
-- fix(i18n): write only the plural forms a language has (#160). ([`1d0a628c`](https://github.com/SebRoLENS/curvemole/commit/1d0a628c23f0ea8ff960a099ffe3bd923682eb28))
-- chore(l10n): add Spanish translation. ([`efaea575`](https://github.com/SebRoLENS/curvemole/commit/efaea57559147f24b5f52e5e49f7a56d5f974224))
-- chore(l10n): add French translation. ([`a2148fe7`](https://github.com/SebRoLENS/curvemole/commit/a2148fe74af66bb8937f2b4dad0e34f854aa31d8))
-- chore(l10n): add Chinese (Simplified Han script) translation. ([`13f06067`](https://github.com/SebRoLENS/curvemole/commit/13f06067ed8910f2f9356d04f0dbb968b5818045))
-- chore(l10n): update Spanish translation. ([`6c5868c2`](https://github.com/SebRoLENS/curvemole/commit/6c5868c27ecec0b598c06182a391b7fdb7523438))
-- chore(l10n): update French translation. ([`a157a6a1`](https://github.com/SebRoLENS/curvemole/commit/a157a6a18a3f2a6876d035dd0a7ac64c5355db28))
-- chore(l10n): update Chinese (Simplified Han script) translation. ([`2b54e130`](https://github.com/SebRoLENS/curvemole/commit/2b54e1305573374e9cb38452b015bbd4545ce563))
+- Updated translations. ([`81cc3f28`](https://github.com/SebRoLENS/curvemole/commit/81cc3f28117079041ec3c4c54914fd2c2f5663c7))
+
+### Fixed
+
+- Accept Weblate catalog formatting. ([`d4b7df5d`](https://github.com/SebRoLENS/curvemole/commit/d4b7df5d23e692fd4e1aee66f7f4524b8a8fb97d))
+- Write only the plural forms a language has (#160). ([`1d0a628c`](https://github.com/SebRoLENS/curvemole/commit/1d0a628c23f0ea8ff960a099ffe3bd923682eb28))
 
 ### Documentation
 
-- docs: add Weblate translation badge. ([`531f8495`](https://github.com/SebRoLENS/curvemole/commit/531f8495494bce378337feb19f1e8c754b3f217c))
-- feat(website): add Weblate translation setup. ([`9b46eb58`](https://github.com/SebRoLENS/curvemole/commit/9b46eb587c410f5055d9c18c13f3dc6542541bd9))
-- fix(website): satisfy lint for localization script. ([`0e54d1d7`](https://github.com/SebRoLENS/curvemole/commit/0e54d1d79397a0006e4c385decb31c08ecddfebf))
-- feat(website): auto-select visitor language. ([`49d86076`](https://github.com/SebRoLENS/curvemole/commit/49d86076bc45c716b9ab9c7a34240d1a63912863))
-- refactor(website): make language selection registry-driven. ([`6fc8e2c1`](https://github.com/SebRoLENS/curvemole/commit/6fc8e2c18f18680a5d2f6f8ef928b36d2c75acd1))
-- fix(i18n): allow translated website catalogs (#157). ([`f2429c9f`](https://github.com/SebRoLENS/curvemole/commit/f2429c9f3cd58d7d1f10c26a5ebb4c3a1c6b2487))
-- fix(website): ship the language script with release-news publication (#161). ([`d33c0f11`](https://github.com/SebRoLENS/curvemole/commit/d33c0f1160240fb8ea64cf17b711dda4d2af8aa3))
-- fix(l10n): review all translations, localize website script text (#165). ([`9723ddef`](https://github.com/SebRoLENS/curvemole/commit/9723ddef088698e3b33849f39ad13c5650b934f3))
+- Add Weblate translation badge. ([`531f8495`](https://github.com/SebRoLENS/curvemole/commit/531f8495494bce378337feb19f1e8c754b3f217c))
+- Website: add Weblate translation setup. ([`9b46eb58`](https://github.com/SebRoLENS/curvemole/commit/9b46eb587c410f5055d9c18c13f3dc6542541bd9))
+- Website: satisfy lint for localization script. ([`0e54d1d7`](https://github.com/SebRoLENS/curvemole/commit/0e54d1d79397a0006e4c385decb31c08ecddfebf))
+- Website: auto-select visitor language. ([`49d86076`](https://github.com/SebRoLENS/curvemole/commit/49d86076bc45c716b9ab9c7a34240d1a63912863))
+- Website: make language selection registry-driven. ([`6fc8e2c1`](https://github.com/SebRoLENS/curvemole/commit/6fc8e2c18f18680a5d2f6f8ef928b36d2c75acd1))
+- Allow translated website catalogs (#157). ([`f2429c9f`](https://github.com/SebRoLENS/curvemole/commit/f2429c9f3cd58d7d1f10c26a5ebb4c3a1c6b2487))
+- Website: ship the language script with release-news publication (#161). ([`d33c0f11`](https://github.com/SebRoLENS/curvemole/commit/d33c0f1160240fb8ea64cf17b711dda4d2af8aa3))
+- Review all translations, localize website script text (#165). ([`9723ddef`](https://github.com/SebRoLENS/curvemole/commit/9723ddef088698e3b33849f39ad13c5650b934f3))
 
 ## [1.7.0-beta.217](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.0-beta.217) — published 2026-12-20
 
@@ -320,9 +532,9 @@ Changes since `v1.4.3-beta.191` ([compare](https://github.com/SebRoLENS/curvemol
 
 ### Documentation
 
-- docs: add AI plugin API audit and link it from README and manual. ([`cad8a6ae`](https://github.com/SebRoLENS/curvemole/commit/cad8a6ae3a7bc3339a7477ee9eb4cebfa8072b33))
-- docs: link the AI plugin API audit from the website. ([`3f2bb080`](https://github.com/SebRoLENS/curvemole/commit/3f2bb080bd9c4587396568b0e9d800e825db96fe))
-- docs: correct and refresh the AI Python and YAML automation audits. ([`6ef77d69`](https://github.com/SebRoLENS/curvemole/commit/6ef77d690c447c03ca8f0b065f5ee0e454a2c54d))
+- Add AI plugin API audit and link it from README and manual. ([`cad8a6ae`](https://github.com/SebRoLENS/curvemole/commit/cad8a6ae3a7bc3339a7477ee9eb4cebfa8072b33))
+- Link the AI plugin API audit from the website. ([`3f2bb080`](https://github.com/SebRoLENS/curvemole/commit/3f2bb080bd9c4587396568b0e9d800e825db96fe))
+- Correct and refresh the AI Python and YAML automation audits. ([`6ef77d69`](https://github.com/SebRoLENS/curvemole/commit/6ef77d690c447c03ca8f0b065f5ee0e454a2c54d))
 
 ## [1.4.3-beta.191](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3-beta.191) — published 2026-11-27
 
@@ -373,10 +585,10 @@ Changes since `v1.4.3-beta.179` ([compare](https://github.com/SebRoLENS/curvemol
 
 ### Documentation
 
-- docs: add AI plugin API audit and link it from README and manual. ([`4d8410a8`](https://github.com/SebRoLENS/curvemole/commit/4d8410a8d6e5373ee328a1b3f76042db29642762))
-- docs: link the AI plugin API audit from the website. ([`b3b2c6de`](https://github.com/SebRoLENS/curvemole/commit/b3b2c6de203d59b33568f7800610048d25ce8ee4))
-- docs: correct and refresh the AI Python and YAML automation audits. ([`cdc84f9b`](https://github.com/SebRoLENS/curvemole/commit/cdc84f9b6deaff97334cfa32c4b114eb32c53860))
-- docs: add ruff lint guidance to the AI plugin audit. ([`3ee5cb1b`](https://github.com/SebRoLENS/curvemole/commit/3ee5cb1bab0c792fc71c4b8ac6907a57c896631b))
+- Add AI plugin API audit and link it from README and manual. ([`4d8410a8`](https://github.com/SebRoLENS/curvemole/commit/4d8410a8d6e5373ee328a1b3f76042db29642762))
+- Link the AI plugin API audit from the website. ([`b3b2c6de`](https://github.com/SebRoLENS/curvemole/commit/b3b2c6de203d59b33568f7800610048d25ce8ee4))
+- Correct and refresh the AI Python and YAML automation audits. ([`cdc84f9b`](https://github.com/SebRoLENS/curvemole/commit/cdc84f9b6deaff97334cfa32c4b114eb32c53860))
+- Add ruff lint guidance to the AI plugin audit. ([`3ee5cb1b`](https://github.com/SebRoLENS/curvemole/commit/3ee5cb1bab0c792fc71c4b8ac6907a57c896631b))
 
 ## [1.4.3-beta.179](https://github.com/SebRoLENS/curvemole/releases/tag/v1.4.3-beta.179) — published 2026-11-26
 
@@ -535,11 +747,11 @@ Changes since `v1.3.0-beta.132` ([compare](https://github.com/SebRoLENS/curvemol
 
 ### Documentation
 
-- docs: publish concise README with community plugins. ([`8954bd0d`](https://github.com/SebRoLENS/curvemole/commit/8954bd0d58d0ec3508e6984821c9fe0a3fe78c5a))
-- docs: publish concise homepage and AI automation audit guidance. ([`1dbb5a7a`](https://github.com/SebRoLENS/curvemole/commit/1dbb5a7a97cf795212e0e692574c4f33871ebc51))
-- docs: publish illustrated Raman quick start with dark-mode screenshots. ([`1e0ac036`](https://github.com/SebRoLENS/curvemole/commit/1e0ac036f5c5c6b039cb14e5b593f01858f0267a))
-- docs: point README quick start links to website tutorial. ([`87db730e`](https://github.com/SebRoLENS/curvemole/commit/87db730e13f4945b7d8383df65e2e8e54c80a7cb))
-- docs: keep Quick Start guide and add graphical workflow example link. ([`528d0f65`](https://github.com/SebRoLENS/curvemole/commit/528d0f6526628942282e816d4b151b91c1646c20))
+- Publish concise README with community plugins. ([`8954bd0d`](https://github.com/SebRoLENS/curvemole/commit/8954bd0d58d0ec3508e6984821c9fe0a3fe78c5a))
+- Publish concise homepage and AI automation audit guidance. ([`1dbb5a7a`](https://github.com/SebRoLENS/curvemole/commit/1dbb5a7a97cf795212e0e692574c4f33871ebc51))
+- Publish illustrated Raman quick start with dark-mode screenshots. ([`1e0ac036`](https://github.com/SebRoLENS/curvemole/commit/1e0ac036f5c5c6b039cb14e5b593f01858f0267a))
+- Point README quick start links to website tutorial. ([`87db730e`](https://github.com/SebRoLENS/curvemole/commit/87db730e13f4945b7d8383df65e2e8e54c80a7cb))
+- Keep Quick Start guide and add graphical workflow example link. ([`528d0f65`](https://github.com/SebRoLENS/curvemole/commit/528d0f6526628942282e816d4b151b91c1646c20))
 - Keep stable website publication independent of plugin checks and validate release archives. ([`b31ca910`](https://github.com/SebRoLENS/curvemole/commit/b31ca910db5f20d8bfde0e1900ef1bcdde16aa2c))
 
 ## [1.3.0-beta.132](https://github.com/SebRoLENS/curvemole/releases/tag/v1.3.0-beta.132) — published 2026-11-12
@@ -613,10 +825,10 @@ Changes since `v1.2.3-beta.103` ([compare](https://github.com/SebRoLENS/curvemol
 
 ### Documentation
 
-- docs: streamline README and highlight community plugins. ([`b00701d7`](https://github.com/SebRoLENS/curvemole/commit/b00701d7a9829443c92ee8447fae690bbfb634c1))
-- docs: clarify homepage and highlight scientific workflows and plugins. ([`49509c39`](https://github.com/SebRoLENS/curvemole/commit/49509c391f3534ed8a9531c7813e76818ce3555f))
-- docs: explain token-saving AI automation audits in README and homepage. ([`c65ba295`](https://github.com/SebRoLENS/curvemole/commit/c65ba295a698a27f39160853b4305f7559da6b91))
-- docs: add illustrated Raman quick start with dark stable GUI captures. ([`b6c4af74`](https://github.com/SebRoLENS/curvemole/commit/b6c4af74db4452410c1539f1a0388eba1f9c2da2))
+- Streamline README and highlight community plugins. ([`b00701d7`](https://github.com/SebRoLENS/curvemole/commit/b00701d7a9829443c92ee8447fae690bbfb634c1))
+- Clarify homepage and highlight scientific workflows and plugins. ([`49509c39`](https://github.com/SebRoLENS/curvemole/commit/49509c391f3534ed8a9531c7813e76818ce3555f))
+- Explain token-saving AI automation audits in README and homepage. ([`c65ba295`](https://github.com/SebRoLENS/curvemole/commit/c65ba295a698a27f39160853b4305f7559da6b91))
+- Add illustrated Raman quick start with dark stable GUI captures. ([`b6c4af74`](https://github.com/SebRoLENS/curvemole/commit/b6c4af74db4452410c1539f1a0388eba1f9c2da2))
 
 ## [1.2.3-beta.103](https://github.com/SebRoLENS/curvemole/releases/tag/v1.2.3-beta.103) — published 2026-11-05
 
@@ -653,8 +865,8 @@ Changes since `v1.2.0-beta.88` ([compare](https://github.com/SebRoLENS/curvemole
 
 ### Documentation
 
-- docs: publish CurveMole RRID in public citation, manuals and website. ([`9a34f697`](https://github.com/SebRoLENS/curvemole/commit/9a34f697071f26e1dff93a2a258c1d002a87be7e))
-- docs: publish all-versions Concept DOI beside release citations. ([`df8bdbbb`](https://github.com/SebRoLENS/curvemole/commit/df8bdbbba4a678268ee01c7cad3372e547859599))
+- Publish CurveMole RRID in public citation, manuals and website. ([`9a34f697`](https://github.com/SebRoLENS/curvemole/commit/9a34f697071f26e1dff93a2a258c1d002a87be7e))
+- Publish all-versions Concept DOI beside release citations. ([`df8bdbbb`](https://github.com/SebRoLENS/curvemole/commit/df8bdbbba4a678268ee01c7cad3372e547859599))
 - Publish consistent citation guidance for the current stable release. ([`180ad6ea`](https://github.com/SebRoLENS/curvemole/commit/180ad6ea291086624ea698123be6e7e71adde1a7))
 - Publish citation validation correction from testing. ([`6f36f22e`](https://github.com/SebRoLENS/curvemole/commit/6f36f22e1e533ac402335ab74a54e30420c6aa2d))
 - Publish consent-gated Google Analytics for CurveMole website. ([`fce83d59`](https://github.com/SebRoLENS/curvemole/commit/fce83d59893de022576c11147294731715f4dfae))
@@ -723,8 +935,8 @@ Changes since `v1.1.1-beta.20` ([compare](https://github.com/SebRoLENS/curvemole
 
 ### Documentation
 
-- docs: include CurveMole RRID in scholarly metadata, website and app exports. ([`b680a5c5`](https://github.com/SebRoLENS/curvemole/commit/b680a5c576dd6a6a8576f4fbf84cf2c7d818e623))
-- docs: add all-versions Zenodo Concept DOI to software, exports, manuals and website. ([`44e6c4d7`](https://github.com/SebRoLENS/curvemole/commit/44e6c4d756bcb9a2545a79e45e63aa311a3ae471))
+- Include CurveMole RRID in scholarly metadata, website and app exports. ([`b680a5c5`](https://github.com/SebRoLENS/curvemole/commit/b680a5c576dd6a6a8576f4fbf84cf2c7d818e623))
+- Add all-versions Zenodo Concept DOI to software, exports, manuals and website. ([`44e6c4d7`](https://github.com/SebRoLENS/curvemole/commit/44e6c4d756bcb9a2545a79e45e63aa311a3ae471))
 - Unify software citations across documentation and website. ([`12fe9551`](https://github.com/SebRoLENS/curvemole/commit/12fe9551af2940d32aedca67ab86b17a6a86c3eb))
 - Explain citation roles in About and analysis exports. ([`2cf2a621`](https://github.com/SebRoLENS/curvemole/commit/2cf2a621f42612cb473dd292048c89f4a3450b8b))
 - Include citation generator in isolated promotion tests. ([`2977a143`](https://github.com/SebRoLENS/curvemole/commit/2977a1431b290a063f3470468102d959d7bfb3fa))
