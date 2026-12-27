@@ -80,14 +80,130 @@ def test_restoring_plugins_at_startup_does_not_trust_them_again(tmp_path):
     assert stored(tmp_path) == {"a": True}
 
 
-def test_a_failure_does_not_undo_an_update_made_by_another_session(tmp_path):
+def test_a_failure_of_the_old_version_does_not_undo_an_update_elsewhere(tmp_path):
     session(tmp_path).load(plugin(tmp_path, "a"), trust=True)
     first, second = session(tmp_path), session(tmp_path)
     first.load(plugin(tmp_path, "a", version="2.0.0"), trust=True)
     second.disable("a", "old version failed")
     record = session(tmp_path).installed["a"]
-    assert record["metadata"]["version"] == "2.0.0" and not record["enabled"]
-    assert record["error"] == "old version failed"
+    assert record["metadata"]["version"] == "2.0.0" and record["enabled"] and "error" not in record
+
+
+def test_a_failure_disables_the_same_version_everywhere(tmp_path):
+    session(tmp_path).load(plugin(tmp_path, "a"), trust=True)
+    first, second = session(tmp_path), session(tmp_path)
+    first.installed["a"]["symbol"] = "changed"
+    first._save()
+    second.disable("a", "failed")
+    record = session(tmp_path).installed["a"]
+    assert not record["enabled"] and record["error"] == "failed"
+
+
+def change_elsewhere(manager, action):
+    if action == "failed":
+        manager.disable("a", "failed elsewhere")
+    elif action == "disabled":
+        manager.disable("a")
+    else:
+        manager.remove("a")
+
+
+def staged_update(tmp_path, manager, version="2.0.0"):
+    """Update a running plugin "a" the way the Updates dialog does."""
+    import io
+    import zipfile
+
+    from curvemole.core import plugin_updates
+    from curvemole.plugin_fingerprint import fingerprint
+
+    folder = plugin(tmp_path / f"new-{version}", "a", version=version)
+    source = Path(folder.reference).parent
+    archive = io.BytesIO()
+    with zipfile.ZipFile(archive, "w") as bundle:
+        for path in source.iterdir():
+            bundle.write(path, f"a/{path.name}")
+    update = plugin_updates.PluginUpdate("a", "a", "1.0.0", version, "a", fingerprint(source), "1", (), ())
+    plugin_updates.stage_update(manager, update, archive.getvalue())
+
+
+@pytest.mark.parametrize("action", ["failed", "disabled", "removed"])
+def test_an_update_wins_over_older_changes_of_another_session(tmp_path, action):
+    session(tmp_path).load(plugin(tmp_path, "a"), trust=True)
+    updating, other = session(tmp_path), session(tmp_path)
+    assert updating.autoload() == set() and "a" in updating.loaded
+    change_elsewhere(other, action)
+    staged_update(tmp_path, updating)
+    restarted = session(tmp_path)
+    record = restarted.installed["a"]
+    assert record["enabled"] and "error" not in record and record["metadata"]["version"] == "2.0.0"
+    assert restarted.autoload() == set() and "a" in restarted.loaded
+
+
+@pytest.mark.parametrize("action", ["disabled", "removed"])
+def test_a_failed_update_does_not_bring_back_a_revoked_plugin(tmp_path, monkeypatch, action):
+    session(tmp_path).load(plugin(tmp_path, "a"), trust=True)
+    updating, other = session(tmp_path), session(tmp_path)
+    updating.autoload()
+    change_elsewhere(other, action)
+    before = stored(tmp_path)
+
+    def full_disk():
+        raise OSError("disk full")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(updating, "_save", full_disk)
+        with pytest.raises(OSError, match="disk full"):
+            staged_update(tmp_path, updating)
+    updating.load(plugin(tmp_path, "b"), trust=True)  # an unrelated later save
+    assert stored(tmp_path) == {**before, "b": True}
+    assert "1.0.0" in (tmp_path / "a" / "a.curvemole-plugin.json").read_text()
+
+
+@pytest.mark.parametrize("action", ["failed", "disabled", "removed"])
+def test_enabling_wins_over_older_changes_of_another_session(tmp_path, action):
+    candidate = plugin(tmp_path, "a")
+    session(tmp_path).load(candidate, trust=True)
+    first, second = session(tmp_path), session(tmp_path)
+    change_elsewhere(second, action)
+    first.load(candidate, trust=True)
+    assert stored(tmp_path) == {"a": True}
+
+
+def test_disabling_and_removing_win_over_another_session(tmp_path):
+    candidate = plugin(tmp_path, "a")
+    session(tmp_path).load(candidate, trust=True)
+    stale, other = session(tmp_path), session(tmp_path)
+    stale.disable("a")
+    other.load(plugin(tmp_path, "a", version="2.0.0"), trust=True)
+    # Here the plugin is already recorded as disabled: the choice still applies.
+    stale.disable("a")
+    record = session(tmp_path).installed["a"]
+    assert not record["enabled"] and record["metadata"]["version"] == "2.0.0"
+    other.disable("a")
+    other.load(plugin(tmp_path, "a", version="2.0.0"), trust=True)
+    stale.remove("a")
+    other.disable("a", "failed later")  # an automatic change does not register it again
+    assert stored(tmp_path) == {}
+
+
+def test_a_plugin_installed_elsewhere_can_be_disabled_and_removed(tmp_path):
+    stale, other = session(tmp_path), session(tmp_path)
+    other.load(plugin(tmp_path, "a"), trust=True)
+    stale.disable("a")
+    assert stored(tmp_path) == {"a": False}
+    stale.remove("a")
+    assert stored(tmp_path) == {}
+
+
+def test_missing_old_files_do_not_unregister_a_plugin_moved_elsewhere(tmp_path):
+    session(tmp_path).load(plugin(tmp_path / "old", "a"), trust=True)
+    stale, other = session(tmp_path), session(tmp_path)
+    other.load(plugin(tmp_path / "new", "a"), trust=True)
+    for path in (tmp_path / "old" / "a").iterdir():
+        path.unlink()
+    assert stale.prune_missing_local_plugins()
+    assert stored(tmp_path) == {"a": True}
+    assert "new" in session(tmp_path).installed["a"]["reference"]
 
 
 def test_concurrent_processes_do_not_lose_installations(tmp_path):

@@ -384,11 +384,13 @@ def stage_update(manager: PluginManager, update: PluginUpdate, archive: bytes,
             "symbol": manager.symbol(update.identifier),
             "files": [p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()],
         }
+        manager._decisions[update.identifier] = "trust"  # The user approved this version.
         manager._save()
         committed = True
         replacement.finish()
     finally:
         if not committed:
+            manager._decisions.pop(update.identifier, None)
             manager.installed[update.identifier] = original
             if replacement:
                 replacement.rollback()
