@@ -26,6 +26,7 @@ Saved projects keep their stored numbers. The items below matter when you import
 - **MCMC priors:** priors are no longer proposed from the fit of the same data.
 - **Cosmic ray removal:** no longer marks real lines on bands as safe to remove in most cases, but finds fewer weak spikes.
 - **Plugins:** plugin API 1.4. Plugins need permission to send signals to other processes. A plugin removed from trust in one window is not trusted again by another.
+- **Export folders of earlier versions:** updating such a folder keeps files it no longer writes, including covariance tables of deleted fits. Export to a new folder for a clean result.
 - **File permissions:** new projects follow the system defaults, so other users of a shared computer may be able to read them. Existing files keep their permissions.
 - **Older versions:** CurveMole 1.7.1 cannot open a project that contains a normalisation to the area of an X interval made with 1.7.2 or later, because it would show different values. Projects saved by 1.7.1 open in 1.7.2 with unchanged data.
 - **Profile analysis:** for a fit made by 1.7.1 with L-BFGS-B, simplex or Powell it can ask for a new fit, because 1.7.2 can find a slightly better minimum. Fit again, then run the profile.
