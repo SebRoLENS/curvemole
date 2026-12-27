@@ -6,11 +6,11 @@ import numpy as np
 from curvemole.core.expressions import SafeExpression
 
 
-def residual_sparsity(curves, models, parameters, free_paths, data):
-    """Conservatively include equality and relational-link dependencies."""
-    if len(curves) < 2 or len(free_paths) < 16:
-        return None
-    from scipy import sparse
+def curve_columns(curves, models, parameters, free_paths):
+    """For each curve, the sorted indices of the free parameters its model depends on.
+
+    Conservatively includes equality and relational-link dependencies.
+    """
     free = {path: index for index, path in enumerate(free_paths)}
     dependencies = {}
 
@@ -24,15 +24,22 @@ def residual_sparsity(curves, models, parameters, free_paths, data):
             dependencies[path] = result
         return dependencies[path]
 
-    layout = []
+    result = []
     for curve in curves:
         selected = set()
         for path in models[curve.id].parameter_map(curve.id):
             if path in parameters:
                 selected.update(columns(path))
-        selected = sorted(selected)
-        rows = len(data[curve.id][0])
-        layout.append((rows, selected))
+        result.append(sorted(selected))
+    return result
+
+
+def residual_sparsity(curves, models, parameters, free_paths, data):
+    if len(curves) < 2 or len(free_paths) < 16:
+        return None
+    from scipy import sparse
+    layout = [(len(data[curve.id][0]), selected) for curve, selected in
+              zip(curves, curve_columns(curves, models, parameters, free_paths), strict=True)]
     total_rows = sum(rows for rows, _ in layout)
     nonzero = sum(rows * len(selected) for rows, selected in layout)
     if nonzero >= .5 * total_rows * len(free_paths):

@@ -141,3 +141,66 @@ def test_active_limit_is_not_violated_by_rounding(solver):
         assert result.success, result.message
         assert peak.parameters["center"].value >= minimum
         peak.parameters["center"].validate()
+
+
+def _global_fit_with_silent_peaks(spectra):
+    """A global fit whose peaks have zero area: their widths have no effect at the start."""
+    x = np.linspace(0, 100, 50)
+    curves, models = {}, {}
+    for index in range(spectra):
+        curve = Curve(f"c{index}", x, 1 + 0.01 * np.sin(x + index))
+        model = Model()
+        model.add(Component.create("constant", initial={"offset": 1.0}))
+        model.add(Component.create("tch_pseudo_voigt", initial={"area": 0.0, "center": 50.0}))
+        curves[curve.id], models[curve.id] = curve, model
+    return curves, models
+
+
+def _measuring_evaluations(spectra, monkeypatch):
+    from curvemole.core.fitting import CancellationToken, _Problem
+
+    curves, models = _global_fit_with_silent_peaks(spectra)
+    problem = _Problem(list(curves.values()), models, FitPlan(list(curves), FitMode.GLOBAL),
+                       default_registry(), CancellationToken(), None)
+    calls = []
+    original = Model.evaluate_for_curve
+    with monkeypatch.context() as patch:
+        patch.setattr(Model, "evaluate_for_curve",
+                      lambda self, *args, **kwargs: calls.append(1) or original(self, *args, **kwargs))
+        problem.measure_scales(problem.initial)
+    return len(calls)
+
+
+def test_measuring_scales_costs_the_same_for_every_spectrum(monkeypatch):
+    few, many = (_measuring_evaluations(spectra, monkeypatch) for spectra in (5, 40))
+    assert few > 5
+    assert many == 8 * few
+
+
+def test_measuring_scales_can_be_cancelled(monkeypatch):
+    from curvemole.core.errors import FitCancelled
+    from curvemole.core.fitting import CancellationToken, _Problem
+
+    curves, models = _global_fit_with_silent_peaks(3)
+    token = CancellationToken()
+    problem = _Problem(list(curves.values()), models, FitPlan(list(curves), FitMode.GLOBAL),
+                       default_registry(), token, None)
+    token.cancel()
+    with pytest.raises(FitCancelled):
+        problem.measure_scales(problem.initial)
+
+
+def test_a_parameter_acting_only_on_another_spectrum_is_measured_there():
+    """The offset of a silent spectrum drives the other one through a link."""
+    x = np.linspace(0, 10, 50)
+    first, second = Curve("a", x, np.sin(x)), Curve("b", x, 3 + 0.01 * np.cos(x))
+    models = {first.id: Model(), second.id: Model()}
+    source = Component.create("tch_pseudo_voigt", initial={"area": 0.0, "center": 5.0, "fwhm_g": 1e-12})
+    models[first.id].add(source)
+    follower = Component.create("constant")
+    models[second.id].add(follower)
+    path = Model.parameter_path(first.id, source.id, "fwhm_g")
+    follower.parameters["offset"].link = "${" + path + "}"
+    result = Fitter().fit(FitPlan([first.id, second.id], FitMode.GLOBAL),
+                          {first.id: first, second.id: second}, models)
+    assert result.parameters[path].value == pytest.approx(3, abs=0.05)

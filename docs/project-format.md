@@ -89,6 +89,19 @@ readable. `column_formula` transformations store a target and restricted express
 replaying the transformation stack reconstructs both plotted and auxiliary columns.
 Use a CurveMole build supporting this feature to reopen transformed projects.
 
+## Recorded steps and calculation rules
+
+A project stores the original data and the list of transformations, and replays them
+when it is opened. A recorded fit is current only while the replayed data are identical
+to the last bit, so a corrected calculation never changes a step already recorded: new
+steps carry an entry in their `parameters`, and steps without it are replayed with the
+rule they were recorded with.
+
+| Entry (since 1.7.2) | Steps | Meaning | Opened by 1.7.1 |
+| --- | --- | --- | --- |
+| `accurate_errors: true` | `custom_formula`, `column_formula` | The propagated error is also right for values much smaller than their error | Opens. The entry is ignored: X, Y and all other errors are the same, but the errors of such values can differ, and a fit of such data can appear as not current |
+| `interpolate_limits: true` | `normalize_interval_area` | The area is integrated between exactly the two limits | Refuses the whole project ("Interval normalisation: unknown parameter(s) interpolate_limits"), because it would otherwise show different Y values |
+
 ## Model composition
 
 Version 2 records `composition_mode` and `operation_order` on each model.

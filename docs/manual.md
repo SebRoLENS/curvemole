@@ -1296,7 +1296,9 @@ uncertainties at first order (exactly for symmetric errors); the result has
 correlated errors. The area of an interval is the trapezoidal area between exactly the
 two limits, with Y interpolated linearly at both of them. Steps recorded by versions
 before 1.7.2 integrated from the first to the last point inside the interval; saved
-projects keep that result until you apply the operation again. Min-max and SNV also subtract a data-dependent offset; the rows
+projects keep that result until you apply the operation again. Version 1.7.1 refuses to
+open a project with a step of this kind recorded by version 1.7.2 or later, because it
+would show different values. Min-max and SNV also subtract a data-dependent offset; the rows
 that define the scale (minimum and maximum, or the reference point) get zero error.
 
 ##### Normalise to a value or peak at x
@@ -1651,6 +1653,10 @@ Richardson extrapolation. For `z=y**3`, the audited tiny-value example now agree
 with `sigma_z=abs(3*y**2)*sigma_y`. Propagation remains a first-order local
 approximation; input correlations and uncertainties in other columns are not
 jointly propagated.
+Formula steps saved by versions before 1.7.2 keep the errors they were recorded with. In
+those, the error of a value far smaller than its own uncertainty could be wrong or zero
+when the formula adds a large constant (`y + 100` with y = 1e-10); undo the formula and
+apply it again to correct it.
 
 **Load formula** and **Save formula** appear side by side below the expression.
 **Save formula** is always available in Custom formulas: click it and enter a name
