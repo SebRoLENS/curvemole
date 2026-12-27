@@ -219,7 +219,8 @@ def update_unreleased(text: str, base: str, head: str) -> str:
         existing = (existing[:existing.index(BEGIN)] + existing[existing.index(END) + len(END):]).strip()
     generated = render_groups(change_groups(base, head))
     auto = f"{BEGIN}\n{generated}\n{END}"
-    body = "\n\n".join(section for section in (auto, existing) if section)
+    # Curated notes first: readers would miss them after a long list of commits.
+    body = "\n\n".join(section for section in (existing, auto) if section)
     return text[:start] + "\n" + body + "\n\n" + text[end:]
 
 

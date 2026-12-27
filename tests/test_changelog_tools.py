@@ -212,3 +212,17 @@ def test_beta_history_keeps_betas_beyond_the_first_page_of_releases(changelog_re
     tool.sync_beta_history(path=history)
     assert "1.1.1-beta.2" in history.read_text(encoding="utf-8")
     assert "published 2026-11-02" in history.read_text(encoding="utf-8")
+
+
+def test_curated_notes_come_before_the_automatic_list(changelog_repo):
+    tool, repo, changelog = changelog_repo
+    commit(repo, "bug.txt", "Fix failure during save")
+    for _ in range(2):  # Regenerating keeps the order and duplicates nothing.
+        tool.sync_changelog(path=changelog)
+        text = changelog.read_text(encoding="utf-8")
+        assert text.count("Curated explanation") == text.count("Fix failure during save") == 1
+        assert text.index("Curated explanation") < text.index("Fix failure during save")
+    tool.freeze_stable("1.1.1", path=changelog)
+    text = changelog.read_text(encoding="utf-8")
+    assert text.index("## [1.1.1]") < text.index("Curated explanation") < text.index("Fix failure during save")
+    assert text.index("Fix failure during save") < text.index("## [1.1.0]")

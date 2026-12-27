@@ -14,7 +14,8 @@ The authoritative user-facing history is **`CHANGELOG.md`**. While developing on
 `testing`, its **Unreleased** section accumulates every meaningful change since
 the latest published stable Git tag. An automatically delimited section lists
 commit subjects and immutable commit links under Added, Changed, Fixed, and
-Documentation; manually curated notes outside the delimiters are preserved.
+Documentation; manually curated notes outside the delimiters are preserved and
+shown before the automatic list.
 Write descriptive, user-facing commit subjects (e.g. "Fix stale lock takeover")
 because these provide the automatic summaries. CI-only/test/import-formatting
 commits are filtered out; they remain traceable in full Git history.
