@@ -1240,3 +1240,50 @@ def test_destroying_the_panel_cancels_the_bootstrap(monkeypatch):
         window.project.dirty = False
         window.close()
         extensions.entries.pop(identifier, None)
+
+
+def test_recalculate_refuses_an_axis_converted_after_the_acquisition():
+    context, curve, _log = _analysed()
+    saved = ruby.current_result(context, curve)["pressure_GPa"]
+    curve.x_unit = "cm⁻¹"
+    with pytest.raises(ValueError, match="convert it to wavelength in nm"):
+        ruby.recalculate_curve(context, curve)
+    assert ruby.current_result(context, curve)["pressure_GPa"] == saved  # The earlier result is not lost.
+    curve.x_unit = "nm"
+    assert ruby.recalculate_curve(context, curve)["pressure_GPa"] == saved
+
+
+@pytest.mark.parametrize("axis, count", [((680.0, 800.0), 2048), ((685.0, 715.0), 1024), ((689.0, 701.0), 1200)])
+@pytest.mark.parametrize("snr", [50, 500, 1000])
+def test_clean_strong_spectra_raise_no_correlated_noise_warning(axis, count, snr):
+    # Lorentzian tails of strong peaks reach the background points; they are not noise.
+    rng = np.random.default_rng(12)
+    for _ in range(6):
+        context, curve, _log = _analysed(_noisy_ruby(rng, axis=axis, count=count, noise=3000 / snr))
+        result = ruby.current_result(context, curve)
+        assert result["correlated_noise_factor"] == 1.0
+        assert not any("residuals are correlated" in warning for warning in result["warnings"])
+
+
+@pytest.mark.parametrize("mixing, noise, expected", [(0.5, 60.0, 1.8), (0.9, 3.0, 1.0)])
+def test_correlated_noise_factor_accounts_for_a_misfit_of_the_peaks(mixing, noise, expected):
+    """A wrong peak shape already enlarges the fit uncertainty of a strong spectrum."""
+    rng = np.random.default_rng(13)
+    factors, pressures, errors = [], [], []
+    for _ in range(30):
+        curve = _noisy_ruby(rng, 0.6, count=4000, noise=noise)
+        shape = Curve("", *(_noisy_ruby(rng, 0.0, count=4000, noise=0.0).fit_arrays()[:2]))
+        if mixing != 0.5:
+            center = 694.281 * (1 + 5 * 7.665 / 1904) ** (1 / 7.665)
+            other = np.full(4000, 100.0)
+            for position, area in ((center - 1.4, 1920.0), (center, 3200.0)):
+                other += _pseudo_voigt(curve.x, {"area": area, "center": position, "fwhm": 0.8, "eta": mixing}, {})
+            curve = Curve("ruby shape", curve.x, curve.y - shape.y + other)
+        context, curve, _log = _analysed(curve)
+        result = ruby.current_result(context, curve)
+        factors.append(result["correlated_noise_factor"])
+        pressures.append(result["pressure_GPa"])
+        errors.append(result["pressure_std_GPa"])
+    assert np.median(factors) == pytest.approx(expected, abs=0.25)
+    scatter = np.std(pressures, ddof=1) / np.mean(errors)
+    assert (scatter > 1.4) if expected > 1 else (scatter < 1)
