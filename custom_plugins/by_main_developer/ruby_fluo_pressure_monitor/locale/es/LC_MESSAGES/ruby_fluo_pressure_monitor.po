@@ -513,8 +513,8 @@ msgid "Neighbouring background residuals are correlated: the 1σ fit uncertainty
 msgstr "Los residuos vecinos del fondo están correlacionados: la incertidumbre del ajuste 1σ se ha multiplicado por {factor}."
 
 #, python-brace-format
-msgid "Neighbouring background residuals are correlated (lag-1 r = {r}), by the noise itself or because the background is not straight: the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
-msgstr "Los residuos vecinos del fondo están correlacionados (r con desfase 1 = {r}), por el propio ruido o porque el fondo no es recto: la incertidumbre del ajuste 1σ, que supone ruido independiente, puede ser unas {factor} veces demasiado pequeña. Los ajustes ofrecen una corrección."
+msgid "Neighbouring background residuals are correlated (lag-1 r = {r}): the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
+msgstr "Los residuos vecinos del fondo están correlacionados (r con desfase 1 = {r}): la incertidumbre del ajuste 1σ, que supone ruido independiente, puede ser unas {factor} veces demasiado pequeña. Los ajustes ofrecen una corrección."
 
 #, python-brace-format
 msgid "File ignored: filename does not contain {text}. Set the same filename filter in the File menu."

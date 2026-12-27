@@ -513,8 +513,8 @@ msgid "Neighbouring background residuals are correlated: the 1σ fit uncertainty
 msgstr "相邻本底残差相关：1σ 拟合不确定度已乘以 {factor}。"
 
 #, python-brace-format
-msgid "Neighbouring background residuals are correlated (lag-1 r = {r}), by the noise itself or because the background is not straight: the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
-msgstr "相邻本底残差相关（滞后 1 的 r = {r}），原因是噪声本身或本底不是直线：假设噪声独立的 1σ 拟合不确定度可能偏小约 {factor} 倍。设置中提供修正选项。"
+msgid "Neighbouring background residuals are correlated (lag-1 r = {r}): the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
+msgstr "相邻本底残差相关（滞后 1 的 r = {r}）：假设噪声独立的 1σ 拟合不确定度可能偏小约 {factor} 倍。设置中提供修正选项。"
 
 #, python-brace-format
 msgid "File ignored: filename does not contain {text}. Set the same filename filter in the File menu."

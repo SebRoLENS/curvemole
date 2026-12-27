@@ -98,7 +98,7 @@ def show(meta, text):
 INSTRUMENT_CALIBRATION_NOTE = N_("Pressure uncertainty excludes the instrument's wavelength calibration uncertainty.")
 BACKGROUND_REPLICATES = 500
 BACKGROUND_SEED = 1729
-# Samples of the running mean that separates noise from slow background structure.
+# Samples of the local quadratic that separates noise from smooth background structure (odd).
 NOISE_WINDOW = 75
 NOISE_WARNING_FACTOR = 1.2
 BACKGROUND_BIAS_WARNING_GPA = 0.001
@@ -580,8 +580,11 @@ def recorded_fit_settings(context, curve):
                           if key in known})
 
 
-def background_line(curve, model, meta, fit_settings):
-    """Repeat the first-stage line on the recorded background points; None if it is fitted with the peaks."""
+def background_line(curve, model, meta, fit_settings, subtract=None):
+    """Repeat the first-stage line on the recorded background points; None if it is fitted with the peaks.
+
+    ``subtract`` holds peak intensities for every X, to leave only noise in the residuals.
+    """
     from curvemole.core.diagnostics import contiguous_residual_segments
     from curvemole.core.expressions import SafeExpression
 
@@ -636,6 +639,8 @@ def background_line(curve, model, meta, fit_settings):
     precision = curve.residual_scale(yy, rows, use_data_errors=fit_settings.use_data_errors)
     if precision is None:
         precision = np.ones(len(rows))
+    if subtract is not None:
+        yy = yy - subtract[rows]
     design = np.column_stack((np.ones(len(rows)), xx - origin)) * precision[:, None]
     coefficients, _residuals, rank, _singular = np.linalg.lstsq(design, yy * precision, rcond=None)
     if rank < 2:
@@ -646,36 +651,83 @@ def background_line(curve, model, meta, fit_settings):
 
 
 def correlated_noise(residual, segments):
-    """Lag-1 autocorrelation of the residuals and the factor by which it widens a fitted center.
+    """Lag-1 autocorrelation of the noise and the factor by which it widens a fitted center.
 
     A least-squares estimate that averages over many samples has its variance multiplied
-    by 1 + 2·Σρ(k) when neighbouring samples are correlated. Slow trends (a background
-    that is not straight, distant weak lines) are removed first with a running mean, so
-    that they are not mistaken for noise. Returns a factor of 1 if not significant.
+    by 1 + 2·Σρ(k) when neighbouring samples are correlated. A local quadratic
+    (Savitzky–Golay) first removes smooth structure that the model does not describe: a
+    curved background, or tails of peaks whose shape is not exactly η. That filter also
+    removes part of the noise; the known effect on each lag is undone by solving for the
+    original autocovariances. Returns (None, 1, nan) if there are too few contiguous points,
+    and a factor of 1 if the correlation is not significant. The third value is the variance
+    of the noise.
     """
-    from scipy.ndimage import uniform_filter1d
+    from scipy.signal import savgol_coeffs, savgol_filter
 
     parts = [residual[segment] for segment in segments if segment.stop - segment.start >= 2 * NOISE_WINDOW]
-    parts = [part - uniform_filter1d(part, NOISE_WINDOW, mode="nearest") for part in parts]
+    parts = [part - savgol_filter(part, NOISE_WINDOW, 2) for part in parts]
     count = sum(len(part) for part in parts)
     power = sum(float(part @ part) for part in parts)
     if not count or power <= 0:
-        return None, 1.0
-    limit, total, first = 3.0 / np.sqrt(count), 0.0, None
+        return None, 1.0, np.nan
+    limit = 3.0 / np.sqrt(count)
+    observed = [1.0]
     for lag in range(1, NOISE_WINDOW // 3):
         value = sum(float(part[:-lag] @ part[lag:]) for part in parts) / power
-        first = value if first is None else first
+        observed.append(value)
         if value < limit:
             break
-        total += value
-    return first, float(np.sqrt(1.0 + 2.0 * total))
+    lags = len(observed) - 1  # The last one is not significant.
+    kernel = -savgol_coeffs(NOISE_WINDOW, 2)
+    kernel[NOISE_WINDOW // 2] += 1.0
+    response = np.concatenate([np.correlate(kernel, kernel, "full")[NOISE_WINDOW - 1:], np.zeros(1)])
+    if lags < 2:
+        return observed[1], 1.0, power / count / response[0]
+    index = np.arange(lags)
+    mixing = response[abs(index[:, None] - index)] + np.where(index > 0, response[index[:, None] + index], 0.0)
+    covariance = np.linalg.solve(mixing, observed[:lags])
+    correlation = covariance[1:] / covariance[0]
+    return (float(correlation[0]), float(np.sqrt(max(1.0, 1.0 + 2.0 * correlation.sum()))),
+            float(covariance[0] * power / count))
+
+
+def noise_share(curve, model, fit_settings, noise, variance):
+    """Noise standard deviation in the peak fit, relative to the residuals that set its uncertainty.
+
+    Without absolute Y errors the fit uncertainty is scaled by the residuals. Where the model
+    misses the shape of a strong peak, that already enlarges it, so correlated noise makes it
+    too small only as far as the residuals are noise. Fourth differences remove the smooth
+    misfit; their size relative to the background measures the noise under the peaks.
+    """
+    from curvemole.core.diagnostics import contiguous_residual_segments
+    from curvemole.core.fitting import absolute_noise_scale
+
+    if absolute_noise_scale(fit_settings, [curve]):
+        return 1.0
+    rows = curve.fit_arrays(use_data_errors=fit_settings.use_data_errors)[3]
+    fitted = model.evaluate(curve.x, curve_id=curve.id)[rows]
+    precision = curve.residual_scale(fitted, rows, use_data_errors=fit_settings.use_data_errors)
+    residual = (curve.y[rows] - fitted) * (1.0 if precision is None else precision)
+    segments = contiguous_residual_segments(curve.row_indices[rows], curve.x[rows])
+
+    def difference_power(values, parts):
+        differences = np.concatenate([np.diff(values[part], 4) for part in parts])
+        return float(np.mean(differences ** 2)) if len(differences) >= 8 else np.nan
+
+    free = sum(not parameter.fixed for parameter in model.parameter_map(curve.id).values())
+    scale = float(residual @ residual) / max(1, len(rows) - free)
+    power = variance * difference_power(residual, segments) / difference_power(noise.residual, noise.segments)
+    share = float(np.sqrt(power / scale)) if scale > 0 else np.nan
+    # From few points the share is itself uncertain by 10–20%: use it only if clearly below 1.
+    return share if share < 0.8 else 1.0
 
 
 def fit_diagnostics(context, curve, model, r1, meta, s, cancellation=None):
     """Check the two assumptions of the default fit without changing its result.
 
-    Independent noise: looks for correlation in the background residuals. Exact background:
-    repeats the peak fit with the line free and compares the pressures.
+    Exact background: repeats the peak fit with the line free and compares the pressures.
+    Independent noise: looks for correlation in the background residuals of the complete
+    model. The peaks must be subtracted, because their tails reach the background points.
     """
     from curvemole.core.errors import CurveMoleError, FitCancelled
     from curvemole.core.fitting import Fitter
@@ -686,7 +738,18 @@ def fit_diagnostics(context, curve, model, r1, meta, s, cancellation=None):
         line = background_line(curve, model, meta, fit_settings)
         if line is None:
             return warnings
-        first, factor = correlated_noise(line.residual, line.segments)
+        free_model, trial_curve = model.clone(), copy.deepcopy(curve)
+        for name in line.fixed:
+            free_model.component(line.component.id).parameters[name].fixed = False
+        trial_settings = copy.deepcopy(fit_settings)
+        trial_settings.solver, trial_settings.workers = "local", 1
+        if not Fitter().fit_single(trial_curve, free_model, trial_settings, cancellation=cancellation).success:
+            return warnings
+        total, components = free_model.evaluate(curve.x, curve_id=curve.id, components=True)
+        noise = background_line(curve, model, meta, fit_settings, subtract=total - components[line.component.id])
+        first, factor, variance = correlated_noise(noise.residual, noise.segments)
+        if factor > 1.0:
+            factor = max(1.0, factor * noise_share(curve, model, fit_settings, noise, variance))
         meta.update(background_lag1_autocorrelation=first, correlated_noise_factor=factor)
         if factor > NOISE_WARNING_FACTOR:
             if s["correct_correlated_noise"]:
@@ -699,20 +762,12 @@ def fit_diagnostics(context, curve, model, r1, meta, s, cancellation=None):
                     factor=f"{factor:.2f}"))
             else:
                 warnings.append(english(meta, N_(
-                    "Neighbouring background residuals are correlated (lag-1 r = {r}), by the noise itself or because the "
-                    "background is not straight: the 1σ fit uncertainty, which assumes independent noise, may be about "
-                    "{factor} times too small. The settings offer a correction."),
+                    "Neighbouring background residuals are correlated (lag-1 r = {r}): the 1σ fit uncertainty, which "
+                    "assumes independent noise, may be about {factor} times too small. The settings offer a correction."),
                     r=f"{first:.2f}", factor=f"{factor:.1f}"))
         if r1.parameters["center"].fixed or meta.get("pressure_std_GPa") is None:
             return warnings
-        trial_model, trial_curve = model.clone(), copy.deepcopy(curve)
-        for name in line.fixed:
-            trial_model.component(line.component.id).parameters[name].fixed = False
-        trial_settings = copy.deepcopy(fit_settings)
-        trial_settings.solver, trial_settings.workers = "local", 1
-        if not Fitter().fit_single(trial_curve, trial_model, trial_settings, cancellation=cancellation).success:
-            return warnings
-        center = trial_model.component(r1.id).parameters["center"]
+        center = free_model.component(r1.id).parameters["center"]
         value = pressure(center.value, s)[0]
         error = pressure_uncertainty(center.value, center, s)["pressure_std_GPa"]
         if error is None:

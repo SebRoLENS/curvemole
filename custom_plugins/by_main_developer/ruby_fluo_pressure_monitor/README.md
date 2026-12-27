@@ -140,9 +140,14 @@ can be evaluated but no fit uncertainty is claimed.
 
 The fit covariance assumes **independent noise** in neighbouring points. Smoothing,
 interpolation or the detector's resolution correlate them, and u(R1) is then too
-small. The plugin measures the autocorrelation ρ(k) of the background residuals,
-after removing slow trends, and warns with the factor `√(1 + 2 Σρ(k))` when it is
-significant and above 1.2. **Correct the fit uncertainty for correlated noise** (off by
+small. The plugin measures the autocorrelation ρ(k) of the background residuals of the
+complete model (the peaks, whose tails reach the background, are subtracted), after
+removing smooth structure with a local quadratic over 75 points. It warns with the factor
+`√(1 + 2 Σρ(k))` when the correlation is significant and the factor is above 1.2. If a misfit
+of the peak shape or background, not noise, dominates the residuals under the peaks, it has
+already enlarged u(R1): the factor is then reduced accordingly, and there may be no warning.
+The check needs at least 150 contiguous background points on one side of the doublet; with
+fewer it is not made. **Correct the fit uncertainty for correlated noise** (off by
 default) multiplies the fit uncertainty by that factor. In simulated spectra with
 first-order autoregressive noise (ρ = 0.6) the uncorrected uncertainty was about half
 the true scatter; the corrected one agreed with it within a few percent. The block
