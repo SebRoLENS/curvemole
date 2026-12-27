@@ -59,13 +59,12 @@ def _push_multi_model_change(
     _restore_models(window, before)
     if before == after:
         return False
-    window._push_change(
+    return window._push_change(
         text,
         lambda: _restore_models(window, after),
         lambda: _restore_models(window, before),
         modified_curve_ids=set(curve_ids),
     )
-    return True
 
 
 

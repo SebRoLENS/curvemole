@@ -163,8 +163,9 @@ def _subtract_current_background(window: Any, dialog_type: Any = BackgroundCompo
             undo_transformation(current, transformation)
             _restore_component_states(window.project.model_for(curve_id), states_before)
 
-        window._push_change(window.tr("Subtract background"), redo, undo,
-                            modified_curve_ids={curve_id})
+        if not window._push_change(window.tr("Subtract background"), redo, undo,
+                                   modified_curve_ids={curve_id}):
+            return
         window._notify(
             window.tr(
                 "Background subtracted. Selected background functions were disabled to avoid double-counting."
@@ -287,8 +288,9 @@ def _subtract_all_backgrounds(
             undo_transformation(current, transformation)
             _restore_component_states(window.project.model_for(curve_id), before)
 
-    window._push_change(window.tr("Subtract backgrounds from all spectra"), redo, undo,
-                        modified_curve_ids={record[0] for record in records})
+    if not window._push_change(window.tr("Subtract backgrounds from all spectra"), redo, undo,
+                               modified_curve_ids={record[0] for record in records}):
+        return
     window._notify(
         window.tr("Background subtracted from %n spectrum/spectra. Marked background functions were disabled.",
                   "", len(records))
@@ -555,7 +557,8 @@ def _revert_backgrounds(
             _restore_component_states(window.project.model_for(record["curve_id"]), record["before_components"])
 
     # redo() already decides which fits apply to the restored data.
-    window._push_change(window.tr("Revert background subtraction"), redo, undo, modified_curve_ids=set())
+    if not window._push_change(window.tr("Revert background subtraction"), redo, undo, modified_curve_ids=set()):
+        return
     window._notify(window.tr("Background subtraction reverted for %n spectrum/spectra.", "", len(records)))
 
 

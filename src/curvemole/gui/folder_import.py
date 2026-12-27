@@ -13,7 +13,6 @@ import numpy as np
 from PySide6.QtCore import QCoreApplication, QItemSelectionModel, Qt, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
-    QApplication,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -45,6 +44,8 @@ from curvemole.core.plugin_identity import contribution_tooltip
 from curvemole.core.project import Project
 from curvemole.gui.number_input import IntegerSpinBox, NumberSpinBox, numbers_accepted
 from curvemole.gui.plugin_host import ImportProcessorContext
+from curvemole.gui.task_runner import window_occupied
+from curvemole.gui.undo_service import ChangeRefused
 
 
 def _colour_imports(curves, palette, offset=0):
@@ -512,12 +513,7 @@ class FolderImportController:
             session.scan.failed.clear()
 
     def busy(self):
-        modal = QApplication.activeModalWidget()
-        return (
-            self.window.task_running
-            or self.window.automation_runner.process is not None
-            or modal is not None
-        )
+        return window_occupied(self.window)
 
     def tick(self):
         try:
@@ -582,6 +578,9 @@ class FolderImportController:
                     self.claims[path] = (session.key, signature)
                     self.log(summary)
                 session.scan.consumed[path] = signature
+            except ChangeRefused:
+                self.future = future  # Nothing was imported: keep the file for the next tick.
+                return
             except Exception as exc:
                 session.scan.failed[path] = signature
                 self.log(window.tr("{file}: {error} — retry after correcting the file/settings.").format(
@@ -740,7 +739,8 @@ class FolderImportController:
                 window.selected_component_id = component_before if window.active_curve_id else None
 
         title = window.tr("Automatic import") if automatic else window.tr("Import data")
-        window._push_change(title, redo, undo, modified_curve_ids=set())
+        if not window._push_change(title, redo, undo, modified_curve_ids=set()):
+            raise ChangeRefused(window.tr("The project cannot be changed now. Nothing was imported."))
         if automatic and follow:
             window.curve_filter.clear()
             tree = window.curve_tree

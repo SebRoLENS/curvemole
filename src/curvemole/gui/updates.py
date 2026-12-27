@@ -22,6 +22,7 @@ from curvemole.core.process import process_alive
 from curvemole.core.release_channels import ReleaseVersion, default_channel, select_release
 from curvemole.gui.app_settings import settings_for
 from curvemole.gui.legacy_updates import asset_suffix  # noqa: F401
+from curvemole.gui.task_runner import window_busy
 from curvemole.gui.windowing import secondary_window_parent, transient_widget
 from curvemole.version import __version__
 
@@ -609,7 +610,7 @@ class UpdateController(QObject):
             self._download_oversized = False
             reply.deleteLater()
             self.window.progress.setVisible(False)
-            if not getattr(self.window, "task_running", False):
+            if not window_busy(self.window):
                 self.window.fit_action.setEnabled(True)
 
     def _install_download(self, downloaded: Path, asset: ReleaseAsset, latest: str) -> None:

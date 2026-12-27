@@ -8,6 +8,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from shiboken6 import isValid
 
 from curvemole.gui.icons import resource_icon
+from curvemole.gui.task_runner import window_busy
 
 
 def create_undo_action(window: Any) -> QAction:
@@ -29,10 +30,10 @@ def create_undo_action(window: Any) -> QAction:
         label = window.tr("Undo {action}").format(action=text) if text else window.tr("Undo")
         action.setText(label)
         action.setToolTip(label)
-        action.setEnabled(stack.canUndo() and not window.task_running)
+        action.setEnabled(stack.canUndo() and not window_busy(window))
 
     def perform_undo(_checked: bool = False) -> None:
-        if not stack.canUndo() or window.task_running:
+        if not stack.canUndo() or window_busy(window):
             return
         text = stack.undoText()
         stack.undo()

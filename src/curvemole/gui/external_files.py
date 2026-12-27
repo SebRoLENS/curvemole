@@ -7,7 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtWidgets import QApplication
 
-from curvemole.gui.task_runner import window_busy
+from curvemole.gui.task_runner import window_occupied
 
 
 def open_external_project(window, projects, data=()) -> bool:
@@ -112,9 +112,7 @@ class ExternalFileController(QObject):
             return
         if not self.pending:
             return
-        if (self.busy or window._startup_pending or window_busy(window)
-                or window.automation_runner.process is not None
-                or QApplication.activeModalWidget() is not None):
+        if self.busy or window._startup_pending or window_occupied(window):
             self.timer.start(100)
             return
         paths, self.pending = self.pending, []

@@ -95,6 +95,11 @@ class PluginServices:
             raise ValueError(tr("Plugin is disabled or unloaded."))
         return window
 
+    def _change(self, text, redo, undo, *, modified_curve_ids):
+        """Record one undoable change, or raise: a plugin must not take a refusal for success."""
+        if self._window()._push_change(text, redo, undo, modified_curve_ids=modified_curve_ids) is False:
+            raise ValueError(tr("Wait for the fit to finish, or use an editable project."))
+
     def snapshot(self):
         self._window()
         return self._host.context(self.owner, with_services=True)
@@ -200,7 +205,7 @@ class PluginServices:
                 else:
                     metadata[metadata_key] = copy.deepcopy(value)
 
-        window._push_change(tr("Plugin settings"), redo, undo, modified_curve_ids=set())
+        self._change(tr("Plugin settings"), redo, undo, modified_curve_ids=set())
 
     def apply_y_replacement(
         self,
@@ -281,7 +286,7 @@ class PluginServices:
                 else:
                     current.metadata[metadata_key] = copy.deepcopy(previous_metadata)
 
-        window._push_change(str(description), redo, undo, modified_curve_ids={curve_id})
+        self._change(str(description), redo, undo, modified_curve_ids={curve_id})
 
     def edit_data_points(self, curve_id, *, axes="xy"):
         """Open the native point editor for the active spectrum without changing data."""
@@ -338,8 +343,8 @@ class PluginServices:
             for curve_id, name in values.items():
                 window.project.dataset.curve(curve_id).active_mask = name
         if previous != masks:
-            window._push_change(tr("Select editable masks"), lambda: restore(masks),
-                                lambda: restore(previous), modified_curve_ids=set())
+            self._change(tr("Select editable masks"), lambda: restore(masks),
+                         lambda: restore(previous), modified_curve_ids=set())
         window.plot_workspace.mask_action.setChecked(True)
 
     def monitor_status(self):
@@ -548,5 +553,5 @@ class PluginServices:
             if settings is not None:
                 store_settings(previous_settings)
 
-        window._push_change(str(description), redo, undo, modified_curve_ids=set(ids))
+        self._change(str(description), redo, undo, modified_curve_ids=set(ids))
         report_x_change(window, moved, unconverted)

@@ -549,19 +549,11 @@ Choose a YAML automation on first run</source>
         <source>Autosave failed: {error}</source>
         <translation>自动保存失败：{error}</translation>
     </message>
-    <message>
-        <source>Subtract backgrounds from all spectra</source>
-        <translation>从所有光谱中扣除本底</translation>
-    </message>
     <message numerus="yes">
         <source>Background subtracted from %n spectrum/spectra. Marked background functions were disabled.</source>
         <translation>
             <numerusform>已从 %n 个光谱中扣除本底。已标记的本底函数已被禁用。</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Revert background subtraction</source>
-        <translation>还原扣除本底</translation>
     </message>
     <message numerus="yes">
         <source>Background subtraction reverted for %n spectrum/spectra.</source>
@@ -574,16 +566,16 @@ Choose a YAML automation on first run</source>
         <translation>请在扣除本底前至少添加一个模型函数。</translation>
     </message>
     <message>
-        <source>Subtract background</source>
-        <translation>扣除本底</translation>
-    </message>
-    <message>
         <source>Background subtracted. Selected background functions were disabled to avoid double-counting.</source>
         <translation>本底已扣除。所选本底函数已被禁用，以避免重复计算。</translation>
     </message>
     <message>
         <source>No enabled function marked as background was found.</source>
         <translation>未找到标记为本底的已启用函数。</translation>
+    </message>
+    <message>
+        <source>Subtract backgrounds from all spectra</source>
+        <translation>从所有光谱中扣除本底</translation>
     </message>
     <message>
         <source>Revert background</source>
@@ -604,6 +596,10 @@ Choose a YAML automation on first run</source>
     <message>
         <source>No spectrum has a background subtraction to revert.</source>
         <translation>没有光谱有可还原的本底扣除。</translation>
+    </message>
+    <message>
+        <source>Revert background subtraction</source>
+        <translation>还原扣除本底</translation>
     </message>
     <message>
         <source>Subtract background…
@@ -634,6 +630,10 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
     <message>
         <source>The selected background functions produce non-finite values.</source>
         <translation>所选本底函数产生了非有限值。</translation>
+    </message>
+    <message>
+        <source>Subtract background</source>
+        <translation>扣除本底</translation>
     </message>
     <message>
         <source>Subtract backgrounds</source>
@@ -874,12 +874,12 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation>{spectra} 使用了 &apos;{function}&apos;。更改其公式会改变这些模型，并将其拟合标记为已过时。撤销可在项目中恢复之前的公式。要更改吗？</translation>
     </message>
     <message>
-        <source>Redefine function</source>
-        <translation>重新定义函数</translation>
-    </message>
-    <message>
         <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
         <translation>{spectra} 已保存的候选模型使用了 &apos;{function}&apos;。其结果对应当前公式：请为新公式选择其他标识符。</translation>
+    </message>
+    <message>
+        <source>Redefine function</source>
+        <translation>重新定义函数</translation>
     </message>
     <message>
         <source>Function added and saved in the reusable library:
@@ -2554,6 +2554,10 @@ WARNING: {issues}</source>
         <translation>处理器返回了导入采集之外的模型。</translation>
     </message>
     <message>
+        <source>The project cannot be changed now. Nothing was imported.</source>
+        <translation>项目当前无法修改。未导入任何内容。</translation>
+    </message>
+    <message>
         <source>Running: {folder} | contains: {contains}</source>
         <translation>正在运行：{folder} | 包含：{contains}</translation>
     </message>
@@ -3646,6 +3650,10 @@ Frame only unmasked experimental data.</source>
         <translation>仅当光谱属于同一系列时才能一起重新排序。</translation>
     </message>
     <message>
+        <source>Wait until the project has been read or exported.</source>
+        <translation>请等待项目读取或导出完成。</translation>
+    </message>
+    <message>
         <source>Task cancelled; the previous valid result was retained.</source>
         <translation>任务已取消；保留了先前的有效结果。</translation>
     </message>
@@ -3654,20 +3662,12 @@ Frame only unmasked experimental data.</source>
         <translation>任务失败</translation>
     </message>
     <message>
-        <source>Wait for project loading to finish.</source>
-        <translation>请等待项目加载完成。</translation>
-    </message>
-    <message>
         <source>Stop or wait for the running fit or analysis before editing.</source>
         <translation>编辑前停止正在运行的拟合或分析，或等待其完成。</translation>
     </message>
     <message>
         <source>Read-only project</source>
         <translation>只读项目</translation>
-    </message>
-    <message>
-        <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
-        <translation>此项目被另一个实例锁定。使用“项目另存为”创建可编辑副本。</translation>
     </message>
     <message>
         <source>Automation running</source>
@@ -3830,10 +3830,6 @@ Edit the relation in the parameter table.</source>
         <translation>第一个文件中不存在的列未被导入：{files}。请单独导入这些文件以选择其列。</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
-        <translation>导出完成：已创建 {created}，已更新 {updated}。</translation>
-    </message>
-    <message>
         <source>Functions parameters exported: {path}</source>
         <translation>函数参数已导出：{path}</translation>
     </message>
@@ -3860,8 +3856,20 @@ Edit the relation in the parameter table.</source>
         <translation>导入数据 — 检查列映射</translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation>导出完成：新建 {created} 个，更新 {updated} 个，删除过时文件 {removed} 个（列于日志中）。</translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation>导出完成：已创建 {created}，已更新 {updated}。</translation>
+    </message>
+    <message>
         <source>Recovery session cleanup failed: {error}</source>
         <translation>恢复会话清理失败：{error}</translation>
+    </message>
+    <message>
+        <source>Superseded file deleted: {path}</source>
+        <translation>已删除过时文件：{path}</translation>
     </message>
     <message>
         <source>Check the X and Y columns for this file.
@@ -6572,6 +6580,10 @@ Open File → Plugin Manager to review, enable or remove them.
 {problems}</translation>
     </message>
     <message>
+        <source>{action}: the project could not be changed. Run the action again.</source>
+        <translation>{action}：无法修改项目。请重新执行该操作。</translation>
+    </message>
+    <message>
         <source>Warning: this plugin declares no permissions, so it runs unrestricted with full access to your files, the network and other programs.</source>
         <translation>警告：此插件未声明任何权限，因此它不受限制地运行，可完全访问您的文件、网络和其他程序。</translation>
     </message>
@@ -7060,6 +7072,10 @@ Try opening it anyway? File integrity and structural validation will remain enab
         </translation>
     </message>
     <message>
+        <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
+        <translation>此项目被另一个实例锁定。使用“项目另存为”创建可编辑副本。</translation>
+    </message>
+    <message>
         <source>Unsaved changes</source>
         <translation>未保存的更改</translation>
     </message>
@@ -7150,6 +7166,18 @@ Open what can still be read? The recovered project is read-only: check it, then 
     <message>
         <source>Project open on another computer</source>
         <translation>项目在另一台计算机上打开</translation>
+    </message>
+    <message>
+        <source>This project was recovered from a damaged file. Check it, then use Save As to create an editable copy.</source>
+        <translation>此项目是从损坏的文件中恢复的。请先检查，然后使用“另存为”创建可编辑的副本。</translation>
+    </message>
+    <message>
+        <source>This project was saved by a newer version of CurveMole. Update CurveMole, or use Save As to create an editable copy without the content this version does not know.</source>
+        <translation>此项目由较新版本的 CurveMole 保存。请更新 CurveMole，或使用“另存为”创建可编辑的副本（不含此版本无法识别的内容）。</translation>
+    </message>
+    <message>
+        <source>The folder of this project cannot be written. Use Save As to create an editable copy in another folder.</source>
+        <translation>无法写入此项目所在的文件夹。请使用“另存为”在其他文件夹中创建可编辑的副本。</translation>
     </message>
     <message>
         <source>No recent projects</source>

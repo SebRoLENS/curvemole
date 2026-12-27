@@ -128,6 +128,7 @@ from curvemole.gui.plot import PlotWorkspace
 from curvemole.gui.plot_appearance import PlotAppearanceDialog, normalize_plot_appearance
 from curvemole.gui.row_drag import row_block_order
 from curvemole.gui.save_paths import chosen_save_path
+from curvemole.gui.task_runner import window_busy
 from curvemole.gui.undo_action import create_undo_action
 from curvemole.gui.updates import semantic_version as _semantic_version  # noqa: F401
 from curvemole.gui.updates import update_kind as _update_kind  # noqa: F401
@@ -1474,14 +1475,25 @@ class MainWindow(QMainWindow):
                     )
                 if not self.project.read_only:
                     self.project.touch()
-                self._notify(
-                    self.tr("Export complete: {created} created, {updated} updated.").format(
-                        created=len(summary.created), updated=len(summary.updated))
-                )
+                if summary.removed:
+                    for removed in summary.removed:
+                        self._log(self.tr("Superseded file deleted: {path}").format(path=removed))
+                    self._notify(self.tr(
+                        "Export complete: {created} created, {updated} updated, {removed} superseded deleted "
+                        "(listed in the log).").format(
+                            created=len(summary.created), updated=len(summary.updated),
+                            removed=len(summary.removed)))
+                else:
+                    self._notify(
+                        self.tr("Export complete: {created} created, {updated} updated.").format(
+                            created=len(summary.created), updated=len(summary.updated))
+                    )
             except FitCancelled:
                 self._notify(self.tr("Export cancelled. No file was changed."))
             except Exception as exc:
                 self._show_error(self.tr("Export analysis"), exc)
+            finally:
+                self.session.task_finished()
 
     def export_current_view(self) -> None:
         from curvemole.core.figure_export import export_plot_snapshot
@@ -2130,12 +2142,13 @@ class MainWindow(QMainWindow):
             self._notify(self.tr("Functions and names are already in order."))
             return
         restore(before)
-        self._push_change(
+        if not self._push_change(
             self.tr("Reorder functions"),
             lambda: restore(after),
             lambda: restore(before),
             modified_curve_ids=set(),
-        )
+        ):
+            return
         self._notify(self.tr("Functions reordered and automatic names renumbered."))
 
     def _recover_missing_fit_records(self) -> None:
@@ -2540,10 +2553,10 @@ class MainWindow(QMainWindow):
                     curve._recompute()
                     restore_ranges(curve, ranges)
 
-            self._push_change(self.tr("Restore original data") if request.get("restore") else self.tr("Data calculation"),
-                              lambda: restore(after), lambda: restore(before),
-                              modified_curve_ids=set(after), preserve_curve_ids=set(after))
-            report_x_change(self, moved, unconverted)
+            if self._push_change(self.tr("Restore original data") if request.get("restore") else self.tr("Data calculation"),
+                                 lambda: restore(after), lambda: restore(before),
+                                 modified_curve_ids=set(after), preserve_curve_ids=set(after)):
+                report_x_change(self, moved, unconverted)
         except Exception as exc:
             self._show_error(self.tr("Data Calculator"), exc)
 
@@ -2864,7 +2877,7 @@ class MainWindow(QMainWindow):
             QMessageBox.information(
                 self,
                 self.tr("Read-only project"),
-                self.tr("This project is locked by another instance. Use Save As to create an editable copy."),
+                self.session.read_only_message(),
             )
             self.refresh_all()
             return True
@@ -3326,8 +3339,9 @@ class MainWindow(QMainWindow):
         *,
         modified_curve_ids: set[str] | None = None,
         preserve_curve_ids: set[str] | None = None,
-    ) -> None:
-        self.undo_service.push(text, redo, undo, modified_curve_ids=modified_curve_ids,
+    ) -> bool:
+        """Apply and record a change; False if the project cannot be edited now."""
+        return self.undo_service.push(text, redo, undo, modified_curve_ids=modified_curve_ids,
                                preserve_curve_ids=preserve_curve_ids)
 
     def _after_edit(
@@ -3376,6 +3390,9 @@ class MainWindow(QMainWindow):
     ) -> None:
         if self.task_running:
             self._notify(self.tr("Another task is already running."), warning=True)
+            return
+        if window_busy(self):
+            self._notify(self.tr("Wait until the project has been read or exported."), warning=True)
             return
         self.plot_workspace.point_editor.finish()
         # A component placed while the task runs could not be committed and
@@ -3637,7 +3654,7 @@ class MainWindow(QMainWindow):
 
     def _ensure_editable(self, *, prepare_plot: bool = True) -> bool:
         if getattr(self, "_project_loading", False):
-            self._notify(self.tr("Wait for project loading to finish."), warning=True)
+            self._notify(self.tr("Wait until the project has been read or exported."), warning=True)
             return False
         if self.task_running:
             # A running fit or analysis works on a snapshot and writes its result
@@ -3649,7 +3666,7 @@ class MainWindow(QMainWindow):
             QMessageBox.information(
                 self,
                 self.tr("Read-only project"),
-                self.tr("This project is locked by another instance. Use Save As to create an editable copy."),
+                self.session.read_only_message(),
             )
             return False
         if prepare_plot:
@@ -3720,7 +3737,7 @@ class MainWindow(QMainWindow):
         if getattr(self, "_project_loading", False):
             # A file being read would otherwise be adopted, with its lock, by a closed session.
             if QApplication.activeModalWidget() is None:  # An export shows its own dialog with Cancel.
-                self._notify(self.tr("Wait for project loading to finish."), warning=True)
+                self._notify(self.tr("Wait until the project has been read or exported."), warning=True)
             event.ignore()
             return
         if self.automation_runner.process is not None:

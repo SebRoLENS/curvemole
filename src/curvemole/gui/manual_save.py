@@ -6,6 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import QEventLoop, QObject, QTimer, Signal
 from PySide6.QtWidgets import QLabel
 
+from curvemole.core.atomic_files import real_destination
 from curvemole.core.serialization import capture_project_snapshot
 
 
@@ -76,7 +77,9 @@ class ManualSaveController(QObject):
                 snapshot = capture_project_snapshot(self._source)
                 self._revision = snapshot.revision
                 guard = None
-                if not portable:
+                own = self.window._project_lock
+                if not portable or own is None or own.project_path != real_destination(path):
+                    # A portable copy only borrows the lock, until it is complete.
                     self._pending_lock, guard = self.window._prepare_project_save_lock(path)
                 if self._executor is None:
                     self._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="CurveMoleSave")

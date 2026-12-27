@@ -7,6 +7,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, Signal, Slot
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QWidget
 
 from curvemole.core.extensions import extensions
+from curvemole.gui.task_runner import window_busy
 
 
 class PluginPlotSession(QObject):
@@ -54,7 +55,7 @@ class PluginPlotSession(QObject):
     def _poll(self):
         if self._curve(check_data=False) is None:
             self._invalidate()
-        elif self.picking and self._window.task_running:
+        elif self.picking and window_busy(self._window):
             self.set_picking(False)
 
     def _require_curve(self):
@@ -194,7 +195,7 @@ class PluginPlotSession(QObject):
         if enabled:
             ws.restore_data_view_for_editing()
             self._require_curve()
-            if self._window.task_running:
+            if window_busy(self._window):
                 raise ValueError(self.tr("Wait for the current calculation before selecting data points."))
             ws.cancel_placement()
             ws.mask_toggle.setChecked(False)

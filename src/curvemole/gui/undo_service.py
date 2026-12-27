@@ -28,6 +28,10 @@ from curvemole.core.transactions import ModelEdit
 from curvemole.gui.undo_commands import CallbackCommand
 
 
+class ChangeRefused(RuntimeError):
+    """The project could not be edited, so a change was not applied."""
+
+
 class UndoService(QObject):
     def __init__(self, window: Any, stack: Any) -> None:
         super().__init__(window)
@@ -99,6 +103,8 @@ class UndoService(QObject):
         display-only changes that stay available while a task runs.
         """
         window = self.window
+        # Callers that report success, or that took ``redo`` from a queue, must
+        # look at the returned value.
         if check_editable and not window._ensure_editable():
             return False
         self.note_task_edit()

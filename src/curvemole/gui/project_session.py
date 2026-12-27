@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 
+from curvemole.core.atomic_files import real_destination
 from curvemole.core.errors import FitCancelled, ProjectFormatError
 from curvemole.core.project import Project
 from curvemole.core.project_handoff import (
@@ -36,6 +37,7 @@ from curvemole.core.project_handoff import (
 )
 from curvemole.core.recovery import copy_key
 from curvemole.core.serialization import ProjectLock, load_project, project_file_path
+from curvemole.gui.task_runner import window_busy, window_occupied
 from curvemole.gui.windowing import transient_widget
 
 
@@ -48,6 +50,7 @@ class ProjectSession(QObject):
         self._defer_discard = False
         self._discarded_project_id: str | None = None
         self._lock_lost_during_task = False
+        self._read_only_cause = ""
 
     def new_project(self) -> None:
         window = self.window
@@ -111,6 +114,9 @@ class ProjectSession(QObject):
             window._project_lock = lock
             window._project_disk_digest = digest
             adopted = True
+            self._read_only_cause = (
+                "damaged" if problems else "newer" if project.read_only
+                else "folder" if lock.unavailable is not None else "locked")
             if not lock.acquired:
                 project.read_only = True
                 window._notify(
@@ -193,10 +199,23 @@ class ProjectSession(QObject):
         with transient_widget(box):
             box.exec()
 
+    def read_only_message(self) -> str:
+        """Why the open project cannot be edited, and what to do."""
+        tr = self.window.tr
+        return {
+            "damaged": tr("This project was recovered from a damaged file. Check it, then use Save As "
+                          "to create an editable copy."),
+            "newer": tr("This project was saved by a newer version of CurveMole. Update CurveMole, or use "
+                        "Save As to create an editable copy without the content this version does not know."),
+            "folder": tr("The folder of this project cannot be written. Use Save As to create an editable "
+                         "copy in another folder."),
+        }.get(self._read_only_cause) or tr(
+            "This project is locked by another instance. Use Save As to create an editable copy.")
+
     def _can_replace_project(self) -> bool:
         window = self.window
         if getattr(window, "_project_loading", False):
-            window._notify(window.tr("Wait for project loading to finish."), warning=True)
+            window._notify(window.tr("Wait until the project has been read or exported."), warning=True)
             return False
         if window.task_running:
             window._notify(window.tr("Wait for the running task before opening another project."), warning=True)
@@ -396,7 +415,11 @@ class ProjectSession(QObject):
         path = project_file_path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         existing = window._project_lock
-        if existing is not None and existing.acquired and existing.project_path == path:
+        held = existing is not None and existing.acquired
+        if held and window.project.path == path:
+            # Also when a symbolic link now leads to another file than the one opened.
+            window._check_project_file_unchanged(path, window._project_disk_digest)
+        if held and existing.project_path == real_destination(path):
             if not existing.owns():
                 raise RuntimeError(window.tr("Project control was transferred. Save As to keep your work."))
             expected = window._project_disk_digest
@@ -433,23 +456,23 @@ class ProjectSession(QObject):
         if lock is None or not lock.acquired:
             return
         if not lock.owns():
-            if window.task_running:
-                # A read-only project would reject the result of the running task.
+            if window_busy(window):
+                # A read-only project would reject the result of the running task or export.
                 # Saving is already blocked, because it checks the lock's owner.
                 self._lock_lost_during_task = True
                 return
             lock.acquired = False
             window._project_lock = None
             window.project.read_only = True
+            self._read_only_cause = "locked"
             window._notify(window.tr("Project control changed; switched to read-only."), warning=True)
             window.refresh_all()
             return
         try:
             requests = pending_requests(lock.project_path, lock.session_id)
             if requests:
-                # Never release ownership while a fit or save is in progress.
-                if (window.task_running or window._manual_save_controller.busy
-                        or getattr(window, "_project_loading", False)):
+                # Never release ownership while a fit, export or save is in progress.
+                if window_busy(window) or window._manual_save_controller.busy:
                     lock.heartbeat()
                     return
                 request = requests[0]
@@ -477,6 +500,7 @@ class ProjectSession(QObject):
                         lock.project_path, request, accepted=True, digest=digest
                     )
                     window.project.read_only = True
+                    self._read_only_cause = "locked"
                     window._release_lock()
                     for waiting in requests[1:]:
                         try:
@@ -502,14 +526,14 @@ class ProjectSession(QObject):
             window._log(window.tr("Project lock monitor could not update: {error}").format(error=exc))
 
     def task_finished(self) -> None:
-        """Switch to read-only now if the project's lock was lost while a task ran."""
+        """Switch to read-only now if the project's lock was lost while a task or export ran."""
         if self._lock_lost_during_task:
             self._lock_lost_during_task = False
             self.window._poll_project_lock()
 
     def _poll_project_transfer(self) -> None:
         window = self.window
-        if getattr(window, "_project_loading", False):
+        if window_occupied(window):
             return
         request, path = window._transfer_request, window._transfer_path
         if request is None or path is None or window.project.path != path:
