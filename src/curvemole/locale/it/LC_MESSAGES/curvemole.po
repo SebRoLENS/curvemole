@@ -262,7 +262,7 @@ msgid "SNIP (statistics-sensitive non-linear iterative peak clipping)"
 msgstr "SNIP (statistics-sensitive non-linear iterative peak clipping)"
 
 msgid "Repeatedly replaces each point by the mean of its neighbours at distance p when that mean is lower, for p = 1 … half width. Peaks narrower than the clipping window are removed. The passes add up: broader structure is lowered too, more so with a larger half width or a finer x step."
-msgstr "Sostituisce ripetutamente ogni punto con la media dei vicini a distanza p quando questa è più bassa, per p = 1 … semilarghezza. I picchi più stretti della finestra vengono rimossi. I passaggi si sommano: anche le strutture più larghe si abbassano, tanto più quanto maggiore è la semilarghezza o più fine è il passo in x."
+msgstr "Sostituisce ripetutamente ogni punto con la media dei vicini a distanza p quando questa è più bassa, per p = 1 … semilarghezza. I picchi più stretti della finestra di clipping vengono rimossi. I passaggi si sommano: anche le strutture più larghe si abbassano, tanto più quanto maggiore è la semilarghezza o più fine è il passo in x."
 
 msgid "XRF, gamma and other counting spectra with many peaks on a continuum"
 msgstr "XRF, gamma e altri spettri di conteggio con molti picchi su un continuo"
@@ -274,7 +274,7 @@ msgid "Peaks are broader than the background structure"
 msgstr "I picchi sono più larghi delle strutture del fondo"
 
 msgid "A broad hump must be kept as background (amorphous XRD halo): use a rolling ball with smoothing"
-msgstr "Un'ampia gobba deve restare nel fondo (alone amorfo XRD): usa una rolling ball con lisciatura"
+msgstr "Un'ampia gobba deve restare nel fondo (alone amorfo XRD): usa una rolling ball con smussamento"
 
 msgid "Spectra measured with different x steps are to be compared"
 msgstr "Si devono confrontare spettri misurati con passi in x diversi"
@@ -286,7 +286,7 @@ msgid "Clipping half-width in x units. Choose about the full width of the broade
 msgstr "Semilarghezza di clipping in unità di x. Scegli circa la larghezza totale del picco più largo (viene convertita in punti usando la spaziatura mediana)."
 
 msgid "Apply the log-log-square-root transform first. It compresses the dynamic range of counting data and is recommended for XRF and gamma spectra. It is meant for counts: on normalised or very small values it has almost no effect."
-msgstr "Applica prima la trasformata log-log-radice quadrata. Comprime l'intervallo dinamico dei conteggi ed è consigliata per spettri XRF e gamma. È pensata per i conteggi: su valori normalizzati o molto piccoli non ha quasi effetto."
+msgstr "Applica prima la trasformazione log-log-radice quadrata. Comprime l'intervallo dinamico dei dati di conteggio ed è consigliata per spettri XRF e gamma. È pensata per i conteggi: su valori normalizzati o molto piccoli non ha quasi effetto."
 
 msgid "Run the window from wide to narrow instead of narrow to wide (smoother result for noisy data)."
 msgstr "Fai scorrere la finestra da larga a stretta anziché da stretta a larga (risultato più regolare per dati rumorosi)."
@@ -541,7 +541,7 @@ msgid "XPS core levels usually sit on a loss step; Shirley over a window a few e
 msgstr "I livelli di core XPS si trovano di solito su un gradino di perdita; Shirley su una finestra di qualche eV attorno al picco è la prima scelta standard. Usa Tougaard per finestre ampie che includono la coda di perdita."
 
 msgid "An amorphous hump under Bragg peaks is followed well by a rolling ball a few times wider than the peaks, with some smoothing against noise. SNIP is not suggested here: it would lower the hump itself. arPLS is an alternative for very broad humps."
-msgstr "Una gobba amorfa sotto i picchi di Bragg è seguita bene da una rolling ball alcune volte più larga dei picchi, con un po' di lisciatura contro il rumore. Qui SNIP non è consigliato: abbasserebbe la gobba stessa. arPLS è un'alternativa per gobbe molto larghe."
+msgstr "Una gobba amorfa sotto i picchi di Bragg è seguita bene da una rolling ball alcune volte più larga dei picchi, con un po' di smussamento contro il rumore. Qui SNIP non è consigliato: abbasserebbe la gobba stessa. arPLS è un'alternativa per gobbe molto larghe."
 
 #, python-brace-format
 msgid "Automatic background estimation needs at least {minimum} usable points."
@@ -713,7 +713,7 @@ msgid "'{name}' includes repeated subtractions of '{function}'."
 msgstr "'{name}' include sottrazioni ripetute di '{function}'."
 
 msgid "This file contains different spectra or columns from the file whose mapping was confirmed."
-msgstr "Questo file contiene spettri o colonne diversi da quelli del file per cui è stata confermata l'associazione."
+msgstr "Questo file contiene spettri o colonne diversi da quelli del file di cui è stata confermata la mappatura."
 
 #, python-brace-format
 msgid "Column '{column}' does not exist."
@@ -1594,7 +1594,7 @@ msgstr "La scrittura di file Excel richiede il pacchetto 'openpyxl'."
 
 #, python-brace-format
 msgid "Table '{name}' has {count} columns, but an Excel sheet holds at most {limit}. Export it as CSV."
-msgstr "La tabella '{name}' ha {count} colonne, ma un foglio Excel ne contiene al massimo {limit}. Esportarla in CSV."
+msgstr "La tabella '{name}' ha {count} colonne, ma un foglio Excel ne contiene al massimo {limit}. Esportala in CSV."
 
 #, python-brace-format
 msgid "{function}() takes {expected} argument(s), not {given}."
@@ -1854,7 +1854,7 @@ msgid "Characteristic parameter scale; 'jac' adapts it to the Jacobian columns."
 msgstr "Scala caratteristica dei parametri; 'jac' la adatta alle colonne dello jacobiano."
 
 msgid "When it converges, a short TRF least-squares refinement follows, within the same bounds and links; it is kept only when it does not worsen the objective."
-msgstr "Quando converge, segue un breve affinamento ai minimi quadrati con TRF, entro gli stessi limiti e vincoli; viene mantenuto solo se non peggiora l'obiettivo."
+msgstr "Quando converge, segue un breve affinamento ai minimi quadrati con TRF, entro gli stessi limiti e collegamenti; viene mantenuto solo se non peggiora l'obiettivo."
 
 msgid "Local least squares (automatic)"
 msgstr "Minimi quadrati locali (automatico)"
@@ -2342,7 +2342,7 @@ msgstr "Calcolo della covarianza non riuscito perché lo jacobiano è singolare.
 
 #, python-brace-format
 msgid "The residual noise differs strongly between the fitted spectra ('{high}' has {ratio:.0f} times the variance of '{low}'), but this global fit assumes the same noise for all: standard errors can be far too small for one spectrum and too large for another, and the noisier spectrum dominates shared parameters. Provide Y errors for every spectrum."
-msgstr "Il rumore residuo è molto diverso tra gli spettri fittati ('{high}' ha una varianza {ratio:.0f} volte quella di '{low}'), ma questo fit globale assume lo stesso rumore per tutti: gli errori standard possono essere molto troppo piccoli per uno spettro e troppo grandi per un altro, e lo spettro più rumoroso domina i parametri condivisi. Fornisci gli errori Y per ogni spettro."
+msgstr "Il rumore residuo è molto diverso tra gli spettri del fit ('{high}' ha una varianza {ratio:.0f} volte quella di '{low}'), ma questo fit globale assume lo stesso rumore per tutti: gli errori standard possono essere di gran lunga troppo piccoli per uno spettro e troppo grandi per un altro, e lo spettro più rumoroso domina i parametri condivisi. Fornisci gli errori Y per ogni spettro."
 
 #, python-brace-format
 msgid "Completed {count} fit(s)."
@@ -2668,8 +2668,8 @@ msgstr "La cartella di lavoro non contiene fogli."
 #, python-brace-format
 msgid "Sheet '{name}' has {count} formula without a stored result, imported as missing. Open and save the file in a spreadsheet program to calculate it."
 msgid_plural "Sheet '{name}' has {count} formulas without a stored result, imported as missing. Open and save the file in a spreadsheet program to calculate them."
-msgstr[0] "Il foglio '{name}' ha {count} formula senza risultato memorizzato, importata come mancante. Aprire e salvare il file in un programma di fogli di calcolo per calcolarla."
-msgstr[1] "Il foglio '{name}' ha {count} formule senza risultato memorizzato, importate come mancanti. Aprire e salvare il file in un programma di fogli di calcolo per calcolarle."
+msgstr[0] "Il foglio '{name}' ha {count} formula senza risultato memorizzato, importata come mancante. Apri e salva il file in un programma di fogli di calcolo per calcolarla."
+msgstr[1] "Il foglio '{name}' ha {count} formule senza risultato memorizzato, importate come mancanti. Apri e salva il file in un programma di fogli di calcolo per calcolarle."
 
 #, python-brace-format
 msgid "Sheet '{name}' contains no readable table rows."
@@ -2689,7 +2689,7 @@ msgstr "Il foglio '{name}' supera {limit:,} righe."
 
 #, python-brace-format
 msgid "Sheet '{name}' spans {rows:,} rows and {columns:,} columns, above the import limit of {limit:,} cells. Delete stray cells far from the table or split the sheet."
-msgstr "Il foglio '{name}' occupa {rows:,} righe e {columns:,} colonne, oltre il limite di importazione di {limit:,} celle. Eliminare le celle isolate lontane dalla tabella o dividere il foglio."
+msgstr "Il foglio '{name}' occupa {rows:,} righe e {columns:,} colonne, oltre il limite di importazione di {limit:,} celle. Elimina le celle isolate lontane dalla tabella o dividi il foglio."
 
 msgid "The file contains no NeXus NXdata group and no numeric datasets."
 msgstr "Il file non contiene alcun gruppo NeXus NXdata né dataset numerici."
@@ -2717,7 +2717,7 @@ msgstr "Il dataset HDF5 '{name}' è troncato: il suo file esterno contiene meno 
 
 #, python-brace-format
 msgid "'{name}' was converted as (value + {offset:g}) × {factor:g}, the current NeXus rule for its fields 'offset' and 'scaling_factor'. Check the values."
-msgstr "'{name}' è stato convertito come (valore + {offset:g}) × {factor:g}, la regola NeXus attuale per i suoi campi 'offset' e 'scaling_factor'. Controllare i valori."
+msgstr "'{name}' è stato convertito come (valore + {offset:g}) × {factor:g}, la regola NeXus attuale per i suoi campi 'offset' e 'scaling_factor'. Controlla i valori."
 
 #, python-brace-format
 msgid "NeXus group {group_path} declares no signal dataset."
@@ -2745,7 +2745,7 @@ msgstr "Il dataset HDF5 '{name}' ha una sorgente virtuale illeggibile: {exc}"
 
 #, python-brace-format
 msgid "The scaling fields of '{signal}' were applied to its values; the uncertainties '{errors}' have none of their own and were used as stored. Check them."
-msgstr "I campi di scala di '{signal}' sono stati applicati ai suoi valori; le incertezze '{errors}' non ne hanno di propri e sono state usate come memorizzate. Controllarle."
+msgstr "I campi di scala di '{signal}' sono stati applicati ai suoi valori; le incertezze '{errors}' non ne hanno di propri e sono state usate come memorizzate. Controllale."
 
 msgid "The JASCO file has no 'Y-Data' or 'DataInfo' stream."
 msgstr "Il file JASCO non ha uno stream 'Y-Data' o 'DataInfo'."
@@ -2789,7 +2789,7 @@ msgstr "Controllo dei valori Y DIF di JCAMP-DX non superato: i dati sono dannegg
 
 #, python-brace-format
 msgid "the data line starting at X = {found:g} should start at {expected:g} according to FIRSTX and LASTX. Lines may be missing or the axis may be reversed: check the X axis."
-msgstr "la riga di dati che inizia a X = {found:g} dovrebbe iniziare a {expected:g} secondo FIRSTX e LASTX. Potrebbero mancare righe o l'asse potrebbe essere invertito: controllare l'asse X."
+msgstr "la riga di dati che inizia a X = {found:g} dovrebbe iniziare a {expected:g} secondo FIRSTX e LASTX. Potrebbero mancare righe o l'asse potrebbe essere invertito: controlla l'asse X."
 
 msgid "JCAMP-DX XYDATA has no FIRSTX/LASTX."
 msgstr "XYDATA JCAMP-DX senza FIRSTX/LASTX."
@@ -2871,7 +2871,7 @@ msgstr "Una voce della directory OMNIC punta oltre la fine del file (troncato)."
 
 #, python-brace-format
 msgid "The OMNIC file has {count} spectra but {headers} headers: the first header was used for all of them. Check the X axis."
-msgstr "Il file OMNIC ha {count} spettri ma {headers} intestazioni: per tutti è stata usata la prima intestazione. Controllare l'asse X."
+msgstr "Il file OMNIC ha {count} spettri ma {headers} intestazioni: per tutti è stata usata la prima intestazione. Controlla l'asse X."
 
 #, python-brace-format
 msgid "OMNIC header declares {count} points but the data block holds {available}."
@@ -2910,7 +2910,7 @@ msgstr "Il blocco OPUS dichiara {count} punti ma ne contiene solo {length}."
 
 #, python-brace-format
 msgid "{name}: unknown OPUS data point format (DPF = {code}); the values were read as 32-bit floating point numbers. Check them."
-msgstr "{name}: formato dei dati OPUS sconosciuto (DPF = {code}); i valori sono stati letti come numeri in virgola mobile a 32 bit. Controllarli."
+msgstr "{name}: formato dei dati OPUS sconosciuto (DPF = {code}); i valori sono stati letti come numeri in virgola mobile a 32 bit. Controllali."
 
 msgid "Missing PerkinElmer PEPE header."
 msgstr "Intestazione PerkinElmer PEPE mancante."
@@ -3234,7 +3234,7 @@ msgid "BANK CONS/CONST STD, ESD and FXYE (constant-wavelength, centidegrees)"
 msgstr "BANK CONS/CONST STD, ESD e FXYE (lunghezza d'onda costante, centesimi di grado)"
 
 msgid "title, bank, style; uncertainties (ESD, or √(counts/counters) for STD)"
-msgstr "titolo, banco, stile; incertezze (ESD, oppure √(conteggi/contatori) per STD)"
+msgstr "titolo, bank, stile; incertezze (ESD, oppure √(conteggi/contatori) per STD)"
 
 msgid "Fit2D/pyFAI .chi (4 header lines)"
 msgstr "Fit2D/pyFAI .chi (4 righe di intestazione)"
@@ -3308,8 +3308,8 @@ msgstr[1] "{name}: {count} righe di dati incomplete sono state importate come ma
 #, python-brace-format
 msgid "Bank {bank}: {count} point with zero counts has no uncertainty in the GSAS STD format; fits weighted by the data errors leave it out."
 msgid_plural "Bank {bank}: {count} points with zero counts have no uncertainty in the GSAS STD format; fits weighted by the data errors leave them out."
-msgstr[0] "Banco {bank}: {count} punto con conteggio nullo non ha incertezza nel formato GSAS STD; i fit pesati con gli errori dei dati lo escludono."
-msgstr[1] "Banco {bank}: {count} punti con conteggio nullo non hanno incertezza nel formato GSAS STD; i fit pesati con gli errori dei dati li escludono."
+msgstr[0] "Bank {bank}: {count} punto con conteggio nullo non ha incertezza nel formato GSAS STD; i fit pesati con gli errori dei dati lo escludono."
+msgstr[1] "Bank {bank}: {count} punti con conteggio nullo non hanno incertezza nel formato GSAS STD; i fit pesati con gli errori dei dati li escludono."
 
 #, python-brace-format
 msgid "{name}: no 2θ axis was found; X is the axis '{axis}'."
@@ -4631,7 +4631,7 @@ msgstr "Ogni spettro deve avere una colonna Y distinta, diversa da X."
 
 #, python-brace-format
 msgid "The file does not say which array is X: '{x}' was used, because '{first}' is not in increasing or decreasing order. Check the axes."
-msgstr "Il file non indica quale array sia X: è stato usato '{x}', perché '{first}' non è in ordine crescente o decrescente. Controllare gli assi."
+msgstr "Il file non indica quale array sia X: è stato usato '{x}', perché '{first}' non è in ordine crescente o decrescente. Controlla gli assi."
 
 #, python-brace-format
 msgid "{total} non-numeric value(s) were treated as missing and excluded from {curves} curve(s): {names}. See each curve's import details."
@@ -4711,7 +4711,7 @@ msgstr "La riga {number} della tabella ha più campi ({fields}) rispetto alle co
 
 #, python-brace-format
 msgid "The blank in '{text}' was read as a column separator, but it could also group thousands. In that case choose the tab as delimiter."
-msgstr "Lo spazio in '{text}' è stato letto come separatore di colonne, ma potrebbe anche raggruppare le migliaia. In tal caso scegliere la tabulazione come delimitatore."
+msgstr "Lo spazio in '{text}' è stato letto come separatore di colonne, ma potrebbe anche raggruppare le migliaia. In tal caso scegli la tabulazione come delimitatore."
 
 msgid "Peak sign must be positive, negative, or both."
 msgstr "Il segno del picco deve essere positivo, negativo o entrambi."
@@ -4894,7 +4894,7 @@ msgid "Typical: {value}"
 msgstr "Tipico: {value}"
 
 msgid "With X uncertainties the likelihood is evaluated at the chi-square solution, slightly away from its maximum: differences of AIC or BIC below about 2 are not significant."
-msgstr "Con incertezze su X la verosimiglianza è valutata nella soluzione del chi quadrato, leggermente lontano dal suo massimo: differenze di AIC o BIC inferiori a circa 2 non sono significative."
+msgstr "Con incertezze su X la verosimiglianza è valutata nella soluzione del chi quadro, leggermente lontano dal suo massimo: differenze di AIC o BIC inferiori a circa 2 non sono significative."
 
 msgid "essentially no support"
 msgstr "supporto praticamente nullo"
@@ -5254,17 +5254,17 @@ msgstr "Tipo di descrizione sconosciuto: {kind}"
 
 #, python-brace-format
 msgid "'{text}' is ambiguous: write {decimal} or {thousands}."
-msgstr "'{text}' è ambiguo: scrivere {decimal} oppure {thousands}."
+msgstr "'{text}' è ambiguo: scrivi {decimal} oppure {thousands}."
 
 msgid "Enter a number."
-msgstr "Inserire un numero."
+msgstr "Inserisci un numero."
 
 #, python-brace-format
 msgid "'{text}' was read as {value}, but it could also mean {other}. Check the decimal separator of the file."
-msgstr "'{text}' è stato letto come {value}, ma potrebbe anche significare {other}. Controllare il separatore decimale del file."
+msgstr "'{text}' è stato letto come {value}, ma potrebbe anche significare {other}. Controlla il separatore decimale del file."
 
 msgid "Enter a finite number."
-msgstr "Inserire un numero finito."
+msgstr "Inserisci un numero finito."
 
 #, python-brace-format
 msgid "'{text}' is not a number."
@@ -5280,11 +5280,11 @@ msgstr "'{rest}' inatteso dopo il numero in '{text}'."
 
 #, python-brace-format
 msgid "Enter a whole number instead of '{text}'."
-msgstr "Inserire un numero intero invece di '{text}'."
+msgstr "Inserisci un numero intero invece di '{text}'."
 
 #, python-brace-format
 msgid "'{text}' can be read in more than one way: separate the numbers with ';'."
-msgstr "'{text}' si può leggere in più modi: separare i numeri con ';'."
+msgstr "'{text}' si può leggere in più modi: separa i numeri con ';'."
 
 msgid "The formula uncertainty derivative is not finite."
 msgstr "La derivata della formula per l'incertezza non è finita."
@@ -5669,7 +5669,7 @@ msgid "The destination series does not belong to this project."
 msgstr "La serie di destinazione non appartiene a questo progetto."
 
 msgid "This project is open read-only. Use Save As to create an editable copy."
-msgstr "Questo progetto è aperto in sola lettura. Usa Salva con nome per creare una copia modificabile."
+msgstr "Questo progetto è aperto in sola lettura. Usa Salva progetto come per creare una copia modificabile."
 
 #, python-brace-format
 msgid ""
@@ -6430,7 +6430,7 @@ msgstr "È stata applicata la distribuzione a priori gaussiana {mean:.6g} ± {si
 
 #, python-brace-format
 msgid "Only {dof} residual degrees of freedom: percentile bootstrap intervals are too narrow for so few points; prefer the fit covariance or the profile likelihood."
-msgstr "Solo {dof} gradi di libertà residui: gli intervalli bootstrap a percentili sono troppo stretti con così pochi punti; preferisci la covarianza del fit o il profilo di verosimiglianza."
+msgstr "Solo {dof} gradi di libertà residui: gli intervalli bootstrap a percentili sono troppo stretti con così pochi punti; preferisci la covarianza del fit o la verosimiglianza profilata."
 
 #, python-brace-format
 msgid "The residual correlation is long for this data set: only about {count:.0f} independent blocks of {length} points. The interval is probably too narrow."
@@ -7206,11 +7206,11 @@ msgstr "L'inizializzazione dei punti ha prodotto un parametro non finito."
 
 #, python-brace-format
 msgid "The fit ranges of {curves} could not follow the new X axis: set them again."
-msgstr "Gli intervalli di fit di {curves} non hanno potuto seguire il nuovo asse X: impostarli di nuovo."
+msgstr "Gli intervalli di fit di {curves} non hanno potuto seguire il nuovo asse X: impostali di nuovo."
 
 #, python-brace-format
 msgid "The model parameters of {curves} still refer to the previous X axis: check positions, widths and limits before fitting."
-msgstr "I parametri del modello di {curves} si riferiscono ancora all'asse X precedente: controllare posizioni, larghezze e limiti prima del fit."
+msgstr "I parametri del modello di {curves} si riferiscono ancora all'asse X precedente: controlla posizioni, larghezze e limiti prima del fit."
 
 #, python-brace-format
 msgid "Invalid plugin API version {value!r}; expected MAJOR or MAJOR.MINOR."

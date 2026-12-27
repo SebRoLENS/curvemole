@@ -407,19 +407,19 @@
     </message>
     <message>
         <source>⚠ This spectrum already has the active background {names}. The estimate covers the whole background, so together they count it twice: disable or delete the existing one.</source>
-        <translation>⚠ 此谱图已有启用的背景 {names}。该估计涵盖全部背景，因此两者会重复计算：请停用或删除现有背景。</translation>
+        <translation>⚠ 此光谱已有启用的本底 {names}。该估计涵盖全部本底，因此两者会重复计算：请禁用或删除现有本底。</translation>
     </message>
     <message>
         <source>⚠ Other chosen spectra with an active background: {count}.</source>
-        <translation>⚠ 其他所选谱图中已有启用背景的数量：{count}。</translation>
+        <translation>⚠ 其他所选光谱中已有启用本底的数量：{count}。</translation>
     </message>
     <message>
         <source>Another background is active in {spectra}: together they count it twice.</source>
-        <translation>{spectra} 中还有另一个启用的背景：两者会重复计算。</translation>
+        <translation>{spectra} 中还有另一个启用的本底：两者会重复计算。</translation>
     </message>
     <message>
         <source>The replaced background was disabled in {spectra} and stays disabled.</source>
-        <translation>{spectra} 中被替换的背景原已停用，现仍保持停用。</translation>
+        <translation>{spectra} 中被替换的本底原已禁用，现仍保持禁用。</translation>
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra; some failed:
@@ -445,7 +445,7 @@
         <source>Automatic background added to %n spectrum/spectra; check the result:
 {notes}</source>
         <translation>
-            <numerusform>已为 %n 个光谱添加自动背景；请检查结果：
+            <numerusform>已为 %n 个光谱添加自动本底；请检查结果：
 {notes}</numerusform>
         </translation>
     </message>
@@ -871,11 +871,11 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>&apos;{function}&apos; is used by {spectra}. Changing its formula changes these models and marks their fits as outdated. Undo restores the previous formula in the project. Change it?</source>
-        <translation>{spectra} 使用了 &apos;{function}&apos;。更改其公式会改变这些模型，并将其拟合标记为已过时。撤销可在项目中恢复之前的公式。要更改吗？</translation>
+        <translation>{spectra} 使用了“{function}”。更改其公式会改变这些模型，并将其拟合标记为已过时。撤销可在项目中恢复之前的公式。要更改吗？</translation>
     </message>
     <message>
         <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
-        <translation>{spectra} 已保存的候选模型使用了 &apos;{function}&apos;。其结果对应当前公式：请为新公式选择其他标识符。</translation>
+        <translation>{spectra} 已保存的候选模型使用了“{function}”。其结果对应当前公式：请为新公式选择其他标识符。</translation>
     </message>
     <message>
         <source>Redefine function</source>
@@ -889,7 +889,7 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>&apos;{function}&apos; is used by {spectra} with the parameters {parameters}. Choose another identifier for a function with different parameters.</source>
-        <translation>{spectra} 使用了 &apos;{function}&apos;，其参数为 {parameters}。参数不同的函数请选择其他标识符。</translation>
+        <translation>{spectra} 使用了“{function}”，其参数为 {parameters}。参数不同的函数请选择其他标识符。</translation>
     </message>
     <message>
         <source>Constrain changes to X, Y or both data coordinates.</source>
@@ -1737,11 +1737,11 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>The spectrum weight of “{name}” must be finite and positive.</source>
-        <translation>谱图“{name}”的权重必须为有限正数。</translation>
+        <translation>光谱“{name}”的权重必须为有限正数。</translation>
     </message>
     <message>
         <source>Spectrum weight of “{name}”: {error}</source>
-        <translation>谱图“{name}”的权重：{error}</translation>
+        <translation>光谱“{name}”的权重：{error}</translation>
     </message>
     <message>
         <source>A linked parameter depends on another spectrum that is not selected. Select both the source and target spectra.</source>
@@ -3895,7 +3895,7 @@ Edit the relation in the parameter table.</source>
     </message>
     <message>
         <source>Drag manual control point and update background</source>
-        <translation>拖动手动控制点并更新背景</translation>
+        <translation>拖动手动控制点并更新本底</translation>
     </message>
     <message>
         <source>Manual control point</source>
@@ -4133,7 +4133,7 @@ Edit the relation in the parameter table.</source>
     </message>
     <message>
         <source>Only functions composed with Add or Subtract can be backgrounds. Not marked: {functions}.</source>
-        <translation>只有以 Add 或 Subtract 组合的函数才能作为背景。未标记：{functions}。</translation>
+        <translation>只有以“添加”或“扣除”组合的函数才能作为本底。未标记：{functions}。</translation>
     </message>
     <message>
         <source>Copy parameter</source>
@@ -4359,7 +4359,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Choose a spectrum…</source>
-        <translation>选择谱图…</translation>
+        <translation>选择光谱…</translation>
     </message>
     <message>
         <source>Allow extrapolation (advanced)</source>
@@ -4579,7 +4579,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Choose the operand spectrum.</source>
-        <translation>请选择操作数谱图。</translation>
+        <translation>请选择操作数光谱。</translation>
     </message>
     <message>
         <source>Modifies the chosen spectra. The step is added to their history: it can be undone and the original data are kept.</source>
@@ -4639,7 +4639,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>⚠ The operand “{name}” is also a spectrum to change: it is combined with itself.</source>
-        <translation>⚠ 操作数“{name}”也是要更改的谱图：它将与自身运算。</translation>
+        <translation>⚠ 操作数“{name}”也是要更改的光谱：它将与自身运算。</translation>
     </message>
     <message>
         <source>Apply to {count} spectra</source>
@@ -4791,7 +4791,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>k: number of free parameters. For a global fit it is shown only on the global-fit row, because parameters are shared between spectra. AIC, AICc and BIC use k + 1 when the noise scale is estimated from the residuals.</source>
-        <translation>k：自由参数个数。对于全局拟合，仅显示在全局拟合行，因为参数由各谱图共享。当噪声尺度由残差估计时，AIC、AICc 和 BIC 使用 k + 1。</translation>
+        <translation>k：自由参数个数。对于全局拟合，仅显示在全局拟合行，因为参数由各光谱共享。当噪声尺度由残差估计时，AIC、AICc 和 BIC 使用 k + 1。</translation>
     </message>
     <message>
         <source>Degrees of freedom: N − k. For a global fit it is shown only on the global-fit row.</source>
@@ -5521,7 +5521,7 @@ Row highlighting selects functions for editing. Changing a selected checkbox app
     </message>
     <message>
         <source>Background components support Add or Subtract only.</source>
-        <translation>背景组件仅支持 Add 或 Subtract。</translation>
+        <translation>本底组分仅支持“添加”或“扣除”。</translation>
     </message>
     <message>
         <source>Linked (advanced) → {source}</source>
@@ -6135,7 +6135,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>⚠ The source of this link no longer exists ({path}). Choose a new source or remove the link.</source>
-        <translation>⚠ 此链接的来源已不存在（{path}）。请选择新来源或移除链接。</translation>
+        <translation>⚠ 此关联的来源已不存在（{path}）。请选择新来源或移除关联。</translation>
     </message>
     <message>
         <source>Keeps {spectrum} as its source, including after copying the functions.</source>
@@ -6263,7 +6263,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>The peak was not moved: the background cannot be evaluated at this position.</source>
-        <translation>峰未移动：无法在此位置计算背景。</translation>
+        <translation>峰未移动：无法在此位置计算本底。</translation>
     </message>
     <message>
         <source>Active spectrum only</source>
@@ -6487,7 +6487,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>The point was not placed: the background cannot be evaluated at this position.</source>
-        <translation>未放置点：无法在此位置计算背景。</translation>
+        <translation>未放置点：无法在此位置计算本底。</translation>
     </message>
     <message>
         <source>Drag peak centre/height. Hold Ctrl to change a fixed value.</source>
@@ -7068,7 +7068,7 @@ Try opening it anyway? File integrity and structural validation will remain enab
     <message numerus="yes">
         <source>The project was opened read-only without %n damaged item(s). Check the list before using the results.</source>
         <translation>
-            <numerusform>项目已以只读方式打开，缺少 %n 个损坏的项目。使用结果前请检查列表。</numerusform>
+            <numerusform>项目已以只读方式打开，其中 %n 个损坏的条目未包含在内。使用结果前请检查列表。</numerusform>
         </translation>
     </message>
     <message>
@@ -7131,7 +7131,7 @@ Open what can still be read? The recovered project is read-only: check it, then 
         <translation>此项目已损坏，无法正常打开：
 {error}
 
-是否打开仍可读取的内容？恢复的项目为只读：请检查后使用“另存为”保存。损坏的文件不会被更改。</translation>
+是否打开仍可读取的内容？恢复的项目为只读：请检查后使用“项目另存为”保存。损坏的文件不会被更改。</translation>
     </message>
     <message>
         <source>Recovery backup cleanup</source>
@@ -7169,15 +7169,15 @@ Open what can still be read? The recovered project is read-only: check it, then 
     </message>
     <message>
         <source>This project was recovered from a damaged file. Check it, then use Save As to create an editable copy.</source>
-        <translation>此项目是从损坏的文件中恢复的。请先检查，然后使用“另存为”创建可编辑的副本。</translation>
+        <translation>此项目是从损坏的文件中恢复的。请先检查，然后使用“项目另存为”创建可编辑的副本。</translation>
     </message>
     <message>
         <source>This project was saved by a newer version of CurveMole. Update CurveMole, or use Save As to create an editable copy without the content this version does not know.</source>
-        <translation>此项目由较新版本的 CurveMole 保存。请更新 CurveMole，或使用“另存为”创建可编辑的副本（不含此版本无法识别的内容）。</translation>
+        <translation>此项目由较新版本的 CurveMole 保存。请更新 CurveMole，或使用“项目另存为”创建可编辑的副本（不含此版本无法识别的内容）。</translation>
     </message>
     <message>
         <source>The folder of this project cannot be written. Use Save As to create an editable copy in another folder.</source>
-        <translation>无法写入此项目所在的文件夹。请使用“另存为”在其他文件夹中创建可编辑的副本。</translation>
+        <translation>无法写入此项目所在的文件夹。请使用“项目另存为”在其他文件夹中创建可编辑的副本。</translation>
     </message>
     <message>
         <source>No recent projects</source>
@@ -8221,7 +8221,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>The profile limits do not contain the fitted value {value} of {parameter}. Change or clear them.</source>
-        <translation>轮廓界限不包含 {parameter} 的拟合值 {value}。请修改或清除界限。</translation>
+        <translation>剖面界限不包含 {parameter} 的拟合值 {value}。请修改或清除界限。</translation>
     </message>
     <message>
         <source>An estimated background was subtracted from {spectra}.</source>
@@ -8233,7 +8233,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Gaussian priors not used, because their parameter is fixed, disabled or deleted: {parameters}.</source>
-        <translation>未使用的高斯先验（其参数已固定、停用或删除）：{parameters}。</translation>
+        <translation>未使用的高斯先验（其参数已固定、禁用或删除）：{parameters}。</translation>
     </message>
     <message>
         <source>Joint fitting is unavailable.</source>
@@ -8359,7 +8359,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>Block length: {length} ({rule})</source>
-        <translation>块长：{length}（{rule}）</translation>
+        <translation>分块长度：{length}（{rule}）</translation>
     </message>
     <message>
         <source>Replica timeout: {seconds:g} seconds</source>

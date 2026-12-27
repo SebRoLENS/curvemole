@@ -16,10 +16,10 @@ msgid "Needs a CurveMole newer than 1.4.3 (plugin API 1.3)."
 msgstr "Necesita un CurveMole posterior a 1.4.3 (API de plugins 1.3)."
 
 msgid "the unit of its X axis is not known; select it and use “Set X unit…”"
-msgstr "se desconoce la unidad de su eje X; selecciónelo y use «Definir unidad X…»"
+msgstr "se desconoce la unidad de su eje X; selecciónalo y usa «Definir unidad X…»"
 
 msgid "Computed as 10⁷/λ from the wavelengths as calibrated. If the calibration is in air, as is common, wavenumbers are about 0.03% too high (4 cm⁻¹ at 690 nm) and Raman shifts also change slightly. Intensities are not rescaled."
-msgstr "Calculado como 10⁷/λ a partir de las longitudes de onda tal como están calibradas. Si la calibración es en aire, como es habitual, los números de onda son un 0,03 % demasiado altos (4 cm⁻¹ a 690 nm) y los desplazamientos Raman también cambian ligeramente. Las intensidades no se reescalan."
+msgstr "Calculado como 10⁷/λ a partir de las longitudes de onda tal como están calibradas. Si la calibración es en aire, como es habitual, los números de onda son un 0.03% demasiado altos (4 cm⁻¹ a 690 nm) y los desplazamientos Raman también cambian ligeramente. Las intensidades no se reescalan."
 
 msgid "Enter the laser wavelength (nm) to convert to Raman shift."
 msgstr "Introduce la longitud de onda del láser (nm) para convertir a desplazamiento Raman."
@@ -95,7 +95,7 @@ msgid "Set X unit…"
 msgstr "Definir unidad X…"
 
 msgid "Tell SPE Manager which unit the current X values of this spectrum are in. The values do not change."
-msgstr "Indique a SPE Manager en qué unidad están los valores X actuales de este espectro. Los valores no cambian."
+msgstr "Indica a SPE Manager en qué unidad están los valores X actuales de este espectro. Los valores no cambian."
 
 msgid "Load into CurveMole"
 msgstr "Cargar en CurveMole"
@@ -220,8 +220,8 @@ msgstr "No hay archivos SPE compatibles para cargar."
 #, python-brace-format
 msgid "{count} spectrum was left as it is because the unit of its X axis is not known: select it and use “Set X unit…”."
 msgid_plural "{count} spectra were left as they are because the unit of their X axis is not known: select each one and use “Set X unit…”."
-msgstr[0] "{count} espectro se ha dejado como estaba porque se desconoce la unidad de su eje X: selecciónelo y use «Definir unidad X…»."
-msgstr[1] "{count} espectros se han dejado como estaban porque se desconoce la unidad de su eje X: selecciónelos uno a uno y use «Definir unidad X…»."
+msgstr[0] "{count} espectro se ha dejado como estaba porque se desconoce la unidad de su eje X: selecciónalo y usa «Definir unidad X…»."
+msgstr[1] "{count} espectros se han dejado como estaban porque se desconoce la unidad de su eje X: selecciónalos uno a uno y usa «Definir unidad X…»."
 
 msgid "Update CurveMole: this version cannot convert loaded spectra."
 msgstr "Actualiza CurveMole: esta versión no puede convertir espectros cargados."
@@ -247,7 +247,7 @@ msgstr "No es una carpeta: {folder}"
 
 #, python-brace-format
 msgid "{name}: X uncertainties are not exported."
-msgstr "{name}: las incertidumbres de X no se exportan."
+msgstr "{name}: las incertidumbres en X no se exportan."
 
 #, python-brace-format
 msgid "{name}: fit weights are not exported."
@@ -273,13 +273,13 @@ msgstr "Los valores X de {name} van de {low:.6g} a {high:.6g}. ¿En qué unidad 
 
 #, python-brace-format
 msgid "{name}: X is in {unit}, as you set."
-msgstr "{name}: X está en {unit}, como ha indicado."
+msgstr "{name}: X está en {unit}, como has indicado."
 
 msgid "The laser wavelength must be between 100 and 20000 nm."
 msgstr "La longitud de onda del láser debe estar entre 100 y 20000 nm."
 
 msgid "The X unit of the selected spectrum is not known. It is not converted or exported until you set it."
-msgstr "Se desconoce la unidad X del espectro seleccionado. No se convierte ni se exporta hasta que la defina."
+msgstr "Se desconoce la unidad X del espectro seleccionado. No se convierte ni se exporta hasta que la definas."
 
 #, python-brace-format
 msgid "Exported {count} file ({units}) to {folder}."
@@ -308,8 +308,8 @@ msgstr "Se omitió {name}: {reason}"
 #, python-brace-format
 msgid "Warning: {count} converted spectrum has fit functions or a fit range set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit range before fitting again."
 msgid_plural "Warning: {count} converted spectra have fit functions or fit ranges set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit ranges before fitting again."
-msgstr[0] "Atención: {count} espectro convertido tiene funciones de ajuste o un intervalo de ajuste definidos en la unidad anterior. Deshaga la conversión, o compruebe posiciones, anchuras, límites e intervalo de ajuste antes de volver a ajustar."
-msgstr[1] "Atención: {count} espectros convertidos tienen funciones o intervalos de ajuste definidos en la unidad anterior. Deshaga la conversión, o compruebe posiciones, anchuras, límites e intervalos de ajuste antes de volver a ajustar."
+msgstr[0] "Advertencia: {count} espectro convertido tiene funciones de ajuste o un intervalo de ajuste definidos en la unidad anterior. Deshaz la conversión, o comprueba posiciones, anchuras, límites e intervalo de ajuste antes de volver a ajustar."
+msgstr[1] "Advertencia: {count} espectros convertidos tienen funciones o intervalos de ajuste definidos en la unidad anterior. Deshaz la conversión, o comprueba posiciones, anchuras, límites e intervalos de ajuste antes de volver a ajustar."
 
 #, python-brace-format
 msgid "SPE Manager: X axis to {unit}"
@@ -350,7 +350,7 @@ msgstr[1] "{count} archivos exportados a {folder}."
 
 #, python-brace-format
 msgid "{message}. No more attempts: export it by hand."
-msgstr "{message}. No habrá más intentos: expórtelo manualmente."
+msgstr "{message}. No habrá más intentos: expórtalo manualmente."
 
 #, python-brace-format
 msgid "{message}. It will be tried again."
@@ -366,7 +366,7 @@ msgstr "«{text}» no es un número."
 
 #, python-brace-format
 msgid "“{text}” is ambiguous: write {decimal} or {whole}."
-msgstr "«{text}» es ambiguo: escriba {decimal} o {whole}."
+msgstr "«{text}» es ambiguo: escribe {decimal} o {whole}."
 
 #, python-brace-format
 msgid "Error: {error}"

@@ -169,7 +169,7 @@ msgid "Mask repaired points"
 msgstr "Enmascarar los puntos reparados"
 
 msgid "Repaired points are interpolated, not measured, and keep the uncertainty of the spike. Unless they are masked, a fit counts them as independent data."
-msgstr "Los puntos reparados son interpolados, no medidos, y conservan la incertidumbre del pico espurio. Si no se enmascaran, el ajuste los cuenta como datos independientes."
+msgstr "Los puntos reparados son interpolados, no medidos, y conservan la incertidumbre del pico de rayo cósmico. Si no se enmascaran, el ajuste los cuenta como datos independientes."
 
 msgid "Accept modifications"
 msgstr "Aceptar modificaciones"
@@ -195,8 +195,8 @@ msgstr "Candidato manual añadido; revísalo y acéptalo si procede."
 #, python-brace-format
 msgid "The spectrum has {count} point without a finite x or y value. Remove it first."
 msgid_plural "The spectrum has {count} points without a finite x or y value. Remove them first."
-msgstr[0] "El espectro tiene {count} punto sin un valor x o y finito. Elimínelo primero."
-msgstr[1] "El espectro tiene {count} puntos sin un valor x o y finito. Elimínelos primero."
+msgstr[0] "El espectro tiene {count} punto sin un valor x o y finito. Elimínalo primero."
+msgstr[1] "El espectro tiene {count} puntos sin un valor x o y finito. Elimínalos primero."
 
 #, python-brace-format
 msgid "{name}: x range does not cover the selected spectrum."
@@ -236,7 +236,7 @@ msgid "Exclude the repaired points from fits through the active mask. They stay 
 msgstr "Excluye los puntos reparados de los ajustes mediante la máscara activa. Siguen visibles y el mismo paso de Deshacer los restaura."
 
 msgid "Requires CurveMole 1.7.2 or later. Mask the repaired intervals yourself before fitting."
-msgstr "Requiere CurveMole 1.7.2 o posterior. Enmascare usted mismo los intervalos reparados antes del ajuste."
+msgstr "Requiere CurveMole 1.7.2 o posterior. Enmascara tú mismo los intervalos reparados antes del ajuste."
 
 msgid "Click cosmic-ray samples in the main graph, then review and accept candidates."
 msgstr ""
@@ -289,7 +289,7 @@ msgid "The repaired points are masked."
 msgstr "Los puntos reparados están enmascarados."
 
 msgid "The repaired points are not masked: mask them before fitting if they matter."
-msgstr "Los puntos reparados no están enmascarados: enmascárelos antes del ajuste si son relevantes."
+msgstr "Los puntos reparados no están enmascarados: enmascáralos antes del ajuste si son relevantes."
 
 msgid "No spectrum selected"
 msgstr "Ningún espectro seleccionado"

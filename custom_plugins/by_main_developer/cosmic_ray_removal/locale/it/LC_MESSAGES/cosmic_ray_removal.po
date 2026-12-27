@@ -171,7 +171,7 @@ msgid "Mask repaired points"
 msgstr "Maschera i punti riparati"
 
 msgid "Repaired points are interpolated, not measured, and keep the uncertainty of the spike. Unless they are masked, a fit counts them as independent data."
-msgstr "I punti riparati sono interpolati, non misurati, e conservano l'incertezza del picco spurio. Se non sono mascherati, il fit li conta come dati indipendenti."
+msgstr "I punti riparati sono interpolati, non misurati, e conservano l'incertezza del picco da raggio cosmico. Se non sono mascherati, il fit li conta come dati indipendenti."
 
 msgid "Accept modifications"
 msgstr "Accetta modifiche"

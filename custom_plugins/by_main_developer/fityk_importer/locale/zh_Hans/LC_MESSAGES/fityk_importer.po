@@ -56,7 +56,7 @@ msgstr "样条的 X 节点必须严格递增"
 
 #, python-brace-format
 msgid "{parameter} was computed from other parameters ({expression}); it is now independent"
-msgstr "{parameter}原由其他参数计算得出（{expression}）；现在为独立参数"
+msgstr "{parameter} 原由其他参数计算得出（{expression}）；现在为独立参数"
 
 #, python-brace-format
 msgid "the limits of {parameter} exclude its saved value; they were not imported"
@@ -92,7 +92,7 @@ msgid "the limits of {parameter} are not valid; they were not imported"
 msgstr "{parameter} 的界限无效；未导入"
 
 msgid "The file is not UTF-8: check accented letters in titles."
-msgstr "文件不是 UTF-8 编码：请检查标题中的特殊字符。"
+msgstr "文件不是 UTF-8 编码：请检查标题中带重音符号的字母。"
 
 #, python-brace-format
 msgid "No readable Fityk spectra found. {details}"
@@ -116,7 +116,7 @@ msgstr "@{index}：数据点少于两个"
 
 #, python-brace-format
 msgid "${variable} was shared by several parameters that are not all linked now"
-msgstr "${variable} 原由多个参数共用，这些参数现在并未全部链接"
+msgstr "${variable} 原由多个参数共用，这些参数现在并未全部关联"
 
 #, python-brace-format
 msgid "{count} more message is stored in the project."
@@ -138,7 +138,7 @@ msgstr[0] "@{index}：文件中缺少 {count} 个数据点或无法读取"
 
 #, python-brace-format
 msgid "@{index}: no positive uncertainties; the spectrum is not weighted"
-msgstr "@{index}：没有正的不确定度；该谱图未加权"
+msgstr "@{index}：没有正的不确定度；该光谱未加权"
 
 #, python-brace-format
 msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"

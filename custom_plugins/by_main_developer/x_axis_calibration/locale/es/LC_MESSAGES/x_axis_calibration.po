@@ -107,7 +107,7 @@ msgid "Read fitted peak centres"
 msgstr "Leer centros de picos ajustados"
 
 msgid "Take all known positions from the same kind of source: for wavelengths, all in air or all in vacuum."
-msgstr "Use posiciones conocidas del mismo tipo: para longitudes de onda, todas en aire o todas en vacío."
+msgstr "Usa posiciones conocidas del mismo tipo: para longitudes de onda, todas en aire o todas en vacío."
 
 msgid "Add reference"
 msgstr "Añadir referencia"

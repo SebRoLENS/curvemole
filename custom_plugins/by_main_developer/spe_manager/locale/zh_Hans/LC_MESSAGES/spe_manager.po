@@ -302,7 +302,7 @@ msgstr "已跳过 {name}：{reason}"
 #, python-brace-format
 msgid "Warning: {count} converted spectrum has fit functions or a fit range set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit range before fitting again."
 msgid_plural "Warning: {count} converted spectra have fit functions or fit ranges set in the previous unit. Undo the conversion, or check positions, widths, bounds and fit ranges before fitting again."
-msgstr[0] "警告：{count} 条已转换的光谱带有以先前单位设置的拟合函数或拟合范围。请撤销转换，或在重新拟合前检查位置、宽度、边界和拟合范围。"
+msgstr[0] "警告：{count} 条已转换的光谱带有以先前单位设置的拟合函数或拟合范围。请撤销转换，或在重新拟合前检查位置、宽度、界限和拟合范围。"
 
 #, python-brace-format
 msgid "SPE Manager: X axis to {unit}"
