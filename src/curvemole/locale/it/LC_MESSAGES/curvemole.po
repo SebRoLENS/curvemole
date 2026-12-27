@@ -2669,7 +2669,7 @@ msgstr "La cartella di lavoro non contiene fogli."
 msgid "Sheet '{name}' has {count} formula without a stored result, imported as missing. Open and save the file in a spreadsheet program to calculate it."
 msgid_plural "Sheet '{name}' has {count} formulas without a stored result, imported as missing. Open and save the file in a spreadsheet program to calculate them."
 msgstr[0] "Il foglio '{name}' ha {count} formula senza risultato memorizzato, importata come mancante. Aprire e salvare il file in un programma di fogli di calcolo per calcolarla."
-msgstr[1] "Il foglio '{name}' ha {count} formula senza risultato memorizzato, importata come mancante. Aprire e salvare il file in un programma di fogli di calcolo per calcolarla."
+msgstr[1] "Il foglio '{name}' ha {count} formule senza risultato memorizzato, importate come mancanti. Aprire e salvare il file in un programma di fogli di calcolo per calcolarle."
 
 #, python-brace-format
 msgid "Sheet '{name}' contains no readable table rows."
@@ -3027,7 +3027,7 @@ msgstr "Byte di versione SPC 0x{version:02X} non supportato."
 msgid "{count} cell holds text instead of a number and was imported as missing (first: '{text}')."
 msgid_plural "{count} cells hold text instead of numbers and were imported as missing (first: '{text}')."
 msgstr[0] "{count} cella contiene testo invece di un numero ed è stata importata come mancante (la prima: '{text}')."
-msgstr[1] "{count} cella contiene testo invece di un numero ed è stata importata come mancante (la prima: '{text}')."
+msgstr[1] "{count} celle contengono testo invece di numeri e sono state importate come mancanti (la prima: '{text}')."
 
 msgid "No numeric data rows were found."
 msgstr "Non è stata trovata alcuna riga di dati numerici."
@@ -3303,13 +3303,13 @@ msgstr "La scansione XRDML {index} ha {count} fattori di attenuazione per {count
 msgid "{name}: {count} incomplete data row was imported as missing."
 msgid_plural "{name}: {count} incomplete data rows were imported as missing."
 msgstr[0] "{name}: {count} riga di dati incompleta è stata importata come mancante."
-msgstr[1] "{name}: {count} riga di dati incompleta è stata importata come mancante."
+msgstr[1] "{name}: {count} righe di dati incomplete sono state importate come mancanti."
 
 #, python-brace-format
 msgid "Bank {bank}: {count} point with zero counts has no uncertainty in the GSAS STD format; fits weighted by the data errors leave it out."
 msgid_plural "Bank {bank}: {count} points with zero counts have no uncertainty in the GSAS STD format; fits weighted by the data errors leave them out."
 msgstr[0] "Banco {bank}: {count} punto con conteggio nullo non ha incertezza nel formato GSAS STD; i fit pesati con gli errori dei dati lo escludono."
-msgstr[1] "Banco {bank}: {count} punto con conteggio nullo non ha incertezza nel formato GSAS STD; i fit pesati con gli errori dei dati lo escludono."
+msgstr[1] "Banco {bank}: {count} punti con conteggio nullo non hanno incertezza nel formato GSAS STD; i fit pesati con gli errori dei dati li escludono."
 
 #, python-brace-format
 msgid "{name}: no 2θ axis was found; X is the axis '{axis}'."
@@ -4619,12 +4619,6 @@ msgid "A column cannot be assigned as both X and Y."
 msgstr "Una colonna non può essere assegnata sia come X sia come Y."
 
 #, python-brace-format
-msgid "{count} row has fewer values than the table has columns, and blanks do not show which one is missing: only its first value was imported (data row {rows})."
-msgid_plural "{count} rows have fewer values than the table has columns, and blanks do not show which ones are missing: only their first value was imported (data rows {rows})."
-msgstr[0] "{count} riga ha meno valori delle colonne della tabella e gli spazi non mostrano quale manca: è stato importato solo il primo valore (riga di dati {rows})."
-msgstr[1] "{count} riga ha meno valori delle colonne della tabella e gli spazi non mostrano quale manca: è stato importato solo il primo valore (riga di dati {rows})."
-
-#, python-brace-format
 msgid "Input file does not exist: {source}"
 msgstr "Il file di input non esiste: {source}"
 
@@ -4662,6 +4656,18 @@ msgid "Ignored {count} comment line(s)."
 msgid_plural "Ignored {count} comment line(s)."
 msgstr[0] "Ignorata {count} riga di commento."
 msgstr[1] "Ignorate {count} righe di commento."
+
+#, python-brace-format
+msgid "{count} row has fewer values than the table has columns, and blanks do not show which one is missing: only its first value was imported (data row {rows})."
+msgid_plural "{count} rows have fewer values than the table has columns, and blanks do not show which ones are missing: only their first value was imported (data rows {rows})."
+msgstr[0] "{count} riga ha meno valori delle colonne della tabella e gli spazi non mostrano quale manca: è stato importato solo il primo valore (riga di dati {rows})."
+msgstr[1] "{count} righe hanno meno valori delle colonne della tabella e gli spazi non mostrano quali mancano: è stato importato solo il loro primo valore (righe di dati {rows})."
+
+#, python-brace-format
+msgid "{count} row has fewer values than the table has columns: its last columns were left empty (data row {rows})."
+msgid_plural "{count} rows have fewer values than the table has columns: their last columns were left empty (data rows {rows})."
+msgstr[0] "{count} riga ha meno valori delle colonne della tabella: le sue ultime colonne sono state lasciate vuote (riga di dati {rows})."
+msgstr[1] "{count} righe hanno meno valori delle colonne della tabella: le loro ultime colonne sono state lasciate vuote (righe di dati {rows})."
 
 msgid "Each spectrum must have one X and one Y column."
 msgstr "Ogni spettro deve avere una colonna X e una colonna Y."
@@ -4702,6 +4708,10 @@ msgstr "La colonna '{name}' è stata letta con '{used}' come separatore decimale
 #, python-brace-format
 msgid "Table row {number} has more fields ({fields}) than declared columns ({expected})."
 msgstr "La riga {number} della tabella ha più campi ({fields}) rispetto alle colonne dichiarate ({expected})."
+
+#, python-brace-format
+msgid "The blank in '{text}' was read as a column separator, but it could also group thousands. In that case choose the tab as delimiter."
+msgstr "Lo spazio in '{text}' è stato letto come separatore di colonne, ma potrebbe anche raggruppare le migliaia. In tal caso scegliere la tabulazione come delimitatore."
 
 msgid "Peak sign must be positive, negative, or both."
 msgstr "Il segno del picco deve essere positivo, negativo o entrambi."
