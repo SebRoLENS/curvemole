@@ -12,6 +12,31 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - fix(website): let the sitemap test run on an already assembled snapshot. ([`6d4eec27`](https://github.com/SebRoLENS/curvemole/commit/6d4eec2738d24835bc2b327bcb29e1cd46268fe1))
 <!-- END AUTOMATED CHANGES -->
 
+### Results worth checking after this update
+
+Saved projects keep their stored numbers. The items below matter when you import, fit, analyse or export again.
+
+- **MCMC with X uncertainties:** slopes were biased towards zero when the X values are measurements. Run those analyses again. The previous formula remains available as the Berkson option, for X values that were set rather than measured. Old results open and are marked as computed by 1.7.1.
+- **Current-view figures:** spectra with decreasing X could be exported with each error bar on the wrong point. Export those figures again.
+- **Imported files:** import again Bruker OPUS files stored as integers, GSAS STD files (uncertainties), NetCDF-4 and NeXus data with scale factors or offsets, and PANalytical XRDML raw counts measured with an attenuator.
+- **SPE Manager exports:** export again spectra that had been calibrated, shifted, averaged or shortened. The Raman column is now named after the laser, for example `Raman_shift_cm-1_(laser_532_nm)`.
+- **Decimal commas:** `0,125` is no longer read as 125. A typed `1,234` is refused because it is ambiguous, and files with only such values show a warning.
+- **Confidence bands and intervals:** some change for fits of several spectra and for narrow lines at large X. Automatic block bootstrap intervals are wider for correlated residuals.
+- **Recomputed backgrounds and data steps:** airPLS and rolling ball backgrounds, new interval-area normalisations and new averages of masked spectra give corrected values.
+- **Random analyses:** bootstrap, Monte Carlo and MCMC use new default seeds, so repeated analyses differ slightly from 1.7.1. A seed you choose still repeats.
+
+### Changes in behaviour
+
+- **Command line:** existing outputs, including `compare-models` tables, are replaced only with `--force`. `--output name.txt` writes `name.txt.fitproj`. `--peaks N` fits only the peaks it finds, with a warning.
+- **Workflows:** `compare_models` includes the background added during preparation, so the comparison values can change. A candidate that fails is reported with exit code 4 and no longer stops the run. Naming the same spectrum twice in `fit.spectrum_weights` is an error.
+- **Model comparison:** fits with different X uncertainties or X treatment are not compared.
+- **MCMC priors:** priors are no longer proposed from the fit of the same data.
+- **Cosmic ray removal:** no longer marks real lines on bands as safe to remove in most cases, but finds fewer weak spikes.
+- **Plugins:** plugin API 1.4. Plugins need permission to send signals to other processes. A plugin removed from trust in one window is not trusted again by another.
+- **File permissions:** new projects follow the system defaults, so other users of a shared computer may be able to read them. Existing files keep their permissions.
+- **Older versions:** CurveMole 1.7.1 cannot open a project that contains a normalisation to the area of an X interval made with 1.7.2 or later, because it would show different values. Projects saved by 1.7.1 open in 1.7.2 with unchanged data.
+- **Profile analysis:** for a fit made by 1.7.1 with L-BFGS-B, simplex or Powell it can ask for a new fit, because 1.7.2 can find a slightly better minimum. Fit again, then run the profile.
+
 ## [1.7.1] - 2026-12-21
 
 ### Added
