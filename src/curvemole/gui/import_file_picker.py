@@ -9,7 +9,7 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, QTimer, Signal, Slot
 from PySide6.QtGui import QPalette
 from PySide6.QtWidgets import QComboBox, QFileDialog, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-from curvemole.core.importers import ImportPreview, detect_config, numeric_columns
+from curvemole.core.importers import ImportPreview, detect_config, numeric_columns, proposed_mapping
 from curvemole.gui.rendering import _optimise_plot_data_item
 from curvemole.gui.windowing import transient_widget
 
@@ -32,9 +32,19 @@ class _ReadPreview(QRunnable):
             # Convert once off the GUI thread; changing axes only redraws arrays.
             columns = [(column.values, str(name))
                        for name, column in numeric_columns(cache.frame, cache.config.decimal).items()]
-            self.signals.ready.emit(self.generation, self.path, columns, "")
+            self.signals.ready.emit(self.generation, self.path, (columns, self._start(cache)), "")
         except Exception as exc:
             self.signals.ready.emit(self.generation, self.path, None, str(exc))
+
+    @staticmethod
+    def _start(cache):
+        """The X and Y positions that the import window will propose."""
+        mapping = proposed_mapping(cache.frame)
+        if mapping is None:
+            return 0, 1
+        first = (mapping.spectra or [mapping])[0]
+        names = list(cache.frame.columns)
+        return names.index(first.x), names.index(first.y[0])
 
 
 def import_name_filters(widget) -> list[str]:
@@ -75,7 +85,7 @@ class ImportFileDialog(QFileDialog):
         for label, combo in (("X", self.x_column), ("Y", self.y_column)):
             row.addWidget(QLabel(label))
             row.addWidget(combo, 1)
-            combo.currentIndexChanged.connect(self._plot)
+            combo.currentIndexChanged.connect(self._choose)
         layout.addLayout(row)
         self.graph = pg.PlotWidget()
         self.graph.setMinimumHeight(150)
@@ -122,7 +132,7 @@ class ImportFileDialog(QFileDialog):
         QThreadPool.globalInstance().start(worker)
 
     @Slot(int, str, object, str)
-    def _loaded(self, generation, path, columns, error):
+    def _loaded(self, generation, path, result, error):
         self._workers.pop(generation, None)
         if generation != self._generation:
             if self._path and Path(self._path).is_file():
@@ -132,8 +142,9 @@ class ImportFileDialog(QFileDialog):
             self.preview_label.setText(self.tr("Preview unavailable — adjust parsing after opening"))
             self.preview_label.setToolTip(error)
             return
+        columns, start = result
         self._columns = columns
-        selected = self.column_choices.get(path, (0, 1))
+        selected = self.column_choices.get(path, start)
         for combo, index in ((self.x_column, selected[0]), (self.y_column, selected[1])):
             combo.blockSignals(True)
             combo.clear()
@@ -143,12 +154,17 @@ class ImportFileDialog(QFileDialog):
             combo.blockSignals(False)
         self._plot()
 
+    def _choose(self, *_):
+        # Only a change by the user overrides what the import window proposes.
+        if self._columns is not None and min(self.x_column.currentIndex(), self.y_column.currentIndex()) >= 0:
+            self.column_choices[self._path] = (self.x_column.currentIndex(), self.y_column.currentIndex())
+        self._plot()
+
     def _plot(self, *_):
         self.graph.clear()
         if self._columns is None or min(self.x_column.currentIndex(), self.y_column.currentIndex()) < 0:
             return
         xi, yi = self.x_column.currentIndex(), self.y_column.currentIndex()
-        self.column_choices[self._path] = (xi, yi)
         x, x_name = self._columns[xi]
         y, y_name = self._columns[yi]
         valid = np.isfinite(x) & np.isfinite(y)

@@ -1,10 +1,13 @@
 import time
 
 import numpy as np
+import pytest
 from PySide6.QtCore import QThreadPool
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog
 
+from curvemole import Project
+from curvemole.gui.dialogs.import_mapping_dialog import ImportMappingDialog
 from curvemole.gui.import_file_picker import ImportFileDialog
 
 
@@ -67,3 +70,42 @@ def test_stale_read_and_invalid_file_do_not_plot_previous_spectrum(tmp_path):
     QThreadPool.globalInstance().waitForDone(5000)
     app.processEvents()
     assert not dialog._timer.isActive()
+
+
+def test_picker_proposal_reaches_the_project_and_the_user_can_change_it(main_window, tmp_path, monkeypatch):
+    h5py = pytest.importorskip("h5py")
+    path = tmp_path / "scan.h5"
+    x, y = np.linspace(400, 409, 10), np.array([1., 5, 2, 8, 3, 9, 4, 7, 6, 0])
+    with h5py.File(path, "w") as handle:
+        handle["counts"], handle["wavelength"] = y, x
+    app = QApplication.instance()
+    change = None
+
+    def pick(dialog):
+        dialog.preview_path(str(path))
+        wait_for(app, lambda: dialog._columns is not None)
+        assert (dialog.x_column.currentIndex(), dialog.y_column.currentIndex()) == (1, 0)
+        assert dialog.column_choices == {}
+        if change:
+            dialog.x_column.setCurrentIndex(change[0])
+            dialog.y_column.setCurrentIndex(change[1])
+        monkeypatch.setattr(dialog, "selectedFiles", lambda: [str(path)])
+        return QFileDialog.DialogCode.Accepted
+
+    def accept(dialog):
+        dialog._accept()
+        return dialog.result()
+
+    monkeypatch.setattr(ImportFileDialog, "exec", pick)
+    monkeypatch.setattr(ImportMappingDialog, "exec", accept)
+    window = main_window(Project())
+    window.import_data()
+    curve = window.project.curves[0]
+    np.testing.assert_array_equal((curve.x, curve.y), (x, y))
+    assert "which array is X" in window.log.toPlainText()
+    window.log.clear()
+    change = (0, 1)
+    window.import_data()
+    curve = window.project.curves[1]
+    np.testing.assert_array_equal((curve.x, curve.y), (y, x))
+    assert "which array is X" not in window.log.toPlainText()
