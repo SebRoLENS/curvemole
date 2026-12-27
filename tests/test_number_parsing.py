@@ -124,6 +124,8 @@ def test_other_columns_settle_an_unclear_one():
     unclear = ["1,234", "2,345"]
     assert parse_column(unclear, ".", table=column_evidence(["0,5"])).values.tolist() == [1.234, 2.345]
     column = parse_column(unclear, ".", table=column_evidence(["0.5"]))
+    assert column.values.tolist() == [1234, 2345] and column.ambiguous == "1,234"
+    column = parse_column(unclear, ".", table=column_evidence(["1,234.5"]))
     assert column.values.tolist() == [1234, 2345] and not column.ambiguous
 
 

@@ -449,8 +449,10 @@ def _convention(column: SeparatorEvidence, table: SeparatorEvidence, configured:
         # Points and commas are both decimals here: "1,234" cannot be trusted
         # and stays unread, which is reported.
         return ".", "", ""
-    unclear = column.comma_unclear if not point and table.decimal != "." else ""
-    return ".", unclear, ","
+    # Decimal points in other columns make "1,234" a thousand, but only a cell such
+    # as "1,234.5" proves it: tables that mix both decimal separators exist.
+    settled = point or (table.decimal == "." and table.comma_groups)
+    return ".", "" if settled else column.comma_unclear, ","
 
 
 def plain_spelling(cell: str, decimal: str, group: str) -> str:

@@ -557,3 +557,13 @@ def test_quoted_decimal_commas_are_not_a_header(tmp_path):
     path.write_text('x,y\n"0,5","0,25"\n"1,5","1,25"\n')
     curve = curves(path)[0]
     assert (curve.x_label, len(curve)) == ("x", 2)
+
+
+def test_thousands_inferred_from_another_column_are_reported(tmp_path):
+    path = tmp_path / "mixed.txt"
+    path.write_text("400.5\t1,234\n401.5\t12,345\n")
+    curve = curves(path)[0]
+    np.testing.assert_array_equal(curve.y, [1234, 12345])
+    assert "'1,234'" in non_numeric_summary([curve])
+    path.write_text("400.5\t1,234.5\n401.5\t12,345\n")
+    assert non_numeric_summary([curves(path)[0]]) is None

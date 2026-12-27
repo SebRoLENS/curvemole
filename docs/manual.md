@@ -842,7 +842,8 @@ signs and Fortran `D` exponents are read. When nothing in the table settles the 
 for example when every value looks like `1,000`, CurveMole uses the proposed separator and
 **warns you** with both readings (1 or 1000): if the choice is wrong, change **Decimal**
 in the import window. The same warning appears when a single value such as `1,5` makes the
-whole column decimal although all the others look like thousands (`1,000`, `2,000`). Cells
+whole column decimal although all the others look like thousands (`1,000`, `2,000`), and
+when `1,234` is read as 1234 only because other columns have decimal points. Cells
 that contradict the rest of the column are treated as missing and reported, never guessed.
 
 In a table separated by blanks, a row with fewer values than the other rows keeps them: the
