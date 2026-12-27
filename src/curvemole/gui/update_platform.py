@@ -16,6 +16,8 @@ from typing import Any
 
 from PySide6.QtCore import QUrl
 
+from curvemole.gui.task_runner import window_busy
+
 # Release downloads start at github.com and are redirected to GitHub's asset hosts.
 DOWNLOAD_HOSTS = frozenset({
     "github.com",
@@ -38,9 +40,9 @@ def trusted_download_url(url: str) -> bool:
 
 
 def update_blocked(window: Any) -> bool:
-    """A running fit, analysis or automation: CurveMole refuses to close until it ends."""
+    """A running fit, analysis, export or automation: CurveMole refuses to close until it ends."""
     runner = getattr(window, "automation_runner", None)
-    return bool(getattr(window, "task_running", False)
+    return bool(window_busy(window)
                 or (runner is not None and runner.process is not None))
 
 

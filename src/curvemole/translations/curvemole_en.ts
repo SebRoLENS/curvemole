@@ -548,20 +548,12 @@ Choose a YAML automation on first run</source>
         <source>Autosave failed: {error}</source>
         <translation type="unfinished"></translation>
     </message>
-    <message>
-        <source>Subtract backgrounds from all spectra</source>
-        <translation type="unfinished"></translation>
-    </message>
     <message numerus="yes">
         <source>Background subtracted from %n spectrum/spectra. Marked background functions were disabled.</source>
         <translation type="unfinished">
             <numerusform></numerusform>
             <numerusform></numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Revert background subtraction</source>
-        <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
         <source>Background subtraction reverted for %n spectrum/spectra.</source>
@@ -575,15 +567,15 @@ Choose a YAML automation on first run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Subtract background</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Background subtracted. Selected background functions were disabled to avoid double-counting.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>No enabled function marked as background was found.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subtract backgrounds from all spectra</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -604,6 +596,10 @@ Choose a YAML automation on first run</source>
     </message>
     <message>
         <source>No spectrum has a background subtraction to revert.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Revert background subtraction</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -633,6 +629,10 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
     </message>
     <message>
         <source>The selected background functions produce non-finite values.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Subtract background</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -871,11 +871,11 @@ Click the coloured square to choose the spectrum colour without changing visibil
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Redefine function</source>
+        <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
+        <source>Redefine function</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2541,6 +2541,10 @@ WARNING: {issues}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>The project cannot be changed now. Nothing was imported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Running: {folder} | contains: {contains}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3625,6 +3629,10 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Wait until the project has been read or exported.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Task cancelled; the previous valid result was retained.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3633,19 +3641,11 @@ Frame only unmasked experimental data.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Wait for project loading to finish.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Stop or wait for the running fit or analysis before editing.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Read-only project</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3803,10 +3803,6 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
         <source>Functions parameters exported: {path}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3834,7 +3830,19 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Recovery session cleanup failed: {error}</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Superseded file deleted: {path}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -6548,6 +6556,10 @@ Open File → Plugin Manager to review, enable or remove them.
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>{action}: the project could not be changed. Run the action again.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Warning: this plugin declares no permissions, so it runs unrestricted with full access to your files, the network and other programs.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7012,6 +7024,10 @@ Try opening it anyway? File integrity and structural validation will remain enab
         </translation>
     </message>
     <message>
+        <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Unsaved changes</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7099,6 +7115,18 @@ Open what can still be read? The recovered project is read-only: check it, then 
     </message>
     <message>
         <source>Project open on another computer</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This project was recovered from a damaged file. Check it, then use Save As to create an editable copy.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>This project was saved by a newer version of CurveMole. Update CurveMole, or use Save As to create an editable copy without the content this version does not know.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The folder of this project cannot be written. Use Save As to create an editable copy in another folder.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

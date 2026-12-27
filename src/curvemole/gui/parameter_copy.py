@@ -186,13 +186,13 @@ def copy_parameter_to_refs(
         raise
 
     _restore_models(window, before)
-    window._push_change(
+    applied = window._push_change(
         window.tr("Copy all parameters to selected functions") if parameter_name is None else window.tr("Copy parameter to selected functions"),
         lambda: _restore_models(window, after),
         lambda: _restore_models(window, before),
         modified_curve_ids=set(curve_ids),
     )
-    return ParameterCopyResult(len(compatible), missing, incompatible_bounds)
+    return ParameterCopyResult(len(compatible) if applied else 0, missing, incompatible_bounds)
 
 
 def __getattr__(name):

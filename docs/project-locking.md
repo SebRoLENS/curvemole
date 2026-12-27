@@ -7,6 +7,10 @@ not on every edit or save. The file is a coordination hint, not a backup and not
 a hard distributed filesystem lock. A 60-second heartbeat is intended for
 low-overhead status reporting and never authorizes an unsafe remote takeover.
 
+A project opened through a symbolic link is locked at the file the link leads to,
+because that is the file a save replaces. Every other path keeps the lock name used
+by earlier versions.
+
 ## Local recovery
 
 On the same machine, when a lock belongs to a terminated process, CurveMole
@@ -55,7 +59,8 @@ check is performed again immediately before the atomic replacement.
 Save As obtains the *destination* lock before writing. After the save succeeds
 CurveMole adopts the new lock and releases the previous project's lock. If
 acquisition fails or the write fails, the previous lock is preserved. Portable
-copies do not change ownership of the original project.
+copies hold the destination lock only while they are written and do not change
+ownership of the original project.
 
 ## Conflict and failure cases
 

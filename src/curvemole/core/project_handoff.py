@@ -17,6 +17,7 @@ import time
 import uuid
 from pathlib import Path
 
+from curvemole.core.atomic_files import real_destination
 from curvemole.core.serialization import _atomic_json
 
 REQUEST_TTL_SECONDS = 24 * 60 * 60
@@ -60,12 +61,12 @@ def request_control(project_path: str | Path, owner_session: str) -> dict:
 
 
 def request_path(project_path: str | Path, request_id: str) -> Path:
-    path = Path(project_path)
+    path = real_destination(project_path)
     return path.with_name(f"{path.name}.lock.request-{request_id}.json")
 
 
 def reply_path(project_path: str | Path, request_id: str) -> Path:
-    path = Path(project_path)
+    path = real_destination(project_path)
     return path.with_name(f"{path.name}.lock.reply-{request_id}.json")
 
 
@@ -94,7 +95,7 @@ def _sweep_expired(path: Path) -> None:
 
 
 def pending_requests(project_path: str | Path, owner_session: str) -> list[dict]:
-    path = Path(project_path)
+    path = real_destination(project_path)
     _sweep_expired(path)
     now = time.time()
     requests = []

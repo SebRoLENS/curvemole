@@ -309,6 +309,7 @@ def _dispatch(args: argparse.Namespace) -> Any:
             "created": len(summary.created),
             "updated": len(summary.updated),
             "unchanged": len(summary.unchanged),
+            "removed": [path.relative_to(summary.directory).as_posix() for path in summary.removed],
         }
     if args.command == "inspect":
         if args.path.suffix.lower() == ".fitproj":

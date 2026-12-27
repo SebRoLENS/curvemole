@@ -143,8 +143,9 @@ def add_function(panel: Any, definition: Any) -> bool:
                 quick_function_library._refresh_quick_function_selector(host)
 
         if hosted and users:
-            host._push_change(panel.tr("Redefine function"), lambda: use(definition), lambda: use(previous),
-                              modified_curve_ids=set(users) if changed else set())
+            if not host._push_change(panel.tr("Redefine function"), lambda: use(definition), lambda: use(previous),
+                                     modified_curve_ids=set(users) if changed else set()):
+                return False
         else:
             use(definition)
             if project is not None:

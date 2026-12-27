@@ -847,9 +847,15 @@ class ProjectLock(AbstractContextManager["ProjectLock"]):
     takeover_from: str | None = None
     _payload: dict[str, Any] = field(default_factory=dict, repr=False)
 
+    def __post_init__(self) -> None:
+        # A save replaces the target of a symbolic link, so that is what the lock
+        # protects. The name of the lock of any other path is unchanged, and seen
+        # by earlier versions too.
+        self.project_path = real_destination(self.project_path)
+
     @staticmethod
     def owner(path: str | Path) -> dict[str, Any] | None:
-        source = Path(path)
+        source = real_destination(path)
         lock_path = source.with_suffix(source.suffix + ".lock")
         try:
             payload = json.loads(lock_path.read_text(encoding="utf-8"))

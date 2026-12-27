@@ -139,6 +139,8 @@ def export_bundle(
                       if relative and not PurePosixPath(relative).is_absolute()
                       and ":" not in relative and ".." not in PurePosixPath(relative).parts}
 
+    exporters = _exporters(project, root, previous_owned)
+
     collisions = [relative for relative in planned if (root / relative).exists()]
     if collisions and not overwrite:
         raise FileExistsError(
@@ -179,13 +181,16 @@ def export_bundle(
         stage.mkdir()
         written, config = _write_bundle_files(
             project, stage, root, result, selection, delimiter, current_view, registry,
-            planned, previous_owned, previous_hashes, include_uncertainty_samples, _Progress(progress, planned),
+            planned, previous_owned, previous_hashes, exporters,
+            include_uncertainty_samples, _Progress(progress, planned),
         )
         updated = {relative for relative in written
                    if relative not in before or before[relative] != _sha256(stage / relative)}
         _publish_bundle(stage, root, written, before, updated)
-        removed = _remove_stale_covariances(root, selection, previous_owned, written)
-        removed |= _remove_superseded(root, selection, previous_owned - removed, previous_hashes, written)
+        removed = set()
+        if len(exporters) == 1:
+            removed = _remove_stale_covariances(root, selection, previous_owned, written)
+            removed |= _remove_superseded(root, selection, previous_owned - removed, previous_hashes, written)
         if removed:
             config = {**config, "owned_files": sorted(set(config["owned_files"]) - removed),
                       "owned_hashes": {relative: digest for relative, digest in config["owned_hashes"].items()
@@ -207,6 +212,30 @@ def export_bundle(
         else:
             summary.unchanged.append(target)
     return summary
+
+
+def _exporters(project: Project, root: Path, previous_owned: set[str]) -> list[str]:
+    """Keys of all project files that ever wrote to this folder, this one included.
+
+    Save As duplicates the ownership record, so two projects may list the same
+    files. The key depends on the path of the project file: a variant is another
+    exporter, and files are deleted only where there has never been another one.
+    Folders written before keys were recorded count as shared.
+    """
+    import hashlib
+
+    location = str(project.path.resolve(strict=False)) if project.path is not None else ""
+    own = hashlib.sha256(f"{project.id}\0{location}".encode("utf-8", "surrogatepass")).hexdigest()[:32]
+    known: list[str] = []
+    try:
+        recorded = json.loads((root / "manifest.json").read_text(encoding="utf-8")).get("exporters")
+        if isinstance(recorded, list) and all(isinstance(key, str) for key in recorded):
+            known = recorded
+    except (OSError, ValueError, AttributeError):
+        pass
+    if not known and any((root / relative).exists() for relative in (*previous_owned, "manifest.json")):
+        known = ["unknown"]
+    return list(dict.fromkeys([*known, own]))
 
 
 def _remove_stale_covariances(root: Path, selection, previous_owned: set[str], written: list[str]) -> set[str]:
@@ -373,7 +402,8 @@ class _Progress:
 
 
 def _write_bundle_files(project, root, destination, result, selection, delimiter, current_view, registry,
-                        planned, previous_owned, previous_hashes, include_uncertainty_samples, step):
+                        planned, previous_owned, previous_hashes, exporters,
+                        include_uncertainty_samples, step):
     import pandas as pd
 
     base = _safe_name(project.name)[:100] or "curvemole"
@@ -621,6 +651,8 @@ def _write_bundle_files(project, root, destination, result, selection, delimiter
                 "per_spectrum_flags": "1/0 in spectra/ and data/ tables"},
         "csv_delimiter": delimiter,
         "selection": selection.to_dict(),
+        # Which project files ever wrote to this folder (hashed: no names or folders).
+        "exporters": exporters,
         "files": [{"path": relative, "description": _bundle_file_description(relative),
                    **({"bytes": (root / relative).stat().st_size, "sha256": _sha256(root / relative)}
                       if (root / relative).is_file() else {})}

@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import weakref
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from shiboken6 import isValid
 
 from curvemole.core.errors import DataValidationError
 from curvemole.core.extensions import extensions
@@ -247,6 +250,25 @@ class PluginHost:
         if extensions.entries.get(entry.identifier) is entry and entry.owner not in self.window.plugin_manager.errors:
             self.run(entry)
 
+    @contextmanager
+    def paused_timers(self) -> Iterator[None]:
+        """Hold the timers of plugin panels while the project is read or exported.
+
+        A panel may take a finished calculation off its queue before it stores it
+        in the project. Storing is refused in this period, so the panel must not
+        start; its timers go on afterwards.
+        """
+        timers = [timer for dialog in list(self.dialogs.values()) if isValid(dialog)
+                  for timer in dialog.findChildren(QTimer) if timer.isActive()]
+        for timer in timers:
+            timer.stop()
+        try:
+            yield
+        finally:
+            for timer in timers:
+                if isValid(timer):
+                    timer.start()
+
     def run(self, entry: Any) -> None:
         window = self.window
         if window_busy(window) and entry.kind != "panels":
@@ -325,9 +347,12 @@ class PluginHost:
                     ids = {curve.id for curve in window.project.curves}
                     if window.active_curve_id not in ids:
                         window.active_curve_id = next(iter(ids), None)
-                window._push_change(entry.label, lambda: restore(after, before),
-                                    lambda: restore(before, after),
-                                    modified_curve_ids=set())
+                if window._push_change(entry.label, lambda: restore(after, before),
+                                       lambda: restore(before, after),
+                                       modified_curve_ids=set()) is False:
+                    window._log(tr("{action}: the project could not be changed. Run the action again.").format(
+                        action=entry.label))
+                    return
             elif entry.kind == "plot_layers":
                 self.show_layer(entry, result)
             elif entry.kind == "panels":

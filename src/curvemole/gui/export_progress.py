@@ -9,6 +9,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QProgressDialog
 
 from curvemole.core.errors import FitCancelled
+from curvemole.gui.task_runner import project_held
 
 
 @contextmanager
@@ -16,12 +17,12 @@ def export_progress(window) -> Iterator[Callable[[int, int, str], None]]:
     """Yield the ``progress`` callback of ``export_bundle``.
 
     The export stays on the GUI thread, because it reads the live project. The
-    modal dialog and ``_project_loading`` keep the project unchanged while events
+    modal dialog and ``project_held`` keep the project unchanged while events
     are processed between two files.
     """
     dialog = QProgressDialog(window.tr("Exporting analysis…"), window.tr("Cancel"), 0, 0, window)
     dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
-    dialog.setMinimumDuration(500)
+    dialog.setMinimumDuration(0)
     dialog.setAutoClose(False)
     dialog.setAutoReset(False)
 
@@ -33,11 +34,10 @@ def export_progress(window) -> Iterator[Callable[[int, int, str], None]]:
         if dialog.wasCanceled():
             raise FitCancelled("Export cancelled.")
 
-    previous = getattr(window, "_project_loading", False)
-    window._project_loading = True
     try:
-        yield progress
+        with project_held(window):
+            dialog.show()  # Before any event is processed: it blocks input to the other windows.
+            yield progress
     finally:
-        window._project_loading = previous
         dialog.close()
         dialog.deleteLater()

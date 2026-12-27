@@ -557,20 +557,12 @@ Scegli un&apos;automazione YAML alla prima esecuzione</translation>
         <source>Autosave failed: {error}</source>
         <translation>Salvataggio automatico non riuscito: {error}</translation>
     </message>
-    <message>
-        <source>Subtract backgrounds from all spectra</source>
-        <translation>Sottrai i fondi da tutti gli spettri</translation>
-    </message>
     <message numerus="yes">
         <source>Background subtracted from %n spectrum/spectra. Marked background functions were disabled.</source>
         <translation>
             <numerusform>Fondo sottratto da %n spettro. Le funzioni di fondo contrassegnate sono state disattivate.</numerusform>
             <numerusform>Fondo sottratto da %n spettri. Le funzioni di fondo contrassegnate sono state disattivate.</numerusform>
         </translation>
-    </message>
-    <message>
-        <source>Revert background subtraction</source>
-        <translation>Annulla la sottrazione del fondo</translation>
     </message>
     <message numerus="yes">
         <source>Background subtraction reverted for %n spectrum/spectra.</source>
@@ -584,16 +576,16 @@ Scegli un&apos;automazione YAML alla prima esecuzione</translation>
         <translation>Aggiungi almeno una funzione del modello prima di sottrarre un fondo.</translation>
     </message>
     <message>
-        <source>Subtract background</source>
-        <translation>Sottrai fondo</translation>
-    </message>
-    <message>
         <source>Background subtracted. Selected background functions were disabled to avoid double-counting.</source>
         <translation>Fondo sottratto. Le funzioni di fondo selezionate sono state disattivate per evitare un doppio conteggio.</translation>
     </message>
     <message>
         <source>No enabled function marked as background was found.</source>
         <translation>Non è stata trovata alcuna funzione attiva contrassegnata come fondo.</translation>
+    </message>
+    <message>
+        <source>Subtract backgrounds from all spectra</source>
+        <translation>Sottrai i fondi da tutti gli spettri</translation>
     </message>
     <message>
         <source>Revert background</source>
@@ -614,6 +606,10 @@ Scegli un&apos;automazione YAML alla prima esecuzione</translation>
     <message>
         <source>No spectrum has a background subtraction to revert.</source>
         <translation>Nessuno spettro ha una sottrazione del fondo da annullare.</translation>
+    </message>
+    <message>
+        <source>Revert background subtraction</source>
+        <translation>Annulla la sottrazione del fondo</translation>
     </message>
     <message>
         <source>Subtract background…
@@ -644,6 +640,10 @@ Per impostazione predefinita, lo spettro corrente. Spunta ‘Applica a tutti gli
     <message>
         <source>The selected background functions produce non-finite values.</source>
         <translation>Le funzioni di fondo selezionate producono valori non finiti.</translation>
+    </message>
+    <message>
+        <source>Subtract background</source>
+        <translation>Sottrai fondo</translation>
     </message>
     <message>
         <source>Subtract backgrounds</source>
@@ -885,12 +885,12 @@ Fai clic sul quadrato colorato per scegliere il colore dello spettro senza modif
         <translation>&apos;{function}&apos; è usata da {spectra}. Cambiarne la formula modifica questi modelli e segna i loro fit come superati. Annulla ripristina la formula precedente nel progetto. Cambiarla?</translation>
     </message>
     <message>
-        <source>Redefine function</source>
-        <translation>Ridefinisci funzione</translation>
-    </message>
-    <message>
         <source>&apos;{function}&apos; is used by saved model candidates of {spectra}. Their results belong to the present formula: choose another identifier for the new one.</source>
         <translation>&apos;{function}&apos; è usata da modelli candidati salvati di {spectra}. I loro risultati appartengono alla formula attuale: scegliere un altro identificatore per quella nuova.</translation>
+    </message>
+    <message>
+        <source>Redefine function</source>
+        <translation>Ridefinisci funzione</translation>
     </message>
     <message>
         <source>Function added and saved in the reusable library:
@@ -2572,6 +2572,10 @@ AVVISO: {issues}</translation>
         <translation>Il processore ha restituito modelli esterni all&apos;acquisizione importata.</translation>
     </message>
     <message>
+        <source>The project cannot be changed now. Nothing was imported.</source>
+        <translation>Il progetto non può essere modificato in questo momento. Non è stato importato nulla.</translation>
+    </message>
+    <message>
         <source>Running: {folder} | contains: {contains}</source>
         <translation>In esecuzione: {folder} | contiene: {contains}</translation>
     </message>
@@ -3665,6 +3669,10 @@ Inquadra solo i dati sperimentali non mascherati.</translation>
         <translation>Gli spettri possono essere riordinati insieme solo se appartengono alla stessa serie.</translation>
     </message>
     <message>
+        <source>Wait until the project has been read or exported.</source>
+        <translation>Attendere che la lettura o l&apos;esportazione del progetto sia terminata.</translation>
+    </message>
+    <message>
         <source>Task cancelled; the previous valid result was retained.</source>
         <translation>Attività annullata; è stato mantenuto il precedente risultato valido.</translation>
     </message>
@@ -3673,20 +3681,12 @@ Inquadra solo i dati sperimentali non mascherati.</translation>
         <translation>Attività non riuscita</translation>
     </message>
     <message>
-        <source>Wait for project loading to finish.</source>
-        <translation>Attendi il termine del caricamento del progetto.</translation>
-    </message>
-    <message>
         <source>Stop or wait for the running fit or analysis before editing.</source>
         <translation>Ferma il fit o l&apos;analisi in esecuzione, o attendine il termine, prima di apportare modifiche.</translation>
     </message>
     <message>
         <source>Read-only project</source>
         <translation>Progetto in sola lettura</translation>
-    </message>
-    <message>
-        <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
-        <translation>Questo progetto è bloccato da un&apos;altra istanza. Usa Salva progetto come per creare una copia modificabile.</translation>
     </message>
     <message>
         <source>Automation running</source>
@@ -3849,10 +3849,6 @@ Modifica la relazione nella tabella dei parametri.</translation>
         <translation>Le colonne assenti nel primo file non sono state importate: {files}. Importa questi file separatamente per sceglierne le colonne.</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
-        <translation>Esportazione completata: {created} creati, {updated} aggiornati.</translation>
-    </message>
-    <message>
         <source>Functions parameters exported: {path}</source>
         <translation>Parametri delle funzioni esportati: {path}</translation>
     </message>
@@ -3880,8 +3876,20 @@ Modifica la relazione nella tabella dei parametri.</translation>
         <translation>Importa dati — controlla la mappatura delle colonne</translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation>Esportazione completata: {created} creati, {updated} aggiornati, {removed} superati eliminati (elencati nel registro).</translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation>Esportazione completata: {created} creati, {updated} aggiornati.</translation>
+    </message>
+    <message>
         <source>Recovery session cleanup failed: {error}</source>
         <translation>Pulizia della sessione di ripristino non riuscita: {error}</translation>
+    </message>
+    <message>
+        <source>Superseded file deleted: {path}</source>
+        <translation>File superato eliminato: {path}</translation>
     </message>
     <message>
         <source>Check the X and Y columns for this file.
@@ -6611,6 +6619,10 @@ Apri File → Gestione plugin per esaminarli, attivarli o rimuoverli.
 {problems}</translation>
     </message>
     <message>
+        <source>{action}: the project could not be changed. Run the action again.</source>
+        <translation>{action}: non è stato possibile modificare il progetto. Eseguire di nuovo l&apos;azione.</translation>
+    </message>
+    <message>
         <source>Warning: this plugin declares no permissions, so it runs unrestricted with full access to your files, the network and other programs.</source>
         <translation>Attenzione: questo plugin non dichiara permessi, quindi viene eseguito senza restrizioni con pieno accesso ai tuoi file, alla rete e ad altri programmi.</translation>
     </message>
@@ -7103,6 +7115,10 @@ Provare comunque ad aprirlo? Il controllo di integrità del file e la convalida 
         </translation>
     </message>
     <message>
+        <source>This project is locked by another instance. Use Save As to create an editable copy.</source>
+        <translation>Questo progetto è bloccato da un&apos;altra istanza. Usa Salva progetto come per creare una copia modificabile.</translation>
+    </message>
+    <message>
         <source>Unsaved changes</source>
         <translation>Modifiche non salvate</translation>
     </message>
@@ -7194,6 +7210,18 @@ Aprire ciò che è ancora leggibile? Il progetto recuperato è in sola lettura: 
     <message>
         <source>Project open on another computer</source>
         <translation>Progetto aperto su un altro computer</translation>
+    </message>
+    <message>
+        <source>This project was recovered from a damaged file. Check it, then use Save As to create an editable copy.</source>
+        <translation>Questo progetto è stato recuperato da un file danneggiato. Controllarlo, poi usare Salva con nome per creare una copia modificabile.</translation>
+    </message>
+    <message>
+        <source>This project was saved by a newer version of CurveMole. Update CurveMole, or use Save As to create an editable copy without the content this version does not know.</source>
+        <translation>Questo progetto è stato salvato da una versione più recente di CurveMole. Aggiornare CurveMole, oppure usare Salva con nome per creare una copia modificabile senza i contenuti che questa versione non conosce.</translation>
+    </message>
+    <message>
+        <source>The folder of this project cannot be written. Use Save As to create an editable copy in another folder.</source>
+        <translation>La cartella di questo progetto non è scrivibile. Usare Salva con nome per creare una copia modificabile in un&apos;altra cartella.</translation>
     </message>
     <message>
         <source>No recent projects</source>

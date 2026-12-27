@@ -1,14 +1,16 @@
 """Updating an export removes only its own, unmodified, superseded files."""
 from __future__ import annotations
 
+import json
 import os
+import shutil
 
 import numpy as np
 import pytest
 
 from curvemole import Component, Curve, Fitter, Project, Series
 from curvemole.core.export import BundleExportSelection, export_bundle
-from curvemole.core.serialization import load_project
+from curvemole.core.serialization import load_project, save_project
 
 
 @pytest.fixture
@@ -57,12 +59,59 @@ def test_files_of_choices_not_exported_now_stay(exported):
     assert "spectra/a_curvemole.txt" not in _files(root)
 
 
-def test_the_bundled_copy_can_update_the_same_export(exported):
+def test_the_bundled_copy_can_update_the_export_but_deletes_nothing(exported):
     project, root = exported
+    before = _files(root)
     copy = load_project(root / "p.fitproj")
     copy.curves[0].name = "first"
-    export_bundle(copy, root, overwrite=True)
+    assert export_bundle(copy, root, overwrite=True).removed == []
+    assert before <= _files(root) and "spectra/first_curvemole.txt" in _files(root)
+
+
+def test_a_variant_never_deletes_files_of_the_original(tmp_path, exported):
+    """After Save As both projects list the same files as their own."""
+    project, root = exported
+    first = save_project(project, tmp_path / "first.fitproj")
+    project = load_project(first)
+    shutil.rmtree(root)
+    export_bundle(project, root, overwrite=True)
+    save_project(project, first)
+    before = _files(root)
+
+    variant = load_project(save_project(project, tmp_path / "variant.fitproj"))
+    for _round in range(2):
+        variant.curves[0].name += "x"
+        assert export_bundle(variant, root, overwrite=True).removed == []
+    # The original cannot tell its files from those of the variant either.
+    original = load_project(first)
+    original.curves[1].name = "second"
+    assert export_bundle(original, root, overwrite=True).removed == []
+    assert before <= _files(root)
+
+
+def test_a_saved_project_goes_on_cleaning_its_own_folder(tmp_path, exported):
+    project, root = exported
+    shutil.rmtree(root)
+    path = save_project(project, tmp_path / "first.fitproj")
+    export_bundle(project, root, overwrite=True)
+    save_project(project, path)
+    again = load_project(path)
+    again.curves[0].name = "first"
+    assert export_bundle(again, root, overwrite=True).removed
     assert "spectra/a_curvemole.txt" not in _files(root)
+
+
+def test_the_command_line_names_deleted_files(tmp_path, exported, capsys):
+    from curvemole.cli import main
+
+    project, root = exported
+    shutil.rmtree(root)
+    path = save_project(project, tmp_path / "first.fitproj")
+    export_bundle(project, root, overwrite=True)
+    project.curves[0].name = "first"
+    save_project(project, path)
+    assert main(["export", str(path), str(root), "--force", "--only", "spectra", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["removed"] == ["spectra/a_curvemole.txt"]
 
 
 def test_exports_without_recorded_contents_keep_every_file(exported):

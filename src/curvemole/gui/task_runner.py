@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import time
 import traceback
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager, nullcontext
 from typing import Any
 
 from PySide6.QtCore import QCoreApplication, QObject, Qt, QTimer, Signal, Slot
+from PySide6.QtWidgets import QApplication
 
 from curvemole.core.fitting import CancellationToken
 from curvemole.gui.task_thread import TaskThread
@@ -233,9 +235,39 @@ class TaskRunner(QObject):
 
 
 def window_busy(window: Any) -> bool:
-    """Whether ``window`` runs a task; also accepts host objects that only
-    provide the historical ``_thread`` attribute (plugin hosts, test doubles)."""
+    """Whether the project of ``window`` must not change now.
+
+    True while a fit or analysis runs and while the project is being read or
+    exported: these process events, so timers and other windows stay active.
+    Also accepts host objects that only provide the historical ``_thread``
+    attribute (plugin hosts, test doubles).
+    """
+    if getattr(window, "_project_loading", False) is True:
+        return True
     busy = getattr(window, "task_running", None)
     if isinstance(busy, bool):
         return busy
     return getattr(window, "_thread", None) is not None
+
+
+def window_occupied(window: Any) -> bool:
+    """Whether work that nobody is attending must wait: automatic imports, files
+    from other programs, a project handed over by another computer.
+
+    Callers test this *before* taking work off their queue, and try again later.
+    """
+    return (window_busy(window) or window.automation_runner.process is not None
+            or QApplication.activeModalWidget() is not None)
+
+
+@contextmanager
+def project_held(window: Any) -> Iterator[None]:
+    """Keep the project unchanged while it is read or exported and events are processed."""
+    previous = getattr(window, "_project_loading", False)
+    window._project_loading = True
+    host = getattr(window, "plugin_host", None)
+    try:
+        with host.paused_timers() if host is not None else nullcontext():
+            yield
+    finally:
+        window._project_loading = previous

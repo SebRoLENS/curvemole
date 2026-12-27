@@ -11,9 +11,16 @@ from curvemole.core.archive_validation import ArchiveLimits
 from curvemole.core.errors import FitCancelled, ProjectResourceLimitError
 from curvemole.core.fitting import CancellationToken
 from curvemole.gui.background_io import run_background_io
+from curvemole.gui.task_runner import project_held
 
 
 def load_project_responsive(window, path, loader, *, snapshot=False, expected_digest=None):
+    """Read a project behind a modal progress dialog; see :func:`_load`."""
+    with project_held(window):
+        return _load(window, path, loader, snapshot=snapshot, expected_digest=expected_digest)
+
+
+def _load(window, path, loader, *, snapshot, expected_digest):
     """Keep the synchronous open API while processing UI events during I/O.
 
     The modal progress dialog blocks edits to the old session. No UI object is
@@ -29,8 +36,6 @@ def load_project_responsive(window, path, loader, *, snapshot=False, expected_di
     dialog.setMinimumDuration(0)
     dialog.canceled.connect(token.cancel)
     dialog.show()
-    previous_loading = getattr(window, "_project_loading", False)
-    window._project_loading = True
     try:
         def read():
             options = {"cancellation": token}
@@ -92,6 +97,5 @@ def load_project_responsive(window, path, loader, *, snapshot=False, expected_di
                 limits = replace(limits or ArchiveLimits(), **exc.required_limits)
                 dialog.show()
     finally:
-        window._project_loading = previous_loading
         dialog.reset()
         dialog.deleteLater()

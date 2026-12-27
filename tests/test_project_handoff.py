@@ -235,3 +235,27 @@ def test_answered_and_expired_sidecars_are_removed(tmp_path):
         os.utime(file, (old, old))
     pending_requests(path, "owner")
     assert set(tmp_path.iterdir()) == {unrelated, other}
+
+
+@pytest.mark.skipif(os.name == "nt", reason="symbolic links need privileges on Windows")
+def test_a_link_and_its_target_share_lock_requests_and_replies(tmp_path):
+    folder = tmp_path / "shared"
+    folder.mkdir()
+    real, link = folder / "real.fitproj", tmp_path / "link.fitproj"
+    save_project(Project("A"), real)
+    link.symlink_to(real)
+    # An ordinary path keeps the lock name that CurveMole 1.7.1 looks for.
+    with ProjectLock(real) as first:
+        assert first.lock_path == folder / "real.fitproj.lock"
+        with ProjectLock(link) as second:
+            assert not second.acquired
+        assert ProjectLock.owner(link)["session_id"] == first.session_id
+        request = request_control(link, first.session_id)
+        assert pending_requests(real, first.session_id) == [request]
+        reply_to_request(real, request, accepted=True, digest=file_digest(real))
+        assert read_reply(link, request)["project_sha256"] == file_digest(link)
+    with ProjectLock(link) as lock:
+        assert lock.acquired and lock.owns() and lock.heartbeat()
+        with ProjectLock(real) as other:
+            assert not other.acquired
+    assert not list(folder.glob("*.lock")) and not list(tmp_path.glob("*.lock"))
