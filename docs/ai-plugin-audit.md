@@ -226,7 +226,8 @@ Lifecycle facts:
 def register(api):
     api.version      # "1.4": the running plugin API; compare its parts as numbers
     api.identifier   # the manifest identifier
-    key = api.add(kind, local_id, label, callback, *, description="", auto_show=False)
+    # description and auto_show are keyword-only
+    key = api.add(kind, local_id, label, callback, description="", auto_show=False)
     api.register(function_definition)   # executable model function
 ```
 
