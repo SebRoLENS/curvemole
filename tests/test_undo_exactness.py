@@ -521,6 +521,25 @@ def test_undo_of_a_plugin_x_conversion_after_a_calculator_step_was_redone(fitted
     ]))
 
 
+def test_undo_of_a_subtracted_background_edit_after_a_plugin_command(fitted):
+    window, curve_id = fitted, cid(fitted)
+    peak = fid(window)
+
+    def drag_background():
+        window._set_active_curve(curve_id)
+        window.drag_peak(peak, 0., 2., False)
+
+    states = record(window, [
+        lambda: plugin_command(window),
+        lambda: window.set_component_background(peak, True),
+        lambda: (window._set_active_curve(curve_id), window.subtract_background()),
+        lambda: fit(window, [curve_id]),
+        drag_background,
+    ])
+    assert len(states) == 6
+    replay(window, states)
+
+
 def test_removed_spectra_are_kept_without_copies(fitted):
     window = fitted
     curve = window.project.curves[0]
