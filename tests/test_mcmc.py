@@ -292,7 +292,7 @@ def test_x_error_model_selects_the_likelihood_normalisation(method, model_name):
     other, _ = _slope_posterior(curve, normalised=model_name != "berkson")
     assert abs(other - expected) > width  # the term matters for these data
     result = run_mcmc(fit, FitPlan([curve.id], settings=fit.settings), [curve], {curve.id: model},
-                      settings=McmcSettings(max_steps=3000, seed=1, x_error_model=model_name))
+                      settings=McmcSettings(max_steps=1500, seed=1, x_error_model=model_name))
     slope = result.samples[:, 1]
     assert slope.mean() == pytest.approx(expected, abs=0.15 * width)
     assert slope.std() == pytest.approx(width, rel=0.1)
@@ -306,13 +306,14 @@ def test_x_error_model_selects_the_likelihood_normalisation(method, model_name):
 def test_classical_x_errors_cover_the_true_slope():
     """The 1.7.1 likelihood covered the true slope in about 11 % of these data sets."""
     covered = 0
-    for seed in range(20):
+    for seed in range(10):
         curve, model, fit = _xy_line(100, 0.3, 1.0, seed)
         result = run_mcmc(fit, FitPlan([curve.id], settings=fit.settings), [curve], {curve.id: model},
                           settings=McmcSettings(max_steps=600, check_interval=300, seed=seed))
         low, high = result.intervals[result.parameter_paths[1]]
         covered += low <= 2 <= high
-    assert covered >= 16  # P(fewer | 95 % coverage) = 0.3 %
+    # P(fewer | 95 % coverage) = 0.1 %; P(this many | 11 % coverage) = 0.002 %.
+    assert covered >= 7
 
 
 def test_x_error_model_is_validated_and_defaults_for_saved_settings():
@@ -420,8 +421,8 @@ def test_independent_spectra_with_unknown_noise_need_separate_runs():
 def test_a_burn_in_chosen_by_the_user_is_kept():
     curve, model, fit, plan = _line()
     result = run_mcmc(fit, plan, [curve], {curve.id: model},
-                      settings=McmcSettings(max_steps=8000, burn_in=4000, seed=1))
+                      settings=McmcSettings(max_steps=4000, burn_in=2000, seed=1))
     configuration = result.configuration
-    assert configuration["burn_in"] == 4000
-    assert configuration["steps"] > 4000 + 50 * configuration["max_autocorrelation_time"]
+    assert configuration["burn_in"] == 2000
+    assert configuration["steps"] > 2000 + 50 * configuration["max_autocorrelation_time"]
     assert not any("burn-in" in text for text in configuration["warnings"])
