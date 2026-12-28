@@ -5,218 +5,221 @@
     <name>CurveMole</name>
     <message>
         <source>Mask</source>
-        <translation type="unfinished"></translation>
+        <translation>Mask</translation>
     </message>
     <message>
         <source>View unmasked</source>
-        <translation type="unfinished"></translation>
+        <translation>Visa omaskerade punkter</translation>
     </message>
     <message>
         <source>Run automation</source>
-        <translation type="unfinished"></translation>
+        <translation>Kör automatisering</translation>
     </message>
     <message>
         <source>The existing launcher was adopted and updated.</source>
-        <translation type="unfinished"></translation>
+        <translation>Den befintliga startaren togs över och uppdaterades.</translation>
     </message>
     <message>
         <source>The AppImage was copied to a stable per-user application folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>AppImage-filen kopierades till en beständig programkatalog för användaren.</translation>
     </message>
     <message>
         <source>Desktop integration</source>
-        <translation type="unfinished"></translation>
+        <translation>Skrivbordsintegration</translation>
     </message>
     <message>
         <source>Add peaks: click and drag to place peaks, then right-click or press Enter, Esc, or Finish.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till toppar: klicka och dra för att placera toppar. Högerklicka sedan eller tryck på Enter, Esc eller Slutför.</translation>
     </message>
     <message>
         <source>Would you like to add CurveMole to the application menu and register it for .fitproj files?</source>
-        <translation type="unfinished"></translation>
+        <translation>Vill du lägga till CurveMole i programmenyn och registrera det för .fitproj-filer?</translation>
     </message>
     <message>
         <source>Integrate CurveMole</source>
-        <translation type="unfinished"></translation>
+        <translation>Integrera CurveMole</translation>
     </message>
     <message>
         <source>Not now</source>
-        <translation type="unfinished"></translation>
+        <translation>Inte nu</translation>
     </message>
     <message>
         <source>Activate a curve first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Aktivera en kurva först.</translation>
     </message>
     <message>
         <source>Peak placement finished.</source>
-        <translation type="unfinished"></translation>
+        <translation>Topplaceringen är klar.</translation>
     </message>
     <message>
         <source>Add peaks — {name}: click/drag to add peaks repeatedly. Right-click or press Enter, Esc, or Finish when done.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till toppar – {name}: klicka och dra för att lägga till flera toppar. Högerklicka eller tryck på Enter, Esc eller Slutför när du är klar.</translation>
     </message>
     <message>
         <source>Integrate CurveMole with the desktop…</source>
-        <translation type="unfinished"></translation>
+        <translation>Integrera CurveMole med skrivbordet…</translation>
     </message>
     <message>
         <source>The bundled CurveMole icon could not be found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Den medföljande CurveMole-ikonen kunde inte hittas.</translation>
     </message>
     <message>
         <source>CurveMole is now available from the application menu and registered for .fitproj files.
 
 {detail}</source>
-        <translation type="unfinished"></translation>
+        <translation>CurveMole är nu tillgängligt från programmenyn och registrerat för .fitproj-filer.
+
+{detail}</translation>
     </message>
     <message>
         <source>Desktop integration failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Skrivbordsintegrationen misslyckades: {error}</translation>
     </message>
     <message>
         <source>CurveMole could not update the desktop integration:
 {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>CurveMole kunde inte uppdatera skrivbordsintegrationen:
+{error}</translation>
     </message>
     <message>
         <source>Recovery session tracking failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Spårningen av återställningssessionen misslyckades: {error}</translation>
     </message>
     <message>
         <source>Which background algorithm?</source>
-        <translation type="unfinished"></translation>
+        <translation>Vilken bakgrundsalgoritm?</translation>
     </message>
     <message>
         <source>Describe your measurement and CurveMole suggests an algorithm and starting parameters. You can still change them afterwards.</source>
-        <translation type="unfinished"></translation>
+        <translation>Beskriv din mätning så föreslår CurveMole en algoritm och startparametrar. Du kan ändra dem efteråt.</translation>
     </message>
     <message>
         <source>Raman</source>
-        <translation type="unfinished"></translation>
+        <translation>Raman</translation>
     </message>
     <message>
         <source>FTIR / NIR</source>
-        <translation type="unfinished"></translation>
+        <translation>FTIR / NIR</translation>
     </message>
     <message>
         <source>XRD</source>
-        <translation type="unfinished"></translation>
+        <translation>XRD</translation>
     </message>
     <message>
         <source>XPS / Auger</source>
-        <translation type="unfinished"></translation>
+        <translation>XPS / Auger</translation>
     </message>
     <message>
         <source>XRF / gamma / counting spectra</source>
-        <translation type="unfinished"></translation>
+        <translation>XRF / gamma / räknespektra</translation>
     </message>
     <message>
         <source>UV-Vis / other</source>
-        <translation type="unfinished"></translation>
+        <translation>UV-Vis / annat</translation>
     </message>
     <message>
         <source>Slowly varying, curved</source>
-        <translation type="unfinished"></translation>
+        <translation>Långsamt varierande, krökt</translation>
     </message>
     <message>
         <source>Strong, broad hump (fluorescence, amorphous, scattering)</source>
-        <translation type="unfinished"></translation>
+        <translation>Stark, bred puckel (fluorescens, amorf struktur, spridning)</translation>
     </message>
     <message>
         <source>Step under the peaks (inelastic losses)</source>
-        <translation type="unfinished"></translation>
+        <translation>Steg under topparna (oelastiska förluster)</translation>
     </message>
     <message>
         <source>Technique</source>
-        <translation type="unfinished"></translation>
+        <translation>Teknik</translation>
     </message>
     <message>
         <source>Background</source>
-        <translation type="unfinished"></translation>
+        <translation>Bakgrund</translation>
     </message>
     <message>
         <source>Use this suggestion</source>
-        <translation type="unfinished"></translation>
+        <translation>Använd förslaget</translation>
     </message>
     <message>
         <source>Automatic background</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatisk bakgrund</translation>
     </message>
     <message>
         <source>Background algorithm</source>
-        <translation type="unfinished"></translation>
+        <translation>Bakgrundsalgoritm</translation>
     </message>
     <message>
         <source>Help me choose…</source>
-        <translation type="unfinished"></translation>
+        <translation>Hjälp mig välja…</translation>
     </message>
     <message>
         <source>Pick your technique and background type to get a suggested algorithm with starting parameters.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj teknik och bakgrundstyp för att få ett algoritmförslag med startparametrar.</translation>
     </message>
     <message>
         <source>Parameters</source>
-        <translation type="unfinished"></translation>
+        <translation>Parametrar</translation>
     </message>
     <message>
         <source>Drag the shaded window on the plot, or type its ends.</source>
-        <translation type="unfinished"></translation>
+        <translation>Dra det skuggade fönstret i diagrammet eller ange dess ändpunkter.</translation>
     </message>
     <message>
         <source>Options</source>
-        <translation type="unfinished"></translation>
+        <translation>Alternativ</translation>
     </message>
     <message>
         <source>Ignore masked points and points outside the fit ranges</source>
-        <translation type="unfinished"></translation>
+        <translation>Ignorera maskerade punkter och punkter utanför anpassningsintervallen</translation>
     </message>
     <message>
         <source>Excluded points do not drive the estimate; the background is interpolated across them.</source>
-        <translation type="unfinished"></translation>
+        <translation>Uteslutna punkter påverkar inte uppskattningen. Bakgrunden interpoleras över dem.</translation>
     </message>
     <message>
         <source>Let fits adjust a scale factor</source>
-        <translation type="unfinished"></translation>
+        <translation>Låt anpassningar justera en skalfaktor</translation>
     </message>
     <message>
         <source>The background shape stays fixed; a free factor multiplies it during fits.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bakgrundens form förblir fast. En fri faktor multiplicerar den vid anpassningarna.</translation>
     </message>
     <message>
         <source>Let fits adjust an offset</source>
-        <translation type="unfinished"></translation>
+        <translation>Låt anpassningar justera en förskjutning</translation>
     </message>
     <message>
         <source>A free constant is added to the fixed background shape during fits.</source>
-        <translation type="unfinished"></translation>
+        <translation>En fri konstant adderas till den fasta bakgrundsformen vid anpassningarna.</translation>
     </message>
     <message>
         <source>Replace the existing automatic background</source>
-        <translation type="unfinished"></translation>
+        <translation>Ersätt befintlig automatisk bakgrund</translation>
     </message>
     <message>
         <source>Update an automatic background that has not been subtracted instead of adding another one.</source>
-        <translation type="unfinished"></translation>
+        <translation>Uppdatera en automatisk bakgrund som inte har subtraherats i stället för att lägga till en till.</translation>
     </message>
     <message>
         <source>Apply to</source>
-        <translation type="unfinished"></translation>
+        <translation>Tillämpa på</translation>
     </message>
     <message>
         <source>This spectrum</source>
-        <translation type="unfinished"></translation>
+        <translation>Detta spektrum</translation>
     </message>
     <message>
         <source>Whole series</source>
-        <translation type="unfinished"></translation>
+        <translation>Hela serien</translation>
     </message>
     <message>
         <source>Add background</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till bakgrund</translation>
     </message>
     <message>
         <source>Add the estimated background as a model function marked as background. Undo removes it again.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till den uppskattade bakgrunden som en modellfunktion markerad som bakgrund. Ångra tar bort den igen.</translation>
     </message>
     <message numerus="yes">
         <source>Selected spectra (%n)</source>
@@ -227,123 +230,123 @@
     </message>
     <message>
         <source>Smoothness λ</source>
-        <translation type="unfinished"></translation>
+        <translation>Jämnhet λ</translation>
     </message>
     <message>
         <source>Asymmetry p</source>
-        <translation type="unfinished"></translation>
+        <translation>Asymmetri p</translation>
     </message>
     <message>
         <source>Maximum iterations</source>
-        <translation type="unfinished"></translation>
+        <translation>Högsta antal iterationer</translation>
     </message>
     <message>
         <source>Convergence ratio</source>
-        <translation type="unfinished"></translation>
+        <translation>Konvergenskvot</translation>
     </message>
     <message>
         <source>Penalty order</source>
-        <translation type="unfinished"></translation>
+        <translation>Straffordning</translation>
     </message>
     <message>
         <source>Clipping half width</source>
-        <translation type="unfinished"></translation>
+        <translation>Klippfönstrets halvbredd</translation>
     </message>
     <message>
         <source>LLS transform</source>
-        <translation type="unfinished"></translation>
+        <translation>LLS-omvandling</translation>
     </message>
     <message>
         <source>Decreasing window</source>
-        <translation type="unfinished"></translation>
+        <translation>Minskande fönster</translation>
     </message>
     <message>
         <source>Smoothing width</source>
-        <translation type="unfinished"></translation>
+        <translation>Utjämningsbredd</translation>
     </message>
     <message>
         <source>Radius</source>
-        <translation type="unfinished"></translation>
+        <translation>Radie</translation>
     </message>
     <message>
         <source>Shape</source>
-        <translation type="unfinished"></translation>
+        <translation>Form</translation>
     </message>
     <message>
         <source>Window start</source>
-        <translation type="unfinished"></translation>
+        <translation>Fönstrets början</translation>
     </message>
     <message>
         <source>Window end</source>
-        <translation type="unfinished"></translation>
+        <translation>Fönstrets slut</translation>
     </message>
     <message>
         <source>Energy scale</source>
-        <translation type="unfinished"></translation>
+        <translation>Energiskala</translation>
     </message>
     <message>
         <source>End points averaged</source>
-        <translation type="unfinished"></translation>
+        <translation>Medelvärdesbildade ändpunkter</translation>
     </message>
     <message>
         <source>Cross-section</source>
-        <translation type="unfinished"></translation>
+        <translation>Tvärsnitt</translation>
     </message>
     <message>
         <source>B (eV²)</source>
-        <translation type="unfinished"></translation>
+        <translation>B (eV²)</translation>
     </message>
     <message>
         <source>C (eV²)</source>
-        <translation type="unfinished"></translation>
+        <translation>C (eV²)</translation>
     </message>
     <message>
         <source>D (eV²)</source>
-        <translation type="unfinished"></translation>
+        <translation>D (eV²)</translation>
     </message>
     <message>
         <source>Fit B to the window end</source>
-        <translation type="unfinished"></translation>
+        <translation>Anpassa B till fönstrets slut</translation>
     </message>
     <message>
         <source>Ball (rolling circle)</source>
-        <translation type="unfinished"></translation>
+        <translation>Boll (rullande cirkel)</translation>
     </message>
     <message>
         <source>Flat window</source>
-        <translation type="unfinished"></translation>
+        <translation>Plant fönster</translation>
     </message>
     <message>
         <source>Binding energy</source>
-        <translation type="unfinished"></translation>
+        <translation>Bindningsenergi</translation>
     </message>
     <message>
         <source>Kinetic energy</source>
-        <translation type="unfinished"></translation>
+        <translation>Kinetisk energi</translation>
     </message>
     <message>
         <source>Universal, 2 parameters (B, C)</source>
-        <translation type="unfinished"></translation>
+        <translation>Universell, 2 parametrar (B, C)</translation>
     </message>
     <message>
         <source>3 parameters (B, C, D)</source>
-        <translation type="unfinished"></translation>
+        <translation>3 parametrar (B, C, D)</translation>
     </message>
     <message>
         <source>Recompute automatic backgrounds</source>
-        <translation type="unfinished"></translation>
+        <translation>Beräkna automatiska bakgrunder på nytt</translation>
     </message>
     <message>
         <source>Re-run the stored algorithm of the automatic backgrounds of the selected spectra on their current data (for example after changing the X axis or the masks).</source>
-        <translation type="unfinished"></translation>
+        <translation>Kör den lagrade algoritmen för de valda spektras automatiska bakgrunder igen på aktuella data, exempelvis efter ändring av X-axeln eller maskerna.</translation>
     </message>
     <message>
         <source>Estimate background…</source>
-        <translation type="unfinished"></translation>
+        <translation>Uppskatta bakgrund…</translation>
     </message>
     <message>
         <source>Estimate the background of the active spectrum automatically.</source>
-        <translation type="unfinished"></translation>
+        <translation>Uppskatta automatiskt bakgrunden för det aktiva spektrumet.</translation>
     </message>
     <message numerus="yes">
         <source>Add automatic background to %n spectrum/spectra</source>
@@ -361,39 +364,39 @@
     </message>
     <message>
         <source>Algorithm</source>
-        <translation type="unfinished"></translation>
+        <translation>Algoritm</translation>
     </message>
     <message>
         <source>Import a spectrum first.</source>
-        <translation type="unfinished"></translation>
+        <translation>Importera först ett spektrum.</translation>
     </message>
     <message>
         <source>Data range end</source>
-        <translation type="unfinished"></translation>
+        <translation>Dataintervallets slut</translation>
     </message>
     <message>
         <source>Import a spectrum before estimating its background.</source>
-        <translation type="unfinished"></translation>
+        <translation>Importera ett spektrum innan du uppskattar dess bakgrund.</translation>
     </message>
     <message>
         <source>The selected spectra have no automatic background to recompute.</source>
-        <translation type="unfinished"></translation>
+        <translation>De valda spektra saknar automatisk bakgrund att beräkna på nytt.</translation>
     </message>
     <message>
         <source>&lt;b&gt;Suggested: {algorithm}&lt;/b&gt;&lt;br&gt;{rationale}&lt;br&gt;Alternatives: {alternatives}</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;Förslag: {algorithm}&lt;/b&gt;&lt;br&gt;{rationale}&lt;br&gt;Alternativ: {alternatives}</translation>
     </message>
     <message>
         <source>&lt;b&gt;Suggested: {algorithm}&lt;/b&gt;&lt;br&gt;{rationale}</source>
-        <translation type="unfinished"></translation>
+        <translation>&lt;b&gt;Förslag: {algorithm}&lt;/b&gt;&lt;br&gt;{rationale}</translation>
     </message>
     <message>
         <source>Background preview</source>
-        <translation type="unfinished"></translation>
+        <translation>Förhandsvisning av bakgrund</translation>
     </message>
     <message>
         <source>Warning: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>Varning: {message}</translation>
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra.</source>
@@ -404,23 +407,23 @@
     </message>
     <message>
         <source>Preview on: {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Förhandsvisa på: {name}</translation>
     </message>
     <message>
         <source>⚠ This spectrum already has the active background {names}. The estimate covers the whole background, so together they count it twice: disable or delete the existing one.</source>
-        <translation type="unfinished"></translation>
+        <translation>⚠ Spektrumet har redan den aktiva bakgrunden {names}. Uppskattningen täcker hela bakgrunden, så tillsammans räknas den två gånger. Inaktivera eller ta bort den befintliga.</translation>
     </message>
     <message>
         <source>⚠ Other chosen spectra with an active background: {count}.</source>
-        <translation type="unfinished"></translation>
+        <translation>⚠ Andra valda spektra med aktiv bakgrund: {count}.</translation>
     </message>
     <message>
         <source>Another background is active in {spectra}: together they count it twice.</source>
-        <translation type="unfinished"></translation>
+        <translation>En annan bakgrund är aktiv i {spectra}. Tillsammans räknas den två gånger.</translation>
     </message>
     <message>
         <source>The replaced background was disabled in {spectra} and stays disabled.</source>
-        <translation type="unfinished"></translation>
+        <translation>Den ersatta bakgrunden var inaktiverad i {spectra} och förblir inaktiverad.</translation>
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra; some failed:
@@ -432,15 +435,15 @@
     </message>
     <message>
         <source>Cannot estimate the background: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Kan inte uppskatta bakgrunden: {error}</translation>
     </message>
     <message>
         <source>‘{name}’ ({method}) has been subtracted; a new background will be added next to it.</source>
-        <translation type="unfinished"></translation>
+        <translation>”{name}” ({method}) har subtraherats. En ny bakgrund läggs till bredvid den.</translation>
     </message>
     <message>
         <source>{name}: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>{name}: {error}</translation>
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra; check the result:
@@ -452,101 +455,103 @@
     </message>
     <message>
         <source>‘{name}’ ({method}) was estimated on different data; adding replaces it.</source>
-        <translation type="unfinished"></translation>
+        <translation>”{name}” ({method}) uppskattades från andra data. När den läggs till ersätts den tidigare.</translation>
     </message>
     <message>
         <source>This spectrum already has ‘{name}’ ({method}).</source>
-        <translation type="unfinished"></translation>
+        <translation>Spektrumet har redan ”{name}” ({method}).</translation>
     </message>
     <message>
         <source>‘{name}’ in {spectrum} has been subtracted; revert it first.</source>
-        <translation type="unfinished"></translation>
+        <translation>”{name}” i {spectrum} har subtraherats. Ångra det först.</translation>
     </message>
     <message>
         <source>Choose automation…</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj automatisering…</translation>
     </message>
     <message>
         <source>Stop automation</source>
-        <translation type="unfinished"></translation>
+        <translation>Stoppa automatisering</translation>
     </message>
     <message>
         <source>Automations</source>
-        <translation type="unfinished"></translation>
+        <translation>Automationer</translation>
     </message>
     <message>
         <source>Run automation
 Choose a YAML automation on first run</source>
-        <translation type="unfinished"></translation>
+        <translation>Kör automatisering
+Välj en YAML-automatisering första gången</translation>
     </message>
     <message>
         <source>Choose automation</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj automatisering</translation>
     </message>
     <message>
         <source>CurveMole automation (*.yml *.yaml)</source>
-        <translation type="unfinished"></translation>
+        <translation>CurveMole-automatisering (*.yml *.yaml)</translation>
     </message>
     <message>
         <source>Automation running…</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatisering pågår…</translation>
     </message>
     <message>
         <source>Automation could not start</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatiseringen kunde inte starta</translation>
     </message>
     <message>
         <source>Automation completed</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatiseringen slutförd</translation>
     </message>
     <message>
         <source>Run automation
 {path}</source>
-        <translation type="unfinished"></translation>
+        <translation>Kör automatisering
+{path}</translation>
     </message>
     <message>
         <source>Invalid automation</source>
-        <translation type="unfinished"></translation>
+        <translation>Ogiltig automatisering</translation>
     </message>
     <message>
         <source>Automation failed</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatiseringen misslyckades</translation>
     </message>
     <message>
         <source>Automation stopped. Files already written are retained.</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatiseringen stoppades. Redan skrivna filer behålls.</translation>
     </message>
     <message>
         <source>The fit did not converge. Review its results.</source>
-        <translation type="unfinished"></translation>
+        <translation>Anpassningen konvergerade inte. Granska resultaten.</translation>
     </message>
     <message>
         <source>The automation process terminated unexpectedly.</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatiseringsprocessen avslutades oväntat.</translation>
     </message>
     <message>
         <source>Processed spectra: {count}</source>
-        <translation type="unfinished"></translation>
+        <translation>Bearbetade spektra: {count}</translation>
     </message>
     <message>
         <source>No output files configured in this automation.</source>
-        <translation type="unfinished"></translation>
+        <translation>Inga utdatafiler har konfigurerats i denna automatisering.</translation>
     </message>
     <message>
         <source>Warnings: {count}</source>
-        <translation type="unfinished"></translation>
+        <translation>Varningar: {count}</translation>
     </message>
     <message>
         <source>WARNING: {message}</source>
-        <translation type="unfinished"></translation>
+        <translation>VARNING: {message}</translation>
     </message>
     <message>
         <source>Recovery saved: {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Återställning sparad: {name}</translation>
     </message>
     <message>
         <source>Autosave failed: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatisk lagring misslyckades: {error}</translation>
     </message>
     <message numerus="yes">
         <source>Background subtracted from %n spectrum/spectra. Marked background functions were disabled.</source>
@@ -564,120 +569,121 @@ Choose a YAML automation on first run</source>
     </message>
     <message>
         <source>Add at least one model function before subtracting a background.</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till minst en modellfunktion innan du subtraherar en bakgrund.</translation>
     </message>
     <message>
         <source>Background subtracted. Selected background functions were disabled to avoid double-counting.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bakgrunden subtraherades. Valda bakgrundsfunktioner inaktiverades för att undvika dubbelräkning.</translation>
     </message>
     <message>
         <source>No enabled function marked as background was found.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ingen aktiverad funktion markerad som bakgrund hittades.</translation>
     </message>
     <message>
         <source>Subtract backgrounds from all spectra</source>
-        <translation type="unfinished"></translation>
+        <translation>Subtrahera bakgrunder från alla spektra</translation>
     </message>
     <message>
         <source>Revert background</source>
-        <translation type="unfinished"></translation>
+        <translation>Ångra bakgrund</translation>
     </message>
     <message>
         <source>Select the spectra whose background subtraction should be reverted. Only spectra previously changed by Subtract background are shown.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj de spektra där bakgrundssubtraktionen ska ångras. Bara spektra som tidigare ändrats med Subtrahera bakgrund visas.</translation>
     </message>
     <message>
         <source>Select all</source>
-        <translation type="unfinished"></translation>
+        <translation>Markera allt</translation>
     </message>
     <message>
         <source>Deselect all</source>
-        <translation type="unfinished"></translation>
+        <translation>Avmarkera alla</translation>
     </message>
     <message>
         <source>No spectrum has a background subtraction to revert.</source>
-        <translation type="unfinished"></translation>
+        <translation>Inget spektrum har en bakgrundssubtraktion att ångra.</translation>
     </message>
     <message>
         <source>Revert background subtraction</source>
-        <translation type="unfinished"></translation>
+        <translation>Ångra bakgrundssubtraktion</translation>
     </message>
     <message>
         <source>Subtract background…
 Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog to use all marked background functions globally.</source>
-        <translation type="unfinished"></translation>
+        <translation>Subtrahera bakgrund…
+Aktuellt spektrum som standard. Markera ”Tillämpa på alla spektra” i dialogrutan för att använda alla markerade bakgrundsfunktioner globalt.</translation>
     </message>
     <message>
         <source>Visual only — background-subtracted</source>
-        <translation type="unfinished"></translation>
+        <translation>Endast visning – bakgrund subtraherad</translation>
     </message>
     <message>
         <source>Visual only: show every spectrum with its enabled marked background removed. No data are modified; turn this off to restore the normal display.</source>
-        <translation type="unfinished"></translation>
+        <translation>Visning: visa varje spektrum med dess aktiva markerade bakgrund borttagen. Inga data ändras. Stäng av för att återställa normal visning.</translation>
     </message>
     <message>
         <source>Revert background…</source>
-        <translation type="unfinished"></translation>
+        <translation>Ångra bakgrund…</translation>
     </message>
     <message>
         <source>Choose one or more spectra previously changed by Subtract background and restore their data before that subtraction. Other transformations are preserved.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj ett eller flera spektra som tidigare ändrats med Subtrahera bakgrund och återställ deras data till före subtraktionen. Andra transformationer bevaras.</translation>
     </message>
     <message>
         <source>Select at least one background function.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj minst en bakgrundsfunktion.</translation>
     </message>
     <message>
         <source>The selected background functions produce non-finite values.</source>
-        <translation type="unfinished"></translation>
+        <translation>De valda bakgrundsfunktionerna ger icke-ändliga värden.</translation>
     </message>
     <message>
         <source>Subtract background</source>
-        <translation type="unfinished"></translation>
+        <translation>Subtrahera bakgrund</translation>
     </message>
     <message>
         <source>Subtract backgrounds</source>
-        <translation type="unfinished"></translation>
+        <translation>Subtrahera bakgrunder</translation>
     </message>
     <message>
         <source>A marked background contains invalid values; no spectrum was changed.</source>
-        <translation type="unfinished"></translation>
+        <translation>En markerad bakgrund innehåller ogiltiga värden. Inget spektrum ändrades.</translation>
     </message>
     <message>
         <source>Waterfall</source>
-        <translation type="unfinished"></translation>
+        <translation>Vattenfall</translation>
     </message>
     <message>
         <source>The background returned invalid values.</source>
-        <translation type="unfinished"></translation>
+        <translation>Bakgrunden returnerade ogiltiga värden.</translation>
     </message>
     <message>
         <source>The model or background returned non-finite values.</source>
-        <translation type="unfinished"></translation>
+        <translation>Modellen eller bakgrunden returnerade icke-ändliga värden.</translation>
     </message>
     <message>
         <source>Mixed</source>
-        <translation type="unfinished"></translation>
+        <translation>Blandat</translation>
     </message>
     <message>
         <source>ON</source>
-        <translation type="unfinished"></translation>
+        <translation>PÅ</translation>
     </message>
     <message>
         <source>OFF</source>
-        <translation type="unfinished"></translation>
+        <translation>AV</translation>
     </message>
     <message>
         <source>Choose a column</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj en kolumn</translation>
     </message>
     <message>
         <source>Search by column code or name…</source>
-        <translation type="unfinished"></translation>
+        <translation>Sök efter kolumnkod eller namn…</translation>
     </message>
     <message>
         <source>No matching columns.</source>
-        <translation type="unfinished"></translation>
+        <translation>Inga matchande kolumner.</translation>
     </message>
     <message numerus="yes">
         <source>Dashed: preview of %n result spectrum(s).</source>
@@ -688,55 +694,55 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
     </message>
     <message>
         <source>Create resampled series “{name}”</source>
-        <translation type="unfinished"></translation>
+        <translation>Skapa omsamplad serie ”{name}”</translation>
     </message>
     <message>
         <source>Data Calculator</source>
-        <translation type="unfinished"></translation>
+        <translation>Datakalkylator</translation>
     </message>
     <message>
         <source>Create spectrum “{name}”</source>
-        <translation type="unfinished"></translation>
+        <translation>Skapa spektrum ”{name}”</translation>
     </message>
     <message>
         <source>Calculator preview</source>
-        <translation type="unfinished"></translation>
+        <translation>Förhandsvisning av beräkning</translation>
     </message>
     <message>
         <source>No preview: {error}</source>
-        <translation type="unfinished"></translation>
+        <translation>Ingen förhandsvisning: {error}</translation>
     </message>
     <message>
         <source>Choose the formula library folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj mappen för formelbiblioteket</translation>
     </message>
     <message>
         <source>Colourblind</source>
-        <translation type="unfinished"></translation>
+        <translation>Färgblind</translation>
     </message>
     <message>
         <source>Ocean</source>
-        <translation type="unfinished"></translation>
+        <translation>Hav</translation>
     </message>
     <message>
         <source>Viridis</source>
-        <translation type="unfinished"></translation>
+        <translation>Viridis</translation>
     </message>
     <message>
         <source>Pastel</source>
-        <translation type="unfinished"></translation>
+        <translation>Pastell</translation>
     </message>
     <message>
         <source>Grayscale</source>
-        <translation type="unfinished"></translation>
+        <translation>Gråskala</translation>
     </message>
     <message>
         <source>Neon</source>
-        <translation type="unfinished"></translation>
+        <translation>Neon</translation>
     </message>
     <message>
         <source>Sunset</source>
-        <translation type="unfinished"></translation>
+        <translation>Solnedgång</translation>
     </message>
     <message>
         <source>Jewel</source>
@@ -796,7 +802,7 @@ Current spectrum by default. Tick ‘Apply to all spectra’ inside the dialog t
     </message>
     <message>
         <source>Fit covariance</source>
-        <translation type="unfinished"></translation>
+        <translation>Anpassningens kovarians</translation>
     </message>
     <message>
         <source>Saved uncertainty analyses: {methods}</source>
@@ -897,7 +903,7 @@ Click the coloured square to choose the spectrum colour without changing visibil
     </message>
     <message>
         <source>Done</source>
-        <translation type="unfinished"></translation>
+        <translation>Klart</translation>
     </message>
     <message>
         <source>Click a data point to select it; drag to move it. Delete removes the selected point. Right-drag pans, the wheel zooms, and Esc ends editing. Changes support Undo/Redo.</source>
@@ -1147,11 +1153,11 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Add</source>
-        <translation type="unfinished"></translation>
+        <translation>Lägg till</translation>
     </message>
     <message>
         <source>Spline x nodes must be finite and strictly increasing.</source>
-        <translation type="unfinished"></translation>
+        <translation>Splinens x-noder måste vara ändliga och strikt växande.</translation>
     </message>
     <message>
         <source>No model functions are marked as background. Indicate which functions represent the background. The selected functions will be marked as background and subtracted.</source>
@@ -1215,7 +1221,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Copy</source>
-        <translation type="unfinished"></translation>
+        <translation>Kopiera</translation>
     </message>
     <message numerus="yes">
         <source>%n function(s) selected.</source>
@@ -1434,7 +1440,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Export</source>
-        <translation type="unfinished"></translation>
+        <translation>Exportera</translation>
     </message>
     <message>
         <source>Export folder</source>
@@ -1466,15 +1472,15 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Choose an export folder.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj en exportmapp.</translation>
     </message>
     <message>
         <source>Select at least one item to export.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj minst ett objekt att exportera.</translation>
     </message>
     <message>
         <source>Choose folder…</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj mapp…</translation>
     </message>
     <message>
         <source>Bundle destination: {path}</source>
@@ -1609,7 +1615,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Local least squares (automatic)</source>
-        <translation type="unfinished"></translation>
+        <translation>Lokal minsta kvadratmetod (automatisk)</translation>
     </message>
     <message>
         <source>Default: fast local fit. Selects a suitable method for the model, constraints and loss.</source>
@@ -1617,7 +1623,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Differential Evolution + local refinement</source>
-        <translation type="unfinished"></translation>
+        <translation>Differentiell evolution med lokal förfining</translation>
     </message>
     <message>
         <source>Global population search, then local fit. Useful when starting values are uncertain; slower.</source>
@@ -1625,7 +1631,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Multi-start local least squares</source>
-        <translation type="unfinished"></translation>
+        <translation>Lokal minsta kvadratmetod med flerstarter</translation>
     </message>
     <message>
         <source>Local fits from many starting points; reports distinct minima and warns about ambiguous solutions. Runs in parallel with several CPU processes.</source>
@@ -1649,7 +1655,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Trust Region Reflective (TRF)</source>
-        <translation type="unfinished"></translation>
+        <translation>Trust Region Reflective (TRF)</translation>
     </message>
     <message>
         <source>Local least squares with parameter bounds and robust losses; good general choice.</source>
@@ -1657,7 +1663,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Dogbox</source>
-        <translation type="unfinished"></translation>
+        <translation>Dogbox</translation>
     </message>
     <message>
         <source>Local least squares with bounds; can suit a small number of parameters.</source>
@@ -1681,7 +1687,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Powell</source>
-        <translation type="unfinished"></translation>
+        <translation>Powell</translation>
     </message>
     <message>
         <source>Derivative-free direction search; useful when derivatives are unreliable.</source>
@@ -1689,7 +1695,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>L-BFGS-B</source>
-        <translation type="unfinished"></translation>
+        <translation>L-BFGS-B</translation>
     </message>
     <message>
         <source>Memory-efficient gradient-based minimisation with optional parameter bounds.</source>
@@ -1905,7 +1911,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>None</source>
-        <translation type="unfinished"></translation>
+        <translation>Ingen</translation>
     </message>
     <message>
         <source>Y error (confidence interval)</source>
@@ -1949,7 +1955,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>An error/weight column is already assigned as X or Y.</source>
-        <translation type="unfinished"></translation>
+        <translation>En fel-/viktkolumn är redan tilldelad som X eller Y.</translation>
     </message>
     <message>
         <source>Column mapping</source>
@@ -2037,15 +2043,15 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Close</source>
-        <translation type="unfinished"></translation>
+        <translation>Stäng</translation>
     </message>
     <message>
         <source>Disable</source>
-        <translation type="unfinished"></translation>
+        <translation>Inaktivera</translation>
     </message>
     <message>
         <source>Remove</source>
-        <translation type="unfinished"></translation>
+        <translation>Ta bort</translation>
     </message>
     <message>
         <source>Plugin folder</source>
@@ -2162,7 +2168,7 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Yes</source>
-        <translation type="unfinished"></translation>
+        <translation>Ja</translation>
     </message>
     <message>
         <source>Alternative minimum applied. Refit to update errors and statistics.</source>
@@ -2194,7 +2200,7 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Back</source>
-        <translation type="unfinished"></translation>
+        <translation>Tillbaka</translation>
     </message>
     <message>
         <source>Forward</source>
@@ -2242,7 +2248,7 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Cancel</source>
-        <translation type="unfinished"></translation>
+        <translation>Avbryt</translation>
     </message>
     <message>
         <source>Exporting {file}</source>
@@ -2413,7 +2419,7 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Mapp</translation>
     </message>
     <message>
         <source>e.g. scan → scan_001.txt, scan_002.spe</source>
@@ -2457,11 +2463,11 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Start</source>
-        <translation type="unfinished"></translation>
+        <translation>Starta</translation>
     </message>
     <message>
         <source>Stop</source>
-        <translation type="unfinished"></translation>
+        <translation>Stoppa</translation>
     </message>
     <message>
         <source>Retry failed files</source>
@@ -2469,7 +2475,7 @@ Trust and execute this plugin now?</source>
     </message>
     <message>
         <source>Choose acquisition folder</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj mätmapp</translation>
     </message>
     <message>
         <source>Automatic folder import…</source>
@@ -2550,7 +2556,7 @@ WARNING: {issues}</source>
     </message>
     <message>
         <source>Stopped</source>
-        <translation type="unfinished"></translation>
+        <translation>Stoppad</translation>
     </message>
     <message>
         <source>{file} would be imported twice. Set filename filters so that each plugin imports different files, or choose Import duplicates to let both plugins proceed.</source>
@@ -2660,7 +2666,7 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Fixed</source>
-        <translation type="unfinished"></translation>
+        <translation>Fixerad</translation>
     </message>
     <message>
         <source>Configure function — {function}</source>
@@ -2772,15 +2778,15 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Name</source>
-        <translation type="unfinished"></translation>
+        <translation>Namn</translation>
     </message>
     <message>
         <source>Default</source>
-        <translation type="unfinished"></translation>
+        <translation>Standard</translation>
     </message>
     <message>
         <source>Unit</source>
-        <translation type="unfinished"></translation>
+        <translation>Enhet</translation>
     </message>
     <message>
         <source>Favourites</source>
@@ -2984,7 +2990,7 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Confidence</source>
-        <translation type="unfinished"></translation>
+        <translation>Konfidens</translation>
     </message>
     <message>
         <source>Symmetric (sigma_y)</source>
@@ -3020,11 +3026,11 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Language</source>
-        <translation type="unfinished"></translation>
+        <translation>Språk</translation>
     </message>
     <message>
         <source>System language</source>
-        <translation type="unfinished"></translation>
+        <translation>Systemspråk</translation>
     </message>
     <message>
         <source>The new language will be used the next time you start CurveMole. Numbers keep &apos;.&apos; as the decimal separator in every language.</source>
@@ -3140,11 +3146,11 @@ With Initialize with points checked, place peaks by click and drag; otherwise ea
     </message>
     <message>
         <source>Quit</source>
-        <translation type="unfinished"></translation>
+        <translation>Avsluta</translation>
     </message>
     <message>
         <source>Redo</source>
-        <translation type="unfinished"></translation>
+        <translation>Gör om</translation>
     </message>
     <message>
         <source>Edit data points…</source>
@@ -3207,7 +3213,7 @@ Subtract selected model functions that are marked as background.</source>
     </message>
     <message>
         <source>Automatic background…</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatisk bakgrund…</translation>
     </message>
     <message>
         <source>Automatic background…
@@ -3279,11 +3285,11 @@ Frame only unmasked experimental data.</source>
     </message>
     <message>
         <source>Light theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Ljust tema</translation>
     </message>
     <message>
         <source>Dark theme</source>
-        <translation type="unfinished"></translation>
+        <translation>Mörkt tema</translation>
     </message>
     <message>
         <source>Quick Start</source>
@@ -3904,19 +3910,19 @@ Edit the relation in the parameter table.</source>
     </message>
     <message>
         <source>Good for</source>
-        <translation type="unfinished"></translation>
+        <translation>Lämpligt för</translation>
     </message>
     <message>
         <source>Avoid when</source>
-        <translation type="unfinished"></translation>
+        <translation>Undvik när</translation>
     </message>
     <message>
         <source>Notes</source>
-        <translation type="unfinished"></translation>
+        <translation>Kommentarer</translation>
     </message>
     <message>
         <source>References</source>
-        <translation type="unfinished"></translation>
+        <translation>Referenser</translation>
     </message>
     <message numerus="yes">
         <source>Delete %n model candidate(s)</source>
@@ -3967,7 +3973,7 @@ Edit the relation in the parameter table.</source>
     </message>
     <message>
         <source>Give the candidate model a name.</source>
-        <translation type="unfinished"></translation>
+        <translation>Ge kandidatmodellen ett namn.</translation>
     </message>
     <message>
         <source>Rename candidate</source>
@@ -4382,11 +4388,11 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Grid</source>
-        <translation type="unfinished"></translation>
+        <translation>Rutnät</translation>
     </message>
     <message>
         <source>Step</source>
-        <translation type="unfinished"></translation>
+        <translation>Steg</translation>
     </message>
     <message>
         <source>Custom step</source>
@@ -4453,7 +4459,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Automatic</source>
-        <translation type="unfinished"></translation>
+        <translation>Automatisk</translation>
     </message>
     <message>
         <source>Propagate the input errors</source>
@@ -4473,7 +4479,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Linear</source>
-        <translation type="unfinished"></translation>
+        <translation>Linjär</translation>
     </message>
     <message>
         <source>PCHIP (shape-preserving)</source>
@@ -4481,7 +4487,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Cubic spline</source>
-        <translation type="unfinished"></translation>
+        <translation>Kubisk spline</translation>
     </message>
     <message>
         <source>Uses the highlighted rows in the spectrum list, including selected series.</source>
@@ -4848,7 +4854,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>No</source>
-        <translation type="unfinished"></translation>
+        <translation>Nej</translation>
     </message>
     <message>
         <source>Show:</source>
@@ -5023,7 +5029,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Delete</source>
-        <translation type="unfinished"></translation>
+        <translation>Ta bort</translation>
     </message>
     <message>
         <source>Fit on series…</source>
@@ -5055,7 +5061,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Residual</source>
-        <translation type="unfinished"></translation>
+        <translation>Residual</translation>
     </message>
     <message>
         <source>Series summary</source>
@@ -5099,7 +5105,7 @@ View options changes the display only.</source>
     </message>
     <message>
         <source>Akaike and BIC weights</source>
-        <translation type="unfinished"></translation>
+        <translation>Akaike- och BIC-vikter</translation>
     </message>
     <message>
         <source>F-test</source>
@@ -5611,23 +5617,23 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Parametric Monte Carlo</source>
-        <translation type="unfinished"></translation>
+        <translation>Parametrisk Monte Carlo</translation>
     </message>
     <message>
         <source>Residual bootstrap</source>
-        <translation type="unfinished"></translation>
+        <translation>Residualbootstrap</translation>
     </message>
     <message>
         <source>Block bootstrap</source>
-        <translation type="unfinished"></translation>
+        <translation>Blockbootstrap</translation>
     </message>
     <message>
         <source>Profile likelihood</source>
-        <translation type="unfinished"></translation>
+        <translation>Profillikelihood</translation>
     </message>
     <message>
         <source>Bayesian MCMC</source>
-        <translation type="unfinished"></translation>
+        <translation>Bayesiansk MCMC</translation>
     </message>
     <message>
         <source>Selected spectra</source>
@@ -5767,7 +5773,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Random seed</source>
-        <translation type="unfinished"></translation>
+        <translation>Slumpfrö</translation>
     </message>
     <message>
         <source>Noise scale</source>
@@ -5913,7 +5919,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>All</source>
-        <translation type="unfinished"></translation>
+        <translation>Alla</translation>
     </message>
     <message>
         <source>Select all compatible</source>
@@ -6134,7 +6140,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Selected</source>
-        <translation type="unfinished"></translation>
+        <translation>Markerad</translation>
     </message>
     <message>
         <source>Overlay / Waterfall: selected visible spectra (Shift-click for a range, Ctrl-click individually)</source>
@@ -6166,7 +6172,7 @@ Checkbox: include this function in the model and fit. Uncheck to exclude it with
     </message>
     <message>
         <source>Points</source>
-        <translation type="unfinished"></translation>
+        <translation>Punkter</translation>
     </message>
     <message>
         <source>Lines + points</source>
@@ -6828,7 +6834,7 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Status</source>
-        <translation type="unfinished"></translation>
+        <translation>Status</translation>
     </message>
     <message>
         <source>Plugin storage</source>
@@ -6840,7 +6846,7 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Source</source>
-        <translation type="unfinished"></translation>
+        <translation>Källa</translation>
     </message>
     <message>
         <source>Author</source>
@@ -6848,11 +6854,11 @@ CurveMole enforces this list as a safety check, not as a security sandbox.</sour
     </message>
     <message>
         <source>Version</source>
-        <translation type="unfinished"></translation>
+        <translation>Version</translation>
     </message>
     <message>
         <source>Description</source>
-        <translation type="unfinished"></translation>
+        <translation>Beskrivning</translation>
     </message>
     <message>
         <source>Community plugins</source>
@@ -7650,7 +7656,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Keyboard shortcuts</source>
-        <translation type="unfinished"></translation>
+        <translation>Kortkommandon</translation>
     </message>
     <message>
         <source>Keyboard</source>
@@ -7890,7 +7896,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Maximum objective evaluations of the annealing phase.</source>
-        <translation type="unfinished"></translation>
+        <translation>Högsta antal utvärderingar av målfunktionen under glödgningen.</translation>
     </message>
     <message>
         <source>Initial temperature</source>
@@ -8062,7 +8068,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Select at least one spectrum to export.</source>
-        <translation type="unfinished"></translation>
+        <translation>Välj minst ett spektrum att exportera.</translation>
     </message>
     <message numerus="yes">
         <source>Spectrum export complete: %n file(s) written.</source>
@@ -8108,7 +8114,7 @@ The original project will not be overwritten. Decide later keeps this proposal f
     </message>
     <message>
         <source>Completed {name}</source>
-        <translation type="unfinished"></translation>
+        <translation>Slutförde {name}</translation>
     </message>
     <message>
         <source>Keep the corrected data and report intervals conditional on the subtracted background, or fit the signal and background together on the data before subtraction. For a spline, the joint fit can adjust node heights while keeping their X positions fixed. Both choices create a separate analysis without changing the workspace fit.</source>
@@ -8364,7 +8370,7 @@ Previous completed result retained: {summary}</source>
     </message>
     <message>
         <source>Undo</source>
-        <translation type="unfinished"></translation>
+        <translation>Ångra</translation>
     </message>
     <message>
         <source>Undo {action}</source>
@@ -8805,15 +8811,15 @@ These options change only what is shown on the graph.</source>
     </message>
     <message>
         <source>Ignore</source>
-        <translation type="unfinished"></translation>
+        <translation>Ignorera</translation>
     </message>
     <message>
         <source>Effective variance</source>
-        <translation type="unfinished"></translation>
+        <translation>Effektiv varians</translation>
     </message>
     <message>
         <source>Full ODR</source>
-        <translation type="unfinished"></translation>
+        <translation>Fullständig ODR</translation>
     </message>
     <message>
         <source>Fit vertical residuals only; sigma_x is kept for plots and exports.</source>
