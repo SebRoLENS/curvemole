@@ -7,165 +7,185 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Daniel Nylander "
+"<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Swedish <https://hosted.weblate.org/projects/curvemole/plugin-"
+"fityk-importer/sv/>\n"
+"PO-Revision-Date: 2026-12-28 11:49+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Fityk project (.fit)"
-msgstr ""
+msgstr "Fityk-projekt (.fit)"
 
 msgid "Unsupported Fityk expression"
-msgstr ""
+msgstr "Fityk-uttrycket stöds inte"
 
 msgid "Nonfinite Fityk parameter"
-msgstr ""
+msgstr "Fityk-parametern är inte ändlig"
 
 msgid "Peak width must be positive"
-msgstr ""
+msgstr "Toppen måste ha en positiv bredd"
 
 msgid "Missing data path"
-msgstr ""
+msgstr "Sökväg till data saknas"
 
 msgid "Negative data column"
-msgstr ""
+msgstr "Negativ datakolumn"
 
 msgid "At least two points are required"
-msgstr ""
+msgstr "Minst två punkter krävs"
 
 msgid "The Fityk project is too large to import."
-msgstr ""
+msgstr "Fityk-projektet är för stort för att importeras."
 
 msgid "Choose a Fityk .fit project"
-msgstr ""
+msgstr "Välj ett Fityk-projekt (.fit)"
 
 msgid "This is not a Fityk project (.fit saved state or script)"
 msgstr ""
+"Det här är inte ett Fityk-projekt (sparat tillstånd eller skript i .fit-"
+"format)"
 
 msgid "Error bars hidden; uncertainties retained."
-msgstr ""
+msgstr "Felstaplarna är dolda. Osäkerheterna finns kvar."
 
 msgid "Spectra, active masks and supported peak/background models"
-msgstr ""
+msgstr "Spektra, aktiva masker och modeller för toppar och bakgrund som stöds"
 
 msgid "Spline requires at least two X/Y nodes"
-msgstr ""
+msgstr "En spline kräver minst två X/Y-noder"
 
 msgid "Spline X nodes must be strictly increasing"
-msgstr ""
+msgstr "Splinens X-noder måste vara strikt stigande"
 
 #, python-brace-format
 msgid "{parameter} was computed from other parameters ({expression}); it is now independent"
 msgstr ""
+"{parameter} beräknades från andra parametrar ({expression}) och är nu "
+"oberoende"
 
 #, python-brace-format
 msgid "the limits of {parameter} exclude its saved value; they were not imported"
 msgstr ""
+"Gränserna för {parameter} utesluter det sparade värdet och importerades "
+"därför inte"
 
 #, python-brace-format
 msgid "the limits of {parameter} have no equivalent and were not imported"
-msgstr ""
+msgstr "Gränserna för {parameter} saknar motsvarighet och importerades inte"
 
 #, python-brace-format
 msgid "{parameter} was fixed and has no equivalent; it can now change in a fit"
 msgstr ""
+"{parameter} var fixerad och saknar motsvarighet. Den kan nu ändras vid "
+"anpassning"
 
 msgid "The data file does not contain readable numeric columns."
-msgstr ""
+msgstr "Datafilen innehåller inga läsbara numeriska kolumner."
 
 #, python-brace-format
 msgid "Imported {count} Fityk spectrum."
 msgid_plural "Imported {count} Fityk spectra."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Antal importerade Fityk-spektra: {count}."
+msgstr[1] "Antal importerade Fityk-spektra: {count}."
 
 #, python-brace-format
 msgid "{count} component imported."
 msgid_plural "{count} components imported."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Antal importerade komponenter: {count}."
+msgstr[1] "Antal importerade komponenter: {count}."
 
 #, python-brace-format
 msgid "Unsupported function {name}"
-msgstr ""
+msgstr "Funktionen {name} stöds inte"
 
 #, python-brace-format
 msgid "the limits of {parameter} are not valid; they were not imported"
-msgstr ""
+msgstr "Gränserna för {parameter} är ogiltiga och importerades därför inte"
 
 msgid "The file is not UTF-8: check accented letters in titles."
 msgstr ""
+"Filen är inte UTF-8-kodad. Kontrollera tecken med diakritiska tecken i "
+"titlarna."
 
 #, python-brace-format
 msgid "No readable Fityk spectra found. {details}"
-msgstr ""
+msgstr "Inga läsbara Fityk-spektra hittades. {details}"
 
 #, python-brace-format
 msgid "Not imported or changed: {warnings}"
-msgstr ""
+msgstr "Inte importerat eller ändrat: {warnings}"
 
 #, python-brace-format
 msgid "The Fityk project cannot be read: {error}"
-msgstr ""
+msgstr "Fityk-projektet kan inte läsas: {error}"
 
 #, python-brace-format
 msgid "Transformation or zero-shift was not applied: {command}"
 msgstr ""
+"Transformationen eller nollpunktsförskjutningen tillämpades inte: {command}"
 
 #, python-brace-format
 msgid "@{index}: fewer than two points"
-msgstr ""
+msgstr "@{index}: färre än två punkter"
 
 #, python-brace-format
 msgid "${variable} was shared by several parameters that are not all linked now"
-msgstr ""
+msgstr "${variable} delades av flera parametrar som nu inte alla är länkade"
 
 #, python-brace-format
 msgid "{count} more message is stored in the project."
 msgid_plural "{count} more messages are stored in the project."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Ytterligare meddelanden i projektet: {count}."
+msgstr[1] "Ytterligare meddelanden i projektet: {count}."
 
 #, python-brace-format
 msgid "Unresolved Fityk variable: {name}"
-msgstr ""
+msgstr "Olöst Fityk-variabel: {name}"
 
 #, python-brace-format
 msgid "Command not imported: {command}"
-msgstr ""
+msgstr "Kommandot importerades inte: {command}"
 
 #, python-brace-format
 msgid "@{index}: {count} data point is missing from the file or unreadable"
 msgid_plural "@{index}: {count} data points are missing from the file or unreadable"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "@{index}: {count} datapunkt saknas i filen eller kan inte läsas"
+msgstr[1] "@{index}: {count} datapunkter saknas i filen eller kan inte läsas"
 
 #, python-brace-format
 msgid "@{index}: no positive uncertainties; the spectrum is not weighted"
-msgstr ""
+msgstr "@{index}: inga positiva osäkerheter, spektrumet viktas inte"
 
 #, python-brace-format
 msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"
 msgstr ""
+"@{index} %{name}: aktiva data sträcker sig utanför splinens noder, där "
+"CurveMole fortsätter kurvan på ett annat sätt än Fityk"
 
 msgid "PseudoVoigt shape must be within [0, 1]"
-msgstr ""
+msgstr "PseudoVoigt-formen måste ligga inom [0, 1]"
 
 #, python-brace-format
 msgid "@{index}: inline model functions were not imported"
-msgstr ""
+msgstr "@{index}: inbäddade modellfunktioner importerades inte"
 
 #, python-brace-format
 msgid "@{index}: {count} point without a positive uncertainty is left out of fits"
 msgid_plural "@{index}: {count} points without a positive uncertainty are left out of fits"
-msgstr[0] ""
+msgstr[0] "@{index}: {count} punkt utan positiv osäkerhet utelämnas vid anpassning"
 msgstr[1] ""
+"@{index}: {count} punkter utan positiv osäkerhet utelämnas vid anpassning"
 
 #, python-brace-format
 msgid "@{index}: the data file has no uncertainties. Fityk weights such data by max(1, sqrt(y)); here the fit is not weighted"
 msgstr ""
+"@{index}: Datafilen saknar osäkerheter. Fityk viktar sådana data med max(1, "
+"sqrt(y)); här viktas inte anpassningen"
 
 msgid "PseudoVoigtA shape must be within [0, 1]"
-msgstr ""
+msgstr "PseudoVoigtA-formen måste ligga inom [0, 1]"
 
 #, python-brace-format
 msgid "@{index}: data file unavailable or unsupported ({error})"
-msgstr ""
+msgstr "@{index}: datafilen är otillgänglig eller stöds inte ({error})"
