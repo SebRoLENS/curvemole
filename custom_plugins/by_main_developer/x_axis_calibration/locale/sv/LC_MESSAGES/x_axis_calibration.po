@@ -7,138 +7,155 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Daniel Nylander "
+"<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Swedish <https://hosted.weblate.org/projects/curvemole/plugin-"
+"x-axis-calibration/sv/>\n"
+"PO-Revision-Date: 2026-12-28 11:49+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "X-axis calibration"
-msgstr ""
+msgstr "Kalibrering av X-axeln"
 
 msgid "Provide matching finite measured and reference positions."
-msgstr ""
+msgstr "Ange motsvarande ändliga uppmätta positioner och referenspositioner."
 
 msgid "Not enough references for the selected degree."
-msgstr ""
+msgstr "För få referenser för den valda graden."
 
 msgid "Use a name and distinct measured positions."
-msgstr ""
+msgstr "Ange ett namn och skilda uppmätta positioner."
 
 msgid "Reference positions must increase with measured positions."
-msgstr ""
+msgstr "Referenspositionerna måste öka med de uppmätta positionerna."
 
 msgid "The X axis must contain finite values."
-msgstr ""
+msgstr "X-axeln måste innehålla ändliga värden."
 
 msgid "Invalid calibration scale."
-msgstr ""
+msgstr "Ogiltig kalibreringsskala."
 
 msgid "Calibration is not strictly increasing over this spectrum."
-msgstr ""
+msgstr "Kalibreringen är inte strikt stigande över det här spektrumet."
 
 msgid "Calibration produced non-finite positions."
-msgstr ""
+msgstr "Kalibreringen gav positioner som inte är ändliga."
 
 msgid "Invalid calibration record."
-msgstr ""
+msgstr "Ogiltig kalibreringspost."
 
 msgid "Calibration file exceeds 1 MB."
-msgstr ""
+msgstr "Kalibreringsfilen är större än 1 MB."
 
 msgid "Unsupported calibration file format/version."
-msgstr ""
+msgstr "Kalibreringsfilens format eller version stöds inte."
 
 msgid "Calibration extrapolation"
-msgstr ""
+msgstr "Kalibreringsextrapolering"
 
 msgid "Wait for the fit to finish and use an editable project with the plugin enabled."
 msgstr ""
+"Vänta tills anpassningen är klar och använd ett redigerbart projekt med "
+"insticksmodulen aktiverad."
 
 msgid "Select at least one spectrum."
-msgstr ""
+msgstr "Välj minst ett spektrum."
 
 msgid "Apply X calibration"
-msgstr ""
+msgstr "Tillämpa X-kalibrering"
 
 msgid "Restore uncalibrated X"
-msgstr ""
+msgstr "Återställ okalibrerad X"
 
 msgid "Calibrant peak references, multiple project profiles and explicit application to selected spectra."
 msgstr ""
+"Referenstoppar för kalibrering, flera projektprofiler och uttrycklig "
+"tillämpning på valda spektra."
 
 msgid "Existing fits"
-msgstr ""
+msgstr "Befintliga anpassningar"
 
 msgid "Changing X invalidates existing fits. Models retain their old initial parameters: review peak positions, bounds and backgrounds before refitting. Continue?"
 msgstr ""
+"Om X ändras blir befintliga anpassningar ogiltiga. Modellerna behåller sina "
+"gamla startparametrar. Granska topplägen, gränser och bakgrunder innan du "
+"anpassar på nytt. Fortsätta?"
 
 msgid "Load a calibrant, fit its peaks in CurveMole, then read their centres here. Enter the known positions and save a calibration."
 msgstr ""
+"Läs in en kalibrant, anpassa dess toppar i CurveMole och läs sedan av deras "
+"centrum här. Ange de kända positionerna och spara en kalibrering."
 
 msgid "Calibrant spectrum"
-msgstr ""
+msgstr "Kalibrantspektrum"
 
 msgid "Calibration 1"
-msgstr ""
+msgstr "Kalibrering 1"
 
 msgid "Profile name"
-msgstr ""
+msgstr "Profilnamn"
 
 msgid "Output X unit"
-msgstr ""
+msgstr "Utdataenhet för X"
 
 msgid "Correction"
-msgstr ""
+msgstr "Korrigering"
 
 msgid "Load calibrant spectrum…"
-msgstr ""
+msgstr "Läs in kalibrantspektrum…"
 
 msgid "Read fitted peak centres"
-msgstr ""
+msgstr "Läs av anpassade toppcentrum"
 
 msgid "Take all known positions from the same kind of source: for wavelengths, all in air or all in vacuum."
 msgstr ""
+"Hämta alla kända positioner från samma slags källa. För våglängder ska alla "
+"avse luft eller alla avse vakuum."
 
 msgid "Add reference"
-msgstr ""
+msgstr "Lägg till referens"
 
 msgid "Remove selected references"
-msgstr ""
+msgstr "Ta bort valda referenser"
 
 msgid "Calculate and save calibration"
-msgstr ""
+msgstr "Beräkna och spara kalibrering"
 
 msgid "Use references spanning the spectrum. Residuals use output X units."
 msgstr ""
+"Använd referenser som täcker spektrumet. Residualerna anges i utdataenheten "
+"för X."
 
 msgid "Apply to ALL project spectra"
-msgstr ""
+msgstr "Tillämpa på ALLA projektspektra"
 
 msgid "Apply to selected spectra"
-msgstr ""
+msgstr "Tillämpa på valda spektra"
 
 msgid "Apply to active spectrum's series"
-msgstr ""
+msgstr "Tillämpa på det aktiva spektrumets serie"
 
 msgid "Restore original X of selected spectra"
-msgstr ""
+msgstr "Återställ ursprungliga X för valda spektra"
 
 msgid "Export calibration…"
-msgstr ""
+msgstr "Exportera kalibrering…"
 
 msgid "Import calibration…"
-msgstr ""
+msgstr "Importera kalibrering…"
 
 msgid "Export calibration"
-msgstr ""
+msgstr "Exportera kalibrering"
 
 msgid "Calibration (*.json)"
-msgstr ""
+msgstr "Kalibrering (*.json)"
 
 msgid "Import calibration"
-msgstr ""
+msgstr "Importera kalibrering"
 
 #, python-brace-format
 msgid "{name}: X positions must be distinct."
-msgstr ""
+msgstr "{name}: X-positionerna måste vara skilda åt."
 
 #, python-brace-format
 msgid ""
@@ -148,71 +165,86 @@ msgid_plural ""
 "{count} spectra extend beyond the reference range.\n"
 "Calibration outside that range is extrapolated and may be inaccurate. Continue?"
 msgstr[0] ""
+"{count} spektrum sträcker sig utanför referensintervallet.\n"
+"Kalibrering utanför intervallet bygger på extrapolering och kan vara "
+"inexakt. Fortsätta?"
 msgstr[1] ""
+"{count} spektra sträcker sig utanför referensintervallet.\n"
+"Kalibrering utanför intervallet bygger på extrapolering och kan vara "
+"inexakt. Fortsätta?"
 
 msgid "Offset only"
-msgstr ""
+msgstr "Endast förskjutning"
 
 msgid "Linear"
-msgstr ""
+msgstr "Linjär"
 
 msgid "Quadratic"
-msgstr ""
+msgstr "Kvadratisk"
 
 msgid "Cubic"
-msgstr ""
+msgstr "Kubisk"
 
 msgid "Measured centre"
-msgstr ""
+msgstr "Uppmätt centrum"
 
 msgid "Known position"
-msgstr ""
+msgstr "Känd position"
 
 msgid "Residual"
-msgstr ""
+msgstr "Residual"
 
 msgid "Original X"
-msgstr ""
+msgstr "Ursprungligt X"
 
 msgid "Load a calibrant first."
-msgstr ""
+msgstr "Läs in en kalibrant först."
 
 msgid "Use an uncalibrated reference spectrum (restore its X first)."
-msgstr ""
+msgstr "Använd ett okalibrerat referensspektrum (återställ dess X först)."
 
 msgid "Fit the calibrant peaks in CurveMole, then read their centres."
-msgstr ""
+msgstr "Anpassa kalibrantens toppar i CurveMole och läs sedan av deras centrum."
 
 msgid "The calibrant needs an up-to-date successful fit before reading centres."
 msgstr ""
+"Kalibranten behöver en aktuell, lyckad anpassning innan centrum kan läsas av."
 
 msgid "Create or import a calibration first."
-msgstr ""
+msgstr "Skapa eller importera en kalibrering först."
 
 #, python-brace-format
 msgid "{name}: RMS residual {rms} {unit}; {count} reference; range {low} – {high}."
 msgid_plural "{name}: RMS residual {rms} {unit}; {count} references; range {low} – {high}."
 msgstr[0] ""
+"{name}: RMS-residual {rms} {unit}, {count} referens, intervall {low} – {high}"
+"."
 msgstr[1] ""
+"{name}: RMS-residual {rms} {unit}, {count} referenser, intervall {low} – "
+"{high}."
 
 msgid "No redundant references: zero residual does not validate accuracy."
 msgstr ""
+"Inga extra referenser finns. En residual på noll styrker inte noggrannheten."
 
 #, python-brace-format
 msgid "{name}: undo transformations made after calibration first."
-msgstr ""
+msgstr "{name}: ångra först transformationerna som gjordes efter kalibreringen."
 
 #, python-brace-format
 msgid "Project spectra: {counts}"
-msgstr ""
+msgstr "Projektspektra: {counts}"
 
 #, python-brace-format
 msgid "Standard deviation allowing for the fitted coefficients: {deviation} {unit}; standard uncertainty of the calibration within the range: up to {uncertainty} {unit}, larger outside it."
 msgstr ""
+"Standardavvikelse med hänsyn till de anpassade koefficienterna: {deviation} "
+"{unit}. Kalibreringens standardosäkerhet inom intervallet: upp till "
+"{uncertainty} {unit}, större utanför intervallet."
 
 msgid "Select a spectrum first."
-msgstr ""
+msgstr "Välj ett spektrum först."
 
 #, python-brace-format
 msgid "Reference row {row}: enter both numeric positions."
-msgstr ""
+msgstr "Referensrad {row}: ange båda numeriska positionerna."
