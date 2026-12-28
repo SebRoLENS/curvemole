@@ -223,9 +223,9 @@
     </message>
     <message numerus="yes">
         <source>Selected spectra (%n)</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Valt spektrum (%n)</numerusform>
+            <numerusform>Valda spektra (%n)</numerusform>
         </translation>
     </message>
     <message>
@@ -350,16 +350,16 @@
     </message>
     <message numerus="yes">
         <source>Add automatic background to %n spectrum/spectra</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Lägg till automatisk bakgrund för %n spektrum</numerusform>
+            <numerusform>Lägg till automatisk bakgrund för %n spektra</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Recompute automatic background of %n spectrum/spectra</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Beräkna automatisk bakgrund på nytt för %n spektrum</numerusform>
+            <numerusform>Beräkna automatisk bakgrund på nytt för %n spektra</numerusform>
         </translation>
     </message>
     <message>
@@ -400,9 +400,9 @@
     </message>
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Automatisk bakgrund tillagd för %n spektrum.</numerusform>
+            <numerusform>Automatisk bakgrund tillagd för %n spektra.</numerusform>
         </translation>
     </message>
     <message>
@@ -428,9 +428,11 @@
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra; some failed:
 {failures}</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Automatisk bakgrund tillagd för %n spektrum. Vissa misslyckades:
+{failures}</numerusform>
+            <numerusform>Automatisk bakgrund tillagd för %n spektra. Vissa misslyckades:
+{failures}</numerusform>
         </translation>
     </message>
     <message>
@@ -448,9 +450,11 @@
     <message numerus="yes">
         <source>Automatic background added to %n spectrum/spectra; check the result:
 {notes}</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Automatisk bakgrund tillagd för %n spektrum. Kontrollera resultatet:
+{notes}</numerusform>
+            <numerusform>Automatisk bakgrund tillagd för %n spektra. Kontrollera resultatet:
+{notes}</numerusform>
         </translation>
     </message>
     <message>
@@ -555,16 +559,16 @@ Välj en YAML-automatisering första gången</translation>
     </message>
     <message numerus="yes">
         <source>Background subtracted from %n spectrum/spectra. Marked background functions were disabled.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Bakgrunden subtraherades från %n spektrum. Funktioner markerade som bakgrund inaktiverades.</numerusform>
+            <numerusform>Bakgrunden subtraherades från %n spektra. Funktioner markerade som bakgrund inaktiverades.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
         <source>Background subtraction reverted for %n spectrum/spectra.</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Bakgrundssubtraktionen ångrades för %n spektrum.</numerusform>
+            <numerusform>Bakgrundssubtraktionen ångrades för %n spektra.</numerusform>
         </translation>
     </message>
     <message>
@@ -687,9 +691,9 @@ Aktuellt spektrum som standard. Markera ”Tillämpa på alla spektra” i dialo
     </message>
     <message numerus="yes">
         <source>Dashed: preview of %n result spectrum(s).</source>
-        <translation type="unfinished">
-            <numerusform></numerusform>
-            <numerusform></numerusform>
+        <translation>
+            <numerusform>Streckad: förhandsvisning av %n resultatspektrum.</numerusform>
+            <numerusform>Streckad: förhandsvisning av %n resultatspektra.</numerusform>
         </translation>
     </message>
     <message>
