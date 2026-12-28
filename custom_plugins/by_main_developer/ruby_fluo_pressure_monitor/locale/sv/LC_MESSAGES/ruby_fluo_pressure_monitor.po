@@ -1,0 +1,593 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: CurveMole plugin ruby_fluo_pressure_monitor\n"
+"Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n"
+"Language: sv\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+
+msgid "Pressure uncertainty excludes the instrument's wavelength calibration uncertainty."
+msgstr ""
+
+msgid "Same as λ₀ — no conversion"
+msgstr ""
+
+msgid "Vacuum, with λ₀ in air — convert R1 to air"
+msgstr ""
+
+msgid "1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
+msgstr ""
+
+msgid "sample temperature"
+msgstr ""
+
+msgid "reference temperature"
+msgstr ""
+
+msgid "reference wavelength λ₀"
+msgstr ""
+
+msgid "wavelength calibration"
+msgstr ""
+
+msgid "Mao–Xu–Bell (1986) — up to 80 GPa"
+msgstr ""
+
+msgid "The Mao–Xu–Bell scale is assessed as accurate within ±5% (Hemley et al., 2005); this is not a 1σ fit uncertainty."
+msgstr ""
+
+msgid "IPPS Ruby2020 — room temperature, up to 150 GPa"
+msgstr ""
+
+msgid "Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% from 0 to 150 GPa; this is not a 1σ fit uncertainty."
+msgstr ""
+
+msgid "Ragan et al. (1992) — cubic, 15–600 K"
+msgstr ""
+
+msgid "Datchi et al. (2007) — piecewise, 15–600 K"
+msgstr ""
+
+msgid "Datchi et al. (2007) — high-temperature cubic, 296–600 K"
+msgstr ""
+
+#, python-brace-format
+msgid "Reference: λ₀ = {reference} nm at {temperature} K. X axis: {medium}."
+msgstr ""
+
+msgid "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
+msgstr ""
+
+msgid "Contiguous blocks of background residuals were resampled. Peak intensities were held fixed during each replica to avoid counting peak-fit noise twice."
+msgstr ""
+
+msgid "Published accuracy applies within the pressure range and with the published scale coefficients."
+msgstr ""
+
+msgid "A current fit with an available R1 covariance is required. Check that R1 is free, refit the spectrum and press Recalculate."
+msgstr ""
+
+msgid "Full uncertainty requires the linear least-squares loss for the background refit."
+msgstr ""
+
+msgid "Combined uncertainty unavailable because a pressure-scale contribution is missing."
+msgstr ""
+
+msgid "Ruby fluorescence pressure monitor — settings"
+msgstr ""
+
+msgid "Measurement and fit"
+msgstr ""
+
+msgid "Filename contains"
+msgstr ""
+
+msgid "Temperature correction"
+msgstr ""
+
+msgid "Pressure scale"
+msgstr ""
+
+msgid "Use the Mao–Xu–Bell λ₀ below for both scales"
+msgstr ""
+
+msgid "The X axis and λ₀ must be wavelengths in the same medium. The default λ₀ values agree with wavelengths in air. An axis in vacuum, used without conversion, adds about 0.5 GPa."
+msgstr ""
+
+msgid "X axis wavelengths"
+msgstr ""
+
+msgid "Fix the background after its initial fit (otherwise refine with the peaks)"
+msgstr ""
+
+msgid "A separately fitted line can be pulled by the peak tails or by a curved background. The result reports when refining it with the peaks would change the pressure."
+msgstr ""
+
+msgid "Correct the fit uncertainty for correlated noise"
+msgstr ""
+
+msgid "Widens the 1σ fit uncertainty when neighbouring background points are correlated, for example by smoothing or by the detector's resolution. The pressure does not change."
+msgstr ""
+
+msgid "λ₀ was measured with the same instrument (its calibration error mostly cancels)"
+msgstr ""
+
+msgid "Calculate full pressure uncertainty"
+msgstr ""
+
+msgid "Combine fit, background and pressure-scale uncertainties with those entered above. Quantities left at 0 are not included."
+msgstr ""
+
+msgid ""
+"η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
+"Ragan: 15–600 K. Piecewise Datchi: 15–50 K plateau, 50–296 K cubic, 296–600 K linear.\n"
+"High-temperature Datchi cubic: 296–600 K (source extends to 900 K). No thermal extrapolation.\n"
+"Both temperatures must be within the selected model range. λ₀ = 694.281 nm at 296 K\n"
+"is the Datchi (2007) reference; it is not derived from any imported spectrum.\n"
+"Shen et al. (2020) give the Ruby2020 λ₀ only as near 694.25 nm at ambient conditions, without a temperature."
+msgstr ""
+
+msgid "All coefficients (JSON)"
+msgstr ""
+
+msgid "Wait for the fit to finish."
+msgstr ""
+
+msgid "The current model must contain exactly two enabled pseudo-Voigt peaks."
+msgstr ""
+
+msgid "Ruby pressure uncertainty"
+msgstr ""
+
+msgid "Block length is capped within each uninterrupted background region. The combined 1σ uses the fit, background and published pressure-scale uncertainties, plus the temperature, λ₀ and wavelength-calibration uncertainties entered in “Calibration and fit settings…”. Those left at 0 are not included."
+msgstr ""
+
+msgid "No ruby analysis is available."
+msgstr ""
+
+msgid "Ruby fluorescence: monitor — temperature / Start / Stop"
+msgstr ""
+
+msgid "Ruby fluorescence: temperature and settings"
+msgstr ""
+
+msgid "Ruby fluorescence: results and references"
+msgstr ""
+
+msgid "Ruby fluorescence: export pressures as CSV"
+msgstr ""
+
+msgid "Ruby fluorescence: doublet → pressure"
+msgstr ""
+
+msgid "Uncertainty settings must be a mapping."
+msgstr ""
+
+msgid "Invalid Ruby uncertainty settings."
+msgstr ""
+
+msgid "Parameters must be finite numbers."
+msgstr ""
+
+msgid "Unknown temperature correction."
+msgstr ""
+
+msgid "Unknown pressure scale."
+msgstr ""
+
+msgid "Standard uncertainties cannot be negative."
+msgstr ""
+
+msgid "The correlated-noise correction must be on or off."
+msgstr ""
+
+msgid "The same-instrument option must be on or off."
+msgstr ""
+
+msgid "Unknown wavelength medium of the X axis."
+msgstr ""
+
+msgid "The shared reference must be on or off."
+msgstr ""
+
+msgid "Full pressure uncertainty must be on or off."
+msgstr ""
+
+msgid "Require 0 ≤ eta ≤ 1 and positive, ordered width limits."
+msgstr ""
+
+msgid "Invalid search or peak-separation range."
+msgstr ""
+
+msgid "Pressure-scale coefficients and reference wavelengths must be positive."
+msgstr ""
+
+msgid "Invalid peak-detection/background parameters."
+msgstr ""
+
+msgid "Sample and reference temperatures must be between 15 and 600 K."
+msgstr ""
+
+#, python-brace-format
+msgid "{model}: {temperature} K is outside the supported range; extrapolation is disabled."
+msgstr ""
+
+msgid "Invalid temperature-corrected peak center."
+msgstr ""
+
+msgid "Combined uncertainty unavailable"
+msgstr ""
+
+msgid "Negative pressure: check the reference and temperature."
+msgstr ""
+
+msgid "Above 20 GPa: pressure/temperature shift separability is not guaranteed; cross terms may matter."
+msgstr ""
+
+msgid "Peaks strongly overlap: verify their identification and the R1 center."
+msgstr ""
+
+msgid "Background bootstrap requires the additive ruby model with a single linear background."
+msgstr ""
+
+msgid "Background bootstrap requires a fit without links to other spectra."
+msgstr ""
+
+msgid "Background bootstrap requires working data without unknown preprocessing correlations and symmetric Y errors if weighted."
+msgstr ""
+
+msgid "This acquisition has no recorded background region."
+msgstr ""
+
+msgid "Fewer than eight usable background points outside the current peak fit."
+msgstr ""
+
+msgid "There are too few contiguous background points for block resampling."
+msgstr ""
+
+msgid "The background line cannot be identified from its available points."
+msgstr ""
+
+msgid "The line is fitted with the peaks, so its uncertainty is already included in fit covariance."
+msgstr ""
+
+#, python-brace-format
+msgid "Background bootstrap fits: {completed} of {requested} succeeded ({required} required)."
+msgstr ""
+
+#, python-brace-format
+msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to estimate a standard uncertainty."
+msgstr ""
+
+msgid "Fit, background and pressure-scale standard uncertainties combined in quadrature assuming independent contributions. Temperature and reference wavelength uncertainties are excluded."
+msgstr ""
+
+msgid "Pressure uncertainty includes the wavelength calibration uncertainty entered in the settings."
+msgstr ""
+
+#, python-brace-format
+msgid "The X axis is in {unit}: convert it to wavelength in nm first."
+msgstr ""
+
+msgid "The wavelength axis must be increasing and expressed in nm."
+msgstr ""
+
+msgid "Fewer than 30 valid points in the wavelength search range."
+msgstr ""
+
+msgid "Doublet unresolved or not detected: check the search range, separation limits and spectrum."
+msgstr ""
+
+msgid "Insufficient background points: increase the region margin or reduce peak exclusion."
+msgstr ""
+
+#, python-brace-format
+msgid "Doublet fit did not converge: {message}"
+msgstr ""
+
+msgid "Invalid R2/R1 peak order."
+msgstr ""
+
+msgid "Sample temperature [K]"
+msgstr ""
+
+msgid "Reference temperature [K]"
+msgstr ""
+
+msgid "R1 at ambient pressure [nm]"
+msgstr ""
+
+msgid "Mao–Xu–Bell: A [GPa]"
+msgstr ""
+
+msgid "Mao–Xu–Bell: B"
+msgstr ""
+
+msgid "Ruby2020: R1 at ambient pressure [nm]"
+msgstr ""
+
+msgid "Ruby2020: A [GPa]"
+msgstr ""
+
+msgid "Ruby2020: B"
+msgstr ""
+
+msgid "FIXED shape η (0 = Gaussian; 1 = Lorentzian)"
+msgstr ""
+
+msgid "Minimum FWHM [nm] — FREE width"
+msgstr ""
+
+msgid "Maximum FWHM [nm]"
+msgstr ""
+
+msgid "Search from [nm]"
+msgstr ""
+
+msgid "Search to [nm]"
+msgstr ""
+
+msgid "Minimum R1−R2 separation [nm]"
+msgstr ""
+
+msgid "Maximum R1−R2 separation [nm]"
+msgstr ""
+
+msgid "Background exclusion: ± N × FWHM"
+msgstr ""
+
+msgid "Outer doublet margin [nm]"
+msgstr ""
+
+msgid "1σ of the sample temperature [K]"
+msgstr ""
+
+msgid "1σ of the reference temperature [K]"
+msgstr ""
+
+msgid "1σ of the reference wavelength λ₀ [nm]"
+msgstr ""
+
+msgid "1σ of the wavelength calibration [nm]"
+msgstr ""
+
+msgid "Bootstrap replicas"
+msgstr ""
+
+msgid "Block length (samples)"
+msgstr ""
+
+msgid "Automatic"
+msgstr ""
+
+msgid "Random seed"
+msgstr ""
+
+msgid "Minimum successful replicas (%)"
+msgstr ""
+
+msgid "Maximum evaluations per refit"
+msgstr ""
+
+msgid "Use original fit limit"
+msgstr ""
+
+msgid "Update CurveMole to a version with plugin panel services."
+msgstr ""
+
+msgid "Requires CurveMole with File > Automatic folder import. See the plugin README."
+msgstr ""
+
+msgid "Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."
+msgstr ""
+
+#, python-brace-format
+msgid "{key}: require four finite coefficients, from constant to cubic."
+msgstr ""
+
+msgid "Nonpositive thermal wavenumber."
+msgstr ""
+
+#, python-brace-format
+msgid "Above {limit} GPa: extrapolating the {scale} pressure scale."
+msgstr ""
+
+msgid "Below 50 K the Ragan cubic turns back (up to 0.025 nm, about 0.07 GPa)."
+msgstr ""
+
+msgid "The Datchi correction jumps by 0.0095 nm (about 0.03 GPa) at 50 K."
+msgstr ""
+
+#, python-brace-format
+msgid "Background bootstrap unavailable. {reason}"
+msgstr ""
+
+msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions."
+msgstr ""
+
+msgid "Background fit did not converge."
+msgstr ""
+
+msgid "unknown — not included"
+msgstr ""
+
+msgid "Used by “Calculate full pressure uncertainty”. Leave it at 0 if unknown: the result then states that this contribution is not included."
+msgstr ""
+
+#, python-brace-format
+msgid "λ₀ in use: {reference} nm at {temperature} K."
+msgstr ""
+
+msgid "Sample temperature"
+msgstr ""
+
+msgid "Apply to the selected ruby and to new acquisitions. Temperature, λ₀ and wavelength-calibration uncertainties count only if entered in the settings."
+msgstr ""
+
+msgid "Configure uncertainty"
+msgstr ""
+
+msgid "Recalculate"
+msgstr ""
+
+msgid "Calibration and fit settings…"
+msgstr ""
+
+msgid "Choose folder…"
+msgstr ""
+
+msgid "Acquisition folder"
+msgstr ""
+
+msgid "Also import existing matching files"
+msgstr ""
+
+msgid "Show new spectra automatically"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues."
+msgstr ""
+
+#, python-brace-format
+msgid "Pressure: {value} ± ? GPa (calculating uncertainty…)"
+msgstr ""
+
+#, python-brace-format
+msgid "Scale: ±{percent} maximum"
+msgstr ""
+
+#, python-brace-format
+msgid "The separately fitted background may bias this result: with the line refined together with the peaks, P = {free} GPa instead of {current} GPa. Check the background, or turn off “Fix the background” in the settings."
+msgstr ""
+
+#, python-brace-format
+msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions. Not entered and not included: {missing}."
+msgstr ""
+
+msgid "Configuration"
+msgstr ""
+
+msgid "Invalid configuration"
+msgstr ""
+
+msgid "Current model has not been refitted; fit uncertainty unavailable."
+msgstr ""
+
+msgid "No ruby pressure is available."
+msgstr ""
+
+msgid "Choose acquisition folder"
+msgstr ""
+
+msgid "Select a ruby spectrum first."
+msgstr ""
+
+#, python-brace-format
+msgid "Pressure: {value} ± {uncertainty} GPa (combined 1σ)"
+msgstr ""
+
+#, python-brace-format
+msgid "{peak}: {parameter} is at its bound; review the fit."
+msgstr ""
+
+#, python-brace-format
+msgid "Neighbouring background residuals are correlated: the 1σ fit uncertainty was multiplied by {factor}."
+msgstr ""
+
+#, python-brace-format
+msgid "Neighbouring background residuals are correlated (lag-1 r = {r}): the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
+msgstr ""
+
+#, python-brace-format
+msgid "File ignored: filename does not contain {text}. Set the same filename filter in the File menu."
+msgstr ""
+
+#, python-brace-format
+msgid "{spectrum}: R1 = {r1} nm | {result}"
+msgstr ""
+
+msgid "Ruby fluorescence monitor"
+msgstr ""
+
+msgid "Running — new spectra are fitted automatically"
+msgstr ""
+
+msgid "Calculating uncertainty…"
+msgstr ""
+
+msgid "No ruby spectrum selected"
+msgstr ""
+
+msgid "⚠ Settings, fit or masks changed. Saved pressure needs recalculation."
+msgstr ""
+
+msgid "Pressure unavailable"
+msgstr ""
+
+#, python-brace-format
+msgid "Fit only: {uncertainty} GPa (1σ)"
+msgstr ""
+
+#, python-brace-format
+msgid "Pressure: {value} GPa (fit uncertainty unavailable)"
+msgstr ""
+
+#, python-brace-format
+msgid "Pressure: {value} ± {uncertainty} GPa (1σ, fit only)"
+msgstr ""
+
+#, python-brace-format
+msgid "{spectrum}: analysis failed — {reason}"
+msgstr ""
+
+#, python-brace-format
+msgid "⚠ The two scales have different λ₀: this alone changes the pressure by about {effect} GPa when you switch scale. Best: measure λ₀ on a ruby at ambient pressure with the same instrument."
+msgstr ""
+
+#, python-brace-format
+msgid "New acquisitions use: T = {temperature} K; {scale}."
+msgstr ""
+
+msgid "Another automatic import is running"
+msgstr ""
+
+#, python-brace-format
+msgid "Last calculation: T = {temperature} K; R1 = {r1} nm."
+msgstr ""
+
+msgid "Stopping — waiting for the worker"
+msgstr ""
+
+msgid "Stopped"
+msgstr ""
+
+msgid "Select an imported ruby spectrum."
+msgstr ""
+
+#, python-brace-format
+msgid "Background block bootstrap: {completed}/{requested} replica completed"
+msgid_plural "Background block bootstrap: {completed}/{requested} replicas completed"
+msgstr[0] ""
+msgstr[1] ""
+
+#, python-brace-format
+msgid "Background 1σ = {uncertainty} GPa"
+msgstr ""
+
+#, python-brace-format
+msgid "Pressure scale 1σ = {uncertainty} GPa"
+msgstr ""
+
+#, python-brace-format
+msgid "{quantity}: 1σ = {uncertainty} GPa"
+msgstr ""
