@@ -7,120 +7,161 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"Last-Translator: Automatically generated\n"
-"Language-Team: none\n"
+"Last-Translator: Daniel Nylander "
+"<yeagersthlm2@users.noreply.hosted.weblate.org>\n"
+"Language-Team: Swedish <https://hosted.weblate.org/projects/curvemole/plugin-"
+"ruby-fluorescence-pressure-monitor/sv/>\n"
+"PO-Revision-Date: 2026-12-28 11:49+0000\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 
 msgid "Pressure uncertainty excludes the instrument's wavelength calibration uncertainty."
 msgstr ""
+"Tryckosäkerheten omfattar inte osäkerheten i instrumentets "
+"våglängdskalibrering."
 
 msgid "Same as λ₀ — no conversion"
-msgstr ""
+msgstr "Samma som λ₀ – ingen konvertering"
 
 msgid "Vacuum, with λ₀ in air — convert R1 to air"
-msgstr ""
+msgstr "Vakuum, med λ₀ i luft – konvertera R1 till luft"
 
 msgid "1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
 msgstr ""
+"Endast anpassningens 1σ-osäkerhet. Osäkerhet i temperatur, "
+"våglängdskalibrering och tryckskala ingår inte. En fixerad bakgrund "
+"behandlas som exakt."
 
 msgid "sample temperature"
-msgstr ""
+msgstr "provtemperatur"
 
 msgid "reference temperature"
-msgstr ""
+msgstr "referenstemperatur"
 
 msgid "reference wavelength λ₀"
-msgstr ""
+msgstr "referensvåglängd λ₀"
 
 msgid "wavelength calibration"
-msgstr ""
+msgstr "våglängdskalibrering"
 
 msgid "Mao–Xu–Bell (1986) — up to 80 GPa"
-msgstr ""
+msgstr "Mao–Xu–Bell (1986) – upp till 80 GPa"
 
 msgid "The Mao–Xu–Bell scale is assessed as accurate within ±5% (Hemley et al., 2005); this is not a 1σ fit uncertainty."
 msgstr ""
+"Noggrannheten för skalan Mao–Xu–Bell bedöms ligga inom ±5 % (Hemley m.fl., "
+"2005). Detta är inte en 1σ-osäkerhet för anpassningen."
 
 msgid "IPPS Ruby2020 — room temperature, up to 150 GPa"
-msgstr ""
+msgstr "IPPS Ruby2020 – rumstemperatur, upp till 150 GPa"
 
 msgid "Ruby2020 reports a maximum pressure-scale uncertainty of ±2.5% from 0 to 150 GPa; this is not a 1σ fit uncertainty."
 msgstr ""
+"Ruby2020 anger en maximal osäkerhet i tryckskalan på ±2,5 % från 0 till 150 "
+"GPa. Detta är inte en 1σ-osäkerhet för anpassningen."
 
 msgid "Ragan et al. (1992) — cubic, 15–600 K"
-msgstr ""
+msgstr "Ragan m.fl. (1992) – kubisk, 15–600 K"
 
 msgid "Datchi et al. (2007) — piecewise, 15–600 K"
-msgstr ""
+msgstr "Datchi m.fl. (2007) – styckvis, 15–600 K"
 
 msgid "Datchi et al. (2007) — high-temperature cubic, 296–600 K"
-msgstr ""
+msgstr "Datchi m.fl. (2007) – kubisk vid hög temperatur, 296–600 K"
 
 #, python-brace-format
 msgid "Reference: λ₀ = {reference} nm at {temperature} K. X axis: {medium}."
-msgstr ""
+msgstr "Referens: λ₀ = {reference} nm vid {temperature} K. X-axel: {medium}."
 
 msgid "Fit uncertainty unavailable (fixed R1 or unavailable covariance). 1σ fit uncertainty only; excludes temperature, wavelength calibration and pressure-scale uncertainty. A fixed background is treated as exact."
 msgstr ""
+"Anpassningens osäkerhet är inte tillgänglig (R1 är fixerad eller kovarians "
+"saknas). Endast anpassningens 1σ-osäkerhet ingår. Osäkerhet i temperatur, "
+"våglängdskalibrering och tryckskala ingår inte. En fixerad bakgrund "
+"behandlas som exakt."
 
 msgid "Contiguous blocks of background residuals were resampled. Peak intensities were held fixed during each replica to avoid counting peak-fit noise twice."
 msgstr ""
+"Sammanhängande block av bakgrundsresidualer samplades om. Toppintensiteterna "
+"hölls fasta i varje replikat för att undvika att bruset från "
+"toppanpassningen räknades två gånger."
 
 msgid "Published accuracy applies within the pressure range and with the published scale coefficients."
 msgstr ""
+"Den publicerade noggrannheten gäller inom tryckintervallet och med de "
+"publicerade skalkoefficienterna."
 
 msgid "A current fit with an available R1 covariance is required. Check that R1 is free, refit the spectrum and press Recalculate."
 msgstr ""
+"En aktuell anpassning med tillgänglig kovarians för R1 krävs. Kontrollera "
+"att R1 är fri, anpassa spektrumet på nytt och välj Beräkna om."
 
 msgid "Full uncertainty requires the linear least-squares loss for the background refit."
 msgstr ""
+"Fullständig osäkerhetsberäkning kräver linjär minsta-kvadratförlust vid "
+"bakgrundens omanpassning."
 
 msgid "Combined uncertainty unavailable because a pressure-scale contribution is missing."
-msgstr ""
+msgstr "Kombinerad osäkerhet saknas eftersom bidraget från tryckskalan saknas."
 
 msgid "Ruby fluorescence pressure monitor — settings"
-msgstr ""
+msgstr "Övervakare för rubinfluorescensens tryck – inställningar"
 
 msgid "Measurement and fit"
-msgstr ""
+msgstr "Mätning och anpassning"
 
 msgid "Filename contains"
-msgstr ""
+msgstr "Filnamnet innehåller"
 
 msgid "Temperature correction"
-msgstr ""
+msgstr "Temperaturkorrigering"
 
 msgid "Pressure scale"
-msgstr ""
+msgstr "Tryckskala"
 
 msgid "Use the Mao–Xu–Bell λ₀ below for both scales"
-msgstr ""
+msgstr "Använd λ₀ för Mao–Xu–Bell nedan för båda skalorna"
 
 msgid "The X axis and λ₀ must be wavelengths in the same medium. The default λ₀ values agree with wavelengths in air. An axis in vacuum, used without conversion, adds about 0.5 GPa."
 msgstr ""
+"X-axeln och λ₀ måste ange våglängder i samma medium. Standardvärdena för λ₀ "
+"motsvarar våglängder i luft. Om en axel i vakuum används utan konvertering "
+"tillkommer cirka 0,5 GPa."
 
 msgid "X axis wavelengths"
-msgstr ""
+msgstr "Våglängder på X-axeln"
 
 msgid "Fix the background after its initial fit (otherwise refine with the peaks)"
 msgstr ""
+"Fixera bakgrunden efter den första anpassningen (anpassa annars vidare "
+"tillsammans med topparna)"
 
 msgid "A separately fitted line can be pulled by the peak tails or by a curved background. The result reports when refining it with the peaks would change the pressure."
 msgstr ""
+"En separat anpassad linje kan förskjutas av topparnas svansar eller av en "
+"krökt bakgrund. Resultatet visar när en gemensam anpassning med topparna "
+"skulle ändra trycket."
 
 msgid "Correct the fit uncertainty for correlated noise"
-msgstr ""
+msgstr "Korrigera anpassningens osäkerhet för korrelerat brus"
 
 msgid "Widens the 1σ fit uncertainty when neighbouring background points are correlated, for example by smoothing or by the detector's resolution. The pressure does not change."
 msgstr ""
+"Ökar anpassningens 1σ-osäkerhet när närliggande bakgrundspunkter är "
+"korrelerade, till exempel på grund av utjämning eller detektorns upplösning. "
+"Trycket ändras inte."
 
 msgid "λ₀ was measured with the same instrument (its calibration error mostly cancels)"
 msgstr ""
+"λ₀ mättes med samma instrument (dess kalibreringsfel tar till största delen "
+"ut varandra)"
 
 msgid "Calculate full pressure uncertainty"
-msgstr ""
+msgstr "Beräkna fullständig tryckosäkerhet"
 
 msgid "Combine fit, background and pressure-scale uncertainties with those entered above. Quantities left at 0 are not included."
 msgstr ""
+"Kombinera osäkerheterna för anpassning, bakgrund och tryckskala med dem som "
+"angetts ovan. Storheter som lämnats vid 0 ingår inte."
 
 msgid ""
 "η = 0: Gaussian; η = 1: Lorentzian. Default 0.5, fixed during fitting.\n"
@@ -130,464 +171,546 @@ msgid ""
 "is the Datchi (2007) reference; it is not derived from any imported spectrum.\n"
 "Shen et al. (2020) give the Ruby2020 λ₀ only as near 694.25 nm at ambient conditions, without a temperature."
 msgstr ""
+"η = 0: Gaussisk, η = 1: Lorentzisk. Standardvärdet 0,5 hålls fast vid "
+"anpassning.\n"
+"Ragan: 15–600 K. Styckvis Datchi: 15–50 K platå, 50–296 K kubisk, 296–600 K "
+"linjär.\n"
+"Datchis kubiska högtemperaturmodell: 296–600 K (källan sträcker sig till 900 "
+"K). Ingen termisk extrapolering.\n"
+"Båda temperaturerna måste ligga inom den valda modellens intervall. λ₀ = "
+"694,281 nm vid 296 K\n"
+"är referensen från Datchi (2007) och härleds inte från något importerat "
+"spektrum.\n"
+"Shen m.fl. (2020) anger endast Ruby2020:s λ₀ som nära 694,25 nm vid "
+"omgivningsförhållanden, utan temperaturangivelse."
 
 msgid "All coefficients (JSON)"
-msgstr ""
+msgstr "Alla koefficienter (JSON)"
 
 msgid "Wait for the fit to finish."
-msgstr ""
+msgstr "Vänta tills anpassningen är klar."
 
 msgid "The current model must contain exactly two enabled pseudo-Voigt peaks."
 msgstr ""
+"Den aktuella modellen måste innehålla exakt två aktiverade pseudo-Voigt-"
+"toppar."
 
 msgid "Ruby pressure uncertainty"
-msgstr ""
+msgstr "Osäkerhet i rubintrycket"
 
 msgid "Block length is capped within each uninterrupted background region. The combined 1σ uses the fit, background and published pressure-scale uncertainties, plus the temperature, λ₀ and wavelength-calibration uncertainties entered in “Calibration and fit settings…”. Those left at 0 are not included."
 msgstr ""
+"Blocklängden begränsas inom varje obrutet bakgrundsområde. Den kombinerade "
+"1σ-osäkerheten använder osäkerheterna för anpassning, bakgrund och "
+"publicerad tryckskala samt osäkerheterna för temperatur, λ₀ och "
+"våglängdskalibrering som angetts i ”Kalibrerings- och "
+"anpassningsinställningar…”. De som lämnats vid 0 ingår inte."
 
 msgid "No ruby analysis is available."
-msgstr ""
+msgstr "Ingen rubinanalys är tillgänglig."
 
 msgid "Ruby fluorescence: monitor — temperature / Start / Stop"
-msgstr ""
+msgstr "Rubinfluorescens: övervakning – temperatur / Starta / Stoppa"
 
 msgid "Ruby fluorescence: temperature and settings"
-msgstr ""
+msgstr "Rubinfluorescens: temperatur och inställningar"
 
 msgid "Ruby fluorescence: results and references"
-msgstr ""
+msgstr "Rubinfluorescens: resultat och referenser"
 
 msgid "Ruby fluorescence: export pressures as CSV"
-msgstr ""
+msgstr "Rubinfluorescens: exportera tryck som CSV"
 
 msgid "Ruby fluorescence: doublet → pressure"
-msgstr ""
+msgstr "Rubinfluorescens: dublett → tryck"
 
 msgid "Uncertainty settings must be a mapping."
-msgstr ""
+msgstr "Inställningarna för osäkerhet måste vara en nyckel–värde-struktur."
 
 msgid "Invalid Ruby uncertainty settings."
-msgstr ""
+msgstr "Ogiltiga inställningar för rubinosäkerhet."
 
 msgid "Parameters must be finite numbers."
-msgstr ""
+msgstr "Parametrarna måste vara ändliga tal."
 
 msgid "Unknown temperature correction."
-msgstr ""
+msgstr "Okänd temperaturkorrigering."
 
 msgid "Unknown pressure scale."
-msgstr ""
+msgstr "Okänd tryckskala."
 
 msgid "Standard uncertainties cannot be negative."
-msgstr ""
+msgstr "Standardosäkerheter får inte vara negativa."
 
 msgid "The correlated-noise correction must be on or off."
-msgstr ""
+msgstr "Korrigeringen för korrelerat brus måste vara på eller av."
 
 msgid "The same-instrument option must be on or off."
-msgstr ""
+msgstr "Alternativet för samma instrument måste vara på eller av."
 
 msgid "Unknown wavelength medium of the X axis."
-msgstr ""
+msgstr "Okänt våglängdsmedium för X-axeln."
 
 msgid "The shared reference must be on or off."
-msgstr ""
+msgstr "Den gemensamma referensen måste vara på eller av."
 
 msgid "Full pressure uncertainty must be on or off."
-msgstr ""
+msgstr "Fullständig tryckosäkerhet måste vara på eller av."
 
 msgid "Require 0 ≤ eta ≤ 1 and positive, ordered width limits."
-msgstr ""
+msgstr "Kräver 0 ≤ eta ≤ 1 samt positiva, ordnade breddgränser."
 
 msgid "Invalid search or peak-separation range."
-msgstr ""
+msgstr "Ogiltigt sök- eller toppseparationsintervall."
 
 msgid "Pressure-scale coefficients and reference wavelengths must be positive."
-msgstr ""
+msgstr "Tryckskalans koefficienter och referensvåglängder måste vara positiva."
 
 msgid "Invalid peak-detection/background parameters."
-msgstr ""
+msgstr "Ogiltiga parametrar för toppdetektering eller bakgrund."
 
 msgid "Sample and reference temperatures must be between 15 and 600 K."
-msgstr ""
+msgstr "Prov- och referenstemperaturerna måste ligga mellan 15 och 600 K."
 
 #, python-brace-format
 msgid "{model}: {temperature} K is outside the supported range; extrapolation is disabled."
 msgstr ""
+"{model}: {temperature} K ligger utanför intervallet som stöds. Extrapolering "
+"är avstängd."
 
 msgid "Invalid temperature-corrected peak center."
-msgstr ""
+msgstr "Ogiltigt temperaturkorrigerat toppcentrum."
 
 msgid "Combined uncertainty unavailable"
-msgstr ""
+msgstr "Kombinerad osäkerhet saknas"
 
 msgid "Negative pressure: check the reference and temperature."
-msgstr ""
+msgstr "Negativt tryck. Kontrollera referensen och temperaturen."
 
 msgid "Above 20 GPa: pressure/temperature shift separability is not guaranteed; cross terms may matter."
 msgstr ""
+"Över 20 GPa är det inte säkert att tryck- och temperaturförskjutningarna kan "
+"separeras. Korstermer kan ha betydelse."
 
 msgid "Peaks strongly overlap: verify their identification and the R1 center."
 msgstr ""
+"Topparna överlappar kraftigt. Kontrollera deras identifiering och R1:s "
+"centrum."
 
 msgid "Background bootstrap requires the additive ruby model with a single linear background."
 msgstr ""
+"Bakgrundsbootstrap kräver den additiva rubinmodellen med en enda linjär "
+"bakgrund."
 
 msgid "Background bootstrap requires a fit without links to other spectra."
-msgstr ""
+msgstr "Bakgrundsbootstrap kräver en anpassning utan länkar till andra spektra."
 
 msgid "Background bootstrap requires working data without unknown preprocessing correlations and symmetric Y errors if weighted."
 msgstr ""
+"Bakgrundsbootstrap kräver arbetsdata utan okända korrelationer från "
+"förbearbetning och symmetriska Y-fel om data viktas."
 
 msgid "This acquisition has no recorded background region."
-msgstr ""
+msgstr "Mätningen saknar ett registrerat bakgrundsområde."
 
 msgid "Fewer than eight usable background points outside the current peak fit."
 msgstr ""
+"Färre än åtta användbara bakgrundspunkter utanför den aktuella "
+"toppanpassningen."
 
 msgid "There are too few contiguous background points for block resampling."
-msgstr ""
+msgstr "Det finns för få sammanhängande bakgrundspunkter för blockomsampling."
 
 msgid "The background line cannot be identified from its available points."
-msgstr ""
+msgstr "Bakgrundslinjen kan inte bestämmas från de tillgängliga punkterna."
 
 msgid "The line is fitted with the peaks, so its uncertainty is already included in fit covariance."
 msgstr ""
+"Linjen anpassas med topparna, så dess osäkerhet ingår redan i anpassningens "
+"kovarians."
 
 #, python-brace-format
 msgid "Background bootstrap fits: {completed} of {requested} succeeded ({required} required)."
 msgstr ""
+"Bakgrundsanpassningar med bootstrap: {completed} av {requested} lyckades ("
+"{required} krävs)."
 
 #, python-brace-format
 msgid "Published ±{percent} accuracy treated as a rectangular Type B bound to estimate a standard uncertainty."
 msgstr ""
+"Den publicerade noggrannheten ±{percent} behandlas som en rektangulär typ B-"
+"gräns för att uppskatta en standardosäkerhet."
 
 msgid "Fit, background and pressure-scale standard uncertainties combined in quadrature assuming independent contributions. Temperature and reference wavelength uncertainties are excluded."
 msgstr ""
+"Standardosäkerheterna för anpassning, bakgrund och tryckskala kombineras i "
+"kvadratur under antagandet att bidragen är oberoende. Osäkerheter i "
+"temperatur och referensvåglängd ingår inte."
 
 msgid "Pressure uncertainty includes the wavelength calibration uncertainty entered in the settings."
 msgstr ""
+"Tryckosäkerheten omfattar osäkerheten i våglängdskalibreringen som angetts i "
+"inställningarna."
 
 #, python-brace-format
 msgid "The X axis is in {unit}: convert it to wavelength in nm first."
-msgstr ""
+msgstr "X-axeln är i {unit}. Konvertera den först till våglängd i nm."
 
 msgid "The wavelength axis must be increasing and expressed in nm."
-msgstr ""
+msgstr "Våglängdsaxeln måste vara stigande och uttryckas i nm."
 
 msgid "Fewer than 30 valid points in the wavelength search range."
-msgstr ""
+msgstr "Färre än 30 giltiga punkter i våglängdens sökintervall."
 
 msgid "Doublet unresolved or not detected: check the search range, separation limits and spectrum."
 msgstr ""
+"Dublettens toppar kunde inte separeras eller hittas. Kontrollera "
+"sökintervallet, separationsgränserna och spektrumet."
 
 msgid "Insufficient background points: increase the region margin or reduce peak exclusion."
 msgstr ""
+"För få bakgrundspunkter. Öka områdets marginal eller minska uteslutningen "
+"kring topparna."
 
 #, python-brace-format
 msgid "Doublet fit did not converge: {message}"
-msgstr ""
+msgstr "Anpassningen av dubletten konvergerade inte: {message}"
 
 msgid "Invalid R2/R1 peak order."
-msgstr ""
+msgstr "Ogiltig ordning för R2/R1-topparna."
 
 msgid "Sample temperature [K]"
-msgstr ""
+msgstr "Provtemperatur [K]"
 
 msgid "Reference temperature [K]"
-msgstr ""
+msgstr "Referenstemperatur [K]"
 
 msgid "R1 at ambient pressure [nm]"
-msgstr ""
+msgstr "R1 vid omgivningstryck [nm]"
 
 msgid "Mao–Xu–Bell: A [GPa]"
-msgstr ""
+msgstr "Mao–Xu–Bell: A [GPa]"
 
 msgid "Mao–Xu–Bell: B"
-msgstr ""
+msgstr "Mao–Xu–Bell: B"
 
 msgid "Ruby2020: R1 at ambient pressure [nm]"
-msgstr ""
+msgstr "Ruby2020: R1 vid omgivningstryck [nm]"
 
 msgid "Ruby2020: A [GPa]"
-msgstr ""
+msgstr "Ruby2020: A [GPa]"
 
 msgid "Ruby2020: B"
-msgstr ""
+msgstr "Ruby2020: B"
 
 msgid "FIXED shape η (0 = Gaussian; 1 = Lorentzian)"
-msgstr ""
+msgstr "FIXERAD form η (0 = Gaussisk, 1 = Lorentzisk)"
 
 msgid "Minimum FWHM [nm] — FREE width"
-msgstr ""
+msgstr "Minsta FWHM [nm] – FRI bredd"
 
 msgid "Maximum FWHM [nm]"
-msgstr ""
+msgstr "Största FWHM [nm]"
 
 msgid "Search from [nm]"
-msgstr ""
+msgstr "Sök från [nm]"
 
 msgid "Search to [nm]"
-msgstr ""
+msgstr "Sök till [nm]"
 
 msgid "Minimum R1−R2 separation [nm]"
-msgstr ""
+msgstr "Minsta separation R1−R2 [nm]"
 
 msgid "Maximum R1−R2 separation [nm]"
-msgstr ""
+msgstr "Största separation R1−R2 [nm]"
 
 msgid "Background exclusion: ± N × FWHM"
-msgstr ""
+msgstr "Uteslutning av bakgrund: ± N × FWHM"
 
 msgid "Outer doublet margin [nm]"
-msgstr ""
+msgstr "Yttre dublettmarginal [nm]"
 
 msgid "1σ of the sample temperature [K]"
-msgstr ""
+msgstr "1σ för provtemperaturen [K]"
 
 msgid "1σ of the reference temperature [K]"
-msgstr ""
+msgstr "1σ för referenstemperaturen [K]"
 
 msgid "1σ of the reference wavelength λ₀ [nm]"
-msgstr ""
+msgstr "1σ för referensvåglängden λ₀ [nm]"
 
 msgid "1σ of the wavelength calibration [nm]"
-msgstr ""
+msgstr "1σ för våglängdskalibreringen [nm]"
 
 msgid "Bootstrap replicas"
-msgstr ""
+msgstr "Bootstrap-replikat"
 
 msgid "Block length (samples)"
-msgstr ""
+msgstr "Blocklängd (sampel)"
 
 msgid "Automatic"
-msgstr ""
+msgstr "Automatisk"
 
 msgid "Random seed"
-msgstr ""
+msgstr "Slumpfrö"
 
 msgid "Minimum successful replicas (%)"
-msgstr ""
+msgstr "Minsta andel lyckade replikat (%)"
 
 msgid "Maximum evaluations per refit"
-msgstr ""
+msgstr "Högsta antal utvärderingar per omanpassning"
 
 msgid "Use original fit limit"
-msgstr ""
+msgstr "Använd ursprunglig anpassningsgräns"
 
 msgid "Update CurveMole to a version with plugin panel services."
-msgstr ""
+msgstr "Uppdatera CurveMole till en version med tjänster för instickspanelen."
 
 msgid "Requires CurveMole with File > Automatic folder import. See the plugin README."
 msgstr ""
+"Kräver CurveMole med Fil > Automatisk mappimport. Se insticksmodulens README."
 
 msgid "Two pseudo-Voigt peaks with free FWHM and fixed eta; background and selectable temperature-corrected ruby pressure scale."
 msgstr ""
+"Två pseudo-Voigt-toppar med fri FWHM och fixerad eta, bakgrund och valbar "
+"temperaturkorrigerad tryckskala för rubin."
 
 #, python-brace-format
 msgid "{key}: require four finite coefficients, from constant to cubic."
 msgstr ""
+"{key}: fyra ändliga koefficienter krävs, från konstant till kubisk term."
 
 msgid "Nonpositive thermal wavenumber."
-msgstr ""
+msgstr "Icke-positivt termiskt vågtal."
 
 #, python-brace-format
 msgid "Above {limit} GPa: extrapolating the {scale} pressure scale."
-msgstr ""
+msgstr "Över {limit} GPa: tryckskalan {scale} extrapoleras."
 
 msgid "Below 50 K the Ragan cubic turns back (up to 0.025 nm, about 0.07 GPa)."
 msgstr ""
+"Under 50 K vänder Ragans kubiska kurva tillbaka (upp till 0.025 nm, cirka "
+"0,07 GPa)."
 
 msgid "The Datchi correction jumps by 0.0095 nm (about 0.03 GPa) at 50 K."
-msgstr ""
+msgstr "Datchis korrigering hoppar med 0,0095 nm (cirka 0,03 GPa) vid 50 K."
 
 #, python-brace-format
 msgid "Background bootstrap unavailable. {reason}"
-msgstr ""
+msgstr "Bakgrundsbootstrap är inte tillgänglig. {reason}"
 
 msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions."
 msgstr ""
+"Osäkerheterna för anpassning, bakgrund och tryckskala samt de angivna "
+"osäkerheterna kombineras i kvadratur under antagandet att bidragen är "
+"oberoende."
 
 msgid "Background fit did not converge."
-msgstr ""
+msgstr "Bakgrundsanpassningen konvergerade inte."
 
 msgid "unknown — not included"
-msgstr ""
+msgstr "okänd – ingår inte"
 
 msgid "Used by “Calculate full pressure uncertainty”. Leave it at 0 if unknown: the result then states that this contribution is not included."
 msgstr ""
+"Används av ”Beräkna fullständig tryckosäkerhet”. Lämna värdet vid 0 om det "
+"är okänt. Resultatet anger då att bidraget inte ingår."
 
 #, python-brace-format
 msgid "λ₀ in use: {reference} nm at {temperature} K."
-msgstr ""
+msgstr "λ₀ som används: {reference} nm vid {temperature} K."
 
 msgid "Sample temperature"
-msgstr ""
+msgstr "Provtemperatur"
 
 msgid "Apply to the selected ruby and to new acquisitions. Temperature, λ₀ and wavelength-calibration uncertainties count only if entered in the settings."
 msgstr ""
+"Tillämpa på det valda rubinspektrumet och nya mätningar. Osäkerheter i "
+"temperatur, λ₀ och våglängdskalibrering räknas bara med om de anges i "
+"inställningarna."
 
 msgid "Configure uncertainty"
-msgstr ""
+msgstr "Konfigurera osäkerhet"
 
 msgid "Recalculate"
-msgstr ""
+msgstr "Beräkna om"
 
 msgid "Calibration and fit settings…"
-msgstr ""
+msgstr "Kalibrerings- och anpassningsinställningar…"
 
 msgid "Choose folder…"
-msgstr ""
+msgstr "Välj mapp…"
 
 msgid "Acquisition folder"
-msgstr ""
+msgstr "Mätmapp"
 
 msgid "Also import existing matching files"
-msgstr ""
+msgstr "Importera även befintliga matchande filer"
 
 msgid "Show new spectra automatically"
-msgstr ""
+msgstr "Visa nya spektra automatiskt"
 
 msgid "Start"
-msgstr ""
+msgstr "Starta"
 
 msgid "Stop"
-msgstr ""
+msgstr "Stoppa"
 
 msgid "Edit this spectrum, run Fit if needed, then Recalculate. Monitoring continues."
 msgstr ""
+"Redigera spektrumet, kör Anpassa vid behov och välj sedan Beräkna om. "
+"Övervakningen fortsätter."
 
 #, python-brace-format
 msgid "Pressure: {value} ± ? GPa (calculating uncertainty…)"
-msgstr ""
+msgstr "Tryck: {value} ± ? GPa (beräknar osäkerhet…)"
 
 #, python-brace-format
 msgid "Scale: ±{percent} maximum"
-msgstr ""
+msgstr "Skala: högst ±{percent}"
 
 #, python-brace-format
 msgid "The separately fitted background may bias this result: with the line refined together with the peaks, P = {free} GPa instead of {current} GPa. Check the background, or turn off “Fix the background” in the settings."
 msgstr ""
+"Den separat anpassade bakgrunden kan påverka resultatet: om linjen anpassas "
+"tillsammans med topparna blir P = {free} GPa i stället för {current} GPa. "
+"Kontrollera bakgrunden eller stäng av ”Fixera bakgrunden” i inställningarna."
 
 #, python-brace-format
 msgid "Fit, background, pressure-scale and entered uncertainties combined in quadrature assuming independent contributions. Not entered and not included: {missing}."
 msgstr ""
+"Osäkerheterna för anpassning, bakgrund och tryckskala samt de angivna "
+"osäkerheterna kombineras i kvadratur under antagandet att bidragen är "
+"oberoende. Inte angivna och därför inte inkluderade: {missing}."
 
 msgid "Configuration"
-msgstr ""
+msgstr "Konfiguration"
 
 msgid "Invalid configuration"
-msgstr ""
+msgstr "Ogiltig konfiguration"
 
 msgid "Current model has not been refitted; fit uncertainty unavailable."
 msgstr ""
+"Den aktuella modellen har inte anpassats på nytt. Anpassningens osäkerhet "
+"saknas."
 
 msgid "No ruby pressure is available."
-msgstr ""
+msgstr "Inget rubintryck är tillgängligt."
 
 msgid "Choose acquisition folder"
-msgstr ""
+msgstr "Välj mätmapp"
 
 msgid "Select a ruby spectrum first."
-msgstr ""
+msgstr "Välj ett rubinspektrum först."
 
 #, python-brace-format
 msgid "Pressure: {value} ± {uncertainty} GPa (combined 1σ)"
-msgstr ""
+msgstr "Tryck: {value} ± {uncertainty} GPa (kombinerad 1σ)"
 
 #, python-brace-format
 msgid "{peak}: {parameter} is at its bound; review the fit."
-msgstr ""
+msgstr "{peak}: {parameter} ligger vid sin gräns. Granska anpassningen."
 
 #, python-brace-format
 msgid "Neighbouring background residuals are correlated: the 1σ fit uncertainty was multiplied by {factor}."
 msgstr ""
+"Närliggande bakgrundsresidualer är korrelerade. Anpassningens 1σ-osäkerhet "
+"multiplicerades med {factor}."
 
 #, python-brace-format
 msgid "Neighbouring background residuals are correlated (lag-1 r = {r}): the 1σ fit uncertainty, which assumes independent noise, may be about {factor} times too small. The settings offer a correction."
 msgstr ""
+"Närliggande bakgrundsresidualer är korrelerade (r vid förskjutning 1 = {r}). "
+"Anpassningens 1σ-osäkerhet, som förutsätter oberoende brus, kan vara ungefär "
+"{factor} gånger för liten. En korrigering finns i inställningarna."
 
 #, python-brace-format
 msgid "File ignored: filename does not contain {text}. Set the same filename filter in the File menu."
 msgstr ""
+"Filen ignorerades eftersom filnamnet inte innehåller {text}. Ange samma "
+"filnamnsfilter i menyn Fil."
 
 #, python-brace-format
 msgid "{spectrum}: R1 = {r1} nm | {result}"
-msgstr ""
+msgstr "{spectrum}: R1 = {r1} nm | {result}"
 
 msgid "Ruby fluorescence monitor"
-msgstr ""
+msgstr "Övervakare för rubinfluorescens"
 
 msgid "Running — new spectra are fitted automatically"
-msgstr ""
+msgstr "Körs – nya spektra anpassas automatiskt"
 
 msgid "Calculating uncertainty…"
-msgstr ""
+msgstr "Beräknar osäkerhet…"
 
 msgid "No ruby spectrum selected"
-msgstr ""
+msgstr "Inget rubinspektrum valt"
 
 msgid "⚠ Settings, fit or masks changed. Saved pressure needs recalculation."
 msgstr ""
+"⚠ Inställningar, anpassning eller masker har ändrats. Det sparade trycket "
+"behöver beräknas om."
 
 msgid "Pressure unavailable"
-msgstr ""
+msgstr "Tryck saknas"
 
 #, python-brace-format
 msgid "Fit only: {uncertainty} GPa (1σ)"
-msgstr ""
+msgstr "Endast anpassning: {uncertainty} GPa (1σ)"
 
 #, python-brace-format
 msgid "Pressure: {value} GPa (fit uncertainty unavailable)"
-msgstr ""
+msgstr "Tryck: {value} GPa (anpassningens osäkerhet saknas)"
 
 #, python-brace-format
 msgid "Pressure: {value} ± {uncertainty} GPa (1σ, fit only)"
-msgstr ""
+msgstr "Tryck: {value} ± {uncertainty} GPa (1σ, endast anpassning)"
 
 #, python-brace-format
 msgid "{spectrum}: analysis failed — {reason}"
-msgstr ""
+msgstr "{spectrum}: analysen misslyckades – {reason}"
 
 #, python-brace-format
 msgid "⚠ The two scales have different λ₀: this alone changes the pressure by about {effect} GPa when you switch scale. Best: measure λ₀ on a ruby at ambient pressure with the same instrument."
 msgstr ""
+"⚠ De två skalorna har olika λ₀. Enbart detta ändrar trycket med cirka "
+"{effect} GPa när du byter skala. Mät helst λ₀ på en rubin vid "
+"omgivningstryck med samma instrument."
 
 #, python-brace-format
 msgid "New acquisitions use: T = {temperature} K; {scale}."
-msgstr ""
+msgstr "Nya mätningar använder: T = {temperature} K, {scale}."
 
 msgid "Another automatic import is running"
-msgstr ""
+msgstr "En annan automatisk import pågår"
 
 #, python-brace-format
 msgid "Last calculation: T = {temperature} K; R1 = {r1} nm."
-msgstr ""
+msgstr "Senaste beräkningen: T = {temperature} K, R1 = {r1} nm."
 
 msgid "Stopping — waiting for the worker"
-msgstr ""
+msgstr "Stoppar – väntar på arbetstråden"
 
 msgid "Stopped"
-msgstr ""
+msgstr "Stoppad"
 
 msgid "Select an imported ruby spectrum."
-msgstr ""
+msgstr "Välj ett importerat rubinspektrum."
 
 #, python-brace-format
 msgid "Background block bootstrap: {completed}/{requested} replica completed"
 msgid_plural "Background block bootstrap: {completed}/{requested} replicas completed"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Bakgrundsbootstrap i block: {completed}/{requested} replikat slutfört"
+msgstr[1] "Bakgrundsbootstrap i block: {completed}/{requested} replikat slutförda"
 
 #, python-brace-format
 msgid "Background 1σ = {uncertainty} GPa"
-msgstr ""
+msgstr "Bakgrund 1σ = {uncertainty} GPa"
 
 #, python-brace-format
 msgid "Pressure scale 1σ = {uncertainty} GPa"
-msgstr ""
+msgstr "Tryckskala 1σ = {uncertainty} GPa"
 
 #, python-brace-format
 msgid "{quantity}: 1σ = {uncertainty} GPa"
-msgstr ""
+msgstr "{quantity}: 1σ = {uncertainty} GPa"
