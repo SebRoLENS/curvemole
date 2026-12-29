@@ -8,7 +8,7 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 <!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
 ### Changed
 
-- Updated translations. ([`ed901419`](https://github.com/SebRoLENS/curvemole/commit/ed90141934a2eadf059790259f76ae0a821c2965))
+- Updated translations. ([`a35551b6`](https://github.com/SebRoLENS/curvemole/commit/a35551b652f830d0eadd64389f7744f6c164efc9))
 <!-- END AUTOMATED CHANGES -->
 
 ## [1.7.2] - 2026-12-27
