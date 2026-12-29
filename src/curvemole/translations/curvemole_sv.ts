@@ -5,11 +5,11 @@
     <name>CurveMole</name>
     <message>
         <source>Mask</source>
-        <translation>Mask</translation>
+        <translation>Maskera</translation>
     </message>
     <message>
         <source>View unmasked</source>
-        <translation>Visa omaskerade punkter</translation>
+        <translation>Visa omaskerade data</translation>
     </message>
     <message>
         <source>Run automation</source>
@@ -1866,7 +1866,7 @@ Are you sure? This will also unload all data in this series from the project. Th
     </message>
     <message>
         <source>Import positive Y error magnitudes: y − error − to y + error +, at the confidence level declared below.</source>
-        <translation>Importera positiva storlekar för Y-felen: från y − fel − till y + fel +, vid konfidensnivån nedan.</translation>
+        <translation>Importera positiva Y-felstorlekar: från y − fel − till y + fel +, vid den konfidensnivå som anges nedan.</translation>
     </message>
     <message>
         <source>Y error +</source>
@@ -2318,7 +2318,7 @@ Vill du lita på och köra insticksmodulen nu?</translation>
     </message>
     <message>
         <source>Reopen the interruption message while the sequential fit is paused. This button disappears when the sequence finishes or is terminated.</source>
-        <translation>Öppna avbrottsmeddelandet igen när den sekventiella anpassningen är pausad. Knappen försvinner när följden är klar eller avslutad.</translation>
+        <translation>Öppna avbrottsmeddelandet igen när den sekventiella anpassningen är pausad. Knappen försvinner när sekvensen slutförs eller avbryts.</translation>
     </message>
     <message>
         <source>Activate the corrected source spectrum first.</source>
@@ -3282,7 +3282,7 @@ Anpassa vyn till alla experimentdata, inklusive maskerade områden.</translation
     <message>
         <source>View unmasked
 Frame only unmasked experimental data.</source>
-        <translation>Visa omaskerade punkter
+        <translation>Visa omaskerade data
 Anpassa vyn till enbart omaskerade experimentdata.</translation>
     </message>
     <message>
@@ -5863,7 +5863,7 @@ Kryssruta: ta med funktionen i modellen och anpassningen. Avmarkera för att ute
     </message>
     <message>
         <source>Automatic samples a common noise scale factor when the fit estimated the noise level from its residuals, and uses the errors as given when they are calibrated.</source>
-        <translation>Automatiskt samplar en gemensam brusfaktor när anpassningen skattade brusnivån från residualerna och använder de angivna felen när de är kalibrerade.</translation>
+        <translation>Läget Automatiskt samplar en gemensam skalningsfaktor för brus när brusnivån har skattats från anpassningens residualer. Kalibrerade fel används som de anges.</translation>
     </message>
     <message>
         <source>Classical (measured X)</source>
@@ -6102,7 +6102,7 @@ Kryssruta: ta med funktionen i modellen och anpassningen. Avmarkera för att ute
     </message>
     <message>
         <source>Add inserts a named reference to the exact parameter you selected. Use +, -, *, /, ** and parentheses. You can also type Function.parameter; new names use the selected source spectrum. Use ${Function name.parameter} for names with spaces. Recognized references keep their source when the selectors change.</source>
-        <translation>Lägg till infogar en namngiven referens till exakt den parameter du valt. Använd +, -, *, /, ** och parenteser. Du kan också skriva Funktion.parameter. Nya namn använder valt källspektrum. Använd ${Function name.parameter} för namn med blanksteg. Identifierade referenser behåller sin källa när väljarna ändras.</translation>
+        <translation>Knappen Lägg till infogar en namngiven referens till exakt den parameter du valt. Använd +, -, *, /, ** och parenteser. Du kan också skriva Function.parameter. Nya namn använder det valda källspektrumet. Använd ${Function name.parameter} för namn med blanksteg. Identifierade referenser behåller sin källa när väljarna ändras.</translation>
     </message>
     <message>
         <source>Remove link / constraint</source>
@@ -7632,7 +7632,7 @@ Originalprojektet skrivs inte över. Bestäm senare behåller förslaget till n�
     </message>
     <message>
         <source>Check this function to ignore its parameter changes when deciding whether the sequential refinement should pause. Copy exclusions are configured separately.</source>
-        <translation>Markera funktionen för att ignorera dess parameterändringar när den sekventiella förfiningen ska bedömas för paus. Undantag från kopiering ställs in separat.</translation>
+        <translation>Markera den här funktionen för att bortse från dess parameterändringar när programmet avgör om den sekventiella förfiningen ska pausas. Undantag från kopiering ställs in separat.</translation>
     </message>
     <message>
         <source>Preserve parameter bounds</source>
