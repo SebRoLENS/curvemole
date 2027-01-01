@@ -394,7 +394,7 @@ def test_sitemap_lists_the_public_pages_and_robots_advertises_it(website, tmp_pa
         archive_url = 'https://sebrolens.github.io/curvemole/news-archive-beta-1-1.html'
         # Assembly also generates the localized core pages before the deploy
         # snapshot tests run; emulate that snapshot here.
-        for locale in ('es', 'fr', 'it', 'zh_Hans'):
+        for locale in sorted(d.name for d in (ROOT / 'website/locale').iterdir() if (d / 'LC_MESSAGES/website.po').exists()):
             (dist / locale).mkdir(exist_ok=True)
             for name in (
                 'index.html',
@@ -422,7 +422,7 @@ def test_sitemap_lists_the_public_pages_and_robots_advertises_it(website, tmp_pa
     expected.update(path.name for path in dist.glob('news-archive-*.html'))
     # A clean checkout has no localized pages; an assembled snapshot has
     # exactly the core pages for each generated locale.
-    for locale in ('es', 'fr', 'it', 'zh_Hans'):
+    for locale in sorted(d.name for d in (ROOT / 'website/locale').iterdir() if (d / 'LC_MESSAGES/website.po').exists()):
         if (dist / locale).is_dir():
             expected.update(
                 f'{locale}/{name}'

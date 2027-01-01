@@ -32,12 +32,77 @@ PAGES = (
     "privacy.html",
     "quick-start.html",
 )
-LANGUAGES = {
-    "it": ("Italiano", "it", "nplurals=2; plural=(n != 1);"),
-    "fr": ("Français", "fr", "nplurals=2; plural=(n > 1);"),
-    "es": ("Español", "es", "nplurals=2; plural=(n != 1);"),
-    "zh_Hans": ("简体中文", "zh-Hans", "nplurals=1; plural=0;"),
+# Display names (endonyms) for languages whose catalog header does not carry
+# one.  This is only a label table: which languages exist is discovered from
+# the catalogs in ``website/locale`` (see ``discover_languages``), so a new
+# language added on Weblate is included automatically, with its catalog's
+# Language-Team name as the label when no endonym is listed here.
+LANGUAGE_LABELS = {
+    "it": "Italiano",
+    "fr": "Français",
+    "es": "Español",
+    "sv": "Svenska",
+    "zh_Hans": "简体中文",
 }
+# Established display order; newly discovered languages follow alphabetically.
+_LANGUAGE_ORDER = ("it", "fr", "es", "zh_Hans")
+_DEFAULT_PLURAL = "nplurals=2; plural=(n != 1);"
+
+
+def _catalog_header(path: Path) -> dict[str, str]:
+    """Return the PO header fields of a catalog (empty when unreadable)."""
+    if not path.exists():
+        return {}
+    header: dict[str, str] = {}
+    in_header = False
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line == 'msgid ""':
+            in_header = True
+            continue
+        if in_header and line.startswith('"'):
+            try:
+                field = ast.literal_eval(line)
+            except (SyntaxError, ValueError):
+                continue
+            name, separator, value = field.partition(":")
+            if separator:
+                header[name.strip()] = value.strip()
+        elif in_header and line and not line.startswith("msgstr"):
+            break
+    return header
+
+
+def discover_languages(locale: Path = LOCALE) -> dict[str, tuple[str, str, str]]:
+    """Map every website catalog in ``locale`` to (label, html lang, plural).
+
+    A language exists exactly when Weblate has created
+    ``<language>/LC_MESSAGES/website.po``; no registry entry is needed.
+    The label is the endonym from ``LANGUAGE_LABELS`` when known, else the
+    catalog's Language-Team name, else the language code.  The HTML lang tag
+    is the code with ``_`` replaced by ``-`` (``zh_Hans`` -> ``zh-Hans``)
+    and the plural rule comes from the catalog header.
+    """
+    codes = sorted(
+        path.parent.parent.name
+        for path in locale.glob("*/LC_MESSAGES/website.po")
+    )
+    codes.sort(key=lambda code: (_LANGUAGE_ORDER.index(code)
+                                 if code in _LANGUAGE_ORDER else len(_LANGUAGE_ORDER),
+                                 code))
+    languages = {}
+    for code in codes:
+        header = _catalog_header(locale / code / "LC_MESSAGES" / "website.po")
+        team = header.get("Language-Team", "").split("<")[0].strip()
+        label = LANGUAGE_LABELS.get(code) or team or code
+        plural = header.get("Plural-Forms") or _DEFAULT_PLURAL
+        if not plural.endswith(";"):
+            plural += ";"
+        languages[code] = (label, code.replace("_", "-"), plural)
+    return languages
+
+
+LANGUAGES = discover_languages()
 BASE_URL = "https://sebrolens.github.io/curvemole/"
 BLOCK_TAGS = {
     "blockquote", "button", "figcaption", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -327,7 +392,8 @@ def _po_string(value: str) -> str:
 
 
 def write_catalog(path: Path, catalog: dict[str, set[str]], translations: dict[str, str],
-                  language: str | None) -> None:
+                  language: str | None,
+                  languages: dict[str, tuple[str, str, str]] | None = None) -> None:
     if language is None:
         header = [
             "Project-Id-Version: CurveMole website\n",
@@ -347,12 +413,12 @@ def write_catalog(path: Path, catalog: dict[str, set[str]], translations: dict[s
             "POT-Creation-Date: 2026-12-20 00:00+0000\n",
             "PO-Revision-Date: 2026-12-20 00:00+0000\n",
             "Last-Translator: Weblate\n",
-            f"Language-Team: {LANGUAGES[language][0]}\n",
+            f"Language-Team: {(languages or LANGUAGES)[language][0]}\n",
             f"Language: {language}\n",
             "MIME-Version: 1.0\n",
             "Content-Type: text/plain; charset=UTF-8\n",
             "Content-Transfer-Encoding: 8bit\n",
-            f"Plural-Forms: {LANGUAGES[language][2]}\n",
+            f"Plural-Forms: {(languages or LANGUAGES)[language][2]}\n",
         ]
     lines = [
         "# CurveMole website translations.",
@@ -404,17 +470,18 @@ def read_catalog(path: Path) -> dict[str, str]:
 
 def update_catalogs(dist: Path = DIST, locale: Path = LOCALE, check: bool = False) -> int:
     catalog = collect(dist)
+    languages = discover_languages(locale)
     targets = [(locale / "website.pot", None)]
     targets.extend(
         (locale / language / "LC_MESSAGES" / "website.po", language)
-        for language in LANGUAGES
+        for language in languages
     )
     stale = []
     for path, language in targets:
         translations = read_catalog(path) if language else {}
         # Render to a sibling temporary file so --check never rewrites sources.
         temporary = path.with_suffix(path.suffix + ".tmp")
-        write_catalog(temporary, catalog, translations, language)
+        write_catalog(temporary, catalog, translations, language, languages)
         rendered = temporary.read_text(encoding="utf-8")
         temporary.unlink()
         # Weblate may reformat PO files and update headers; catalogs are
@@ -428,7 +495,7 @@ def update_catalogs(dist: Path = DIST, locale: Path = LOCALE, check: bool = Fals
     if check and stale:
         print("Website translation catalogs are stale:", *stale, sep="\n", file=sys.stderr)
         return 1
-    print(f"Website catalog: {len(catalog)} strings, {len(LANGUAGES)} languages")
+    print(f"Website catalog: {len(catalog)} strings, {len(languages)} languages")
     return 0
 
 
@@ -437,21 +504,21 @@ def _page_url(language: str | None, page: str) -> str:
     return BASE_URL + prefix + ("" if page == "index.html" else page)
 
 
-def _hreflang(page: str) -> str:
+def _hreflang(page: str, languages: dict | None = None) -> str:
     links = [f'<link rel="alternate" hreflang="en" href="{_page_url(None, page)}"/>']
     links.extend(
         f'<link rel="alternate" hreflang="{html_lang}" href="{_page_url(language, page)}"/>'
-        for language, (_label, html_lang, _plural) in LANGUAGES.items()
+        for language, (_label, html_lang, _plural) in (languages or LANGUAGES).items()
     )
     links.append(f'<link rel="alternate" hreflang="x-default" href="{_page_url(None, page)}"/>')
     return "".join(links)
 
 
-def _language_config_script() -> str:
+def _language_config_script(languages: dict | None = None) -> str:
     config = [{"code": "en", "htmlLang": "en"}]
     config.extend(
         {"code": language, "htmlLang": html_lang}
-        for language, (_label, html_lang, _plural) in LANGUAGES.items()
+        for language, (_label, html_lang, _plural) in (languages or LANGUAGES).items()
     )
     return f"<script>window.CURVEMOLE_LANGUAGES={json.dumps(config)};</script>"
 
@@ -469,11 +536,11 @@ def _script_strings_script(translations: dict[str, str]) -> str:
     return f"<script>window.CURVEMOLE_STRINGS={payload};</script>"
 
 
-def _selector(page: str, current: str | None) -> str:
+def _selector(page: str, current: str | None, languages: dict | None = None) -> str:
     options = [("en", "English", None)]
     options.extend(
         (html_lang, label, language)
-        for language, (label, html_lang, _plural) in LANGUAGES.items()
+        for language, (label, html_lang, _plural) in (languages or LANGUAGES).items()
     )
     links = []
     for html_lang, label, language in options:
@@ -521,7 +588,9 @@ def _rewrite_urls(source: str, page: str) -> str:
 
 
 def localize_page(source: str, page: str, language: str,
-                  translations: dict[str, str]) -> str:
+                  translations: dict[str, str],
+                  languages: dict | None = None) -> str:
+    languages = languages or LANGUAGES
     replacements = []
     for segment in extract_segments(source, page):
         translated = translations.get(segment.msgid, "").strip()
@@ -533,36 +602,37 @@ def localize_page(source: str, page: str, language: str,
     for start, end, translated in sorted(replacements, reverse=True):
         source = source[:start] + translated + source[end:]
 
-    html_lang = LANGUAGES[language][1]
+    html_lang = languages[language][1]
     source = re.sub(r'(<html\b[^>]*\blang=)("[^"]*"|\'[^\']*\')',
                     rf'\1"{html_lang}"', source, count=1, flags=re.I)
     source = re.sub(r'(<link\b(?=[^>]*\brel="canonical")[^>]*\bhref=")[^"]*(")',
                     lambda match: match.group(1) + _page_url(language, page) + match.group(2),
                     source, count=1, flags=re.I)
     source = re.sub(r'<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhreflang=)[^>]*>', "", source, flags=re.I)
-    source = source.replace("</head>", _hreflang(page) + "</head>", 1)
+    source = source.replace("</head>", _hreflang(page, languages) + "</head>", 1)
     source = _rewrite_urls(source, page)
     if "</footer>" in source:
-        source = source.replace("</footer>", _selector(page, language) + "</footer>", 1)
+        source = source.replace("</footer>", _selector(page, language, languages) + "</footer>", 1)
     else:
-        source = source.replace("</body>", _selector(page, language) + "</body>", 1)
+        source = source.replace("</body>", _selector(page, language, languages) + "</body>", 1)
     return source.replace(
         "</body>",
-        _language_config_script() + _script_strings_script(translations)
+        _language_config_script(languages) + _script_strings_script(translations)
         + '<script src="../language.js"></script></body>',
         1,
     )
 
 
-def add_english_language_links(source: str, page: str) -> str:
+def add_english_language_links(source: str, page: str,
+                               languages: dict | None = None) -> str:
     source = re.sub(r'<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhreflang=)[^>]*>', "", source, flags=re.I)
-    source = source.replace("</head>", _hreflang(page) + "</head>", 1)
+    source = source.replace("</head>", _hreflang(page, languages) + "</head>", 1)
     if "</footer>" in source:
-        source = source.replace("</footer>", _selector(page, None) + "</footer>", 1)
+        source = source.replace("</footer>", _selector(page, None, languages) + "</footer>", 1)
     else:
-        source = source.replace("</body>", _selector(page, None) + "</body>", 1)
+        source = source.replace("</body>", _selector(page, None, languages) + "</body>", 1)
     return source.replace(
-        "</body>", _language_config_script() + '<script src="language.js"></script></body>', 1
+        "</body>", _language_config_script(languages) + '<script src="language.js"></script></body>', 1
     )
 
 
@@ -570,11 +640,12 @@ def generate(dist: Path, locale: Path = LOCALE) -> list[Path]:
     """Generate localized pages in an assembled snapshot and link English pages."""
     generated = []
     english = {}
+    languages = discover_languages(locale)
     for page in PAGES:
         source = (dist / page).read_text(encoding="utf-8")
         english[page] = source
-        (dist / page).write_text(add_english_language_links(source, page), encoding="utf-8")
-    for language in LANGUAGES:
+        (dist / page).write_text(add_english_language_links(source, page, languages), encoding="utf-8")
+    for language in languages:
         catalog = locale / language / "LC_MESSAGES" / "website.po"
         translations = read_catalog(catalog)
         target_dir = dist / language
@@ -584,7 +655,7 @@ def generate(dist: Path, locale: Path = LOCALE) -> list[Path]:
         for page in PAGES:
             target = target_dir / page
             target.write_text(
-                localize_page(english[page], page, language, translations), encoding="utf-8"
+                localize_page(english[page], page, language, translations, languages), encoding="utf-8"
             )
             generated.append(target)
     return generated

@@ -18,7 +18,7 @@ def test_website_catalogs_are_current():
     assert localize.update_catalogs(check=True) == 0
     catalog = localize.collect()
     assert len(catalog) > 400
-    for language in ("it", "fr", "es", "zh_Hans"):
+    for language in localize.LANGUAGES:
         path = ROOT / "website/locale" / language / "LC_MESSAGES/website.po"
         translations = localize.read_catalog(path)
         assert set(translations) == set(catalog)
@@ -212,3 +212,31 @@ console.log(JSON.stringify([
         "Relancer l’arrière-plan ▷", "Comparez<br>les données.", "37 % sombre",
         "r = −0,950", "r = −0.950", "Produit avec CurveMole 1.7.0-beta.3.", None, None,
     ]
+
+
+def test_new_catalog_language_is_discovered_automatically(tmp_path):
+    locale = tmp_path / "locale"
+    catalog = locale / "pt_BR" / "LC_MESSAGES" / "website.po"
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text(
+        'msgid ""\nmsgstr ""\n'
+        '"Language-Team: Portuguese (Brazil) <https://example.invalid>\\n"\n'
+        '"Language: pt_BR\\n"\n'
+        '"Plural-Forms: nplurals=2; plural=(n > 1);\\n"\n',
+        encoding="utf-8",
+    )
+    languages = localize.discover_languages(locale)
+    assert languages == {
+        "pt_BR": ("Portuguese (Brazil)", "pt-BR", "nplurals=2; plural=(n > 1);")
+    }
+    source = (ROOT / "website/dist/index.html").read_text(encoding="utf-8")
+    page = localize.localize_page(source, "index.html", "pt_BR", {}, languages)
+    assert '<html lang="pt-BR">' in page
+    assert 'hreflang="pt-BR"' in page
+    assert ">Portuguese (Brazil)</a>" in page
+
+
+def test_language_switcher_is_not_hidden_on_mobile():
+    css = (ROOT / "website/dist/style.css").read_text(encoding="utf-8")
+    assert ".language-switcher{display:flex" in css
+    assert "footer .language-switcher{display:flex;width:100%" in css
