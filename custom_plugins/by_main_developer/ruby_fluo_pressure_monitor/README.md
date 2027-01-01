@@ -147,7 +147,7 @@ removing smooth structure with a local quadratic over 75 points. It warns with t
 of the peak shape or background, not noise, dominates the residuals under the peaks, it has
 already enlarged u(R1): the factor is then reduced accordingly, and there may be no warning.
 The check needs at least 150 contiguous background points on one side of the doublet; with
-fewer it is not made. **Correct the fit uncertainty for correlated noise** (off by
+fewer it is not made, nor for a calculated spectrum without any noise. **Correct the fit uncertainty for correlated noise** (off by
 default) multiplies the fit uncertainty by that factor. In simulated spectra with
 first-order autoregressive noise (ρ = 0.6) the uncorrected uncertainty was about half
 the true scatter; the corrected one agreed with it within a few percent. The block

@@ -567,6 +567,7 @@ class BackgroundLine(NamedTuple):
     segments: list
     estimate: np.ndarray
     origin: float
+    precision: np.ndarray  #: factors that turn intensities into the units of the residuals
 
 
 def recorded_fit_settings(context, curve):
@@ -647,7 +648,7 @@ def background_line(curve, model, meta, fit_settings, subtract=None):
         raise RubyError(N_("The background line cannot be identified from its available points."))
     residual = yy * precision - design @ coefficients
     residual -= np.mean(residual)
-    return BackgroundLine(background, fixed, residual, segments, np.linalg.pinv(design), origin)
+    return BackgroundLine(background, fixed, residual, segments, np.linalg.pinv(design), origin, precision)
 
 
 def correlated_noise(residual, segments):
@@ -689,6 +690,25 @@ def correlated_noise(residual, segments):
     correlation = covariance[1:] / covariance[0]
     return (float(correlation[0]), float(np.sqrt(max(1.0, 1.0 + 2.0 * correlation.sum()))),
             float(covariance[0] * power / count))
+
+
+def has_noise(noise, peaks, curve, width):
+    """False if the background residuals hold only smooth structure and rounding errors.
+
+    In a calculated spectrum the small misfit of the peak tails is all there is, and it
+    would pass for strongly correlated noise. Eighth differences tell the two apart: those
+    of a smooth shape as wide as the peaks fall with the eighth power of the sampling step,
+    while any noise, also after the usual smoothing, changes faster than the peaks.
+    """
+    differences = [np.diff(noise.residual[part], 8) for part in noise.segments]
+    differences = np.concatenate(differences)
+    if not len(differences):
+        return True
+    scatter = np.sqrt(np.mean(differences ** 2) / 12870)  # 12870 = the sum of the squared coefficients
+    step = float(np.median(np.abs(np.diff(curve.x))))
+    smooth = 3 * float(np.max(np.abs(peaks))) * (step / width) ** 8
+    rounding = 1e-13 * float(np.max(np.abs(curve.y)))
+    return bool(scatter > (smooth + rounding) * float(np.max(noise.precision)))
 
 
 def noise_share(curve, model, fit_settings, noise, variance):
@@ -746,8 +766,11 @@ def fit_diagnostics(context, curve, model, r1, meta, s, cancellation=None):
         if not Fitter().fit_single(trial_curve, free_model, trial_settings, cancellation=cancellation).success:
             return warnings
         total, components = free_model.evaluate(curve.x, curve_id=curve.id, components=True)
-        noise = background_line(curve, model, meta, fit_settings, subtract=total - components[line.component.id])
-        first, factor, variance = correlated_noise(noise.residual, noise.segments)
+        peaks = total - components[line.component.id]
+        noise = background_line(curve, model, meta, fit_settings, subtract=peaks)
+        first, factor, variance = None, 1.0, np.nan
+        if has_noise(noise, peaks, curve, free_model.component(r1.id).parameters["fwhm"].value):
+            first, factor, variance = correlated_noise(noise.residual, noise.segments)
         if factor > 1.0:
             factor = max(1.0, factor * noise_share(curve, model, fit_settings, noise, variance))
         meta.update(background_lag1_autocorrelation=first, correlated_noise_factor=factor)
@@ -797,7 +820,7 @@ def background_pressure_bootstrap(curve, model, r1, meta, fit_settings, cancella
     if fitted_line is None:
         return {"pressure_background_std_GPa": 0.0, "background_bootstrap_note":
                 N_("The line is fitted with the peaks, so its uncertainty is already included in fit covariance.")}
-    background, fixed, residual, segments, estimate_delta, origin = fitted_line
+    background, fixed, residual, segments, estimate_delta, origin, _precision = fitted_line
     s = settings(meta.get("settings"))
     config = s["uncertainty"]
     requested = config["replicates"]

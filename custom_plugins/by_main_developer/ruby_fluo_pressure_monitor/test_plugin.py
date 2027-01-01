@@ -1287,3 +1287,27 @@ def test_correlated_noise_factor_accounts_for_a_misfit_of_the_peaks(mixing, nois
     assert np.median(factors) == pytest.approx(expected, abs=0.25)
     scatter = np.std(pressures, ddof=1) / np.mean(errors)
     assert (scatter > 1.4) if expected > 1 else (scatter < 1)
+
+
+@pytest.mark.parametrize("count", [300, 1024, 2048])
+@pytest.mark.parametrize("width", [0.5, 0.8])
+def test_a_spectrum_without_noise_raises_no_correlated_noise_warning(count, width):
+    """The smooth misfit of the peak tails is not noise."""
+    x = np.linspace(680, 720, count)
+    y = np.full(count, 100.0)
+    for center, height in ((697.0, 3000.0), (695.6, 1800.0)):
+        u = (x - center) / width
+        y += height * (0.5 * np.exp(-4 * np.log(2) * u ** 2) + 0.5 / (1 + 4 * u ** 2))
+    for scale in (1.0, 1e-6):
+        context, curve, _log = _analysed(Curve("ruby calculated", x, y * scale))
+        result = ruby.current_result(context, curve)
+        assert result["correlated_noise_factor"] == 1.0
+        assert not any("residuals are correlated" in warning for warning in result["warnings"])
+
+
+def test_smoothed_noise_is_still_reported():
+    from scipy.ndimage import gaussian_filter1d
+
+    noisy = _noisy_ruby(np.random.default_rng(3), axis=(680.0, 720.0), noise=20.0)
+    context, curve, _log = _analysed(Curve("ruby smoothed", noisy.x, gaussian_filter1d(noisy.y, 5)))
+    assert ruby.current_result(context, curve)["correlated_noise_factor"] > 2
