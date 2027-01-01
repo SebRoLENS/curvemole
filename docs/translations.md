@@ -184,8 +184,10 @@ gettext catalog. On Weblate each plugin is one more component of the project
 The folders are `cosmic_ray_removal`, `fityk_importer`, `ruby_fluo_pressure_monitor`,
 `spe_manager` and `x_axis_calibration`. The templates are regenerated with
 `python scripts/update_plugin_translations.py`, like the application's own.
-A translation merged into a plugin changes its files, so increase the plugin's
-`version` before publishing it.
+A translation merged into a plugin reaches its users with the next stable release:
+release preparation gives every plugin that differs from its published copy a new
+patch version, so installed copies are offered the update. Increase the `version`
+by hand only to [publish one plugin independently](releasing.md#publish-a-plugin-update-independently).
 
 
 ## Website translations

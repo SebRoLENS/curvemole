@@ -26,6 +26,11 @@ FILES = (
         path.as_posix()
         for path in Path("website/locale").glob("*/LC_MESSAGES/website.po")
     ),
+    # A changed plugin, new translations included, gets a new patch version.
+    *sorted(
+        path.as_posix()
+        for path in Path("custom_plugins/by_main_developer").glob("*/*.curvemole-plugin.json")
+    ),
 )
 
 

@@ -102,6 +102,21 @@ jobs:
           enable-cache: false
           python-version: "3.12"
       - run: uv sync --locked --no-default-groups --group screenshots
+      - name: Give changed plugins a new version
+        # Installed plugins update only to a higher version. Without this, new
+        # translations from Weblate would stay in the repository.
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          published="$RUNNER_TEMP/published-plugins"
+          for attempt in 1 2 3; do
+            gh release download community-plugins-latest --pattern catalog.json --dir "$published" --clobber && break
+            [ "$attempt" -lt 3 ]
+            sleep 15
+          done
+          python .github/scripts/plugin_publication.py bump "$published/catalog.json" custom_plugins
       - name: Prepare version, screenshots and manuals once
         env:
           VERSION: ${{ needs.plan.outputs.version }}
@@ -154,7 +169,7 @@ jobs:
     uses: ./.github/workflows/validate.yml
     with:
       source_ref: ${{ needs.commit.outputs.commit_sha }}
-      # The release commit only adds generated version metadata, manuals and
+      # The release commit only adds generated version metadata (plugins included), manuals and
       # screenshots (release_state.py commit refuses any other file) on top of its
       # source. A promotion has just validated that source on every platform, so
       # Linux suffices; releases from main keep the full matrix.

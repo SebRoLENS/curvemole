@@ -264,7 +264,10 @@ It checks that the other catalog entries are identical and that an updated
 plugin has a higher version before replacing the files in
 `community-plugins-latest`. The in-app Plugin updates screen reads this same
 catalog. A stable application release also refreshes the catalog and checks it
-for plugin downgrades.
+for plugin downgrades. Its preparation compares the plugins with the public
+catalog: one in `by_main_developer` that changed but kept its published version,
+for example because of new translations, gets the next patch version. A community
+plugin in that state is only reported in the log.
 
 ## Documentation-only updates
 
