@@ -201,8 +201,8 @@ python website/scripts/localize_website.py
 python website/scripts/localize_website.py --check
 ```
 
-Italian (`it`), French (`fr`), Spanish (`es`) and Simplified Chinese
-(`zh_Hans`) catalogs are present; untranslated strings fall back to English.
+Italian (`it`), French (`fr`), Spanish (`es`), Simplified Chinese
+(`zh_Hans`) and Swedish (`sv`) catalogs are present; untranslated strings fall back to English.
 During website publication, `website/scripts/localize_website.py` generates
 `website/dist/<language>/*.html` in the Pages snapshot, rewrites relative
 asset/page links, sets `<html lang>`, canonical and `hreflang` URLs, and adds
@@ -216,8 +216,12 @@ Chinese variants map to `fr`, `es` and `zh_Hans`; unsupported languages stay
 in English. A manual selector choice is stored in `localStorage` and overrides
 automatic detection; explicit localized URLs are not redirected away.
 
-Adding a future website language requires its Weblate catalog plus one entry
-in the central `LANGUAGES` registry in `website/scripts/localize_website.py`;
-the selector, hreflang links, generated pages and browser-language matching
-are derived from that registry. Matching is generic BCP-47: exact tag, then
+A future website language needs only its Weblate catalog:
+`website/scripts/localize_website.py` discovers every
+`website/locale/<language>/LC_MESSAGES/website.po` automatically, and the
+selector, hreflang links, generated pages and browser-language matching are
+derived from the discovered catalogs. The selector label is the language's
+endonym when listed in `LANGUAGE_LABELS`, otherwise the catalog's
+Language-Team name; adding an endonym there is optional polish, never a
+requirement for inclusion. Matching is generic BCP-47: exact tag, then
 script, then base language, with English fallback.

@@ -6,8 +6,9 @@ The website is buildless HTML, CSS and JavaScript in `website/dist/`.
 English is the source language. One gettext catalog per language in
 `website/locale/<language>/LC_MESSAGES/website.po` is translated through the
 single Weblate **Website** component; publication generates localized pages
-under `website/dist/<language>/` in the Pages snapshot. Italian, French,
-Spanish and Simplified Chinese (`zh_Hans`) are configured, with English
+under `website/dist/<language>/` in the Pages snapshot. Every language with a catalog in `website/locale/` is generated
+automatically (currently Italian, French, Spanish, Simplified Chinese
+`zh_Hans` and Swedish `sv`), with English
 fallback for untranslated strings. Generated release-news/changelog pages
 stay in English. After editing English text run
 `python website/scripts/localize_website.py`; see
