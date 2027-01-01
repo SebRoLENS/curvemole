@@ -48,11 +48,11 @@ if mode == 'forward':
     assert 'numpy' not in sys.modules and 'curvemole.gui' not in sys.modules
     sys.exit(code)
 
-from PySide6.QtCore import QSettings, QTimer  # noqa: E402
+import isolated_settings  # noqa: E402
+from PySide6.QtCore import QTimer  # noqa: E402
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox  # noqa: E402
 
-QSettings.setDefaultFormat(QSettings.Format.IniFormat)
-QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, str(folder / 'settings'))
+isolated_settings.install(folder / 'settings')
 
 import platformdirs  # noqa: E402
 
