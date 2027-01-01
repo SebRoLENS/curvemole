@@ -748,6 +748,11 @@ def test_long_test_jobs_start_only_after_the_quick_checks_and_plugin_changes_run
     names = [word for word in command.split() if word.startswith("tests/")]
     assert {"tests/test_translations.py", "tests/test_plugin_api_contract.py"} <= set(names)
     assert all((ROOT / name).is_file() for name in names)
+    tests = next(step for step in jobs["core"]["steps"] if step.get("name") == "Tests")
+    # The runner checks that the parallel processes completed the whole suite; no paths
+    # or filters here, or part of it would be left out.
+    assert ('run_ci_tests.py --jobs=auto -q -o faulthandler_timeout=180 "${coverage[@]}"\n'
+            in tests["run"])
     # The full matrix stays the default; only named callers may reduce it.
     assert workflow["on"]["workflow_call"]["inputs"]["platforms"]["default"] == "all"
     promotion = yaml.safe_load((ROOT / ".github/workflows/promote-testing.yml").read_text())
