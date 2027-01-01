@@ -961,7 +961,7 @@ msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application 
 msgstr ""
 
 #. website:index.html:p
-msgid "Fitting engine: CurveMole 1.6.0 · Figures: samplot 0.6.0 (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
+msgid "Fitting engine: CurveMole {version} · Figures: samplot {samplot_version} (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
 msgstr ""
 
 #. website:index.html:h3
@@ -1930,7 +1930,7 @@ msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray remov
 msgstr ""
 
 #. website:contact.html:p
-msgid "The reference below is for <strong>CurveMole 1.7.3</strong>. If you used another version, cite that release's own DOI."
+msgid "The reference below is for <strong>CurveMole {version}</strong>. If you used another version, cite that release's own DOI."
 msgstr ""
 
 #. website:quick-start.html:p
@@ -2064,6 +2064,10 @@ msgstr ""
 
 #. website:index.html:span
 msgid "Using CurveMole in your research?"
+msgstr ""
+
+#. website:contact.html:a
+msgid "Version DOI: {doi} ↗"
 msgstr ""
 
 #. website:contact.html:a

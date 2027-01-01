@@ -18,7 +18,7 @@ replace_section = run_path(str(Path(__file__).with_name("readme_sections.py")))[
 # The website citation section is translatable, so rewriting it changes the
 # extracted strings: the Weblate catalogs are regenerated alongside it.
 WEBSITE_CATALOGS = (
-    "website/locale/website.pot",
+    "website/locale/website.pot", "website/locale/published-languages.txt",
     # Every language with a catalog, discovered like the website itself:
     # a new Weblate language must be regenerated here too, not listed by hand.
     *sorted(

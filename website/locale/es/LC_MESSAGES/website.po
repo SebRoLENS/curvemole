@@ -963,8 +963,8 @@ msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application 
 msgstr "Ajuste: CurveMole · Figura: samplot<br/> Estilo samplot; no es una captura de la aplicación."
 
 #. website:index.html:p
-msgid "Fitting engine: CurveMole 1.6.0 · Figures: samplot 0.6.0 (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
-msgstr "Motor de ajuste: CurveMole 1.6.0 · Figuras: samplot 0.6.0 (última versión), con el estilo de samplot · semilla aleatoria fija · σ proporcionada, tratada como absoluta · incertidumbres de los parámetros obtenidas de la covarianza local. Estos ejemplos ilustran el flujo de trabajo; no constituyen una validación experimental del software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproducir los ejemplos ↓</a>"
+msgid "Fitting engine: CurveMole {version} · Figures: samplot {samplot_version} (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
+msgstr "Motor de ajuste: CurveMole {version} · Figuras: samplot {samplot_version} (última versión), con el estilo de samplot · semilla aleatoria fija · σ proporcionada, tratada como absoluta · incertidumbres de los parámetros obtenidas de la covarianza local. Estos ejemplos ilustran el flujo de trabajo; no constituyen una validación experimental del software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproducir los ejemplos ↓</a>"
 
 #. website:index.html:h3
 msgid "Follow changes across a series."
@@ -1932,8 +1932,8 @@ msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray remov
 msgstr "Cuadro de diálogo real de confirmación «Confiar en el plugin de Python» para la extensión de eliminación de rayos cósmicos"
 
 #. website:contact.html:p
-msgid "The reference below is for <strong>CurveMole 1.7.3</strong>. If you used another version, cite that release's own DOI."
-msgstr ""
+msgid "The reference below is for <strong>CurveMole {version}</strong>. If you used another version, cite that release's own DOI."
+msgstr "La referencia siguiente corresponde a <strong>CurveMole {version}</strong>. Si has utilizado otra versión, cita el DOI de esa versión."
 
 #. website:quick-start.html:p
 msgid "The reference downloads use the shorter names <code>fit-curves.csv</code> and <code>fit-curves-unmasked.csv</code>. To reproduce the plot outside CurveMole, keep <code>replot.py</code>, <code>fit-curves.csv</code> and <code>background-reference.csv</code> in one folder. With pandas and Matplotlib installed, run <code>python replot.py</code> there. It writes <code>replotted-fit.png</code> with the data, components, total fit and residuals; excluded points remain identified."
@@ -2069,8 +2069,12 @@ msgid "Using CurveMole in your research?"
 msgstr "¿Utilizas CurveMole en tu investigación?"
 
 #. website:contact.html:a
+msgid "Version DOI: {doi} ↗"
+msgstr "DOI de la versión: {doi} ↗"
+
+#. website:contact.html:a
 msgid "Version record (GitHub) ↗"
-msgstr ""
+msgstr "Página de la versión (GitHub) ↗"
 
 #. website:index.html:a
 msgid "View documentation ↗"

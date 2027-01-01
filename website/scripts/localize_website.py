@@ -32,45 +32,54 @@ PAGES = (
     "privacy.html",
     "quick-start.html",
 )
-# Display names (endonyms) for languages whose catalog header does not carry
-# one.  This is only a label table: which languages exist is discovered from
-# the catalogs in ``website/locale`` (see ``discover_languages``), so a new
-# language added on Weblate is included automatically, with its catalog's
-# Language-Team name as the label when no endonym is listed here.
+# Names shown in the language menu.  This is only a label table: which languages
+# exist is discovered from ``website/locale``.  A language missing here is shown
+# with its catalog's Language-Team name.
 LANGUAGE_LABELS = {
-    "it": "Italiano",
-    "fr": "Français",
-    "es": "Español",
-    "sv": "Svenska",
-    "zh_Hans": "简体中文",
+    "ar": "العربية", "bg": "Български", "bn": "বাংলা", "ca": "Català", "cs": "Čeština",
+    "da": "Dansk", "de": "Deutsch", "el": "Ελληνικά", "eo": "Esperanto", "es": "Español",
+    "et": "Eesti", "eu": "Euskara", "fa": "فارسی", "fi": "Suomi", "fr": "Français",
+    "ga": "Gaeilge", "gl": "Galego", "he": "עברית", "hi": "हिन्दी", "hr": "Hrvatski",
+    "hu": "Magyar", "hy": "Հայերեն", "id": "Bahasa Indonesia", "is": "Íslenska", "it": "Italiano",
+    "ja": "日本語", "ka": "ქართული", "kk": "Қазақша", "ko": "한국어", "lt": "Lietuvių",
+    "lv": "Latviešu", "ms": "Bahasa Melayu", "nb": "Norsk bokmål", "nb_NO": "Norsk bokmål",
+    "nl": "Nederlands", "nn": "Norsk nynorsk", "pl": "Polski", "pt": "Português",
+    "pt_BR": "Português (Brasil)", "pt_PT": "Português (Portugal)", "ro": "Română",
+    "ru": "Русский", "sk": "Slovenčina", "sl": "Slovenščina", "sq": "Shqip", "sr": "Српски",
+    "sv": "Svenska", "ta": "தமிழ்", "th": "ไทย", "tr": "Türkçe", "uk": "Українська",
+    "ur": "اردو", "vi": "Tiếng Việt", "zh_Hans": "简体中文", "zh_Hant": "繁體中文",
 }
-# Established display order; newly discovered languages follow alphabetically.
+RIGHT_TO_LEFT = {"ar", "fa", "he", "ur"}
+# Established display order; other languages follow alphabetically.
 _LANGUAGE_ORDER = ("it", "fr", "es", "zh_Hans")
+# A new language joins the website when this share of its catalog is translated.
+# ``PUBLISHED_FILE`` keeps languages that have already joined, so that new English
+# text never takes their pages (and the links to them) offline again.
+PUBLISH_SHARE = 0.9
+PUBLISHED_FILE = "published-languages.txt"
 _DEFAULT_PLURAL = "nplurals=2; plural=(n != 1);"
 
 
 def _catalog_header(path: Path) -> dict[str, str]:
-    """Return the PO header fields of a catalog (empty when unreadable)."""
+    """Return the PO header fields of a catalog, in order (empty when unreadable)."""
     if not path.exists():
         return {}
-    header: dict[str, str] = {}
+    text = ""
     in_header = False
     for raw in path.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if line == 'msgid ""':
             in_header = True
-            continue
-        if in_header and line.startswith('"'):
+        elif in_header and not line:
+            break
+        elif in_header and line.startswith(('"', "msgstr ")):
+            # Weblate wraps long fields over several quoted lines.
             try:
-                field = ast.literal_eval(line)
+                text += ast.literal_eval(line.removeprefix("msgstr "))
             except (SyntaxError, ValueError):
                 continue
-            name, separator, value = field.partition(":")
-            if separator:
-                header[name.strip()] = value.strip()
-        elif in_header and line and not line.startswith("msgstr"):
-            break
-    return header
+    fields = (line.partition(":") for line in text.split("\n"))
+    return {name.strip(): value.strip() for name, separator, value in fields if separator}
 
 
 def discover_languages(locale: Path = LOCALE) -> dict[str, tuple[str, str, str]]:
@@ -102,7 +111,36 @@ def discover_languages(locale: Path = LOCALE) -> dict[str, tuple[str, str, str]]
     return languages
 
 
-LANGUAGES = discover_languages()
+def translated_share(path: Path) -> float:
+    """Share of the strings of one website catalog that have a translation."""
+    strings = read_catalog(path)
+    return sum(bool(value.strip()) for value in strings.values()) / len(strings) if strings else 0.0
+
+
+def _joined(locale: Path) -> set[str]:
+    path = locale / PUBLISHED_FILE
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+
+
+def published_languages(locale: Path = LOCALE) -> dict[str, tuple[str, str, str]]:
+    """The discovered languages that have pages: already published, or ready now."""
+    joined = _joined(locale)
+    return {
+        code: details for code, details in discover_languages(locale).items()
+        if code in joined
+        or translated_share(locale / code / "LC_MESSAGES" / "website.po") >= PUBLISH_SHARE
+    }
+
+
+def _remember_published(locale: Path) -> None:
+    codes = _joined(locale) | set(published_languages(locale))
+    (locale / PUBLISHED_FILE).write_text(
+        "# Languages with website pages. Updated by localize_website.py; a new language is\n"
+        f"# added when {PUBLISH_SHARE:.0%} of its website catalog is translated.\n"
+        + "".join(f"{code}\n" for code in sorted(codes)), encoding="utf-8")
+
+
 BASE_URL = "https://sebrolens.github.io/curvemole/"
 BLOCK_TAGS = {
     "blockquote", "button", "figcaption", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -154,6 +192,38 @@ SCRIPT_STRINGS = {
         "Open the capture record to check the version of the available screenshots.",
     ),
 }
+
+# Alternative texts of the release citation: the version DOI exists only some
+# time after the release, so the page shows one or the other.
+CITATION_STRINGS = {"contact.html": ("Version DOI: {doi} ↗", "Version record (GitHub) ↗")}
+# Values that change with a release.  Catalogs contain the placeholder, so a
+# release neither makes them stale nor discards their translations.
+_VERSION = r"\d+\.\d+\.\d+(?:[-.]?(?:beta\.|b|rc)\d+)?"
+RELEASE_VALUES = (
+    ("version", re.compile(rf"(?<=\bCurveMole ){_VERSION}")),
+    ("samplot_version", re.compile(rf"(?<=\bsamplot ){_VERSION}")),
+    ("doi", re.compile(r"(?<=\bVersion DOI: )10\.\d+/\S+")),
+)
+
+
+def release_template(text: str) -> tuple[str, dict[str, str]]:
+    """Replace release values by placeholders; return the template and the values."""
+    values: dict[str, str] = {}
+    for name, pattern in RELEASE_VALUES:
+        found = set(pattern.findall(text))
+        if len(found) == 1:  # different values under one name would be ambiguous
+            values[name] = found.pop()
+            text = pattern.sub(f"{{{name}}}", text)
+    return text, values
+
+
+def fill_release_values(text: str, values: dict[str, str]) -> str | None:
+    """Put the release values back, or None when a translation lost a placeholder."""
+    if any(f"{{{name}}}" not in text for name in values):
+        return None
+    for name, value in values.items():
+        text = text.replace(f"{{{name}}}", value)
+    return text
 
 
 def normalize(value: str) -> str:
@@ -379,7 +449,10 @@ def collect(dist: Path = DIST) -> dict[str, set[str]]:
     for page in PAGES:
         source = (dist / page).read_text(encoding="utf-8")
         for segment in extract_segments(source, page):
-            catalog.setdefault(segment.msgid, set()).add(segment.context)
+            catalog.setdefault(release_template(segment.msgid)[0], set()).add(segment.context)
+    for page, strings in CITATION_STRINGS.items():
+        for msgid in strings:
+            catalog.setdefault(msgid, set()).add(f"website:{page}:a")
     for script, strings in SCRIPT_STRINGS.items():
         for msgid in strings:
             catalog.setdefault(msgid, set()).add(f"website:{script}:script")
@@ -393,8 +466,12 @@ def _po_string(value: str) -> str:
 
 def write_catalog(path: Path, catalog: dict[str, set[str]], translations: dict[str, str],
                   language: str | None,
-                  languages: dict[str, tuple[str, str, str]] | None = None) -> None:
-    if language is None:
+                  languages: dict[str, tuple[str, str, str]] | None = None,
+                  existing: dict[str, str] | None = None) -> None:
+    if existing:
+        # Keep the translators' credits and the plural rule written by Weblate.
+        header = [f"{name}: {value}\n" for name, value in existing.items()]
+    elif language is None:
         header = [
             "Project-Id-Version: CurveMole website\n",
             "Report-Msgid-Bugs-To: https://github.com/SebRoLENS/curvemole/issues\n",
@@ -471,6 +548,8 @@ def read_catalog(path: Path) -> dict[str, str]:
 def update_catalogs(dist: Path = DIST, locale: Path = LOCALE, check: bool = False) -> int:
     catalog = collect(dist)
     languages = discover_languages(locale)
+    if not check:
+        _remember_published(locale)  # before new English text lowers the shares
     targets = [(locale / "website.pot", None)]
     targets.extend(
         (locale / language / "LC_MESSAGES" / "website.po", language)
@@ -481,7 +560,8 @@ def update_catalogs(dist: Path = DIST, locale: Path = LOCALE, check: bool = Fals
         translations = read_catalog(path) if language else {}
         # Render to a sibling temporary file so --check never rewrites sources.
         temporary = path.with_suffix(path.suffix + ".tmp")
-        write_catalog(temporary, catalog, translations, language, languages)
+        write_catalog(temporary, catalog, translations, language, languages,
+                      _catalog_header(path) if language else None)
         rendered = temporary.read_text(encoding="utf-8")
         temporary.unlink()
         # Weblate may reformat PO files and update headers; catalogs are
@@ -536,32 +616,52 @@ def _script_strings_script(translations: dict[str, str]) -> str:
     return f"<script>window.CURVEMOLE_STRINGS={payload};</script>"
 
 
+_GLOBE = (
+    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">'
+    '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>'
+)
+
+
 def _selector(page: str, current: str | None, languages: dict | None = None) -> str:
+    """The language menu of the page header; it opens without any script."""
     options = [("en", "English", None)]
     options.extend(
         (html_lang, label, language)
         for language, (label, html_lang, _plural) in (languages or LANGUAGES).items()
     )
+    # Pages that exist only in English lead to the home page of another language.
+    other_page = page if page in PAGES else "index.html"
     links = []
+    shown = ("en", "English")
     for html_lang, label, language in options:
-        if current is None:
-            href = page if language is None else f"{language}/{page}"
+        if language == current:
+            href = page
+            shown = (html_lang, label)
+        elif current is None:
+            href = f"{language}/{other_page}"
         elif language is None:
             href = f"../{page}"
-        elif language == current:
-            href = page
         else:
             href = f"../{language}/{page}"
         current_attr = ' aria-current="true"' if language == current else ""
         choice = language or "en"
         links.append(
             f'<a href="{href}" hreflang="{html_lang}" lang="{html_lang}" '
-            f'data-language-choice="{choice}"{current_attr}>{label}</a>'
+            f'data-language-choice="{choice}"{current_attr}>{html.escape(label)}</a>'
         )
+    html_lang, label = shown
     return (
-        '<nav class="language-switcher" aria-label="Language / Lingua / Langue / Idioma / 语言">'
-        + "".join(links) + "</nav>"
+        f'<details class="language-menu"><summary title="Language: {html.escape(label)}">{_GLOBE}'
+        f'<span class="language-code" aria-hidden="true">{html_lang.split("-")[0].upper()}</span>'
+        f'<span class="language-name">Language: {html.escape(label)}</span></summary>'
+        '<nav class="language-switcher" aria-label="Language">'
+        + "".join(links) + "</nav></details>"
     )
+
+
+def _insert_selector(source: str, selector: str) -> str:
+    anchor = next((tag for tag in ("</header>", "</body>") if tag in source), None)
+    return source.replace(anchor, selector + anchor, 1) if anchor else source
 
 
 def _rewrite_urls(source: str, page: str) -> str:
@@ -593,7 +693,8 @@ def localize_page(source: str, page: str, language: str,
     languages = languages or LANGUAGES
     replacements = []
     for segment in extract_segments(source, page):
-        translated = translations.get(segment.msgid, "").strip()
+        msgid, values = release_template(segment.msgid)
+        translated = fill_release_values(translations.get(msgid, "").strip(), values)
         if not translated or translated == segment.msgid:
             continue
         if segment.kind != "html":
@@ -604,17 +705,15 @@ def localize_page(source: str, page: str, language: str,
 
     html_lang = languages[language][1]
     source = re.sub(r'(<html\b[^>]*\blang=)("[^"]*"|\'[^\']*\')',
-                    rf'\1"{html_lang}"', source, count=1, flags=re.I)
+                    rf'\1"{html_lang}"' + (' dir="rtl"' if html_lang.split("-")[0] in RIGHT_TO_LEFT else ""),
+                    source, count=1, flags=re.I)
     source = re.sub(r'(<link\b(?=[^>]*\brel="canonical")[^>]*\bhref=")[^"]*(")',
                     lambda match: match.group(1) + _page_url(language, page) + match.group(2),
                     source, count=1, flags=re.I)
     source = re.sub(r'<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhreflang=)[^>]*>', "", source, flags=re.I)
     source = source.replace("</head>", _hreflang(page, languages) + "</head>", 1)
     source = _rewrite_urls(source, page)
-    if "</footer>" in source:
-        source = source.replace("</footer>", _selector(page, language, languages) + "</footer>", 1)
-    else:
-        source = source.replace("</body>", _selector(page, language, languages) + "</body>", 1)
+    source = _insert_selector(source, _selector(page, language, languages))
     return source.replace(
         "</body>",
         _language_config_script(languages) + _script_strings_script(translations)
@@ -626,21 +725,24 @@ def localize_page(source: str, page: str, language: str,
 def add_english_language_links(source: str, page: str,
                                languages: dict | None = None) -> str:
     source = re.sub(r'<link\b(?=[^>]*\brel="alternate")(?=[^>]*\bhreflang=)[^>]*>', "", source, flags=re.I)
-    source = source.replace("</head>", _hreflang(page, languages) + "</head>", 1)
-    if "</footer>" in source:
-        source = source.replace("</footer>", _selector(page, None, languages) + "</footer>", 1)
+    config = _language_config_script(languages)
+    if page in PAGES:
+        source = source.replace("</head>", _hreflang(page, languages) + "</head>", 1)
     else:
-        source = source.replace("</body>", _selector(page, None, languages) + "</body>", 1)
-    return source.replace(
-        "</body>", _language_config_script(languages) + '<script src="language.js"></script></body>', 1
-    )
+        # Release news exist only in English: never redirect from them.
+        config += "<script>window.CURVEMOLE_ENGLISH_ONLY=true;</script>"
+    source = _insert_selector(source, _selector(page, None, languages))
+    return source.replace("</body>", config + '<script src="language.js"></script></body>', 1)
 
 
 def generate(dist: Path, locale: Path = LOCALE) -> list[Path]:
     """Generate localized pages in an assembled snapshot and link English pages."""
     generated = []
     english = {}
-    languages = discover_languages(locale)
+    languages = published_languages(locale)
+    for path in sorted(dist.glob("news*.html")):
+        path.write_text(add_english_language_links(
+            path.read_text(encoding="utf-8"), path.name, languages), encoding="utf-8")
     for page in PAGES:
         source = (dist / page).read_text(encoding="utf-8")
         english[page] = source
@@ -659,6 +761,9 @@ def generate(dist: Path, locale: Path = LOCALE) -> list[Path]:
             )
             generated.append(target)
     return generated
+
+
+LANGUAGES = published_languages()
 
 
 def main() -> int:

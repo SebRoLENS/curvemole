@@ -19,7 +19,7 @@ FILES = (
     "docs/quick-start.md", "docs/releasing.md", "examples/folder_workflow.yml",
     "website/dist/index.html", "website/dist/contact.html",
     "website/dist/citation.bib", "website/dist/concept-citation.bib",
-    "website/locale/website.pot",
+    "website/locale/website.pot", "website/locale/published-languages.txt",
     # Every website language catalog present, Swedish included: a new
     # Weblate language joins the release commit automatically.
     *sorted(

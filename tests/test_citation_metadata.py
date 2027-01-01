@@ -97,6 +97,11 @@ def test_new_release_citation_keeps_website_catalogs_current(tmp_path):
     assert "CurveMole 9.8.7" in (tmp_path / "website/dist/contact.html").read_text(encoding="utf-8")
     localizer = run_path(str(tmp_path / "website/scripts/localize_website.py"), run_name="localize_website")
     assert localizer["update_catalogs"](tmp_path / "website/dist", tmp_path / "website/locale", check=True) == 0
+    # A release changes no catalog, so it discards no translation and blocks nothing.
+    for path in (ROOT / "website/locale").rglob("*.*"):
+        if path.is_file():
+            assert (tmp_path / "website/locale" / path.relative_to(ROOT / "website/locale")).read_bytes() == \
+                path.read_bytes(), path
     release_state = run_path(str(ROOT / ".github/scripts/release_state.py"))
     assert set(citations["WEBSITE_CATALOGS"]) <= set(release_state["FILES"])
     assert set(citations["WEBSITE_CATALOGS"]) <= set(citations["GENERATED"])

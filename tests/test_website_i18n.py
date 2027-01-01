@@ -5,6 +5,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
     "localize_website", ROOT / "website/scripts/localize_website.py"
@@ -18,7 +20,8 @@ def test_website_catalogs_are_current():
     assert localize.update_catalogs(check=True) == 0
     catalog = localize.collect()
     assert len(catalog) > 400
-    for language in localize.LANGUAGES:
+    # Also languages that are still being translated and have no pages yet.
+    for language in localize.discover_languages():
         path = ROOT / "website/locale" / language / "LC_MESSAGES/website.po"
         translations = localize.read_catalog(path)
         assert set(translations) == set(catalog)
@@ -227,16 +230,108 @@ def test_new_catalog_language_is_discovered_automatically(tmp_path):
     )
     languages = localize.discover_languages(locale)
     assert languages == {
-        "pt_BR": ("Portuguese (Brazil)", "pt-BR", "nplurals=2; plural=(n > 1);")
+        "pt_BR": ("Português (Brasil)", "pt-BR", "nplurals=2; plural=(n > 1);")
     }
     source = (ROOT / "website/dist/index.html").read_text(encoding="utf-8")
     page = localize.localize_page(source, "index.html", "pt_BR", {}, languages)
     assert '<html lang="pt-BR">' in page
     assert 'hreflang="pt-BR"' in page
-    assert ">Portuguese (Brazil)</a>" in page
+    assert ">Português (Brasil)</a>" in page
 
 
-def test_language_switcher_is_not_hidden_on_mobile():
+def _add_language(locale, language, share, header=""):
+    """A catalog as Weblate creates it, with the first ``share`` of it translated."""
+    catalog = sorted(localize.collect(ROOT / "website/dist"))
+    translations = {msgid: msgid for msgid in catalog[:round(share * len(catalog))]}
+    path = locale / language / "LC_MESSAGES/website.po"
+    localize.write_catalog(path, dict.fromkeys(catalog, set()), translations, language,
+                           {language: (language, language, "nplurals=2; plural=(n != 1);")})
+    return path
+
+
+@pytest.mark.parametrize("share, published", [(0.0, False), (0.88, False), (0.91, True), (1.0, True)])
+def test_a_new_language_joins_the_website_when_nearly_complete(tmp_path, share, published):
+    dist, locale = tmp_path / "dist", tmp_path / "locale"
+    shutil.copytree(ROOT / "website/dist", dist)
+    shutil.copytree(ROOT / "website/locale", locale)
+    _add_language(locale, "de", share)
+    before = set(localize.LANGUAGES)
+    localize.generate(dist, locale)
+    assert set(localize.published_languages(locale)) == before | ({"de"} if published else set())
+    assert (dist / "de/index.html").exists() == published
+    for name in ("index.html", "news.html", "it/contact.html"):
+        page = (dist / name).read_text(encoding="utf-8")
+        assert (">Deutsch</a>" in page) == published, name
+        assert ('"code": "de"' in page) == published, name
+
+
+def test_a_published_language_stays_when_new_english_text_arrives(tmp_path):
+    dist, locale = tmp_path / "dist", tmp_path / "locale"
+    shutil.copytree(ROOT / "website/dist", dist)
+    shutil.copytree(ROOT / "website/locale", locale)
+    _add_language(locale, "de", 0.91)
+    page = dist / "privacy.html"
+    page.write_text(page.read_text(encoding="utf-8").replace(
+        "</main>", "".join(f"<p>New paragraph {word}.</p>" for word in
+                           ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]) + "</main>"), encoding="utf-8")
+    assert localize.update_catalogs(dist, locale) == 0
+    assert localize.translated_share(locale / "de/LC_MESSAGES/website.po") < localize.PUBLISH_SHARE
+    assert "de" in localize.published_languages(locale)
+
+
+def test_updating_catalogs_keeps_the_translators_credits(tmp_path):
+    locale = tmp_path / "locale"
+    path = _add_language(locale, "de", 1.0)
+    text = path.read_text(encoding="utf-8")
+    # Weblate wraps long header fields.
+    text = text.replace('"Last-Translator: Weblate\\n"', '"Last-Translator: Erika Example "\n"<erika@example.org>\\n"')
+    removed = next(msgid for msgid in localize.read_catalog(path) if "{" not in msgid)
+    path.write_text(text.replace(f"msgid {localize._po_string(removed)}", 'msgid "Old text"'), encoding="utf-8")
+    assert localize.update_catalogs(ROOT / "website/dist", locale) == 0
+    assert localize._catalog_header(path)["Last-Translator"] == "Erika Example <erika@example.org>"
+    assert removed in localize.read_catalog(path)
+
+
+def test_release_values_are_placeholders_in_the_catalogs():
+    sentence = "For <strong>CurveMole 1.7.3</strong> with samplot 0.6.0. CurveMole {x}"
+    template, values = localize.release_template(sentence)
+    assert template == "For <strong>CurveMole {version}</strong> with samplot {samplot_version}. CurveMole {x}"
+    assert localize.fill_release_values(template, values) == sentence
+    assert localize.fill_release_values("Sans la version", values) is None
+    assert localize.release_template("CurveMole 1.7.2 or CurveMole 1.7.3")[1] == {}
+    # The Concept DOI never changes and stays in the text.
+    assert localize.release_template("Concept DOI: 10.5281/zenodo.22113854 ↗")[1] == {}
+    source = (ROOT / "website/dist/contact.html").read_text(encoding="utf-8")
+    version = localize.release_template("CurveMole " + source.split("<strong>CurveMole ")[1].split("<")[0])[1]["version"]
+    for language in localize.LANGUAGES:
+        path = ROOT / "website/locale" / language / "LC_MESSAGES/website.po"
+        page = localize.localize_page(source, "contact.html", language, localize.read_catalog(path))
+        assert f"<strong>CurveMole {version}</strong>" in page
+        assert "The reference below is for" not in page, language
+        visible = page.split("<script>window.")[0]
+        assert "{version}" not in visible and "{doi}" not in visible
+
+
+def test_right_to_left_languages_are_marked():
+    source = (ROOT / "website/dist/index.html").read_text(encoding="utf-8")
+    languages = {"ar": ("العربية", "ar", "nplurals=6; plural=0;")}
+    assert '<html lang="ar" dir="rtl">' in localize.localize_page(source, "index.html", "ar", {}, languages)
+
+
+def test_language_menu_is_in_every_page_header():
+    for name in (*localize.PAGES, "news.html", "news-archive.html"):
+        source = (ROOT / "website/dist" / name).read_text(encoding="utf-8")
+        page = localize.add_english_language_links(source, name)
+        header = page[page.index("<header"):page.index("</header>")]
+        assert page.count('class="language-menu"') == 1 and 'class="language-menu"' in header, name
+        target = name if name in localize.PAGES else "index.html"
+        assert f'href="it/{target}"' in header, name
+        # News exist only in English: no redirect to a page that does not exist.
+        assert ("CURVEMOLE_ENGLISH_ONLY" in page) == (name not in localize.PAGES), name
+        assert ('hreflang="x-default"' in page) == (name in localize.PAGES), name
+    page = localize.localize_page(source := (ROOT / "website/dist/index.html").read_text(encoding="utf-8"),
+                                  "index.html", "zh_Hans", {})
+    header = page[page.index("<header"):page.index("</header>")]
+    assert source and ">ZH</span>" in header and "Language: 简体中文" in header
     css = (ROOT / "website/dist/style.css").read_text(encoding="utf-8")
-    assert ".language-switcher{display:flex" in css
-    assert "footer .language-switcher{display:flex;width:100%" in css
+    assert "@media(max-width:800px){header .language-menu{position:absolute" in css

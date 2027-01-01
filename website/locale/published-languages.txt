@@ -1,0 +1,7 @@
+# Languages with website pages. Updated by localize_website.py; a new language is
+# added when 90% of its website catalog is translated.
+es
+fr
+it
+sv
+zh_Hans

@@ -963,8 +963,8 @@ msgid "Fit: CurveMole · Figure: samplot<br/> samplot style; not an application 
 msgstr "拟合：CurveMole · 绘图：samplot<br/>采用 samplot 风格，并非应用截图。"
 
 #. website:index.html:p
-msgid "Fitting engine: CurveMole 1.6.0 · Figures: samplot 0.6.0 (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
-msgstr "拟合引擎：CurveMole 1.6.0 · 绘图：samplot 0.6.0（最新版），采用 samplot 风格 · 随机种子固定 · 所给 σ 按绝对误差处理 · 参数不确定度取自局部协方差。这些示例只演示工作流程，并非对软件的实验验证。<a download=\"\" href=\"examples/generate_scientific_examples.py\">复现这些示例 ↓</a>"
+msgid "Fitting engine: CurveMole {version} · Figures: samplot {samplot_version} (latest version), in samplot style · fixed random seed · supplied σ treated as absolute · parameter uncertainties from local covariance. These examples demonstrate the workflow; they are not experimental validation of the software. <a download=\"\" href=\"examples/generate_scientific_examples.py\">Reproduce the examples ↓</a>"
+msgstr "拟合引擎：CurveMole {version} · 绘图：samplot {samplot_version}（最新版），采用 samplot 风格 · 随机种子固定 · 所给 σ 按绝对误差处理 · 参数不确定度取自局部协方差。这些示例只演示工作流程，并非对软件的实验验证。<a download=\"\" href=\"examples/generate_scientific_examples.py\">复现这些示例 ↓</a>"
 
 #. website:index.html:h3
 msgid "Follow changes across a series."
@@ -1932,8 +1932,8 @@ msgid "The real Trust Python plugin confirmation dialog for the cosmic-ray remov
 msgstr "宇宙射线去除扩展的“信任 Python 插件”确认对话框（真实界面）"
 
 #. website:contact.html:p
-msgid "The reference below is for <strong>CurveMole 1.7.3</strong>. If you used another version, cite that release's own DOI."
-msgstr ""
+msgid "The reference below is for <strong>CurveMole {version}</strong>. If you used another version, cite that release's own DOI."
+msgstr "以下引用对应 <strong>CurveMole {version}</strong>。如果您使用的是其他版本，请引用该版本自己的 DOI。"
 
 #. website:quick-start.html:p
 msgid "The reference downloads use the shorter names <code>fit-curves.csv</code> and <code>fit-curves-unmasked.csv</code>. To reproduce the plot outside CurveMole, keep <code>replot.py</code>, <code>fit-curves.csv</code> and <code>background-reference.csv</code> in one folder. With pandas and Matplotlib installed, run <code>python replot.py</code> there. It writes <code>replotted-fit.png</code> with the data, components, total fit and residuals; excluded points remain identified."
@@ -2069,8 +2069,12 @@ msgid "Using CurveMole in your research?"
 msgstr "您在研究中使用了 CurveMole 吗？"
 
 #. website:contact.html:a
+msgid "Version DOI: {doi} ↗"
+msgstr "版本 DOI：{doi} ↗"
+
+#. website:contact.html:a
 msgid "Version record (GitHub) ↗"
-msgstr ""
+msgstr "版本页面（GitHub）↗"
 
 #. website:index.html:a
 msgid "View documentation ↗"

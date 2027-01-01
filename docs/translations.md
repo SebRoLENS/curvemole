@@ -216,12 +216,23 @@ Chinese variants map to `fr`, `es` and `zh_Hans`; unsupported languages stay
 in English. A manual selector choice is stored in `localStorage` and overrides
 automatic detection; explicit localized URLs are not redirected away.
 
-A future website language needs only its Weblate catalog:
+A future website language needs only its Weblate catalog.
 `website/scripts/localize_website.py` discovers every
-`website/locale/<language>/LC_MESSAGES/website.po` automatically, and the
-selector, hreflang links, generated pages and browser-language matching are
-derived from the discovered catalogs. The selector label is the language's
-endonym when listed in `LANGUAGE_LABELS`, otherwise the catalog's
-Language-Team name; adding an endonym there is optional polish, never a
-requirement for inclusion. Matching is generic BCP-47: exact tag, then
+`website/locale/<language>/LC_MESSAGES/website.po`; the language gets its pages,
+menu entry, hreflang links and browser-language matching when 90% of that catalog
+is translated (the application and plugin catalogs do not count). Until then the
+catalog is kept up to date for the translators, and nothing is published in that
+language. A language that has joined is recorded in
+`website/locale/published-languages.txt` and stays online when new English text
+lowers its share. The menu shows the name in `LANGUAGE_LABELS`, otherwise the
+catalog's Language-Team name; right-to-left languages get `dir="rtl"`.
+
+The language menu is in the header of every page. Release news exist only in
+English: there the menu leads to the home page of the chosen language.
+
+Values that change with a release are placeholders in the catalogs: `{version}`,
+`{samplot_version}` and `{doi}`. Keep them in the translation (a translation
+without them is not used). A release therefore changes no catalog.
+
+Matching is generic BCP-47: exact tag, then
 script, then base language, with English fallback.
