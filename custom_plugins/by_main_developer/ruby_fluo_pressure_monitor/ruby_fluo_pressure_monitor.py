@@ -1600,6 +1600,7 @@ def monitor_panel(context):
             self.show_first = False
             self.temperature_pending = False
             self.pending_calculation = None
+            self.store_after = 0.0  # when to try again to store a result that the host refused
             self.waiting_acquisitions = {}
             self.refresh_cost = self.refreshed_at = 0.0
             self.seen = None
@@ -1826,6 +1827,7 @@ def monitor_panel(context):
             fingerprint = curve.metadata["ruby_monitor"]["calculation_fingerprint"]
             cancellation = worker["token"] = CancellationToken()
             future = PRESSURE_WORKER.submit(recalculate_curve, snapshot, curve, cancellation)
+            self.store_after = 0.0
             self.pending_calculation = (future, snapshot.project_id, curve.id, fingerprint,
                                         curve, preview, cancellation)
             self.refresh()
@@ -1854,10 +1856,11 @@ def monitor_panel(context):
                     cancellation.cancel()
                     self.pending_calculation = None
                 elif future.done():
+                    if monotonic() < self.store_after:
+                        return
+                    started, calculation = monotonic(), self.pending_calculation
                     snapshot = services.snapshot()
                     project = snapshot.project
-                    if any(item.state == CurveState.RUNNING for item in project.curves):
-                        return  # Wait for the host to accept a metadata write.
                     self.pending_calculation = None
                     current = next((item for item in project.curves if item.id == curve_id), None)
                     if (current and not project.read_only and "ruby_monitor" in current.metadata
@@ -1870,8 +1873,15 @@ def monitor_panel(context):
                             failed = {key: value for key, value in preview.items() if key != "uncertainty_pending"}
                             failed["full_uncertainty_note"] = stored_error(failed, exc)
                             output.update(calculated_result=failed, calculation_fingerprint=fingerprint)
-                        services.save_settings(snapshot.data, metadata_key="ruby_monitor",
-                                               curve_metadata={curve_id: output})
+                        json.dumps(output, allow_nan=False)  # Only a busy host is a reason to try again.
+                        try:
+                            services.save_settings(snapshot.data, metadata_key="ruby_monitor",
+                                                   curve_metadata={curve_id: output})
+                        except ValueError:
+                            # A fit or an analysis is running: keep the result until it ends.
+                            self.pending_calculation = calculation
+                            self.store_after = monotonic() + max(0.5, 10 * (monotonic() - started))
+                            return
                     self.refresh()
             if self.pending_calculation is not None or not self.waiting_acquisitions:
                 return

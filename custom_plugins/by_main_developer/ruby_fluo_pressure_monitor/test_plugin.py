@@ -1311,3 +1311,38 @@ def test_smoothed_noise_is_still_reported():
     noisy = _noisy_ruby(np.random.default_rng(3), axis=(680.0, 720.0), noise=20.0)
     context, curve, _log = _analysed(Curve("ruby smoothed", noisy.x, gaussian_filter1d(noisy.y, 5)))
     assert ruby.current_result(context, curve)["correlated_noise_factor"] > 2
+
+
+def test_an_uncertainty_ready_during_a_host_analysis_is_stored_afterwards(monkeypatch):
+    import threading
+    import time
+
+    from PySide6.QtWidgets import QApplication
+
+    window, curve, panel, identifier = _reviewing_panel(
+        monkeypatch, {"uncertainty": {"replicates": 24}}, {"full_pressure_uncertainty": False})
+    release = threading.Event()
+
+    def wait_until(condition, seconds=20):
+        deadline = time.monotonic() + seconds
+        while not condition() and time.monotonic() < deadline:
+            QApplication.processEvents()
+            time.sleep(0.01)
+        return condition()
+
+    try:
+        panel.full_uncertainty.click()
+        future = panel.pending_calculation[0]
+        window._run_background(lambda *_args, **_kwargs: release.wait(30), lambda _result: None, "analysis")
+        assert window.task_running
+        assert wait_until(future.done)
+        assert not wait_until(lambda: panel.pending_calculation is None, 1.0)
+        assert "pressure_combined_std_GPa" not in curve.metadata["ruby_monitor"]["calculated_result"]
+        release.set()
+        assert wait_until(lambda: panel.pending_calculation is None)
+        stored = window.project.curves[0].metadata["ruby_monitor"]["calculated_result"]
+        assert stored["background_bootstrap_completed"] == 24 and stored["pressure_combined_std_GPa"] > 0
+    finally:
+        release.set()
+        wait_until(lambda: not window.task_running)
+        _close_panel(window, panel, identifier)

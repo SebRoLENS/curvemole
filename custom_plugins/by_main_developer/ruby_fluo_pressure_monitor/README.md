@@ -157,7 +157,8 @@ bootstrap below covers only the separately fitted line, not this effect.
 new acquisitions or for a previously fitted ruby. The pressure appears as soon
 as the fit is ready, with `± ?` while uncertainty runs in the background. The
 panel then shows the combined uncertainty and how many bootstrap replicas
-completed, or explains why the result is unavailable.
+completed, or explains why the result is unavailable. A result that is ready while
+CurveMole runs a fit or an analysis is stored as soon as that ends.
 
 **Configure uncertainty** saves the settings in the current project. It controls
 the number of replicas (500 by default), block length (automatic or set in
