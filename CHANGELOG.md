@@ -5,6 +5,13 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Swedish translation of the application, plugins and website, complete
+  thanks to Daniel Nylander — tack så mycket! New website languages added on
+  Weblate are now included automatically, and the language selector is
+  visible on mobile too.
+
 <!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
 ### Changed
 
