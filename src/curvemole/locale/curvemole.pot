@@ -6395,7 +6395,7 @@ msgid "imports[{item_index}] matched no files; allow_empty is true"
 msgstr ""
 
 #, python-brace-format
-msgid "compare_models: candidate '{name}' did not converge on '{name2}': {message}"
+msgid "compare_models: candidate '{name}' could not be fitted on '{name2}': {message}"
 msgstr ""
 
 #, python-brace-format

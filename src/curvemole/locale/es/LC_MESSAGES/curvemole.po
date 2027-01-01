@@ -6472,8 +6472,8 @@ msgid "imports[{item_index}] matched no files; allow_empty is true"
 msgstr "imports[{item_index}] no coincidió con ningún archivo; allow_empty es true"
 
 #, python-brace-format
-msgid "compare_models: candidate '{name}' did not converge on '{name2}': {message}"
-msgstr "compare_models: el candidato '{name}' no convergió en '{name2}': {message}"
+msgid "compare_models: candidate '{name}' could not be fitted on '{name2}': {message}"
+msgstr "compare_models: no se pudo ajustar el candidato '{name}' a '{name2}': {message}"
 
 #, python-brace-format
 msgid "{label} function '{function}' has unknown parameter(s): {unknown}. Available: {available}"

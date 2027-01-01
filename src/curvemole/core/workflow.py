@@ -322,7 +322,7 @@ def run_workflow(
         comparisons, summary, written, failures = _run_model_comparison(
             project, compare_spec, curve_aliases, identities, registry, root,
             fit_spec.get("settings", {}) if fit_spec else {}, prepared)
-        warnings.extend(_("compare_models: candidate '{name}' did not converge on "
+        warnings.extend(_("compare_models: candidate '{name}' could not be fitted on "
                           "'{name2}': {message}").format(
             name=item["candidate"], name2=item["spectrum"], message=item["message"]) for item in failures)
         outputs.extend(written)

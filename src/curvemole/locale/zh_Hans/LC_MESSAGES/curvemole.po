@@ -6455,8 +6455,8 @@ msgid "imports[{item_index}] matched no files; allow_empty is true"
 msgstr "imports[{item_index}] 未匹配任何文件；allow_empty 为 true"
 
 #, python-brace-format
-msgid "compare_models: candidate '{name}' did not converge on '{name2}': {message}"
-msgstr "compare_models：候选模型“{name}”在“{name2}”上未收敛：{message}"
+msgid "compare_models: candidate '{name}' could not be fitted on '{name2}': {message}"
+msgstr "compare_models：候选模型“{name}”无法对“{name2}”进行拟合：{message}"
 
 #, python-brace-format
 msgid "{label} function '{function}' has unknown parameter(s): {unknown}. Available: {available}"
