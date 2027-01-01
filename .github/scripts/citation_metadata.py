@@ -19,8 +19,12 @@ replace_section = run_path(str(Path(__file__).with_name("readme_sections.py")))[
 # extracted strings: the Weblate catalogs are regenerated alongside it.
 WEBSITE_CATALOGS = (
     "website/locale/website.pot",
-    *(f"website/locale/{language}/LC_MESSAGES/website.po"
-      for language in ("es", "fr", "it", "zh_Hans")),
+    # Every language with a catalog, discovered like the website itself:
+    # a new Weblate language must be regenerated here too, not listed by hand.
+    *sorted(
+        path.relative_to(ROOT).as_posix()
+        for path in ROOT.glob("website/locale/*/LC_MESSAGES/website.po")
+    ),
 )
 GENERATED = (
     "README.md", "docs/manual.md", "docs/citing.md", "docs/citation.bib",

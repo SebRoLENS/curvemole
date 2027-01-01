@@ -19,9 +19,13 @@ FILES = (
     "docs/quick-start.md", "docs/releasing.md", "examples/folder_workflow.yml",
     "website/dist/index.html", "website/dist/contact.html",
     "website/dist/citation.bib", "website/dist/concept-citation.bib",
-    "website/locale/website.pot", "website/locale/es/LC_MESSAGES/website.po",
-    "website/locale/fr/LC_MESSAGES/website.po", "website/locale/it/LC_MESSAGES/website.po",
-    "website/locale/zh_Hans/LC_MESSAGES/website.po",
+    "website/locale/website.pot",
+    # Every website language catalog present, Swedish included: a new
+    # Weblate language joins the release commit automatically.
+    *sorted(
+        path.as_posix()
+        for path in Path("website/locale").glob("*/LC_MESSAGES/website.po")
+    ),
 )
 
 
