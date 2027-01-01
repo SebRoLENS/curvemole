@@ -21,6 +21,9 @@ msgstr "Expresión de Fityk no compatible"
 msgid "Nonfinite Fityk parameter"
 msgstr "Parámetro de Fityk no finito"
 
+msgid "A Polyline can be converted only when it has two nodes"
+msgstr "Una Polyline solo se puede convertir si tiene dos nodos"
+
 msgid "Peak width must be positive"
 msgstr "La anchura del pico debe ser positiva"
 
@@ -47,6 +50,9 @@ msgstr "Barras de error ocultas; incertidumbres conservadas."
 
 msgid "Spectra, active masks and supported peak/background models"
 msgstr "Espectros, máscaras activas y modelos compatibles de picos/fondo"
+
+msgid "with f > 0 the tail is towards lower x; the CurveMole function has it towards higher x (f < 0)"
+msgstr "con f > 0 la cola está hacia valores menores de x; la función de CurveMole la tiene hacia valores mayores de x (f < 0)"
 
 msgid "Spline requires at least two X/Y nodes"
 msgstr "La spline requiere al menos dos nodos X/Y"
@@ -105,6 +111,21 @@ msgid "Not imported or changed: {warnings}"
 msgstr "No importado o modificado: {warnings}"
 
 #, python-brace-format
+msgid "{parameter} must not be zero"
+msgstr "{parameter} no debe ser cero"
+
+#, python-brace-format
+msgid "{parameter} must be positive"
+msgstr "{parameter} debe ser positivo"
+
+msgid "shape1 and shape2 are different parameters; CurveMole has one shape for both sides"
+msgstr "shape1 y shape2 son parámetros distintos; CurveMole tiene una sola forma para ambos lados"
+
+#, python-brace-format
+msgid "{parameter} is outside the range of the CurveMole function"
+msgstr "{parameter} está fuera del intervalo de la función de CurveMole"
+
+#, python-brace-format
 msgid "The Fityk project cannot be read: {error}"
 msgstr "No se puede leer el proyecto Fityk: {error}"
 
@@ -145,11 +166,12 @@ msgid "@{index}: no positive uncertainties; the spectrum is not weighted"
 msgstr "@{index}: ninguna incertidumbre positiva; el espectro no está ponderado"
 
 #, python-brace-format
+msgid "@{index} %{name}: Fityk sets the far tail of this EMG to zero; CurveMole calculates it"
+msgstr "@{index} %{name}: Fityk pone a cero la cola lejana de esta EMG; CurveMole la calcula"
+
+#, python-brace-format
 msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"
 msgstr "@{index} %{name}: los datos activos se extienden más allá de los nodos de la spline, donde CurveMole continúa la curva de forma distinta a Fityk"
-
-msgid "PseudoVoigt shape must be within [0, 1]"
-msgstr "La forma de PseudoVoigt debe estar en [0, 1]"
 
 #, python-brace-format
 msgid "@{index}: inline model functions were not imported"
@@ -165,9 +187,16 @@ msgstr[1] "@{index}: {count} puntos sin incertidumbre positiva quedan fuera de l
 msgid "@{index}: the data file has no uncertainties. Fityk weights such data by max(1, sqrt(y)); here the fit is not weighted"
 msgstr "@{index}: el archivo de datos no tiene incertidumbres. Fityk pondera estos datos con max(1, sqrt(y)); aquí el ajuste no está ponderado"
 
-msgid "PseudoVoigtA shape must be within [0, 1]"
-msgstr "La forma de PseudoVoigtA debe estar en [0, 1]"
+#, python-brace-format
+msgid "{name} was redefined in this file"
+msgstr "{name} se ha redefinido en este archivo"
+
+msgid "PseudoVoigt shape must be within [0, 1]"
+msgstr "La forma de PseudoVoigt debe estar en [0, 1]"
 
 #, python-brace-format
 msgid "@{index}: data file unavailable or unsupported ({error})"
 msgstr "@{index}: archivo de datos no disponible o no compatible ({error})"
+
+msgid "PseudoVoigtA shape must be within [0, 1]"
+msgstr "La forma de PseudoVoigtA debe estar en [0, 1]"

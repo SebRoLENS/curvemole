@@ -448,3 +448,285 @@ def test_wrong_files_are_input_errors_and_other_encodings_are_read(tmp_path):
     source.write_bytes("# Fityk script\ntitle = 'caffè'\n".encode("latin-1") + POINTS.encode())
     prepared, warnings = plugin.parse_project(source)
     assert prepared[0][0].name == "caffè" and len(warnings) == 1
+
+
+# --- functions added in 1.3: independent transcription of fityk/tplate.cpp, v1.3.2 ----------
+
+def _gaussian(x, height, center, hwhm):
+    return height * np.exp(-math.log(2) * ((x - center) / hwhm) ** 2)
+
+
+def _lorentzian(x, height, center, hwhm):
+    return height / (1 + ((x - center) / hwhm) ** 2)
+
+
+def _pseudo_voigt(x, height, center, hwhm, shape):
+    return (1 - shape) * _gaussian(x, height, center, hwhm) + shape * _lorentzian(x, height, center, hwhm)
+
+
+def _pearson7(x, height, center, hwhm, shape):
+    return height / (1 + ((x - center) / hwhm) ** 2 * (2 ** (1 / shape) - 1)) ** shape
+
+
+def _pearson7a(x, area, center, hwhm, shape):
+    height = area / (hwhm * math.exp(math.lgamma(shape - 0.5) - math.lgamma(shape))
+                     * math.sqrt(math.pi / (2 ** (1 / shape) - 1)))
+    return _pearson7(x, height, center, hwhm, shape)
+
+
+def _split(function):
+    def split(x, height, center, width1, width2, *shapes):
+        left, right = shapes[:1], shapes[1:]
+        return np.where(x < center, function(x, height, center, width1, *left),
+                        function(x, height, center, width2, *right))
+    return split
+
+
+def _emg(x, a, b, c, d):
+    from scipy.special import erfc, erfcx
+
+    side = math.copysign(1, d)
+    argument = ((b - x) / c + c / d) / math.sqrt(2) * side
+    with np.errstate(all="ignore"):
+        # exp(e)*erfc(u) = exp(e - u^2)*erfcx(u), with e - u^2 = -(b-x)^2/(2 c^2).
+        direct = np.exp((b - x) / d + c * c / (2 * d * d)) * erfc(argument)
+        scaled = np.exp(-(((b - x) / c) ** 2) / 2) * erfcx(argument)
+    return a * c * math.sqrt(2 * math.pi) / (2 * abs(d)) * np.where(argument > 1, scaled, direct)
+
+
+def _lognormal(x, height, center, width, asym):
+    asym = 0.001 if abs(asym) < 1e-12 else asym  # bfunc.cpp, more_precomputations
+    argument = 2 * asym * (x - center) / width
+    with np.errstate(all="ignore"):
+        return np.where(argument > -1, height * np.exp(-math.log(2) * (np.log1p(argument) / asym) ** 2), 0)
+
+
+def _lognormal_a(x, area, center, width, asym):
+    height = math.sqrt(math.log(2) / math.pi) * 2 * area / width * math.exp(-asym**2 / 4 / math.log(2))
+    return _lognormal(x, height, center, width, asym)
+
+
+def _doniach_sunjic(x, h, a, f, e):
+    return h * np.cos(math.pi * a / 2 + (1 - a) * np.arctan((x - e) / f)) / (f * f + (x - e) ** 2) ** ((1 - a) / 2)
+
+
+def _sigmoid(x, lower, upper, xmid, wsig):
+    with np.errstate(over="ignore"):
+        return lower + (upper - lower) / (1 + np.exp((xmid - x) / wsig))
+
+
+FORMULAS = {
+    "SplitGaussian": (_split(_gaussian), [
+        (5, 1, 0.5, 2), (-3, -2, -1, 4), (1e-6, 3, 1e-3, 50), (1e8, 0, 7, -0.02)]),
+    "SplitLorentzian": (_split(_lorentzian), [
+        (5, 1, 0.5, 2), (-3, -2, -1, 4), (1e-6, 3, 1e-3, 50), (1e8, 0, 7, -0.02)]),
+    "SplitPseudoVoigt": (_split(_pseudo_voigt), [
+        (5, 1, 0.5, 2, 0.3, 0.3), (-3, -2, -1, 4, 0, 0), (1e-6, 3, 1e-3, 50, 1, 1), (9, 0, 7, -0.02, 0.9, 0.9)]),
+    "Pearson7": (_pearson7, [
+        (5, 1, 0.5, 2), (-3, -2, -1, 0.55), (1e-6, 3, 1e-3, 1), (1e8, 0, 7, 1000), (2, 0, 30, 0.7)]),
+    "Pearson7A": (_pearson7a, [
+        (5, 1, 0.5, 2), (-3, -2, -1, 0.55), (1e-6, 3, 1e-3, 1), (1e8, 0, 7, 1000), (2, 0, 30, 0.7)]),
+    "EMG": (_emg, [
+        (5, 1, 0.5, 2), (5, 1, 0.5, -2), (-3, -2, 1, 0.01), (-3, -2, 1, -0.01), (1e8, 0, 0.05, 30), (2, 0, 20, -0.1)]),
+    "LogNormal": (_lognormal, [
+        (5, 1, 2, 0.1), (5, 1, 2, -0.1), (-3, -2, -1, 0.5), (1e8, 0, 7, 2.99), (2, 0, 3, -2.99), (2, 0, 3, 0),
+        (2, 0, 3, 1e-5)]),
+    "LogNormalA": (_lognormal_a, [
+        (5, 1, 2, 0.1), (5, 1, 2, -0.1), (-3, -2, -1, 0.5), (1e8, 0, 7, 2.99), (2, 0, -3, -2.99), (2, 0, 3, 0)]),
+    "DoniachSunjic": (_doniach_sunjic, [
+        (5, 0.1, -1, 2), (-3, 0, -0.01, -2), (1e8, 0.95, -20, 0), (1, 0.5, -3, 4)]),
+    "Sigmoid": (_sigmoid, [
+        (1, 5, 2, 0.5), (1, 5, 2, -0.5), (0, -3, -2, 1e-3), (1e8, -1e8, 0, 40), (-2, -2, 1, 1)]),
+    "ExpDecay": (lambda x, a, t: a * np.exp(-x / t), [(5, 2), (-3, 0.1), (1e-6, 1e4)]),
+    "Polyline": (lambda x, x1, y1, x2, y2: y1 + (y2 - y1) / (x2 - x1) * (x - x1), [(0, 1, 2, 5), (-3, 4, 1, -2)]),
+}
+CASES = [(name, values) for name, (_function, sets) in FORMULAS.items() for values in sets]
+
+
+def _sum_of(components, x):
+    return sum(default_registry().get(c.function_id).evaluate(
+        x, {key: p.value for key, p in c.parameters.items()}, c.metadata) for c in components)
+
+
+def _import_function(tmp_path, name, values, prefix="~"):
+    arguments = [prefix + repr(float(v)) for v in values]
+    variables = ""
+    if name == "SplitPseudoVoigt":
+        variables, arguments[4:] = f"$shape = {arguments[4]}\n", ["$shape", "$shape"]
+    return parse_text(tmp_path, f"{POINTS}{variables}%f = {name}({', '.join(arguments)})\nF = %f\n")
+
+
+@pytest.mark.parametrize("name, values", CASES)
+def test_added_functions_have_the_values_of_the_fityk_formula(tmp_path, name, values):
+    """1.7.2 audit PLG-MISC-30."""
+    prepared, warnings = _import_function(tmp_path, name, values)
+    components = prepared[0][1]
+    assert len(components) == (2 if name == "Sigmoid" else 1), warnings
+    x = np.unique(np.r_[np.linspace(-60, 60, 1201), np.linspace(-0.1, 0.1, 101) + 1, -2, 0, 3])
+    expected = FORMULAS[name][0](x, *values)
+    assert np.isfinite(expected).all()
+    # Relative at every point; only values below 1e-200 of the maximum, and the
+    # cancellation where a sum crosses zero, are judged on the scale of the curve.
+    cancels = name in ("Sigmoid", "Polyline", "DoniachSunjic")
+    scale = max(np.abs(values)) if name == "Sigmoid" else np.abs(expected).max()
+    np.testing.assert_allclose(_sum_of(components, x), expected, rtol=1e-10,
+                               atol=(1e-13 if cancels else 1e-200) * scale)
+
+
+#: cfityk 1.3.2, "set numeric_format = '%.15g'" and "print all: x, %a(x), %b(x), ...".
+ADDED_STATE = """\
+%a = SplitGaussian(~5, ~1, ~0.5, ~-2)
+%b = SplitLorentzian(~5, ~1, ~0.5, ~2)
+%c = SplitPseudoVoigt(~5, ~1, ~0.5, ~2, $s, $s)
+%d = Pearson7(~5, ~1, ~0.5, ~1.5)
+%e = Pearson7A(~5, ~1, ~-0.5, ~1.5)
+%f = EMG(~5, ~1, ~0.5, ~2)
+%g = EMG(~5, ~1, ~0.5, ~-2)
+%h = LogNormal(~5, ~1, ~2, ~0.4)
+%i = LogNormalA(~5, ~1, ~-2, ~0.4)
+%j = LogNormalA(~5, ~1, ~2, ~0)
+%k = DoniachSunjic(~5, ~0.2, ~-0.5, ~1)
+%l = Sigmoid(~1, ~5, ~1, ~-0.5)
+%m = ExpDecay(~5, ~2)
+%n = Polyline(0, 1, 2, 5)
+"""
+ADDED_VALUES = """\
+-3 2.71050543121377e-19 0.0769230769230769 0.0230769230769231 0.0208543150833935 -0.0159831836971331 1.89178068620369e-15 0.437504662770061 0 -0.0424609018676939 3.42760721739575e-05 0.162804073844182 4.99865859947813 22.4084453516903 -5
+-1 7.62939453125e-05 0.294117647058824 0.0882886998793658 0.149114257536881 -0.114284288913014 9.39255918850247e-05 1.18915582344719 6.6911473122531e-05 -0.496274355900301 0.145973880327936 0.545819381494575 4.92805516015163 8.24360635350064 -1
+0 0.3125 1 0.51875 0.81560478333331 -0.625096581889537 0.0651551912791293 1.88221347833986 1.6144418556665 -1.35750479771374 1.1734821737387 1.65759927971671 4.52318831191153 5 1
+0.5 2.5 2.5 2.5 2.5 -1.9160523413522 0.438544674232596 1.94709363599403 4.02983722741074 -1.91957229559873 1.97475241490161 3.8779364511778 3.92423431452002 3.89400391535702 2
+1 5 5 5 5 -3.8321046827044 1.29728071981716 1.29728071981716 5 -2.21689752586392 2.34859319674913 8.27942785987195 3 3.03265329856317 3
+1.5 4.78801640349287 4.70588235294118 4.76337618832736 2.5 -1.9160523413522 1.94709363599403 0.438544674232596 4.32941142566045 -1.78674723581624 1.97509464314104 6.27463298421783 2.07576568547998 2.36183276370507 4
+2 4.20448207626857 4 4.143137453388 0.81560478333331 -0.625096581889537 1.88221347833986 0.0651551912791293 3.0617220279154 -0.715810431095643 1.17511009494409 3.84620201582111 1.47681168808847 1.83939720585721 5
+4 1.05112051906714 1.53846153846154 1.19732282488546 0.0479749113371053 -0.0367689764774499 0.721323240320821 2.97335303926414e-09 0.338334403014316 0 0.00467351194172786 1.41541183991059 1.00989049262654 0.676676416183064 9
+9 7.62939453125e-05 0.294117647058824 0.0882886998793658 0.00268466557071006 -0.00205758390100266 0.0592098174533252 1.97121314281707e-57 0.000667130040902937 0 1.81089523931006e-19 0.593456467468862 1.00000045014065 0.0555449826912115 19
+"""
+
+
+def test_added_functions_have_the_values_printed_by_fityk(tmp_path):
+    prepared, warnings = parse_text(tmp_path, POINTS + "$s = ~0.3\n" + ADDED_STATE
+                                    + "F = " + " + ".join(f"%{n}" for n in "abcdefghijklmn") + "\n")
+    assert not [text for text in warnings if "$s" not in text]
+    table = np.array([[float(v) for v in line.split()] for line in ADDED_VALUES.splitlines()])
+    for name, expected in zip("abcdefghijklmn", table.T[1:], strict=True):
+        parts = [c for c in prepared[0][1] if c.name.split()[0] == name]
+        np.testing.assert_allclose(_sum_of(parts, table[:, 0]), expected, rtol=1e-12, err_msg=name)
+
+
+@pytest.mark.parametrize("definition, reason", [
+    ("SplitPearson7(~1, ~1, ~1, ~2, ~2, ~2)", "Unsupported function"),
+    ("SplitVoigt(~1, ~1, ~1, ~2, ~0.1, ~0.1)", "Unsupported function"),
+    ("PielaszekCube(~1, ~1, ~300, ~150)", "Unsupported function"),
+    ("FCJAsymm(~1, ~1, ~1, ~0.5, ~0.1, ~0.1)", "Unsupported function"),
+    ("Polyline(0, 1, 1, 2, 2, 5)", "two nodes"),
+    ("SplitPseudoVoigt(~1, ~1, ~1, ~2, ~0.5, ~0.5)", "different parameters"),
+    ("SplitPseudoVoigt(~1, ~1, ~1, ~2, 0.5, 0.4)", "different parameters"),
+    ("SplitPseudoVoigt(~1, ~1, ~1, ~2, 1.5, 1.5)", "outside the range"),
+    ("SplitGaussian(~1, ~1, ~0, ~2)", "hwhm1 must not be zero"),
+    ("Pearson7(~1, ~1, ~1, ~0.52)", "shape is outside the range"),
+    ("Pearson7(~1, ~1, ~1, ~-1)", "shape is outside the range"),
+    ("Pearson7A(~1, ~1, ~1, ~2000)", "shape is outside the range"),
+    ("EMG(~1, ~1, ~-1, ~2)", "c must be positive"),
+    ("EMG(~1, ~1, ~1, ~0)", "d must not be zero"),
+    ("LogNormal(~1, ~1, ~1, ~3.1)", "asym is outside the range"),
+    ("LogNormal(~1, ~1, ~1, ~1e-9)", "asym is outside the range"),
+    ("DoniachSunjic(~1, ~0.1, ~1, ~1)", "tail"),
+    ("DoniachSunjic(~1, ~0.97, ~-1, ~1)", "a is outside the range"),
+    ("Sigmoid(~0, ~1, ~1, ~0)", "wsig must not be zero"),
+    ("ExpDecay(~1, ~-2)", "t must be positive")])
+def test_functions_without_an_exact_equivalent_are_reported(tmp_path, definition, reason):
+    prepared, warnings = parse_text(tmp_path, f"{POINTS}%f = {definition}\nF = %f\n")
+    assert not prepared[0][1]
+    assert len(warnings) == 1 and reason in warnings[0] and definition.split("(")[0] in warnings[0]
+
+
+def test_functions_redefined_in_the_file_are_not_taken_for_the_builtin_ones(tmp_path):
+    text = POINTS + "%f = ExpDecay(~1, ~2)\nF = %f\n"
+    prepared, warnings = parse_text(tmp_path, "# define ExpDecay(a=0, t=1) = a*exp(-x/t)\n" + text)
+    assert len(prepared[0][1]) == 1 and not warnings
+    prepared, warnings = parse_text(
+        tmp_path, "undefine ExpDecay\ndefine ExpDecay(a=1, t=2) = a*exp(-x^2/t)\n" + text)
+    assert not prepared[0][1] and "redefined" in warnings[0]
+
+
+def _single(tmp_path, text):
+    prepared, warnings = parse_text(tmp_path, POINTS + text + "\nF = %f\n")
+    return prepared[0][1], warnings
+
+
+def test_limits_and_fixed_values_of_the_added_functions(tmp_path):
+    def limits(component, name):
+        parameter = component.parameters[name]
+        return parameter.minimum, parameter.maximum
+
+    (peak,), warnings = _single(
+        tmp_path, "%f = SplitGaussian(~5 [0:9], ~1 [0:2], ~-0.5 [-3:-0.1], 2)")
+    assert limits(peak, "center") == (0, 2) and limits(peak, "fwhm_left") == (0.2, 6)
+    assert peak.parameters["fwhm_right"].fixed and not peak.parameters["area"].fixed
+    assert len(warnings) == 1 and "limits of height" in warnings[0]
+
+    (peak,), warnings = _single(tmp_path, "%f = Pearson7A(~5 [1:9], 1, ~0.5, ~2 [1:5])")
+    assert limits(peak, "area") == (1, 9) and limits(peak, "m") == (1, 5) and not warnings
+    assert peak.parameters["center"].fixed
+
+    (peak,), warnings = _single(tmp_path, "%f = EMG(5, ~1, 0.5, ~-2 [-4:-1])")
+    assert peak.function_id == "hypermet" and limits(peak, "tail_slope") == (1, 4) and not warnings
+    assert peak.parameters["area"].fixed and peak.parameters["tail_fraction"].fixed
+
+    (peak,), warnings = _single(tmp_path, "%f = LogNormalA(~5, ~1, ~-2, ~0.1 [-0.2:0.3])")
+    assert limits(peak, "rho") == pytest.approx((math.exp(-0.3), math.exp(0.2))) and not warnings
+
+    (peak,), warnings = _single(tmp_path, "%f = DoniachSunjic(5, ~0.1 [0:0.3], ~-2 [-4:-1], ~1)")
+    assert limits(peak, "gamma") == (1, 4) and limits(peak, "alpha") == (0, 0.3)
+    assert len(warnings) == 1 and "h was fixed" in warnings[0] and not peak.parameters["amplitude"].fixed
+
+    (offset, step), warnings = _single(tmp_path, "%f = Sigmoid(~1 [0:3], ~5, ~1, ~0.5)")
+    assert limits(offset, "offset") == (0, 3) and offset.is_background and not step.is_background
+    assert not offset.parameters["offset"].fixed and not step.parameters["amplitude"].fixed and not warnings
+    (step,), warnings = _single(tmp_path, "%f = Sigmoid(0, ~5, ~1, ~0.5)")
+    assert step.parameters["amplitude"].value == 5 and not step.parameters["amplitude"].fixed and not warnings
+    _parts, warnings = _single(tmp_path, "%f = Sigmoid(~1, 5, ~1, ~0.5)")
+    assert len(warnings) == 1 and "upper was fixed" in warnings[0]
+
+
+def test_shared_variables_of_the_added_functions(tmp_path):
+    (peak,), warnings = _single(
+        tmp_path, "$w = ~0.5\n$s = ~0.3 [0:1]\n%f = SplitPseudoVoigt(~5, ~1, $w, $w, $s, $s)")
+    assert not warnings  # one width, linked; one shape
+    assert peak.parameters["fwhm_right"].link.endswith("fwhm_left}")
+    prepared, warnings = parse_text(
+        tmp_path, POINTS + "$t = ~2\n%f = ExpDecay(~1, $t)\n%g = ExpDecay(~3, $t)\nF = %f + %g\n")
+    first, second = prepared[0][1]
+    assert not warnings and first.id in second.parameters["tau"].link
+    _parts, warnings = _single(tmp_path, "$v = ~2\n%f = Sigmoid($v, $v, ~1, ~0.5)")
+    assert len(warnings) == 1 and "$v was shared" in warnings[0]
+    _parts, warnings = _single(tmp_path, "$v = ~2\n$u = $v*2\n%f = EMG(~1, ~1, $v, $u)")
+    assert len(warnings) == 1 and "d was computed from other parameters" in warnings[0]
+
+
+def test_omitted_arguments_get_the_defaults_of_fityk(tmp_path):
+    (peak,), warnings = _single(tmp_path, "%f = Pearson7(height=~1, center=~2, hwhm=~3)")
+    assert peak.parameters["m"].value == 2 and not peak.parameters["m"].fixed and not warnings
+
+
+def test_emg_tail_that_fityk_sets_to_zero_is_reported(tmp_path):
+    points = "".join(f"X[{i}]={i}, Y[{i}]=1, S[{i}]=1, A[{i}]=1\n" for i in range(60))
+    for d, center, warned in ((20, 1, True), (-20, 58, True), (0.5, 1, False), (20, 45, False)):
+        _prepared, warnings = parse_text(tmp_path, f"{points}%f = EMG(~1, ~{center}, ~0.5, ~{d})\nF = %f\n")
+        assert bool(warnings) == warned, (d, warnings)
+
+
+def test_projects_with_the_added_functions_are_saved_and_reopened(tmp_path):
+    from curvemole.core.serialization import load_project, save_project
+
+    source = tmp_path / "added.fit"
+    source.write_text("# Fityk\n" + POINTS + "$s = ~0.3\n" + ADDED_STATE
+                      + "F = " + " + ".join(f"%{n}" for n in "abcdefghijklmn") + "\n")
+    project = Project()
+    plugin.import_fityk(SimpleNamespace(path=source, project=project, data={}))
+    curve, = project.curves
+    save_project(project, tmp_path / "added.fitproj")
+    restored = load_project(tmp_path / "added.fitproj")
+    x = np.linspace(-5, 5, 101)
+    np.testing.assert_array_equal(restored.model_for(curve.id).evaluate(x, curve_id=curve.id),
+                                  project.model_for(curve.id).evaluate(x, curve_id=curve.id))

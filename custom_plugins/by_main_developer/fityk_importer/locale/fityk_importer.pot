@@ -17,6 +17,9 @@ msgstr ""
 msgid "Nonfinite Fityk parameter"
 msgstr ""
 
+msgid "A Polyline can be converted only when it has two nodes"
+msgstr ""
+
 msgid "Peak width must be positive"
 msgstr ""
 
@@ -42,6 +45,9 @@ msgid "Error bars hidden; uncertainties retained."
 msgstr ""
 
 msgid "Spectra, active masks and supported peak/background models"
+msgstr ""
+
+msgid "with f > 0 the tail is towards lower x; the CurveMole function has it towards higher x (f < 0)"
 msgstr ""
 
 msgid "Spline requires at least two X/Y nodes"
@@ -101,6 +107,21 @@ msgid "Not imported or changed: {warnings}"
 msgstr ""
 
 #, python-brace-format
+msgid "{parameter} must not be zero"
+msgstr ""
+
+#, python-brace-format
+msgid "{parameter} must be positive"
+msgstr ""
+
+msgid "shape1 and shape2 are different parameters; CurveMole has one shape for both sides"
+msgstr ""
+
+#, python-brace-format
+msgid "{parameter} is outside the range of the CurveMole function"
+msgstr ""
+
+#, python-brace-format
 msgid "The Fityk project cannot be read: {error}"
 msgstr ""
 
@@ -141,10 +162,11 @@ msgid "@{index}: no positive uncertainties; the spectrum is not weighted"
 msgstr ""
 
 #, python-brace-format
-msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"
+msgid "@{index} %{name}: Fityk sets the far tail of this EMG to zero; CurveMole calculates it"
 msgstr ""
 
-msgid "PseudoVoigt shape must be within [0, 1]"
+#, python-brace-format
+msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"
 msgstr ""
 
 #, python-brace-format
@@ -161,9 +183,16 @@ msgstr[1] ""
 msgid "@{index}: the data file has no uncertainties. Fityk weights such data by max(1, sqrt(y)); here the fit is not weighted"
 msgstr ""
 
-msgid "PseudoVoigtA shape must be within [0, 1]"
+#, python-brace-format
+msgid "{name} was redefined in this file"
+msgstr ""
+
+msgid "PseudoVoigt shape must be within [0, 1]"
 msgstr ""
 
 #, python-brace-format
 msgid "@{index}: data file unavailable or unsupported ({error})"
+msgstr ""
+
+msgid "PseudoVoigtA shape must be within [0, 1]"
 msgstr ""
