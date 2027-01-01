@@ -21,6 +21,9 @@ msgstr "不支持的 Fityk 表达式"
 msgid "Nonfinite Fityk parameter"
 msgstr "非有限的 Fityk 参数"
 
+msgid "A Polyline can be converted only when it has two nodes"
+msgstr "仅当 Polyline 有两个节点时才能转换"
+
 msgid "Peak width must be positive"
 msgstr "峰宽必须为正数"
 
@@ -47,6 +50,9 @@ msgstr "误差棒已隐藏；不确定度已保留。"
 
 msgid "Spectra, active masks and supported peak/background models"
 msgstr "光谱、当前掩膜以及受支持的峰/本底模型"
+
+msgid "with f > 0 the tail is towards lower x; the CurveMole function has it towards higher x (f < 0)"
+msgstr "f > 0 时拖尾朝向较小的 x；CurveMole 函数的拖尾朝向较大的 x（f < 0）"
 
 msgid "Spline requires at least two X/Y nodes"
 msgstr "样条至少需要两个 X/Y 节点"
@@ -103,6 +109,21 @@ msgid "Not imported or changed: {warnings}"
 msgstr "未导入或已更改：{warnings}"
 
 #, python-brace-format
+msgid "{parameter} must not be zero"
+msgstr "{parameter} 不能为零"
+
+#, python-brace-format
+msgid "{parameter} must be positive"
+msgstr "{parameter} 必须为正"
+
+msgid "shape1 and shape2 are different parameters; CurveMole has one shape for both sides"
+msgstr "shape1 和 shape2 是不同的参数；CurveMole 两侧只有一个形状参数"
+
+#, python-brace-format
+msgid "{parameter} is outside the range of the CurveMole function"
+msgstr "{parameter} 超出 CurveMole 函数的范围"
+
+#, python-brace-format
 msgid "The Fityk project cannot be read: {error}"
 msgstr "无法读取 Fityk 项目：{error}"
 
@@ -141,11 +162,12 @@ msgid "@{index}: no positive uncertainties; the spectrum is not weighted"
 msgstr "@{index}：没有正的不确定度；该光谱未加权"
 
 #, python-brace-format
+msgid "@{index} %{name}: Fityk sets the far tail of this EMG to zero; CurveMole calculates it"
+msgstr "@{index} %{name}：Fityk 将此 EMG 的远端拖尾设为零；CurveMole 会计算它"
+
+#, python-brace-format
 msgid "@{index} %{name}: active data extend beyond the spline nodes, where CurveMole continues the curve differently from Fityk"
 msgstr "@{index} %{name}：有效数据超出样条节点范围，CurveMole 在此处的延伸方式与 Fityk 不同"
-
-msgid "PseudoVoigt shape must be within [0, 1]"
-msgstr "PseudoVoigt 形状参数必须在 [0, 1] 范围内"
 
 #, python-brace-format
 msgid "@{index}: inline model functions were not imported"
@@ -160,9 +182,16 @@ msgstr[0] "@{index}：{count} 个没有正不确定度的点不参与拟合"
 msgid "@{index}: the data file has no uncertainties. Fityk weights such data by max(1, sqrt(y)); here the fit is not weighted"
 msgstr "@{index}：数据文件没有不确定度。Fityk 按 max(1, sqrt(y)) 对此类数据加权；此处拟合不加权"
 
-msgid "PseudoVoigtA shape must be within [0, 1]"
-msgstr "PseudoVoigtA 形状参数必须在 [0, 1] 范围内"
+#, python-brace-format
+msgid "{name} was redefined in this file"
+msgstr "{name} 在此文件中被重新定义"
+
+msgid "PseudoVoigt shape must be within [0, 1]"
+msgstr "PseudoVoigt 形状参数必须在 [0, 1] 范围内"
 
 #, python-brace-format
 msgid "@{index}: data file unavailable or unsupported ({error})"
 msgstr "@{index}：数据文件不可用或不受支持（{error}）"
+
+msgid "PseudoVoigtA shape must be within [0, 1]"
+msgstr "PseudoVoigtA 形状参数必须在 [0, 1] 范围内"

@@ -178,7 +178,321 @@ def _numeric(expr, variables, seen=frozenset()):
     return result
 
 
-def _model_component(name, definition, variables, notes=None):
+# --- functions added in version 1.3 -------------------------------------------
+# Every formula below is the one of Fityk's source, fityk/tplate.cpp
+# (TplateMgr::add_builtin_types) and fityk/bfunc.cpp, tag v1.3.2,
+# https://github.com/wojdyr/fityk; the documentation lists the same formulas at
+# https://fityk.nieto.pl/model.html. They are unchanged since Fityk 1.0.
+#: Arguments of each function, in Fityk's order.
+_EXTRA_FUNCTIONS = {
+    "SplitGaussian": ("height", "center", "hwhm1", "hwhm2"),
+    "SplitLorentzian": ("height", "center", "hwhm1", "hwhm2"),
+    "SplitPseudoVoigt": ("height", "center", "hwhm1", "hwhm2", "shape1", "shape2"),
+    "Pearson7": ("height", "center", "hwhm", "shape"),
+    "Pearson7A": ("area", "center", "hwhm", "shape"),
+    "EMG": ("a", "b", "c", "d"),
+    "LogNormal": ("height", "center", "width", "asym"),
+    "LogNormalA": ("area", "center", "width", "asym"),
+    "DoniachSunjic": ("h", "a", "f", "e"),
+    "Sigmoid": ("lower", "upper", "xmid", "wsig"),
+    "ExpDecay": ("a", "t"),
+}
+#: Values Fityk gives to omitted arguments; they are adjustable there.
+_EXTRA_DEFAULTS = {
+    "Pearson7": {"shape": "~2"}, "Pearson7A": {"shape": "~2"},
+    "LogNormal": {"asym": "~0.1"}, "LogNormalA": {"asym": "~0.1"},
+    "DoniachSunjic": {"a": "~0.1"}, "ExpDecay": {"a": "~0", "t": "~1"},
+}
+#: Fityk's ``epsilon`` option: smaller widths and asymmetries are replaced.
+_FITYK_EPSILON = 1e-12
+
+
+class _Conversion:
+    """A Fityk function expressed with the parameters of a CurveMole function."""
+
+    def __init__(self, function_id, initial, source, dependent=(), constant=(), unlinked=None):
+        self.function_id = function_id
+        self.initial = initial
+        #: parameter -> (Fityk argument, factor or increasing/decreasing function)
+        self.source = source
+        #: parameter -> the Fityk arguments it is computed from
+        self.dependent = dict(dependent)
+        #: parameters without a counterpart in Fityk; they stay fixed
+        self.constant = constant
+        #: arguments whose sharing cannot be kept (default: all those without a source)
+        self.unlinked = unlinked
+
+
+def _nonzero(values, *arguments):
+    for argument in arguments:
+        if abs(values[argument]) < _FITYK_EPSILON:
+            raise ValueError(_("{parameter} must not be zero").format(parameter=argument))
+
+
+def _positive(values, *arguments):
+    for argument in arguments:
+        if values[argument] < _FITYK_EPSILON:
+            raise ValueError(_("{parameter} must be positive").format(parameter=argument))
+
+
+#: Fityk's own definitions, as "info state" of version 1.3.2 writes them. Files can
+#: replace them with "undefine" and "define". Voigt, VoigtA, Spline and Polyline
+#: have no formula there, so any definition of these in a file is another function.
+_BUILTIN_DEFINITIONS = """
+Constant(a=avgy) = a
+Linear(a0=intercept, a1=slope) = a0 + a1 * x
+Quadratic(a0=intercept, a1=slope, a2=0) = a0 + a1*x + a2*x^2
+Cubic(a0=intercept, a1=slope, a2=0, a3=0) = a0 + a1*x + a2*x^2 + a3*x^3
+Polynomial2(a0=intercept, a1=slope, a2=0) = a0 + a1*x + a2*x^2
+Polynomial3(a0=intercept, a1=slope, a2=0, a3=0) = a0 + a1*x + a2*x^2 + a3*x^3
+Polynomial4(a0=intercept, a1=slope, a2=0, a3=0, a4=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4
+Polynomial5(a0=intercept, a1=slope, a2=0, a3=0, a4=0, a5=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4 + a5*x^5
+Polynomial6(a0=intercept, a1=slope, a2=0, a3=0, a4=0, a5=0, a6=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4 + a5*x^5 + a6*x^6
+Gaussian(height, center, hwhm) = height*exp(-ln(2)*((x-center)/hwhm)^2)
+SplitGaussian(height, center, hwhm1=hwhm, hwhm2=hwhm) = x<center ? Gaussian(height,center,hwhm1) : Gaussian(height,center,hwhm2)
+Lorentzian(height, center, hwhm) = height/(1+((x-center)/hwhm)^2)
+Pearson7(height, center, hwhm, shape=2) = height/(1+((x-center)/hwhm)^2*(2^(1/shape)-1))^shape
+PseudoVoigt(height, center, hwhm, shape=0.5[0:1]) = height*((1-shape)*exp(-ln(2)*((x-center)/hwhm)^2)+shape/(1+((x-center)/hwhm)^2))
+EMG(a=height, b=center, c=hwhm*0.8, d=hwhm*0.08) = a*c*(2*pi)^0.5/(2*d) * exp((b-x)/d + c^2/(2*d^2)) * (abs(d)/d - erf((b-x)/(2^0.5*c) + c/(2^0.5*d)))
+DoniachSunjic(h=height, a=0.1, f=1, e=center) = h * cos(pi*a/2 + (1-a)*atan((x-e)/f)) / (f^2+(x-e)^2)^((1-a)/2)
+LogNormal(height, center, width=2*hwhm, asym=0.1) = height*exp(-ln(2)*(ln(2.0*asym*(x-center)/width+1)/asym)^2)
+ExpDecay(a=0, t=1) = a*exp(-x/t)
+GaussianA(area, center, hwhm) = Gaussian(area/hwhm/sqrt(pi/ln(2)), center, hwhm)
+LogNormalA(area, center, width=2*hwhm, asym=0.1) = LogNormal(sqrt(ln(2)/pi)*(2*area/width)*exp(-asym^2/4/ln(2)), center, width, asym)
+LorentzianA(area, center, hwhm) = Lorentzian(area/hwhm/pi, center, hwhm)
+Pearson7A(area, center, hwhm, shape=2) = Pearson7(area/(hwhm*exp(lgamma(shape-0.5)-lgamma(shape))*sqrt(pi/(2^(1/shape)-1))), center, hwhm, shape)
+PseudoVoigtA(area, center, hwhm, shape=0.5[0:1]) = GaussianA(area*(1-shape), center, hwhm) + LorentzianA(area*shape, center, hwhm)
+Sigmoid(lower, upper, xmid, wsig) = lower + (upper-lower)/(1+exp((xmid-x)/wsig))
+SplitLorentzian(height, center, hwhm1=hwhm, hwhm2=hwhm) = x < center ? Lorentzian(height, center, hwhm1) : Lorentzian(height, center, hwhm2)
+SplitPseudoVoigt(height, center, hwhm1=hwhm, hwhm2=hwhm, shape1=0.5[0:1], shape2=0.5[0:1]) = x < center ? PseudoVoigt(height, center, hwhm1, shape1) : PseudoVoigt(height, center, hwhm2, shape2)
+"""
+_DEFINE = re.compile(r"(\w+)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*=\s*(.*)")
+
+
+def _parse_definition(text):
+    """``(name, argument names, default values, formula)`` without spaces, or None."""
+    match = _DEFINE.fullmatch(text.strip())
+    if not match:
+        return None
+    arguments = ["".join(value.split()).partition("=") for value in _split_arguments(match[2])]
+    return (match[1], [value[0] for value in arguments], [value[2] for value in arguments],
+            "".join(match[3].split()))
+
+
+_BUILTINS = {value[0]: value for value in map(_parse_definition, _BUILTIN_DEFINITIONS.strip().splitlines())}
+_CONVERTED = {*_BUILTINS, "Voigt", "VoigtA", "Spline", "Polyline"}
+
+
+class _Redefinitions(dict):
+    """Built-in functions changed by a file: name -> arguments a use must give to be standard."""
+
+    def read(self, line):
+        """Follow ``define``, ``undefine`` and ``reset``; whether ``line`` is one of them."""
+        if re.fullmatch(r"reset", line):
+            self.clear()
+            return True
+        command = re.match(r"(un)?def(?:i|in|ine)?\s+(.*)", line)
+        if not command:
+            return False
+        if command[1]:
+            self.update((name, math.inf) for name in re.findall(r"\w+", command[2]))
+            return True
+        name = re.match(r"\w*", command[2])[0]
+        definition, builtin = _parse_definition(command[2]), _BUILTINS.get(name)
+        if (definition is None or builtin is None
+                or (definition[1], definition[3]) != (builtin[1], builtin[3])
+                or any(used in self for used in re.findall(r"[A-Za-z]\w*", definition[3]))):
+            self[name] = math.inf
+        elif definition[2] != builtin[2]:
+            self[name] = len(builtin[1])  # only the default values are different
+        else:
+            self.pop(name, None)
+        return True
+
+    def affect(self, kind, arguments):
+        return kind in _CONVERTED and len(_split_arguments(arguments)) < self.get(kind, 0)
+
+
+def _same_quantity(first, second, values):
+    """Whether two resolved arguments always have the same value, also during a fit."""
+    if first[0] == "fixed" and second[0] == "fixed":
+        return values[0] == values[1]
+    if first[0] == "free" and second[0] == "free":
+        return first[2] is not None and first[2] == second[2]
+    return first[:2] == second[:2] and "~" not in first[1]  # a "~number" is a new parameter each time
+
+
+def _convert_extra(kind, values, resolved, part):
+    """Exact conversion of one function of ``_EXTRA_FUNCTIONS``; ValueError if there is none."""
+    if kind in ("SplitGaussian", "SplitLorentzian", "SplitPseudoVoigt"):
+        # x < center ? F(height, center, hwhm1) : F(height, center, hwhm2), which
+        # depends on the squares of the widths. area = height*(|hwhm1|+|hwhm2|)/2*k,
+        # with k = area/(height*hwhm) of the symmetric function.
+        _nonzero(values, "hwhm1", "hwhm2")
+        sign1, sign2 = (math.copysign(1.0, values[key]) for key in ("hwhm1", "hwhm2"))
+        left, right = abs(values["hwhm1"]), abs(values["hwhm2"])
+        gaussian, lorentzian = math.sqrt(math.pi / math.log(2)), math.pi
+        initial = {"center": values["center"], "fwhm_left": 2 * left, "fwhm_right": 2 * right}
+        source = {"center": ("center", 1.0), "fwhm_left": ("hwhm1", 2 * sign1),
+                  "fwhm_right": ("hwhm2", 2 * sign2)}
+        dependent = {"area": ("height", "hwhm1", "hwhm2")}
+        unlinked = ("height",)
+        if kind == "SplitGaussian":
+            function_id, factor = "split_gaussian", gaussian
+        elif kind == "SplitLorentzian":
+            function_id, factor = "split_lorentzian", lorentzian
+        else:
+            if not _same_quantity(resolved["shape1"], resolved["shape2"],
+                                  (values["shape1"], values["shape2"])):
+                raise ValueError(_("shape1 and shape2 are different parameters; CurveMole has one shape "
+                                   "for both sides"))
+            shape = values["shape1"]
+            if not 0 <= shape <= 1:
+                raise ValueError(_("{parameter} is outside the range of the CurveMole function")
+                                 .format(parameter="shape1"))
+            gaussian, lorentzian = (1 - shape) * gaussian, shape * lorentzian
+            function_id, factor = "split_pseudo_voigt", gaussian + lorentzian
+            initial["eta"] = lorentzian / factor
+            dependent = {"eta": ("shape1",), "area": ("height", "hwhm1", "hwhm2", "shape1")}
+            unlinked = ("height", "shape1")
+        initial["area"] = values["height"] * (left + right) / 2 * factor
+        return _Conversion(function_id, initial, source, dependent, unlinked=unlinked)
+
+    if kind in ("Pearson7", "Pearson7A"):
+        from scipy.special import betaln
+
+        # height/(1+((x-center)/hwhm)^2*(2^(1/shape)-1))^shape
+        # Pearson7A: height = area/(hwhm*exp(lgamma(shape-0.5)-lgamma(shape))
+        #                           *sqrt(pi/(2^(1/shape)-1))); sqrt(pi) = gamma(0.5).
+        _nonzero(values, "hwhm")
+        shape, sign, width = values["shape"], math.copysign(1.0, values["hwhm"]), abs(values["hwhm"])
+        # Not normalisable up to 0.5; the range of CurveMole's m is checked by the caller.
+        if shape <= 0.5:
+            raise ValueError(_("{parameter} is outside the range of the CurveMole function")
+                             .format(parameter="shape"))
+        source = {"center": ("center", 1.0), "fwhm": ("hwhm", 2 * sign), "m": ("shape", 1.0)}
+        dependent = {}
+        if kind == "Pearson7A":
+            area = values["area"] * sign
+            source["area"] = ("area", sign)
+        else:
+            area = (values["height"] * width * math.exp(betaln(0.5, shape - 0.5))
+                    / math.sqrt(math.expm1(math.log(2) / shape)))
+            dependent["area"] = ("height", "hwhm", "shape")
+        return _Conversion("pearson_vii", {"area": area, "center": values["center"],
+                                           "fwhm": 2 * width, "m": shape}, source, dependent)
+
+    if kind == "EMG":
+        # a*c*(2*pi)^0.5/(2*d) * exp((b-x)/d + c^2/(2*d^2))
+        #     * (abs(d)/d - erf((b-x)/(2^0.5*c) + c/(2^0.5*d)))
+        # area = a*c*sqrt(2*pi) for c > 0. With d < 0 it is the mirror image, with the
+        # tail towards lower x: the tail part alone of CurveMole's Hypermet.
+        _positive(values, "c")
+        _nonzero(values, "d")
+        initial = {"area": values["a"] * values["c"] * math.sqrt(2 * math.pi),
+                   "center": values["b"], "sigma": values["c"]}
+        source = {"center": ("b", 1.0), "sigma": ("c", 1.0)}
+        dependent = {"area": ("a", "c")}
+        if values["d"] > 0:
+            return _Conversion("exp_modified_gaussian", {**initial, "tau": values["d"]},
+                               {**source, "tau": ("d", 1.0)}, dependent)
+        return _Conversion("hypermet", {**initial, "tail_fraction": 1.0, "tail_slope": -values["d"]},
+                           {**source, "tail_slope": ("d", -1.0)}, dependent, ("tail_fraction",))
+
+    if kind in ("LogNormal", "LogNormalA"):
+        # height*exp(-ln(2)*(ln(2.0*asym*(x-center)/width+1)/asym)^2), 0 where the
+        # logarithm is undefined. LogNormalA:
+        # height = sqrt(ln(2)/pi)*(2*area/width)*exp(-asym^2/4/ln(2)).
+        # Only asym/width matters besides asym^2: a negative width mirrors the peak.
+        # CurveMole: ln(rho) = asym and FWHM = width*sinh(asym)/asym (Fityk's get_fwhm).
+        _nonzero(values, "width")
+        sign, width = math.copysign(1.0, values["width"]), abs(values["width"])
+        asymmetry = values["asym"]
+        if abs(asymmetry) < _FITYK_EPSILON:
+            asymmetry = 0.001  # FuncLogNormal::more_precomputations
+        # CurveMole's rho spans [0.05, 20]; too close to 1 it draws a plain Gaussian.
+        if not 1e-6 <= abs(asymmetry) <= math.log(20):
+            raise ValueError(_("{parameter} is outside the range of the CurveMole function")
+                             .format(parameter="asym"))
+        source = {"center": ("center", 1.0),
+                  "rho": ("asym", lambda value: math.exp(min(sign * value, 700.0)))}
+        dependent = {"fwhm": ("width", "asym")}
+        if kind == "LogNormalA":
+            # Exactly ``sign``, except with the asymmetry replaced above.
+            factor = sign * math.exp((asymmetry**2 - values["asym"]**2) / (4 * math.log(2)))
+            area = values["area"] * factor
+            source["area"] = ("area", factor)
+        else:
+            area = (values["height"] * width / 2 * math.sqrt(math.pi / math.log(2))
+                    * math.exp(asymmetry**2 / (4 * math.log(2))))
+            dependent["area"] = ("height", "width", "asym")
+        return _Conversion("lognormal_peak", {
+            "area": area, "center": values["center"], "fwhm": width * math.sinh(asymmetry) / asymmetry,
+            "rho": math.exp(sign * asymmetry)}, source, dependent)
+
+    if kind == "DoniachSunjic":
+        # h*cos(pi*a/2 + (1-a)*atan((x-e)/f)) / (f^2+(x-e)^2)^((1-a)/2)
+        # CurveMole has atan((center-x)/gamma): the tail is towards higher x, which
+        # is Fityk's function with f = -gamma.
+        _nonzero(values, "f")
+        if values["f"] > 0:
+            raise ValueError(_("with f > 0 the tail is towards lower x; the CurveMole function has it "
+                               "towards higher x (f < 0)"))
+        asymmetry, gamma = values["a"], -values["f"]
+        if not 0 <= asymmetry <= 0.95:
+            raise ValueError(_("{parameter} is outside the range of the CurveMole function")
+                             .format(parameter="a"))
+        amplitude = values["h"] * gamma ** (asymmetry - 1) / math.gamma(1 - asymmetry)
+        return _Conversion("doniach_sunjic", {
+            "amplitude": amplitude, "center": values["e"], "gamma": gamma, "alpha": asymmetry},
+            {"center": ("e", 1.0), "gamma": ("f", -1.0), "alpha": ("a", 1.0)},
+            {"amplitude": ("h", "f", "a")})
+
+    if kind == "Sigmoid":
+        # lower + (upper-lower)/(1+exp((xmid-x)/wsig)): a constant plus a step. A
+        # negative wsig exchanges the two levels.
+        _nonzero(values, "wsig")
+        sign = math.copysign(1.0, values["wsig"])
+        base, other = ("lower", "upper") if sign > 0 else ("upper", "lower")
+        if part == "offset":
+            return _Conversion("constant", {"offset": values[base]}, {"offset": (base, 1.0)}, unlinked=())
+        return _Conversion("sigmoid", {
+            "amplitude": values[other] - values[base], "center": values["xmid"], "width": abs(values["wsig"])},
+            {"center": ("xmid", 1.0), "width": ("wsig", sign)}, {"amplitude": (other, base)},
+            unlinked=(other,))
+
+    # ExpDecay: a*exp(-x/t)
+    _positive(values, "t")
+    return _Conversion("exp_decay", {"amplitude": values["a"], "tau": values["t"]},
+                       {"amplitude": ("a", 1.0), "tau": ("t", 1.0)})
+
+
+def _model_components(name, definition, variables, notes=None):
+    """The components of a Fityk function: one, or two for a Sigmoid with an offset."""
+    if definition[0] != "Sigmoid":
+        return [_model_component(name, definition, variables, notes)]
+    offset = _model_component(f"{name} offset", definition, variables, notes, "offset")
+    step = _model_component(name, definition, variables, notes, "step")
+    parameter = offset.parameters["offset"]
+    return [step] if parameter.fixed and parameter.value == 0 else [offset, step]
+
+
+def _emg_tail_is_cut(component, x):
+    """Whether Fityk returns 0 for points of ``x`` where the EMG is not negligible.
+
+    FuncEMG::calculate_value_in_range does so where the argument of erfc is -26 or
+    less: in the tail, more than about 37 c from the centre.
+    """
+    p = {key: parameter.value for key, parameter in component.parameters.items()}
+    slope = p.get("tau", p.get("tail_slope"))
+    distance = (x - p["center"]) * (1 if "tau" in p else -1)
+    cut = (p["sigma"] / slope - distance / p["sigma"]) / math.sqrt(2) <= -26
+    # There the function is area/slope*exp(exponent); its maximum is below area/slope.
+    exponent = 0.5 * np.square(p["sigma"] / slope) - distance[cut] / slope
+    return p["area"] != 0 and bool(np.any(exponent > math.log(1e-12)))
+
+
+def _model_component(name, definition, variables, notes=None, part=None):
     """The CurveMole component of a Fityk function; ``notes`` receives what is lost."""
     notes = [] if notes is None else notes
     kind, arguments = definition
@@ -198,7 +512,14 @@ def _model_component(name, definition, variables, notes=None):
     order = {"Quadratic": 2, "Cubic": 3}.get(kind, int(polynomial[1]) if polynomial else None)
     if order:
         names = tuple(f"a{i}" for i in range(order + 1))
-    if kind == "Spline":
+    extra = kind in _EXTRA_FUNCTIONS
+    if extra:
+        names = _EXTRA_FUNCTIONS[kind]
+    if kind == "Polyline" and len(_split_arguments(arguments)) != 4:
+        raise ValueError(_("A Polyline can be converted only when it has two nodes"))
+    # Between and outside two nodes, the spline and the polyline are the same straight line.
+    nodal = kind in ("Spline", "Polyline")
+    if nodal:
         count = len(_split_arguments(arguments))
         if count < 4 or count % 2:
             raise ValueError(_("Spline requires at least two X/Y nodes"))
@@ -207,7 +528,7 @@ def _model_component(name, definition, variables, notes=None):
         raise ValueError(_("Unsupported function {name}").format(name=kind))
     args = _split_arguments(arguments)
     supplied = {}
-    aliases = {"a": "height"}
+    aliases = {} if extra else {"a": "height"}
     if kind == "Linear":
         aliases.update({"a0": "intercept", "a1": "slope"})
     for index, arg in enumerate(args):
@@ -218,6 +539,8 @@ def _model_component(name, definition, variables, notes=None):
             supplied[names[index]] = arg
     if kind in ("PseudoVoigt", "PseudoVoigtA"):
         supplied.setdefault("shape", "0.5")
+    for argument, default in _EXTRA_DEFAULTS.get(kind, {}).items():
+        supplied.setdefault(argument, default)
     values = {key: _numeric(supplied[key], variables) for key in names}
     h = values.get("height", 0.0)
     width = values.get("hwhm", values.get("gwidth", 0.0))
@@ -229,9 +552,14 @@ def _model_component(name, definition, variables, notes=None):
     # area changes with it.
     sign = -1.0 if width < 0 else 1.0
     width = abs(width)
-    if "area" in values:
+    if "area" in values and not extra:
         values["area"] *= sign
-    if kind == "Gaussian":
+    conversion = None
+    if extra:
+        conversion = _convert_extra(
+            kind, values, {key: _resolve(supplied[key], variables) for key in names}, part)
+        fid, initial = conversion.function_id, conversion.initial
+    elif kind == "Gaussian":
         fid = "gaussian"
         initial = {"area": h * width * math.sqrt(math.pi / math.log(2)),
                    "center": values["center"], "sigma": width / math.sqrt(2 * math.log(2))}
@@ -281,29 +609,37 @@ def _model_component(name, definition, variables, notes=None):
     elif order:
         fid = "polynomial"
         initial = {f"c{i}": values[f"a{i}"] for i in range(len(names))}
-    elif kind == "Spline":
+    elif nodal:
         fid = "cubic_spline"
         initial = {f"y{i}": values[f"y{i}"] for i in range(len(names) // 2)}
     else:
         fid, initial = "linear", values
     metadata = {"order": order} if order else {}
-    if kind == "Spline":
+    if nodal:
         metadata["x_nodes"] = [values[f"x{i}"] for i in range(len(names) // 2)]
         if np.any(np.diff(metadata["x_nodes"]) <= 0):
             raise ValueError(_("Spline X nodes must be strictly increasing"))
     component = Component.create(fid, name=name, initial=initial, metadata=metadata)
-    component.is_background = kind in ("Constant", "Linear", "Spline") or bool(order)
+    if extra:
+        # Parameters are created within the limits of the function: never move a value there.
+        for target, value in initial.items():
+            if component.parameters[target].value != value:
+                raise ValueError(_("{parameter} is outside the range of the CurveMole function")
+                                 .format(parameter=conversion.source.get(target, (target,))[0]))
+    component.is_background = fid == "constant" or kind == "Linear" or nodal or bool(order)
     component.metadata["fityk"] = {"function": kind, "arguments": arguments}
     # Which Fityk argument sets each parameter, with its conversion factor. The
     # conversions that also depend on another argument (height -> area,
     # shape -> gamma, shape -> eta of the height-based PseudoVoigt) are not here.
-    if kind == "Constant":
+    if extra:
+        source = conversion.source
+    elif kind == "Constant":
         source = {"offset": ("height", 1.0)}
     elif kind == "Linear":
         source = {"intercept": ("intercept", 1.0), "slope": ("slope", 1.0)}
     elif order:
         source = {f"c{i}": (f"a{i}", 1.0) for i in range(len(names))}
-    elif kind == "Spline":
+    elif nodal:
         source = {f"y{i}": (f"y{i}", 1.0) for i in range(len(names) // 2)}
     else:
         source = {"center": ("center", 1.0)}
@@ -321,15 +657,26 @@ def _model_component(name, definition, variables, notes=None):
             source["eta"] = ("shape", 1.0)
     component.metadata["fityk"]["parameter_sources"] = {
         target: supplied[argument] for target, (argument, _factor) in source.items()}
-    resolved = {argument: _resolve(supplied[argument], variables) for argument in names}
+    if part == "offset":
+        names = [argument for argument, _factor in source.values()]
+    elif part == "step":  # the other level is reported with the offset
+        names = [*(argument for argument, _factor in source.values()), *conversion.unlinked]
+    resolved = {argument: _resolve(supplied[argument], variables)
+                for argument in (_EXTRA_FUNCTIONS[kind] if extra else names)}
+    if extra:
+        unlinked = conversion.unlinked
+        if unlinked is None:
+            used = {argument for argument, _factor in source.values()}
+            unlinked = [argument for argument in names if argument not in used]
+        component.metadata["fityk"]["unlinked"] = [supplied[argument] for argument in unlinked]
 
     def note(text, argument):
         notes.append(f"%{name}: " + text.format(parameter=argument, expression=supplied[argument][:60]))
 
     # A literal number is fixed in Fityk; ~number is adjustable. An expression of
     # adjustable variables keeps its value and becomes adjustable on its own.
-    for argument, (state, _text, _variable) in resolved.items():
-        if state == "derived":
+    for argument in names:
+        if resolved[argument][0] == "derived":
             note(_("{parameter} was computed from other parameters ({expression}); it is now independent"),
                  argument)
     for target, (argument, factor) in source.items():
@@ -339,8 +686,9 @@ def _model_component(name, definition, variables, notes=None):
         _value, low, high = _split_domain(text)
         if state != "free" or (low is None and high is None):
             continue
-        low = _numeric(low, variables) * factor if low else -math.inf * factor
-        high = _numeric(high, variables) * factor if high else math.inf * factor
+        low = _numeric(low, variables) if low else -math.inf
+        high = _numeric(high, variables) if high else math.inf
+        low, high = (factor(low), factor(high)) if callable(factor) else (low * factor, high * factor)
         low, high = max(parameter.minimum, min(low, high)), min(parameter.maximum, max(low, high))
         # Fityk can save a value outside its domain; keep the value, not the limit.
         if not low <= parameter.value <= high:
@@ -361,7 +709,7 @@ def _model_component(name, definition, variables, notes=None):
         state, text, _variable = resolved[argument]
         # The default domain of a shape [0:1] is implied by eta and gamma >= 0.
         if state == "free" and any(_split_domain(text)[1:]) and not (
-                argument == "shape" and _split_domain(text)[1:] == ("0", "1")):
+                argument.startswith("shape") and _split_domain(text)[1:] == ("0", "1")):
             note(_("the limits of {parameter} have no equivalent and were not imported"), argument)
 
     def adjustable(target, *arguments):
@@ -381,6 +729,11 @@ def _model_component(name, definition, variables, notes=None):
         adjustable("area", "height", "hwhm")
     if fid == "voigt":
         adjustable("gamma", "shape", "gwidth")
+    if extra:
+        for target, used in conversion.dependent.items():
+            adjustable(target, *used)
+        for target in conversion.constant:
+            component.parameters[target].fixed = True
     return component
 
 
@@ -477,6 +830,8 @@ def parse_project(path):
         raise FitykImportError(_("This is not a Fityk project (.fit saved state or script)"))
     datasets, expected = {}, {}
     definitions, variables, models = {}, _Variables(), {}
+    # Functions are checked when they are created: a later definition does not change them.
+    redefinitions, redefined = _Redefinitions(), {}
     current = 0
 
     def dataset(index):
@@ -524,9 +879,12 @@ def parse_project(path):
         if variable:
             variables[variable[1]] = variable[2]
             continue
+        if redefinitions.read(line):
+            continue
         function = _FUNC.fullmatch(line)
         if function:
             definitions[function[1]] = (function[2], function[3])
+            redefined[function[1]] = redefinitions.affect(function[2], function[3])
             continue
         model = _MODEL.fullmatch(line)
         if model:
@@ -601,15 +959,23 @@ def parse_project(path):
         for name in models.get(idx, []):
             notes = []
             try:
-                component = _model_component(name, definitions[name], variables, notes)
+                kind = definitions[name][0]
+                if redefined[name]:
+                    raise ValueError(_("{name} was redefined in this file").format(name=kind))
+                parts = _model_components(name, definitions[name], variables, notes)
             except (KeyError, ValueError, ArithmeticError, SyntaxError, DataValidationError,
                     ConstraintError) as exc:
-                warnings.append(f"@{idx} %{name}: {exc}")
+                function = definitions.get(name, ("",))[0]
+                reason = f"{function}: {exc}" if function in (*_EXTRA_FUNCTIONS, "Polyline") else exc
+                warnings.append(f"@{idx} %{name}: {reason}")
                 continue
-            components.append(component)
+            components.extend(parts)
             warnings.extend(f"@{idx} {text}" for text in notes)
-            nodes = component.metadata.get("x_nodes")
+            nodes = parts[0].metadata.get("x_nodes") if kind != "Polyline" else None
             used = x[active & np.isfinite(x)]
+            if kind == "EMG" and _emg_tail_is_cut(parts[0], used):
+                warnings.append(_("@{index} %{name}: Fityk sets the far tail of this EMG to zero; "
+                                  "CurveMole calculates it").format(index=idx, name=name))
             if nodes and used.size and (used.min() < nodes[0] or used.max() > nodes[-1]):
                 warnings.append(_("@{index} %{name}: active data extend beyond the spline nodes, where "
                                   "CurveMole continues the curve differently from Fityk")
@@ -630,7 +996,8 @@ def parse_project(path):
                 if state != "free" or variable is None or parameter_name not in component.parameters:
                     continue
                 parameter = component.parameters[parameter_name]
-                key = (variable, parameter_name)
+                # Both half widths of a split peak are converted in the same way.
+                key = (variable, {"fwhm_right": "fwhm_left"}.get(parameter_name, parameter_name))
                 prior = shared.get(key)
                 if prior and math.isclose(prior[1], parameter.value, rel_tol=1e-12, abs_tol=1e-12):
                     parameter.link = "${" + prior[0] + "}"
@@ -639,7 +1006,10 @@ def parse_project(path):
                     shared[key] = (f"{curve.id}.{component.id}.{parameter_name}", parameter.value)
                     uses.setdefault(variable, []).append(parameter_name)
             # Arguments without a parameter of their own cannot be linked.
-            for argument in _split_arguments(component.metadata["fityk"]["arguments"]):
+            unlinked = component.metadata["fityk"].pop("unlinked", None)
+            if unlinked is None:
+                unlinked = _split_arguments(component.metadata["fityk"]["arguments"])
+            for argument in unlinked:
                 expr = argument.split("=", 1)[-1].strip()
                 state, _text, variable = _resolve(expr, variables)
                 if state == "free" and variable is not None and expr not in sources.values():
