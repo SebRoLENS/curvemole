@@ -119,26 +119,28 @@ jobs:
           save-cache: ${{ github.event_name != 'pull_request' }}
       - run: uv sync --locked --no-default-groups --group test
       - name: Tests
-        # Linux coverage with the Python tracer and native desktop tests can exceed
-        # ten minutes, and Windows runners up to about twenty-six. Keep the full checks
-        # and allow bounded runner headroom.
+        # One pytest process per core (4 on Linux and Windows, 3 on macOS). In one process
+        # the suite took 10-24 minutes on Linux and 20-26 on Windows. The script fails
+        # unless every collected test was completed once, and stops a process that
+        # completes no test for ten minutes, so its output is printed before this limit.
         timeout-minutes: 40
         shell: bash
         env:
           QT_QPA_PLATFORM: offscreen
           MPLCONFIGDIR: ${{ runner.temp }}/matplotlib
-          # CTracer can deadlock while tracing Qt callbacks and background saves.
-          # Keep branch measurement using the Python tracer for this GUI suite.
-          COVERAGE_CORE: pytrace
-          MEASURE_COVERAGE: ${{ runner.os == 'Linux' && matrix.python == '3.12' && inputs.platforms != 'linux' }}
+          # CTracer can deadlock while tracing Qt callbacks and background saves, and the
+          # Python tracer makes the suite almost three times slower. Python 3.14 is the first
+          # version whose own monitoring also measures branches, at almost no cost.
+          COVERAGE_CORE: sysmon
+          MEASURE_COVERAGE: ${{ runner.os == 'Linux' && matrix.python == '3.14' && inputs.platforms != 'linux' }}
         run: |
           coverage=()
           if [[ "$MEASURE_COVERAGE" == true ]]; then
             coverage+=(--cov=curvemole --cov-report=term-missing --cov-report=xml:coverage.xml)
           fi
-          uv run --no-sync python scripts/run_ci_tests.py -q -o faulthandler_timeout=180 "${coverage[@]}"
+          uv run --no-sync python scripts/run_ci_tests.py --jobs=auto -q -o faulthandler_timeout=180 "${coverage[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: runner.os == 'Linux' && matrix.python == '3.12' && inputs.platforms != 'linux'
+        if: runner.os == 'Linux' && matrix.python == '3.14' && inputs.platforms != 'linux'
         with:
           name: source-coverage
           path: coverage.xml

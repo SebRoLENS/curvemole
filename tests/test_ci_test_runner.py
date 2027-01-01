@@ -73,3 +73,102 @@ def test_normal_exit_mode_keeps_interpreter_cleanup(tmp_path):
     result = run_worker(tmp_path, [], hard_exit=False, pythonpath=tmp_path)
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "interpreter-exit").read_text() == "ran"
+
+
+def run_shared(directory, *args, **files):
+    """Run a small suite in two processes; each keyword is the text of one test file."""
+    for name, text in files.items():
+        (directory / f"test_{name}.py").write_text(text, encoding="utf-8")
+    env = dict(os.environ, PYTEST_DISABLE_PLUGIN_AUTOLOAD="1")
+    return subprocess.run([sys.executable, str(RUNNER), "--jobs=2", "-q", *args], cwd=directory,
+                          env=env, capture_output=True, text=True, encoding="utf-8", timeout=60)
+
+
+PASSING = "import pytest\n@pytest.mark.parametrize('n', range(3))\ndef test_pass(n): pass\n"
+
+
+def test_shared_run_completes_every_test_once_in_private_directories(tmp_path):
+    record = (
+        "import os, tempfile\nfrom pathlib import Path\n"
+        "def test_first(tmp_path):\n"
+        "    home = Path(os.environ['HOME'])\n"
+        "    assert Path(tempfile.gettempdir()).is_relative_to(home)\n"
+        "    assert tmp_path.is_relative_to(home.resolve())\n"
+        f"    with open({str(tmp_path / 'ran')!r}, 'a') as stream: stream.write(__name__ + '\\n')\n")
+    result = run_shared(tmp_path, a=record, b=record, c=PASSING,
+                        d="import pytest\ndef test_skip(): pytest.skip('reason')\n")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "PASSED: 6 of 6 collected tests completed (0 failed, 1 skipped)" in result.stdout
+    assert sorted((tmp_path / "ran").read_text().split()) == ["test_a", "test_b"]
+
+
+def test_shared_run_reports_a_failing_test_and_completes_the_others(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")  # as a redirected Windows console
+    result = run_shared(tmp_path, a="def test_bad():\n    assert 1 == 2, 'clear reason Å λ 中'\n", b=PASSING)
+    assert result.returncode == 1
+    assert "clear reason Å λ 中" in result.stdout
+    assert "FAILED test_a.py::test_bad" in result.stdout
+    assert "FAILED: 4 of 4 collected tests completed (1 failed, 0 skipped)" in result.stdout
+
+
+@pytest.mark.parametrize("status", [0, 1, 7])
+def test_shared_run_fails_when_a_process_exits_during_a_test(tmp_path, status):
+    crash = (f"import os\ndef test_crash():\n    print('last words', flush=True)\n    os._exit({status})\n"
+             "def test_lost(): pass\n")
+    crash = "def test_earlier():\n    assert False, 'earlier reason'\n" + crash
+    result = run_shared(tmp_path, "-s", a=crash, b=PASSING)
+    assert result.returncode == 1
+    assert "last words" in result.stdout
+    assert "earlier reason" in result.stdout
+    assert f"ended unexpectedly with exit code {status} while running test_a.py::test_crash" in result.stdout
+    assert "2 tests were not completed:" in result.stdout
+    assert "test_a.py::test_lost" in result.stdout
+
+
+def test_shared_run_stops_a_hanging_process(tmp_path):
+    hang = "import time\ndef test_hang():\n    print('started', flush=True)\n    time.sleep(600)\n"
+    result = run_shared(tmp_path, "-s", "--stall-timeout=5", a=hang, b=PASSING)
+    assert result.returncode == 1
+    assert "stopped after 5 seconds without progress while running test_a.py::test_hang" in result.stdout
+    assert "started" in result.stdout
+
+
+@pytest.mark.parametrize("text", ["import missing_module_for_this_test\n", "def helper(): pass\n"])
+def test_shared_run_fails_on_collection_errors_and_empty_suites(tmp_path, text):
+    result = run_shared(tmp_path, a=text)
+    assert result.returncode == 1, result.stdout
+    assert "FAILED: 0 of 0" in result.stdout
+
+
+def test_shared_run_fails_when_processes_collect_different_tests(tmp_path):
+    different = "import os\nexec(f'def test_{os.getpid()}(): pass')\n"
+    result = run_shared(tmp_path, a=different, b=PASSING)
+    assert result.returncode == 1
+    assert "The processes collected different tests" in result.stdout
+
+
+def test_shared_run_combines_the_coverage_of_every_process(tmp_path):
+    (tmp_path / "measured.py").write_text("def a():\n    return 1\n\n\ndef b():\n    return 2\n")
+    test = "import time\nimport measured\ndef test_it():\n    time.sleep(1)\n    assert measured.{0}()\n"
+    result = run_shared(tmp_path, "-p", "pytest_cov", "--cov=measured", "--cov-report=term-missing",
+                        "--cov-report=xml:coverage.xml", a=test.format("a"), b=test.format("b"))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert 'line-rate="1"' in (tmp_path / "coverage.xml").read_text(encoding="utf-8")
+    assert "100%" in result.stdout
+
+
+def test_slow_file_hints_name_existing_tests():
+    import runpy
+
+    for name in runpy.run_path(str(RUNNER))["SLOW_FILES"]:
+        assert (RUNNER.parents[1] / "tests" / name).is_file(), name
+
+
+def test_shared_run_keeps_measuring_after_a_test_removes_the_tracer(tmp_path, monkeypatch):
+    monkeypatch.setenv("COVERAGE_CORE", "pytrace")
+    (tmp_path / "measured.py").write_text("def a():\n    return 1\n")
+    result = run_shared(tmp_path, "-p", "pytest_cov", "--cov=measured", "--cov-report=xml:coverage.xml",
+                        a="import sys\nimport measured\ndef test_remove(): sys.settrace(None)\n"
+                          "def test_later(): assert measured.a() == 1\n", b=PASSING)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert 'line-rate="1"' in (tmp_path / "coverage.xml").read_text(encoding="utf-8")

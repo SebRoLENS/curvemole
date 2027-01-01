@@ -1,4 +1,6 @@
-# PyInstaller specification for native CurveMole onedir bundles.
+# PyInstaller specification for the native CurveMole bundles.
+# CURVEMOLE_ONEFILE selects the output: unset or "0" builds the onedir bundle, "1" the
+# standalone executable, and "both" (Windows only) the two of them from one analysis.
 import os
 import re
 from pathlib import Path
@@ -56,30 +58,41 @@ a = Analysis(
     excludes=["tkinter"],
     noarchive=False,
 )
-onefile = os.environ.get("CURVEMOLE_ONEFILE") == "1"
+outputs = os.environ.get("CURVEMOLE_ONEFILE", "0")
+if outputs == "both" and sys.platform != "win32":
+    # Without the .exe suffix the executable and the folder would have the same path.
+    raise SystemExit('CURVEMOLE_ONEFILE="both" is only supported on Windows')
 pyz = PYZ(a.pure)
-exe = EXE(
-    pyz,
-    a.scripts,
-    *([a.binaries, a.datas] if onefile else [[]]),
-    exclude_binaries=not onefile,
-    name="CurveMole",
-    debug=False,
-    bootloader_ignore_signals=False,
-    strip=False,
-    upx=False,  # UPX-packed Qt DLLs break and trigger antivirus false positives
-    console=False,
-    icon=str(icon),
-)
-if not onefile:
+
+
+def executable(onefile):
+    return EXE(
+        pyz,
+        a.scripts,
+        *([a.binaries, a.datas] if onefile else [[]]),
+        exclude_binaries=not onefile,
+        name="CurveMole",
+        debug=False,
+        bootloader_ignore_signals=False,
+        strip=False,
+        upx=False,  # UPX-packed Qt DLLs break and trigger antivirus false positives
+        console=False,
+        icon=str(icon),
+    )
+
+
+# Finish the onedir bundle first: both executables use the same intermediate archive name.
+if outputs != "1":
     collection = COLLECT(
-        exe,
+        executable(onefile=False),
         a.binaries,
         a.datas,
         strip=False,
         upx=False,
         name="CurveMole",
     )
+if outputs in ("1", "both"):
+    executable(onefile=True)
 
 if sys.platform == "darwin":
     app = BUNDLE(

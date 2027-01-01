@@ -27,10 +27,9 @@ def _profile_path(kind):
 for _kind in ("config", "data", "cache"):
     setattr(platformdirs, f"user_{_kind}_path", _profile_path(_kind))
 try:
-    from PySide6.QtCore import QSettings
-    QSettings.setDefaultFormat(QSettings.Format.IniFormat)
-    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, _test_profile.name)
-except ImportError:
+    import isolated_settings
+    isolated_settings.install(_test_profile.name)
+except ImportError:  # core tests run without Qt
     pass
 
 import numpy as np  # noqa: E402
@@ -66,6 +65,12 @@ def release_closed_gui_windows():
     # and touch destroyed widgets (intermittent order-dependent crash, #143).
     QCoreApplication.sendPostedEvents()
     QCoreApplication.processEvents()
+    if widgets.QApplication.keyboardModifiers():
+        # A simulated Ctrl or Shift click leaves the key pressed for the next test.
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        QTest.mouseClick(widgets.QWidget(), Qt.MouseButton.LeftButton)
     for window in widgets.QApplication.topLevelWidgets():
         if isinstance(window, main_window.MainWindow) and window._session_finished:
             window.deleteLater()
@@ -82,7 +87,31 @@ def gaussian_curve() -> Curve:
 
 
 @pytest.fixture(autouse=True)
-def isolated_equation_library(tmp_path):
+def fresh_application_settings():
+    """Start every test with empty desktop settings.
+
+    Window layout, theme and open panels saved by one test otherwise change the
+    windows of the following ones, so results depend on which tests ran before.
+    """
+    QSettings = _qsettings()
+    if QSettings is not None:
+        QSettings("CurveMole", "CurveMole").clear()
+
+
+@pytest.fixture(autouse=True)
+def unchanged_default_functions():
+    """Forget the functions a test adds to the registry shared by the whole process."""
+    from curvemole.core.registry import default_registry
+
+    registry = default_registry()
+    saved = registry.copy()
+    yield
+    registry._definitions = saved._definitions
+    registry._project_originals = saved._project_originals
+
+
+@pytest.fixture(autouse=True)
+def isolated_equation_library(tmp_path, fresh_application_settings):
     QSettings = _qsettings()
     if QSettings is None:  # core tests run without Qt
         yield
@@ -99,7 +128,7 @@ def isolated_equation_library(tmp_path):
 
 
 @pytest.fixture(autouse=True)
-def isolated_data_directory(tmp_path):
+def isolated_data_directory(tmp_path, fresh_application_settings):
     QSettings = _qsettings()
     if QSettings is None:
         yield

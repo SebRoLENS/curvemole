@@ -466,6 +466,16 @@ beta push and the first validation of a promotion use all platforms. A green
 Linux-only run therefore says nothing about an earlier Windows or macOS failure:
 check the last full run before promoting.
 
+Each matrix job shares the suite between one pytest process per core
+(`scripts/run_ci_tests.py --jobs=auto`). Every process has its own home, settings and
+temporary directory, collects all the tests and takes one test file at a time. The job
+fails if a process crashes, completes no test for ten minutes or reports a failure, and
+also if any collected test was not completed exactly once. The log ends with the total
+and the failed tests; the output of each process is above it, failures last. For a
+failed process it also lists its test files in the order they ran: pass them to
+`pytest` in that order to repeat its run. Coverage, measured by the Linux
+Python 3.14 job, is combined from all processes.
+
 The beta manual is built while validation runs; packages still wait for both.
 
 ### Jobs that receive no runner
