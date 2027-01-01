@@ -92,6 +92,25 @@ def test_no_prior_is_proposed_from_the_fit_and_every_prior_can_be_deleted(window
     assert dialog._read() == {}
 
 
+@pytest.mark.parametrize("language", ["en", "it", "fr", "es", "sv", "zh_Hans"])
+def test_the_headings_of_the_priors_table_are_not_clipped(language):
+    from curvemole.gui import translations
+
+    app = QApplication.instance() or QApplication([])
+    translations.install_translations(app, language)
+    try:
+        dialog = GaussianPriorsDialog([("a.b.c", "line · slope", -1.23456789012e-100)], {})
+        dialog.show()
+        app.processEvents()
+        header = dialog.table.horizontalHeader()
+        for column in range(header.count()):
+            assert header.sectionSize(column) >= header.sectionSizeHint(column)
+        assert header.sectionSize(2) >= dialog.table.sizeHintForColumn(2)
+        dialog.close()
+    finally:
+        translations.remove_translations(app)
+
+
 def test_the_covariance_level_is_visible_and_reported(window):
     panel = window.uncertainty_panel
     panel.method.setCurrentIndex(panel.method.findData("covariance"))
