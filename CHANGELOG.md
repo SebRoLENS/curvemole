@@ -10,9 +10,17 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 ### Added
 
 - Swedish translation of the application, plugins and website, complete
-  thanks to Daniel Nylander — tack så mycket! New website languages added on
-  Weblate are now included automatically, and the language selector is
-  visible on mobile too.
+  thanks to Daniel Nylander — tack så mycket! The cosmic ray, Fityk, Ruby
+  pressure, SPE Manager and X calibration plugins have a new version that
+  contains it.
+- The website has a language menu at the top of every page, on phones too. A new
+  language translated on Weblate joins the website by itself when its website
+  texts are 90% complete.
+
+### Fixed
+
+- The website showed the citation note and the version link in English in every
+  language, and each release discarded their translations.
 
 ### Changed
 
