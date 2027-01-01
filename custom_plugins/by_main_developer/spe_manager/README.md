@@ -81,7 +81,7 @@ before fitting, or undo the conversion.
   an average), using its own unit, layout, format and folder. Spectra already loaded are left
   alone unless you tick **Also export spectra already loaded**. A file that cannot be written is
   reported and tried again a few times, less and less often. A spectrum whose X unit is not
-  known is exported once you set it. The exporter is off when the panel
+  known is exported once you set it, or once Undo or **Restore original data** makes it known again. The exporter is off when the panel
   opens and stops when you open another project.
 * **Automatic importer**: watches a folder and loads each new SPE in the chosen unit.
   Enter a word to import only files whose name contains it. Several plugins can watch the
