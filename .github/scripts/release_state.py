@@ -19,10 +19,18 @@ FILES = (
     "docs/quick-start.md", "docs/releasing.md", "examples/folder_workflow.yml",
     "website/dist/index.html", "website/dist/contact.html",
     "website/dist/citation.bib", "website/dist/concept-citation.bib",
-    "website/locale/website.pot", "website/locale/es/LC_MESSAGES/website.po",
-    "website/locale/fr/LC_MESSAGES/website.po", "website/locale/it/LC_MESSAGES/website.po",
-    "website/locale/zh_Hans/LC_MESSAGES/website.po",
+    "website/locale/website.pot",
 )
+
+
+def files() -> tuple[str, ...]:
+    """Release files, including every website catalog present in the tree."""
+    root = Path(__file__).resolve().parents[2]
+    catalogs = sorted(
+        path.relative_to(root).as_posix()
+        for path in root.glob("website/locale/*/LC_MESSAGES/website.po")
+    )
+    return (*FILES, *catalogs)
 
 
 def git(*args: str) -> str:
@@ -102,7 +110,7 @@ def commit(args: argparse.Namespace) -> None:
         raise ValueError("main advanced during preparation; refusing to publish stale metadata")
     with tarfile.open("prepared-release.tar.gz") as archive:
         for item in archive.getmembers():
-            allowed = item.name in FILES or (
+            allowed = item.name in files() or (
                 item.name.startswith("docs/screenshots/") and item.name.endswith(".png")
                 and ".." not in Path(item.name).parts)
             if not item.isfile() or not allowed:
@@ -111,7 +119,7 @@ def commit(args: argparse.Namespace) -> None:
     subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=True)
     subprocess.run(["git", "config", "user.email",
                     "41898282+github-actions[bot]@users.noreply.github.com"], check=True)
-    subprocess.run(["git", "add", *FILES, "docs/screenshots"], check=True)
+    subprocess.run(["git", "add", *files(), "docs/screenshots"], check=True)
     message = (f"Prepare v{args.version} release [skip release]\n\n"
                f"Release-Run: {args.run_id}\nRelease-Source: {source}")
     # A corrected source may already carry this unpublished version's generated
@@ -135,7 +143,7 @@ def main() -> None:
         commit(args)
     else:
         with tarfile.open("prepared-release.tar.gz", "w:gz") as archive:
-            for name in [*FILES, *map(str, sorted(Path("docs/screenshots").glob("*.png")))]:
+            for name in [*files(), *map(str, sorted(Path("docs/screenshots").glob("*.png")))]:
                 archive.add(name, arcname=name)
 
 

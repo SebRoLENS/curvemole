@@ -17,11 +17,18 @@ ROOT = Path(__file__).resolve().parents[2]
 replace_section = run_path(str(Path(__file__).with_name("readme_sections.py")))["replace_section"]
 # The website citation section is translatable, so rewriting it changes the
 # extracted strings: the Weblate catalogs are regenerated alongside it.
-WEBSITE_CATALOGS = (
-    "website/locale/website.pot",
-    *(f"website/locale/{language}/LC_MESSAGES/website.po"
-      for language in ("es", "fr", "it", "zh_Hans")),
-)
+def website_catalogs() -> tuple[str, ...]:
+    """Every website catalog present, so new Weblate languages are included."""
+    return (
+        "website/locale/website.pot",
+        *sorted(
+            path.relative_to(ROOT).as_posix()
+            for path in ROOT.glob("website/locale/*/LC_MESSAGES/website.po")
+        ),
+    )
+
+
+WEBSITE_CATALOGS = website_catalogs()
 GENERATED = (
     "README.md", "docs/manual.md", "docs/citing.md", "docs/citation.bib",
     "docs/concept-citation.bib", "website/dist/contact.html",
