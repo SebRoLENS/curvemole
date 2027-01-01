@@ -156,7 +156,7 @@
 
 \clearpairofpagestyles
 \ihead{\textcolor{CurveMoleTeal}{CurveMole User Manual}}
-\ohead{Version 1.7.3}
+\ohead{Version 1.7.4}
 \cfoot{\pagemark}
 \renewcommand*{\chapterpagestyle}{scrheadings}
 
@@ -175,7 +175,7 @@
     \vspace{1.5cm}
     {\sffamily\bfseries\fontsize{30}{35}\selectfont\color{CurveMoleTeal}\@title\par}
     \vspace{0.45cm}
-    {\sffamily\Large\color{CurveMoleGrey}Version 1.7.3\par}
+    {\sffamily\Large\color{CurveMoleGrey}Version 1.7.4\par}
     \vspace{0.55cm}
     {\color{CurveMoleGold}\rule{0.58\textwidth}{1.5pt}\par}
     \vfill
@@ -200,9 +200,9 @@
   \apptocmd{\@title}{\par {\large #1 \par}}{}{}
 }
 \makeatother
-\subtitle{Version 1.7.3}
+\subtitle{Version 1.7.4}
 \author{Sebastiano Romi}
-\date{Updated for CurveMole 1.7.3}
+\date{Updated for CurveMole 1.7.4}
 
 \begin{document}
 \maketitle
@@ -215,12 +215,12 @@
 }
 CurveMole is a desktop-first, scriptable application for fitting
 one-dimensional scientific curves. The stable API baseline is CurveMole
-1.7.3 Stable. This release edition documents the released scientific
+1.7.4 Stable. This release edition documents the released scientific
 engine and application. The Markdown file is the authoritative source.
 The LaTeX source and PDF edition are generated automatically from it and
 must carry the same version number.
 
-\textbf{Stable edition for CurveMole 1.7.3.} This release includes the
+\textbf{Stable edition for CurveMole 1.7.4.} This release includes the
 workflow features documented in Appendices F/G and the scientific and
 data-integrity corrections summarized in Appendices I/J. Earlier
 executables can differ; keep the matching manual and automation
@@ -570,8 +570,8 @@ In a terminal opened in the download directory:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.7.3{-}linux{-}x86\_64.AppImage}
-\ExtensionTok{./CurveMole{-}1.7.3{-}linux{-}x86\_64.AppImage}
+\FunctionTok{chmod}\NormalTok{ +x CurveMole{-}1.7.4{-}linux{-}x86\_64.AppImage}
+\ExtensionTok{./CurveMole{-}1.7.4{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -579,7 +579,7 @@ If the system cannot mount AppImages through FUSE, use extraction mode:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.7.3{-}linux{-}x86\_64.AppImage}
+\VariableTok{APPIMAGE\_EXTRACT\_AND\_RUN=}\NormalTok{1 }\ExtensionTok{./CurveMole{-}1.7.4{-}linux{-}x86\_64.AppImage}
 \end{Highlighting}
 \end{Shaded}
 
@@ -623,7 +623,7 @@ On macOS:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.7.3{-}macos{-}arm64.dmg}
+\ExtensionTok{shasum}\NormalTok{ {-}a 256 CurveMole{-}1.7.4{-}macos{-}arm64.dmg}
 \end{Highlighting}
 \end{Shaded}
 
@@ -631,7 +631,7 @@ On Windows PowerShell:
 
 \begin{Shaded}
 \begin{Highlighting}[]
-\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{3}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
+\NormalTok{Get{-}FileHash .\textbackslash{}CurveMole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{4}\NormalTok{{-}windows{-}x86\_64{-}setup.}\FunctionTok{exe}\NormalTok{ {-}Algorithm SHA256}
 \end{Highlighting}
 \end{Shaded}
 
@@ -648,7 +648,7 @@ Use an isolated environment. From a downloaded wheel:
 \begin{Highlighting}[]
 \ExtensionTok{python3}\NormalTok{ {-}m venv \textasciitilde{}/.venv/curvemole}
 \BuiltInTok{source}\NormalTok{ \textasciitilde{}/.venv/curvemole/bin/activate}
-\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.7.3{-}py3{-}none{-}any.whl}
+\ExtensionTok{python}\NormalTok{ {-}m pip install ./curvemole{-}1.7.4{-}py3{-}none{-}any.whl}
 \ExtensionTok{curvemole}\NormalTok{ gui}
 \end{Highlighting}
 \end{Shaded}
@@ -659,7 +659,7 @@ On Windows PowerShell, activation is:
 \begin{Highlighting}[]
 \NormalTok{py {-}m venv }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole}
 \NormalTok{\& }\VariableTok{$env}\NormalTok{:USERPROFILE\textbackslash{}.}\FunctionTok{venv}\NormalTok{\textbackslash{}curvemole\textbackslash{}Scripts\textbackslash{}Activate.}\FunctionTok{ps1}
-\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{3}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
+\NormalTok{python {-}m pip install .\textbackslash{}curvemole{-}1.}\FunctionTok{7}\NormalTok{.}\FunctionTok{4}\NormalTok{{-}py3{-}none{-}any.}\FunctionTok{whl}
 \NormalTok{curvemole gui}
 \end{Highlighting}
 \end{Shaded}
@@ -9330,6 +9330,27 @@ overwrite a colliding file unless it can verify that the file belongs to
 the current project export. Unrelated files in the directory are
 preserved.
 
+Files of the previous export that are no longer part of it, for example
+after renaming a spectrum, are deleted if nobody has modified them. They
+are kept when they may belong to another project, that is when the
+folder was also used by:
+
+\begin{itemize}
+\tightlist
+\item
+  another project file, such as a Save As copy;
+\item
+  this project before its file was first saved, renamed or moved:
+  CurveMole recognises a project by the location of its file;
+\item
+  CurveMole 1.7.1 or older, which did not record who exported.
+\end{itemize}
+
+The message at the end of the export says how many superseded files were
+kept, and the log lists them with the folder and the reason. If nobody
+needs them, delete them yourself, or save the project and export to a
+new folder, which CurveMole then keeps clean.
+
 \hypertarget{wide-data-tables}{%
 \section{14.5 Wide data tables}\label{wide-data-tables}}
 
@@ -10754,12 +10775,15 @@ code.
 CurveMole}\label{research-using-curvemole}}
 
 Cite the exact software version used in your bibliography. This manual
-describes \textbf{CurveMole 1.7.3}, whose reference is:
+describes \textbf{CurveMole 1.7.4}, whose reference is:
+
+Zenodo archival is pending; use this version's GitHub release until its
+DOI is available.
 
 \begin{quote}
 Romi, S. (2027). CurveMole: Modular Scientific Curve Fitting (Version
-1.7.3) {[}Computer software{]}. Zenodo.
-https://doi.org/10.5281/zenodo.25876296
+1.7.4) {[}Computer software{]}. GitHub.
+https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.4
 \end{quote}
 
 If you used another release, including a beta, use that release's own
@@ -10774,7 +10798,7 @@ Use the software name, exact version and version-independent SciCrunch
 RRID:
 
 \begin{quote}
-Data were analysed with CurveMole version 1.7.3 (RRID:SCR\_029214).
+Data were analysed with CurveMole version 1.7.4 (RRID:SCR\_029214).
 \end{quote}
 
 \href{https://scicrunch.org/resolver/RRID:SCR_029214}{RRID:SCR\_029214}
@@ -11169,9 +11193,9 @@ macOS disk image\strut
 \bottomrule
 \end{longtable}
 
-\hypertarget{appendix-d.-version-1.7.3-limitations}{%
-\chapter{Appendix D. Version 1.7.3
-limitations}\label{appendix-d.-version-1.7.3-limitations}}
+\hypertarget{appendix-d.-version-1.7.4-limitations}{%
+\chapter{Appendix D. Version 1.7.4
+limitations}\label{appendix-d.-version-1.7.4-limitations}}
 
 The following boundaries apply to this release:
 
@@ -11244,7 +11268,7 @@ contracts.
 \chapter{Appendix F. Python scripting
 reference}\label{appendix-f.-python-scripting-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.7.3.} \textbf{Current release
+\textbf{Stable API baseline: CurveMole 1.7.4.} \textbf{Current release
 behavior.} This edition includes the November 2026 scientific and
 data-integrity corrections. Use the documents matching your installed
 release; these corrections are not implied for older executables.
@@ -11269,7 +11293,7 @@ executables.
 \hypertarget{installation-and-imports}{%
 \section{1. Installation and imports}\label{installation-and-imports}}
 
-Install the 1.7.3 wheel in a Python environment, or run
+Install the 1.7.4 wheel in a Python environment, or run
 \texttt{python\ -m\ pip\ install\ -e\ .} from a source checkout. A
 desktop executable is not a general Python interpreter. Run scripts with
 \texttt{python\ analysis.py}; no Qt event loop or open CurveMole window
@@ -13732,7 +13756,14 @@ the previous export that are no longer written (for example after
 renaming a spectrum), if the project recorded their contents and nobody
 has modified them; \texttt{ExportSummary.removed} lists them. Nothing is
 removed from a folder that another project file (for example a Save As
-variant) or a version before 1.7.2 has also exported to.
+variant) or a version before 1.7.2 has also exported to. A project
+counts as another one when its file was first saved, renamed or moved
+after an earlier export, because the folder records the location of the
+project file. \texttt{ExportSummary.kept\_shared} lists the superseded
+files kept for this reason, \texttt{kept\_modified} those modified after
+the export (or whose contents were not recorded); \texttt{kept\_notes()}
+describes both in words. \texttt{curvemole\ export} prints the same
+lists, and a workflow adds the description to its warnings.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files
 are UTF-8 without BOM with \texttt{\textbackslash{}n} line endings and
@@ -13894,7 +13925,7 @@ command. Supply a few non-sensitive representative rows when needed;
 repository source is unnecessary for this documented surface.
 
 \begin{quote}
-Using the attached CurveMole 1.7.3 Python audit, write
+Using the attached CurveMole 1.7.4 Python audit, write
 \texttt{analysis.py} for Python 3.12+. CSV has named columns \texttt{x},
 \texttt{signal}, \texttt{sigma}. Fit constant background plus an
 area-normalized Gaussian near 520 with positive sigma, mask 530-532,
@@ -13913,9 +13944,9 @@ analysis.
 \chapter{Appendix G. YAML workflow
 reference}\label{appendix-g.-yaml-workflow-reference}}
 
-\textbf{Stable API baseline: CurveMole 1.7.3.} \textbf{Workflow schema:
+\textbf{Stable API baseline: CurveMole 1.7.4.} \textbf{Workflow schema:
 3; legacy schemas 1 and 2 remain accepted. Checked on 2026-11-02.} This
-reference documents CurveMole 1.7.3, including folder/pattern imports,
+reference documents CurveMole 1.7.4, including folder/pattern imports,
 templates, shared selectors, preprocessing, validation and output
 controls. Use \texttt{schema\_version:\ 3} for these workflow fields.
 Schemas 1 and 2 retain their legacy fields; older executables can reject
@@ -13996,7 +14027,7 @@ existing import options for batch imports.
 inspect}\label{w2.-run-validate-and-inspect}}
 
 Install the exact downloaded CurveMole wheel in a Python 3.12+
-environment. For the current operations install the \texttt{1.7.3}
+environment. For the current operations install the \texttt{1.7.4}
 wheel; older wheels may support only a subset of this interface. Then
 run:
 
@@ -16911,7 +16942,7 @@ Example prompt:
 
 \begin{quote}
 Use the attached CurveMole YAML audit as the API contract. I am running
-CurveMole 1.7.3. Create one schema-3 workflow for the attached column
+CurveMole 1.7.4. Create one schema-3 workflow for the attached column
 layout. Use only documented fields and function names. Ask for missing
 scientific assumptions. Return the complete YAML, the validate/run
 commands, the expected outputs, and any limitations. If the task needs
@@ -17012,10 +17043,10 @@ editions are available here:
 \begin{itemize}
 \tightlist
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.3/docs/ai-python-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.4/docs/ai-python-audit.md}{Download
   Python audit}
 \item
-  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.3/docs/ai-yaml-audit.md}{Download
+  \href{https://raw.githubusercontent.com/SebRoLENS/curvemole/v1.7.4/docs/ai-yaml-audit.md}{Download
   YAML audit}
 \end{itemize}
 
@@ -17082,7 +17113,7 @@ cannot describe every user-installed extension.
 A YAML request can be written as:
 
 \begin{verbatim}
-Use the attached audit for CurveMole 1.7.3. Generate a complete schema-3
+Use the attached audit for CurveMole 1.7.4. Generate a complete schema-3
 workflow and the CLI commands to validate and run it. Import *.csv from data/
 in natural filename order. Files have a comma separator, a header and x, y, sigma_y
 columns; sigma_y means one standard deviation. Apply a constant background and
@@ -17097,7 +17128,7 @@ A Python request can be written as:
 
 \begin{verbatim}
 Use the attached Python automation audit as the interface reference for CurveMole
-1.7.3. Write a complete runnable script, including imports, for the input layout
+1.7.4. Write a complete runnable script, including imports, for the input layout
 and model I describe below. Use the documented core API and exact argument names.
 Check fit success and warnings, keep input files unchanged, and save a new project
 and an analysis bundle. Include installation and execution commands. Ask for

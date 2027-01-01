@@ -1,6 +1,6 @@
 """Version information kept importable without optional dependencies."""
 
-__version__ = "1.7.3"
+__version__ = "1.7.4"
 
 PROJECT_SCHEMA_VERSION = 5
 FITMODEL_SCHEMA_VERSION = 2

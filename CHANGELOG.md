@@ -5,6 +5,8 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+## [1.7.4] - 2027-01-01
+
 ### Added
 
 - The Fityk importer converts more functions: split Gaussian, Lorentzian and
@@ -31,7 +33,6 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Table headings that were cut off in the Gaussian priors dialog and in the X
   calibration and cosmic ray plugins.
 
-<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
 ### Added
 
 - New plugin translations reach installed copies with each stable release. ([`e4c99ab7`](https://github.com/SebRoLENS/curvemole/commit/e4c99ab7f0a3a98660bbecd35332fb1649f68fa7))
@@ -62,7 +63,6 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 - Do not publish plugins while a stable release is running. ([`341a99e3`](https://github.com/SebRoLENS/curvemole/commit/341a99e3db6e00085170ab151f9e7c21f7bd0893))
 - Notes for 1.7.4. ([`ce95a4e9`](https://github.com/SebRoLENS/curvemole/commit/ce95a4e945988849221ea0ef435ec22d78c36691))
-<!-- END AUTOMATED CHANGES -->
 
 ## [1.7.3] - 2027-01-01
 
