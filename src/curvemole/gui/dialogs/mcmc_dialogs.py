@@ -87,6 +87,14 @@ class GaussianPriorsDialog(QDialog):
         for column in (2, 3):  # wide enough for the heading in every language, and still resizable
             header.resizeSection(column, max(header.sectionSize(column), header.sectionSizeHint(column),
                                              self.table.sizeHintForColumn(column)))
+        # With large fonts the stretched column would be squeezed: widen the table, or let it scroll.
+        name = max(header.sectionSizeHint(1), min(self.table.sizeHintForColumn(1), 300))
+        margin = 2 * self.table.frameWidth() + self.table.verticalScrollBar().sizeHint().width()
+        needed = header.sectionSize(0) + name + header.sectionSize(2) + header.sectionSize(3) + margin
+        if needed <= self.screen().availableGeometry().width() - 60:
+            self.table.setMinimumWidth(needed)
+        else:
+            header.setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         layout.addWidget(self.table)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self._accept)

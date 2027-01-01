@@ -92,13 +92,19 @@ def test_no_prior_is_proposed_from_the_fit_and_every_prior_can_be_deleted(window
     assert dialog._read() == {}
 
 
+@pytest.mark.parametrize("points", [None, 14, 20, 40])  # 20 and 40: wide fonts, as on Windows test machines
 @pytest.mark.parametrize("language", ["en", "it", "fr", "es", "sv", "zh_Hans"])
-def test_the_headings_of_the_priors_table_are_not_clipped(language):
+def test_the_headings_of_the_priors_table_are_not_clipped(language, points):
     from curvemole.gui import translations
 
     app = QApplication.instance() or QApplication([])
     translations.install_translations(app, language)
+    original = app.font()
     try:
+        if points:
+            font = app.font()
+            font.setPointSize(points)
+            app.setFont(font)
         dialog = GaussianPriorsDialog([("a.b.c", "line · slope", -1.23456789012e-100)], {})
         dialog.show()
         app.processEvents()
@@ -108,6 +114,7 @@ def test_the_headings_of_the_priors_table_are_not_clipped(language):
         assert header.sectionSize(2) >= dialog.table.sizeHintForColumn(2)
         dialog.close()
     finally:
+        app.setFont(original)
         translations.remove_translations(app)
 
 
