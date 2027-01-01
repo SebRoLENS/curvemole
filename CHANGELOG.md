@@ -16,6 +16,11 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 ### Changed
 
 - Updated translations. ([`a541233f`](https://github.com/SebRoLENS/curvemole/commit/a541233fae43c7b57d1af1a520f61fd28b34c8ea))
+
+### Documentation
+
+- Discover website languages from catalogs automatically. ([`4621284b`](https://github.com/SebRoLENS/curvemole/commit/4621284b46687b4d8d2610bd09348044c80b7c60))
+- Thank Daniel Nylander for the complete Swedish translation. ([`113d487e`](https://github.com/SebRoLENS/curvemole/commit/113d487e8ecced58a329a81736e468c19ffa045c))
 <!-- END AUTOMATED CHANGES -->
 
 ## [1.7.2] - 2026-12-27

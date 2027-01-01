@@ -2,6 +2,19 @@
 
 Generated from beta tags and the GitHub release catalog (when available). Beta run numbers may have gaps. Each section describes changes between consecutive published betas, or since the previous stable release. The cumulative stable-cycle history is in `CHANGELOG.md`.
 
+## [1.7.3-beta.250](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.3-beta.250) — published 2027-01-01
+
+Changes since `v1.7.2-beta.244` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.2-beta.244...v1.7.3-beta.250)).
+
+### Changed
+
+- Updated translations. ([`a541233f`](https://github.com/SebRoLENS/curvemole/commit/a541233fae43c7b57d1af1a520f61fd28b34c8ea))
+
+### Documentation
+
+- Discover website languages from catalogs automatically. ([`4621284b`](https://github.com/SebRoLENS/curvemole/commit/4621284b46687b4d8d2610bd09348044c80b7c60))
+- Thank Daniel Nylander for the complete Swedish translation. ([`113d487e`](https://github.com/SebRoLENS/curvemole/commit/113d487e8ecced58a329a81736e468c19ffa045c))
+
 ## [1.7.2-beta.244](https://github.com/SebRoLENS/curvemole/releases/tag/v1.7.2-beta.244) — published 2026-12-27
 
 Changes since `v1.7.1-beta.239` ([compare](https://github.com/SebRoLENS/curvemole/compare/v1.7.1-beta.239...v1.7.2-beta.244)).
