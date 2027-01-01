@@ -269,6 +269,10 @@ catalog: one in `by_main_developer` that changed but kept its published version,
 for example because of new translations, gets the next patch version. A community
 plugin in that state is only reported in the log.
 
+Do not change a plugin's version on `testing`, or publish a plugin independently,
+while a stable release is running: both would compete with the version chosen by
+its preparation, and the final synchronization of `testing` could conflict.
+
 ## Documentation-only updates
 
 `docs/manual.md` is the sole hand-edited manual source. Run:
