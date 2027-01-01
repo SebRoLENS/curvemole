@@ -54,6 +54,54 @@ def test_all_desktop_builds_explicitly_collect_dynamic_svg_renderer() -> None:
     assert "packaging/curvemole.spec" in build
 
 
+def test_windows_builds_folder_and_standalone_executable_from_one_analysis() -> None:
+    spec = (ROOT / "packaging/curvemole.spec").read_text(encoding="utf-8")
+    created = []
+    names = {"SPEC": str(ROOT / "packaging/curvemole.spec")}
+
+    class Analysis:
+        pure, scripts, binaries, datas = "pure", "scripts", "binaries", "datas"
+
+        def __init__(self, *args, **kwargs):
+            created.append("analysis")
+
+    def exe(*args, exclude_binaries, name, **kwargs):
+        assert name == "CurveMole"
+        # The folder keeps its files beside the executable; the other one contains them.
+        assert args[2:] == (([],) if exclude_binaries else ("binaries", "datas"))
+        created.append("folder executable" if exclude_binaries else "standalone")
+        return "executable"
+
+    def build(mode, platform):
+        created.clear()
+        environment = {} if mode is None else {"CURVEMOLE_ONEFILE": mode}
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr("subprocess.run", lambda *args, **kwargs: None)
+            patch.setattr("os.environ", environment)
+            patch.setattr("sys.platform", platform)
+            exec(compile(spec, "curvemole.spec", "exec"), dict(
+                names, Analysis=Analysis, PYZ=lambda pure: pure, EXE=exe,
+                COLLECT=lambda *args, **kwargs: created.append("folder"),
+                BUNDLE=lambda *args, **kwargs: created.append("app")))
+        return list(created)
+
+    folder = ["analysis", "folder executable", "folder"]
+    assert build("both", "win32") == [*folder, "standalone"]
+    assert build("0", "win32") == build(None, "linux") == folder
+    assert build("1", "win32") == ["analysis", "standalone"]
+    assert build(None, "darwin") == [*folder, "app"]
+    with pytest.raises(SystemExit, match="only supported on Windows"):
+        build("both", "linux")
+
+    workflow = yaml.safe_load((ROOT / ".github/workflows/build-desktop.yml").read_text(encoding="utf-8"))
+    steps = {step.get("name"): step.get("run", "") for step in workflow["jobs"]["windows"]["steps"]}
+    first = steps["Build installed application without per-launch extraction"]
+    assert '$env:CURVEMOLE_ONEFILE = "both"' in first
+    assert "$LASTEXITCODE -ne 0" in first
+    # An older tag ignores "both"; only then a second build is needed.
+    assert 'if (Test-Path ".\\dist\\CurveMole.exe") { exit 0 }' in steps["Build standalone executable"]
+
+
 def test_stable_appimage_is_direct_and_untagged_builds_retain_an_artifact() -> None:
     desktop = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "build-desktop.yml").read_text(encoding="utf-8")
