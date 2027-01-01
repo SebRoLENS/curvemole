@@ -31,6 +31,39 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 - Table headings that were cut off in the Gaussian priors dialog and in the X
   calibration and cosmic ray plugins.
 
+<!-- BEGIN AUTOMATED CHANGES: do not edit inside this block -->
+### Added
+
+- New plugin translations reach installed copies with each stable release. ([`e4c99ab7`](https://github.com/SebRoLENS/curvemole/commit/e4c99ab7f0a3a98660bbecd35332fb1649f68fa7))
+- Import more Fityk functions in the Fityk importer (1.3.0). ([`6170cf5d`](https://github.com/SebRoLENS/curvemole/commit/6170cf5d4ed962f77618544e221095712d2a6d20))
+- Say which superseded files were kept in the folder, and why. ([`cf5655b1`](https://github.com/SebRoLENS/curvemole/commit/cf5655b15f1ebcd740dd133e3c5761d3d5d56250))
+
+### Changed
+
+- Keep each automated test independent of the ones that ran before it. ([`83dfd0fe`](https://github.com/SebRoLENS/curvemole/commit/83dfd0fea29822c2220d66af97676375eb949e7e))
+- Build the Windows folder and standalone executable from one PyInstaller analysis. ([`922b9e37`](https://github.com/SebRoLENS/curvemole/commit/922b9e37225c3e51720bf043502f8b9c36108b93))
+- Run the test suite in one process per core and measure its coverage completely. ([`0bb90831`](https://github.com/SebRoLENS/curvemole/commit/0bb908314c211c4d1f693ebc974b3ab3558fe133))
+
+### Fixed
+
+- Resume automatic export when Undo or Restore makes the X unit known. ([`c3904cfa`](https://github.com/SebRoLENS/curvemole/commit/c3904cfaad3892c223f622b6770f728198fddcd2))
+- Keep fit ranges outside the data empty while calibrated. ([`db9a6bda`](https://github.com/SebRoLENS/curvemole/commit/db9a6bda3fc16e3ddab492c454e9ffbb550ff45c))
+- No correlated-noise warning for calculated spectra without noise. ([`e38cf4fa`](https://github.com/SebRoLENS/curvemole/commit/e38cf4fa392aa2c20eeeb361155f9c4997ba9376))
+- Keep an uncertainty that is ready while CurveMole runs an analysis. ([`a0467072`](https://github.com/SebRoLENS/curvemole/commit/a046707281d3cbb484c0456a92bf88c25ccc6115))
+- Show the whole "Standard deviation" heading of the priors table in every language. ([`5fd3e2b5`](https://github.com/SebRoLENS/curvemole/commit/5fd3e2b545c39d026fc3708d70ec2e9901ccb4c6))
+- Say that an invalid candidate could not be fitted, not that it did not converge. ([`d0808e5a`](https://github.com/SebRoLENS/curvemole/commit/d0808e5ac21380bde8e815aa02913590e8662d28))
+- Report redefined Fityk functions instead of importing the standard ones. ([`e7ebdf0c`](https://github.com/SebRoLENS/curvemole/commit/e7ebdf0c13579cbe3cfa5b0c6820d7277c12892d))
+- Show the whole headings of the reference table in every language. ([`6c211269`](https://github.com/SebRoLENS/curvemole/commit/6c2112692f48621c73934c14074f1ca0dfe26d69))
+- Show the whole headings of the candidate table before a spectrum is loaded. ([`bfd38b84`](https://github.com/SebRoLENS/curvemole/commit/bfd38b8457d9bd0fdd5db2b2026913c70ba00a53))
+- Never import a Fityk Polyline that an older CurveMole draws differently. ([`78a60793`](https://github.com/SebRoLENS/curvemole/commit/78a6079366d36e1215bb69fae53cf15796d02c16))
+- Keep the parameter names of the priors table readable with large fonts. ([`3c867832`](https://github.com/SebRoLENS/curvemole/commit/3c8678324e522a924c6d422719b22651caad153f))
+
+### Documentation
+
+- Do not publish plugins while a stable release is running. ([`341a99e3`](https://github.com/SebRoLENS/curvemole/commit/341a99e3db6e00085170ab151f9e7c21f7bd0893))
+- Notes for 1.7.4. ([`ce95a4e9`](https://github.com/SebRoLENS/curvemole/commit/ce95a4e945988849221ea0ef435ec22d78c36691))
+<!-- END AUTOMATED CHANGES -->
+
 ## [1.7.3] - 2027-01-01
 
 ### Added
