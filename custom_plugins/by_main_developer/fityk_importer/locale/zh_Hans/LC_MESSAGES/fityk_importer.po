@@ -21,6 +21,9 @@ msgstr "不支持的 Fityk 表达式"
 msgid "Nonfinite Fityk parameter"
 msgstr "非有限的 Fityk 参数"
 
+msgid "the data extend beyond its nodes, where this CurveMole version does not continue the straight line; CurveMole 1.7.1 or later does"
+msgstr "数据超出其节点范围，此版本的 CurveMole 不会在该处延长直线；CurveMole 1.7.1 或更高版本会延长"
+
 msgid "A Polyline can be converted only when it has two nodes"
 msgstr "仅当 Polyline 有两个节点时才能转换"
 

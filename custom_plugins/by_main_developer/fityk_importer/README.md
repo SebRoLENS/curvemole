@@ -54,7 +54,7 @@ function outside the stated conditions is left out and reported.
 | DoniachSunjic | Doniach-Šunjić | `f` < 0 and `a` from 0 to 0.95. With `f` > 0 Fityk's tail is towards lower x, the opposite of CurveMole's |
 | Sigmoid | Constant (`lower`) plus Sigmoid (`upper` − `lower`) | none; the constant is omitted if `lower` is fixed at 0 |
 | ExpDecay | Exponential decay | `t` > 0 |
-| Polyline | Cubic spline with two nodes (a straight line) | exactly two nodes |
+| Polyline | Cubic spline with two nodes (a straight line) | exactly two nodes; before CurveMole 1.7.1, also no data beyond the nodes, where those versions do not continue the line |
 
 A new fit keeps the parameters within the limits of the CurveMole function. For
 example, the tail of an EMG cannot change side, and the `shape` of a Pearson7 stays

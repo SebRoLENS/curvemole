@@ -13,6 +13,7 @@ import numpy as np
 from curvemole.core.data import Curve, Series
 from curvemole.core.errors import ConstraintError, DataValidationError
 from curvemole.core.models import Component
+from curvemole.core.registry import default_registry
 
 _NUMBER = r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?"
 #: A saved data value: Fityk also writes nan, -nan and inf.
@@ -477,6 +478,25 @@ def _model_components(name, definition, variables, notes=None):
     return [step] if parameter.fixed and parameter.value == 0 else [offset, step]
 
 
+def _check_straight_line(component, x):
+    """Refuse a two-node Polyline that this CurveMole does not continue straight at ``x``.
+
+    Fityk extends the line beyond both nodes; CurveMole before 1.7.1 holds the end value.
+    The function itself is tried, with nodes at 0 and 1: the saved Y values can be equal
+    now and differ after a fit.
+    """
+    first, last = component.metadata["x_nodes"]
+    outside = x[(x < first) | (x > last)]
+    if not outside.size:
+        return
+    line = (outside - first) / (last - first)
+    values = default_registry().get(component.function_id).evaluate(
+        outside, {"y0": 0.0, "y1": 1.0}, component.metadata)
+    if not np.allclose(values, line, rtol=1e-9, atol=1e-9):
+        raise ValueError(_("the data extend beyond its nodes, where this CurveMole version does not "
+                           "continue the straight line; CurveMole 1.7.1 or later does"))
+
+
 def _emg_tail_is_cut(component, x):
     """Whether Fityk returns 0 for points of ``x`` where the EMG is not negligible.
 
@@ -517,7 +537,8 @@ def _model_component(name, definition, variables, notes=None, part=None):
         names = _EXTRA_FUNCTIONS[kind]
     if kind == "Polyline" and len(_split_arguments(arguments)) != 4:
         raise ValueError(_("A Polyline can be converted only when it has two nodes"))
-    # Between and outside two nodes, the spline and the polyline are the same straight line.
+    # Between two nodes, the spline and the polyline are the same straight line; outside
+    # them, it depends on the CurveMole version (see _check_straight_line).
     nodal = kind in ("Spline", "Polyline")
     if nodal:
         count = len(_split_arguments(arguments))
@@ -963,6 +984,8 @@ def parse_project(path):
                 if redefined[name]:
                     raise ValueError(_("{name} was redefined in this file").format(name=kind))
                 parts = _model_components(name, definitions[name], variables, notes)
+                if kind == "Polyline":  # excluded points too: they can be included later
+                    _check_straight_line(parts[0], x[np.isfinite(x)])
             except (KeyError, ValueError, ArithmeticError, SyntaxError, DataValidationError,
                     ConstraintError) as exc:
                 function = definitions.get(name, ("",))[0]
