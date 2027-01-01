@@ -730,3 +730,100 @@ def test_projects_with_the_added_functions_are_saved_and_reopened(tmp_path):
     x = np.linspace(-5, 5, 101)
     np.testing.assert_array_equal(restored.model_for(curve.id).evaluate(x, curve_id=curve.id),
                                   project.model_for(curve.id).evaluate(x, curve_id=curve.id))
+
+
+#: The definitions written by cfityk 1.3.2 ("info state") for the functions that are converted.
+FITYK_DEFINITIONS = """\
+Constant(a=avgy) = a
+Linear(a0=intercept, a1=slope) = a0 + a1 * x
+Quadratic(a0=intercept, a1=slope, a2=0) = a0 + a1*x + a2*x^2
+Cubic(a0=intercept, a1=slope, a2=0, a3=0) = a0 + a1*x + a2*x^2 + a3*x^3
+Polynomial4(a0=intercept, a1=slope, a2=0, a3=0, a4=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4
+Polynomial5(a0=intercept, a1=slope, a2=0, a3=0, a4=0, a5=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4 + a5*x^5
+Polynomial6(a0=intercept, a1=slope, a2=0, a3=0, a4=0, a5=0, a6=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4 + a5*x^5 + a6*x^6
+Gaussian(height, center, hwhm) = height*exp(-ln(2)*((x-center)/hwhm)^2)
+SplitGaussian(height, center, hwhm1=hwhm, hwhm2=hwhm) = x<center ? Gaussian(height,center,hwhm1) : Gaussian(height,center,hwhm2)
+Lorentzian(height, center, hwhm) = height/(1+((x-center)/hwhm)^2)
+Pearson7(height, center, hwhm, shape=2) = height/(1+((x-center)/hwhm)^2*(2^(1/shape)-1))^shape
+PseudoVoigt(height, center, hwhm, shape=0.5[0:1]) = height*((1-shape)*exp(-ln(2)*((x-center)/hwhm)^2)+shape/(1+((x-center)/hwhm)^2))
+EMG(a=height, b=center, c=hwhm*0.8, d=hwhm*0.08) = a*c*(2*pi)^0.5/(2*d) * exp((b-x)/d + c^2/(2*d^2)) * (abs(d)/d - erf((b-x)/(2^0.5*c) + c/(2^0.5*d)))
+DoniachSunjic(h=height, a=0.1, f=1, e=center) = h * cos(pi*a/2 + (1-a)*atan((x-e)/f)) / (f^2+(x-e)^2)^((1-a)/2)
+LogNormal(height, center, width=2*hwhm, asym=0.1) = height*exp(-ln(2)*(ln(2.0*asym*(x-center)/width+1)/asym)^2)
+GaussianA(area, center, hwhm) = Gaussian(area/hwhm/sqrt(pi/ln(2)), center, hwhm)
+LogNormalA(area, center, width=2*hwhm, asym=0.1) = LogNormal(sqrt(ln(2)/pi)*(2*area/width)*exp(-asym^2/4/ln(2)), center, width, asym)
+LorentzianA(area, center, hwhm) = Lorentzian(area/hwhm/pi, center, hwhm)
+Pearson7A(area, center, hwhm, shape=2) = Pearson7(area/(hwhm*exp(lgamma(shape-0.5)-lgamma(shape))*sqrt(pi/(2^(1/shape)-1))), center, hwhm, shape)
+PseudoVoigtA(area, center, hwhm, shape=0.5[0:1]) = GaussianA(area*(1-shape), center, hwhm) + LorentzianA(area*shape, center, hwhm)
+Sigmoid(lower, upper, xmid, wsig) = lower + (upper-lower)/(1+exp((xmid-x)/wsig))
+SplitLorentzian(height, center, hwhm1=hwhm, hwhm2=hwhm) = x < center ? Lorentzian(height, center, hwhm1) : Lorentzian(height, center, hwhm2)
+SplitPseudoVoigt(height, center, hwhm1=hwhm, hwhm2=hwhm, shape1=0.5[0:1], shape2=0.5[0:1]) = x < center ? PseudoVoigt(height, center, hwhm1, shape1) : PseudoVoigt(height, center, hwhm2, shape2)
+ExpDecay(a=0, t=1) = a*exp(-x/t)
+"""
+USES = {
+    "Constant": "~1", "Linear": "~1, ~2", "Quadratic": "~1, ~2, ~3", "Cubic": "~1, ~2, ~3, ~4",
+    "Polynomial4": "~1, ~2, ~3, ~4, ~5", "Polynomial5": "~1, ~2, ~3, ~4, ~5, ~6",
+    "Polynomial6": "~1, ~2, ~3, ~4, ~5, ~6, ~7", "Gaussian": "~5, ~1, ~2", "GaussianA": "~5, ~1, ~2",
+    "Lorentzian": "~5, ~1, ~2", "LorentzianA": "~5, ~1, ~2", "PseudoVoigt": "~5, ~1, ~2, ~0.3",
+    "PseudoVoigtA": "~5, ~1, ~2, ~0.3", "SplitGaussian": "~5, ~1, ~2, ~3", "SplitLorentzian": "~5, ~1, ~2, ~3",
+    "SplitPseudoVoigt": "~5, ~1, ~2, ~3, 0.3, 0.3", "Pearson7": "~5, ~1, ~2, ~3", "Pearson7A": "~5, ~1, ~2, ~3",
+    "EMG": "~5, ~1, ~2, ~3", "DoniachSunjic": "~5, ~0.1, ~-1, ~2", "LogNormal": "~5, ~1, ~2, ~0.1",
+    "LogNormalA": "~5, ~1, ~2, ~0.1", "Sigmoid": "~0, ~1, ~2, ~3", "ExpDecay": "~1, ~2",
+    "Voigt": "~5, ~1, ~2, ~0.1", "VoigtA": "~5, ~1, ~2, ~0.1", "Spline": "0, 1, 2, 3", "Polyline": "0, 1, 2, 3"}
+
+
+def _values(components):
+    return [(c.function_id, {key: p.value for key, p in c.parameters.items()}) for c in components]
+
+
+@pytest.mark.parametrize("name", USES)
+def test_a_redefined_builtin_function_is_reported_unless_it_is_the_same(tmp_path, name):
+    use = f"%f = {name}({USES[name]})\n"
+    plain, warnings = parse_text(tmp_path, POINTS + use + "F = %f\n")
+    assert plain[0][1] and not warnings
+
+    def imported(before, after=""):
+        prepared, notes = parse_text(tmp_path, POINTS + before + use + after + "F = %f\n")
+        if prepared[0][1]:
+            assert _values(prepared[0][1]) == _values(plain[0][1]) and not notes
+            return True
+        assert len(notes) == 1 and f"{name} was redefined" in notes[0]
+        return False
+
+    other = f"undefine {name}\ndefine {name}(p, q=1) = p*x^2+q\n"
+    assert not imported(other)
+    assert not imported(other.replace("define", "def"))
+    assert not imported(f"undefine Other, {name}\ndefine {name}(p, q=1) = p*x^2+q\n")
+    assert imported(other + "reset\n")
+    assert imported("", other)  # created before the definition
+    assert imported("undefine Unused\ndefine Unused(a) = a*x\n")
+    own = [line for line in FITYK_DEFINITIONS.splitlines() if line.startswith(name + "(")]
+    assert bool(own) == (name not in ("Voigt", "VoigtA", "Spline", "Polyline"))
+    for line in own:
+        assert imported(f"undefine {name}\ndefine {line}\n")
+        assert imported(f"undefine {name}\ndefine {line.replace(' ', '')}\n")
+        assert not imported(f"undefine {name}\ndefine {line}*2\n")
+
+
+def test_redefined_defaults_and_functions_used_by_a_definition(tmp_path):
+    formula = "height*((1-shape)*exp(-ln(2)*((x-center)/hwhm)^2)+shape/(1+((x-center)/hwhm)^2))"
+    define = f"undefine PseudoVoigt\ndefine PseudoVoigt(height, center, hwhm, shape=0.9) = {formula}\n"
+    parts, warnings = _single(tmp_path, define + "%f = PseudoVoigt(~1, ~1, ~1, ~0.3)")
+    assert parts and not warnings
+    parts, warnings = _single(tmp_path, define + "%f = PseudoVoigt(height=~1, center=~1, hwhm=~1)")
+    assert not parts and "redefined" in warnings[0]
+    # The text of GaussianA is the standard one, but it calls another Gaussian.
+    text = ("undefine GaussianA, Gaussian\ndefine Gaussian(height, center, hwhm) = height*x\n"
+            "define GaussianA(area, center, hwhm) = Gaussian(area/hwhm/sqrt(pi/ln(2)), center, hwhm)\n")
+    parts, warnings = _single(tmp_path, text + "%f = GaussianA(~1, ~1, ~1)")
+    assert not parts and "GaussianA was redefined" in warnings[0]
+
+
+def test_state_with_a_redefined_function_keeps_the_others(tmp_path):
+    """Definitions and functions written by cfityk 1.3.2 ("info state")."""
+    state = ("undefine Linear\n# define Constant(a=avgy) = a\n"
+             "define Linear(a0, a1) = a0+a1*x^2\n"
+             "$_1 = ~1\n$_2 = ~2\n$_3 = ~3\n"
+             "%a = Linear($_1, $_2)\n%b = Gaussian($_1, $_2, $_3)\n@0: F = %a + %b\n")
+    prepared, warnings = parse_text(tmp_path, POINTS + state)
+    assert [c.name for c in prepared[0][1]] == ["b"]
+    assert len(warnings) == 1 and "%a: Linear was redefined" in warnings[0]

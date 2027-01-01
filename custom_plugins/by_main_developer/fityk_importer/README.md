@@ -67,6 +67,10 @@ An older script referencing a separate plain text X/Y file also works if that
 file is available relative to the script; basic column selectors are supported.
 For reliable import, save a **state** in Fityk so the points are embedded.
 
+A file can replace a built-in function of Fityk (`undefine Gaussian`, then `define
+Gaussian(…) = …`). Functions created with the new definition are not converted, and the
+import says so, unless its formula is written as Fityk's own (spaces do not matter).
+
 Fityk custom functions, functions written directly in the model of a script,
 expression links, zero-shift functions, data transformations, `guess` and
 script-defined active ranges are not converted. SplitPearson7, SplitVoigt, FCJAsymm,

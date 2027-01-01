@@ -235,6 +235,84 @@ def _positive(values, *arguments):
             raise ValueError(_("{parameter} must be positive").format(parameter=argument))
 
 
+#: Fityk's own definitions, as "info state" of version 1.3.2 writes them. Files can
+#: replace them with "undefine" and "define". Voigt, VoigtA, Spline and Polyline
+#: have no formula there, so any definition of these in a file is another function.
+_BUILTIN_DEFINITIONS = """
+Constant(a=avgy) = a
+Linear(a0=intercept, a1=slope) = a0 + a1 * x
+Quadratic(a0=intercept, a1=slope, a2=0) = a0 + a1*x + a2*x^2
+Cubic(a0=intercept, a1=slope, a2=0, a3=0) = a0 + a1*x + a2*x^2 + a3*x^3
+Polynomial2(a0=intercept, a1=slope, a2=0) = a0 + a1*x + a2*x^2
+Polynomial3(a0=intercept, a1=slope, a2=0, a3=0) = a0 + a1*x + a2*x^2 + a3*x^3
+Polynomial4(a0=intercept, a1=slope, a2=0, a3=0, a4=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4
+Polynomial5(a0=intercept, a1=slope, a2=0, a3=0, a4=0, a5=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4 + a5*x^5
+Polynomial6(a0=intercept, a1=slope, a2=0, a3=0, a4=0, a5=0, a6=0) = a0 + a1*x + a2*x^2 + a3*x^3 + a4*x^4 + a5*x^5 + a6*x^6
+Gaussian(height, center, hwhm) = height*exp(-ln(2)*((x-center)/hwhm)^2)
+SplitGaussian(height, center, hwhm1=hwhm, hwhm2=hwhm) = x<center ? Gaussian(height,center,hwhm1) : Gaussian(height,center,hwhm2)
+Lorentzian(height, center, hwhm) = height/(1+((x-center)/hwhm)^2)
+Pearson7(height, center, hwhm, shape=2) = height/(1+((x-center)/hwhm)^2*(2^(1/shape)-1))^shape
+PseudoVoigt(height, center, hwhm, shape=0.5[0:1]) = height*((1-shape)*exp(-ln(2)*((x-center)/hwhm)^2)+shape/(1+((x-center)/hwhm)^2))
+EMG(a=height, b=center, c=hwhm*0.8, d=hwhm*0.08) = a*c*(2*pi)^0.5/(2*d) * exp((b-x)/d + c^2/(2*d^2)) * (abs(d)/d - erf((b-x)/(2^0.5*c) + c/(2^0.5*d)))
+DoniachSunjic(h=height, a=0.1, f=1, e=center) = h * cos(pi*a/2 + (1-a)*atan((x-e)/f)) / (f^2+(x-e)^2)^((1-a)/2)
+LogNormal(height, center, width=2*hwhm, asym=0.1) = height*exp(-ln(2)*(ln(2.0*asym*(x-center)/width+1)/asym)^2)
+ExpDecay(a=0, t=1) = a*exp(-x/t)
+GaussianA(area, center, hwhm) = Gaussian(area/hwhm/sqrt(pi/ln(2)), center, hwhm)
+LogNormalA(area, center, width=2*hwhm, asym=0.1) = LogNormal(sqrt(ln(2)/pi)*(2*area/width)*exp(-asym^2/4/ln(2)), center, width, asym)
+LorentzianA(area, center, hwhm) = Lorentzian(area/hwhm/pi, center, hwhm)
+Pearson7A(area, center, hwhm, shape=2) = Pearson7(area/(hwhm*exp(lgamma(shape-0.5)-lgamma(shape))*sqrt(pi/(2^(1/shape)-1))), center, hwhm, shape)
+PseudoVoigtA(area, center, hwhm, shape=0.5[0:1]) = GaussianA(area*(1-shape), center, hwhm) + LorentzianA(area*shape, center, hwhm)
+Sigmoid(lower, upper, xmid, wsig) = lower + (upper-lower)/(1+exp((xmid-x)/wsig))
+SplitLorentzian(height, center, hwhm1=hwhm, hwhm2=hwhm) = x < center ? Lorentzian(height, center, hwhm1) : Lorentzian(height, center, hwhm2)
+SplitPseudoVoigt(height, center, hwhm1=hwhm, hwhm2=hwhm, shape1=0.5[0:1], shape2=0.5[0:1]) = x < center ? PseudoVoigt(height, center, hwhm1, shape1) : PseudoVoigt(height, center, hwhm2, shape2)
+"""
+_DEFINE = re.compile(r"(\w+)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*=\s*(.*)")
+
+
+def _parse_definition(text):
+    """``(name, argument names, default values, formula)`` without spaces, or None."""
+    match = _DEFINE.fullmatch(text.strip())
+    if not match:
+        return None
+    arguments = ["".join(value.split()).partition("=") for value in _split_arguments(match[2])]
+    return (match[1], [value[0] for value in arguments], [value[2] for value in arguments],
+            "".join(match[3].split()))
+
+
+_BUILTINS = {value[0]: value for value in map(_parse_definition, _BUILTIN_DEFINITIONS.strip().splitlines())}
+_CONVERTED = {*_BUILTINS, "Voigt", "VoigtA", "Spline", "Polyline"}
+
+
+class _Redefinitions(dict):
+    """Built-in functions changed by a file: name -> arguments a use must give to be standard."""
+
+    def read(self, line):
+        """Follow ``define``, ``undefine`` and ``reset``; whether ``line`` is one of them."""
+        if re.fullmatch(r"reset", line):
+            self.clear()
+            return True
+        command = re.match(r"(un)?def(?:i|in|ine)?\s+(.*)", line)
+        if not command:
+            return False
+        if command[1]:
+            self.update((name, math.inf) for name in re.findall(r"\w+", command[2]))
+            return True
+        name = re.match(r"\w*", command[2])[0]
+        definition, builtin = _parse_definition(command[2]), _BUILTINS.get(name)
+        if (definition is None or builtin is None
+                or (definition[1], definition[3]) != (builtin[1], builtin[3])
+                or any(used in self for used in re.findall(r"[A-Za-z]\w*", definition[3]))):
+            self[name] = math.inf
+        elif definition[2] != builtin[2]:
+            self[name] = len(builtin[1])  # only the default values are different
+        else:
+            self.pop(name, None)
+        return True
+
+    def affect(self, kind, arguments):
+        return kind in _CONVERTED and len(_split_arguments(arguments)) < self.get(kind, 0)
+
+
 def _same_quantity(first, second, values):
     """Whether two resolved arguments always have the same value, also during a fit."""
     if first[0] == "fixed" and second[0] == "fixed":
@@ -752,7 +830,8 @@ def parse_project(path):
         raise FitykImportError(_("This is not a Fityk project (.fit saved state or script)"))
     datasets, expected = {}, {}
     definitions, variables, models = {}, _Variables(), {}
-    redefined = set()
+    # Functions are checked when they are created: a later definition does not change them.
+    redefinitions, redefined = _Redefinitions(), {}
     current = 0
 
     def dataset(index):
@@ -800,13 +879,12 @@ def parse_project(path):
         if variable:
             variables[variable[1]] = variable[2]
             continue
-        define = re.match(r"(?:un)?define\s+(\w+)", line)
-        if define:
-            redefined.add(define[1])
+        if redefinitions.read(line):
             continue
         function = _FUNC.fullmatch(line)
         if function:
             definitions[function[1]] = (function[2], function[3])
+            redefined[function[1]] = redefinitions.affect(function[2], function[3])
             continue
         model = _MODEL.fullmatch(line)
         if model:
@@ -882,7 +960,7 @@ def parse_project(path):
             notes = []
             try:
                 kind = definitions[name][0]
-                if kind in redefined and kind in _EXTRA_FUNCTIONS:
+                if redefined[name]:
                     raise ValueError(_("{name} was redefined in this file").format(name=kind))
                 parts = _model_components(name, definitions[name], variables, notes)
             except (KeyError, ValueError, ArithmeticError, SyntaxError, DataValidationError,
