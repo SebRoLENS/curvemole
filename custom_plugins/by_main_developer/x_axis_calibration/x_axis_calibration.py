@@ -430,6 +430,9 @@ def create_panel(context):
             self.button(layout, _("Read fitted peak centres"), self.read_peaks)
             self.table = QTableWidget(0, 3)
             self.table.setHorizontalHeaderLabels([_("Measured centre"), _("Known position"), _("Residual")])
+            header = self.table.horizontalHeader()
+            for column in range(header.count()):  # wide enough for the heading in every language
+                header.resizeSection(column, max(header.sectionSize(column), header.sectionSizeHint(column)))
             self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             self.table.itemChanged.connect(self.reference_edited)
             layout.addWidget(self.table)
