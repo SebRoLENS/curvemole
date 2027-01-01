@@ -5,6 +5,32 @@ All notable changes follow Keep a Changelog and Semantic Versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The Fityk importer converts more functions: split Gaussian, Lorentzian and
+  pseudo-Voigt, Pearson VII, EMG, log-normal, Doniach-Sunjic, sigmoid,
+  exponential decay and two-node polylines. What cannot be converted exactly is
+  left out, and the import gives the reason.
+- New translations of the main developer's plugins reach installed plugins with
+  each stable release, through Plugin updates.
+
+### Fixed
+
+- **Fityk importer:** a function that the file redefines with another formula was
+  imported as the standard one. It is now left out with a message. Import again
+  Fityk files that contain `define` or `undefine` commands.
+- **Ruby pressure:** a result that was ready while CurveMole was busy was lost. It
+  is now stored as soon as CurveMole is free. Smooth calculated spectra without
+  noise no longer give a false warning about correlated noise.
+- **SPE Manager:** automatic export resumes after Undo or after restoring a
+  spectrum.
+- **X calibration:** calibrating X keeps the same points in the fit range, and
+  restoring X gives back the original range.
+- **Export updates:** CurveMole tells how many superseded files it kept and why,
+  also on the command line and in workflows.
+- Table headings that were cut off in the Gaussian priors dialog and in the X
+  calibration and cosmic ray plugins.
+
 ## [1.7.3] - 2027-01-01
 
 ### Added
