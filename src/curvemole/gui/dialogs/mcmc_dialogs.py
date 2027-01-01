@@ -84,6 +84,9 @@ class GaussianPriorsDialog(QDialog):
         header = self.table.horizontalHeader()
         header.setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        for column in (2, 3):  # wide enough for the heading in every language, and still resizable
+            header.resizeSection(column, max(header.sectionSize(column), header.sectionSizeHint(column),
+                                             self.table.sizeHintForColumn(column)))
         layout.addWidget(self.table)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.accepted.connect(self._accept)

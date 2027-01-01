@@ -3849,6 +3849,14 @@ Modifiez la relation dans le tableau des paramètres.</translation>
         <translation>Les colonnes absentes du premier fichier n’ont pas été importées : {files}. Importez ces fichiers séparément pour choisir leurs colonnes.</translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation>Exportation terminée : {created} créés, {updated} mis à jour, {removed} obsolètes supprimés (liste dans le journal).</translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation>Export terminé : {created} créés, {updated} mis à jour.</translation>
+    </message>
+    <message>
         <source>Functions parameters exported: {path}</source>
         <translation>Paramètres des fonctions exportés : {path}</translation>
     </message>
@@ -3876,12 +3884,12 @@ Modifiez la relation dans le tableau des paramètres.</translation>
         <translation>Importer des données — vérifier le mappage des colonnes</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
-        <translation>Exportation terminée : {created} créés, {updated} mis à jour, {removed} obsolètes supprimés (liste dans le journal).</translation>
+        <source>Superseded file kept: {path}</source>
+        <translation>Fichier obsolète conservé : {path}</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
-        <translation>Export terminé : {created} créés, {updated} mis à jour.</translation>
+        <source>Superseded files kept: {count} (see the log).</source>
+        <translation>Fichiers obsolètes conservés : {count} (voir le journal).</translation>
     </message>
     <message>
         <source>Recovery session cleanup failed: {error}</source>

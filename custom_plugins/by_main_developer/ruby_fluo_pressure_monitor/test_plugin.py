@@ -1287,3 +1287,62 @@ def test_correlated_noise_factor_accounts_for_a_misfit_of_the_peaks(mixing, nois
     assert np.median(factors) == pytest.approx(expected, abs=0.25)
     scatter = np.std(pressures, ddof=1) / np.mean(errors)
     assert (scatter > 1.4) if expected > 1 else (scatter < 1)
+
+
+@pytest.mark.parametrize("count", [300, 1024, 2048])
+@pytest.mark.parametrize("width", [0.5, 0.8])
+def test_a_spectrum_without_noise_raises_no_correlated_noise_warning(count, width):
+    """The smooth misfit of the peak tails is not noise."""
+    x = np.linspace(680, 720, count)
+    y = np.full(count, 100.0)
+    for center, height in ((697.0, 3000.0), (695.6, 1800.0)):
+        u = (x - center) / width
+        y += height * (0.5 * np.exp(-4 * np.log(2) * u ** 2) + 0.5 / (1 + 4 * u ** 2))
+    for scale in (1.0, 1e-6):
+        context, curve, _log = _analysed(Curve("ruby calculated", x, y * scale))
+        result = ruby.current_result(context, curve)
+        assert result["correlated_noise_factor"] == 1.0
+        assert not any("residuals are correlated" in warning for warning in result["warnings"])
+
+
+def test_smoothed_noise_is_still_reported():
+    from scipy.ndimage import gaussian_filter1d
+
+    noisy = _noisy_ruby(np.random.default_rng(3), axis=(680.0, 720.0), noise=20.0)
+    context, curve, _log = _analysed(Curve("ruby smoothed", noisy.x, gaussian_filter1d(noisy.y, 5)))
+    assert ruby.current_result(context, curve)["correlated_noise_factor"] > 2
+
+
+def test_an_uncertainty_ready_during_a_host_analysis_is_stored_afterwards(monkeypatch):
+    import threading
+    import time
+
+    from PySide6.QtWidgets import QApplication
+
+    window, curve, panel, identifier = _reviewing_panel(
+        monkeypatch, {"uncertainty": {"replicates": 24}}, {"full_pressure_uncertainty": False})
+    release = threading.Event()
+
+    def wait_until(condition, seconds=20):
+        deadline = time.monotonic() + seconds
+        while not condition() and time.monotonic() < deadline:
+            QApplication.processEvents()
+            time.sleep(0.01)
+        return condition()
+
+    try:
+        panel.full_uncertainty.click()
+        future = panel.pending_calculation[0]
+        window._run_background(lambda *_args, **_kwargs: release.wait(30), lambda _result: None, "analysis")
+        assert window.task_running
+        assert wait_until(future.done)
+        assert not wait_until(lambda: panel.pending_calculation is None, 1.0)
+        assert "pressure_combined_std_GPa" not in curve.metadata["ruby_monitor"]["calculated_result"]
+        release.set()
+        assert wait_until(lambda: panel.pending_calculation is None)
+        stored = window.project.curves[0].metadata["ruby_monitor"]["calculated_result"]
+        assert stored["background_bootstrap_completed"] == 24 and stored["pressure_combined_std_GPa"] > 0
+    finally:
+        release.set()
+        wait_until(lambda: not window.task_running)
+        _close_panel(window, panel, identifier)

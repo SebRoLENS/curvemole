@@ -13,6 +13,16 @@ from curvemole.core.registry import default_registry
 from curvemole.gui.panels import FunctionBuilderPanel
 
 
+@pytest.fixture(autouse=True)
+def _restore_shared_registry():
+    """These functions are looked up in the shared registry, but other tests list its functions."""
+    registry = default_registry()
+    before = set(registry.identifiers())
+    yield
+    for identifier in set(registry.identifiers()) - before:
+        registry.unregister(identifier)
+
+
 def _app() -> QApplication:
     return QApplication.instance() or QApplication([])
 

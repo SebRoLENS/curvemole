@@ -53,7 +53,7 @@ def test_tiny_starts_of_a_whole_line(start, bounded):
 
 
 def fit_formula(formula, x, y, **initial):
-    registry = default_registry()
+    registry = default_registry().copy()  # never the shared one: other tests list its functions
     registry.register(formula_definition("user_tiny", "User", formula), replace=True)
     component = Component.create("user_tiny", registry=registry, initial=initial)
     result = Fitter(registry).fit_single(Curve("c", x, y), Model(components=[component]))

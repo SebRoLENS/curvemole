@@ -1475,19 +1475,24 @@ class MainWindow(QMainWindow):
                     )
                 if not self.project.read_only:
                     self.project.touch()
+                for note in summary.kept_notes():
+                    self._log(note)
+                for kept in (*summary.kept_shared, *summary.kept_modified):
+                    self._log(self.tr("Superseded file kept: {path}").format(path=kept))
                 if summary.removed:
                     for removed in summary.removed:
                         self._log(self.tr("Superseded file deleted: {path}").format(path=removed))
-                    self._notify(self.tr(
+                    message = self.tr(
                         "Export complete: {created} created, {updated} updated, {removed} superseded deleted "
                         "(listed in the log).").format(
                             created=len(summary.created), updated=len(summary.updated),
-                            removed=len(summary.removed)))
+                            removed=len(summary.removed))
                 else:
-                    self._notify(
-                        self.tr("Export complete: {created} created, {updated} updated.").format(
-                            created=len(summary.created), updated=len(summary.updated))
-                    )
+                    message = self.tr("Export complete: {created} created, {updated} updated.").format(
+                        created=len(summary.created), updated=len(summary.updated))
+                if kept := len(summary.kept_shared) + len(summary.kept_modified):
+                    message += " " + self.tr("Superseded files kept: {count} (see the log).").format(count=kept)
+                self._notify(message)
             except FitCancelled:
                 self._notify(self.tr("Export cancelled. No file was changed."))
             except Exception as exc:

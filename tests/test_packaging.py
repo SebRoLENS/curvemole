@@ -93,7 +93,7 @@ def test_packaging_smoke_creates_valid_png_svg_and_pdf(tmp_path) -> None:
     project = Project("Renderer packaging smoke")
     curve = Curve("sample", [0., 1., 2.], [1., 2., 1.])
     project.add_curve(curve)
-    registry = default_registry()
+    registry = default_registry().copy()
     registry.register(formula_definition("packaging_export", "Packaging export", "a * exp(-x*x)",
                                          defaults={"a": 1.}))
     project.model_for(curve.id).add(Component.create("packaging_export", registry=registry))

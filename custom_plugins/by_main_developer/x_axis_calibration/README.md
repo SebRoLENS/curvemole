@@ -52,6 +52,7 @@ an explicit plugin operation. No import dialogs or native behaviour are replaced
   reports it separately.
 - Fit intervals reaching beyond the data are cut at the data limits while the
   spectrum is calibrated, and return to their original limits when X is restored.
+  An interval entirely outside the data stays outside and selects no points.
   Open (infinite) limits stay open.
 - Existing fits of the calibrated spectra, and of spectra linked to them, become
   outdated. Model

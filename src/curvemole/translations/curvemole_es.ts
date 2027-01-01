@@ -3849,6 +3849,14 @@ Edita la relación en la tabla de parámetros.</translation>
         <translation>No se importaron las columnas ausentes en el primer archivo: {files}. Importa estos archivos por separado para elegir sus columnas.</translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation>Exportación completada: {created} creados, {updated} actualizados, {removed} obsoletos eliminados (lista en el registro).</translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation>Exportación completa: {created} creados, {updated} actualizados.</translation>
+    </message>
+    <message>
         <source>Functions parameters exported: {path}</source>
         <translation>Parámetros de las funciones exportados: {path}</translation>
     </message>
@@ -3876,12 +3884,12 @@ Edita la relación en la tabla de parámetros.</translation>
         <translation>Importar datos — comprueba la asignación de columnas</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
-        <translation>Exportación completada: {created} creados, {updated} actualizados, {removed} obsoletos eliminados (lista en el registro).</translation>
+        <source>Superseded file kept: {path}</source>
+        <translation>Archivo obsoleto conservado: {path}</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
-        <translation>Exportación completa: {created} creados, {updated} actualizados.</translation>
+        <source>Superseded files kept: {count} (see the log).</source>
+        <translation>Archivos obsoletos conservados: {count} (consulta el registro).</translation>
     </message>
     <message>
         <source>Recovery session cleanup failed: {error}</source>

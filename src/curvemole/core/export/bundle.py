@@ -191,6 +191,9 @@ def export_bundle(
         if len(exporters) == 1:
             removed = _remove_stale_covariances(root, selection, previous_owned, written)
             removed |= _remove_superseded(root, selection, previous_owned - removed, previous_hashes, written)
+        kept = summary.kept_modified if len(exporters) == 1 else summary.kept_shared
+        kept.extend(root / relative for relative in _superseded(
+            root, selection, previous_owned - removed, written, covariances=selection.parameter_covariances))
         if removed:
             config = {**config, "owned_files": sorted(set(config["owned_files"]) - removed),
                       "owned_hashes": {relative: digest for relative, digest in config["owned_hashes"].items()
@@ -297,6 +300,26 @@ _REGENERATED_FAMILIES = {
 }
 
 
+def _superseded(root: Path, selection, previous_owned: set[str], written: list[str], *,
+                covariances: bool = False) -> list[str]:
+    """Existing files of earlier exports of this project that the regenerated families no longer contain."""
+    import re
+
+    enabled = selection.to_dict()
+    patterns = [re.compile(pattern) for name, pattern in _REGENERATED_FAMILIES.items() if enabled.get(name)]
+    if covariances:
+        patterns.append(re.compile(r"function_parameters_covariance/[^/]+"))
+    # A file system that ignores case may hold a renamed file under its old name.
+    current = {relative.casefold() for relative in written}
+    found = []
+    for relative in sorted(previous_owned):
+        if relative.casefold() not in current and any(pattern.fullmatch(relative) for pattern in patterns):
+            with suppress(OSError):  # the export itself is complete: an unreadable folder must not fail it
+                if (root / relative).is_file():
+                    found.append(relative)
+    return found
+
+
 def _remove_superseded(root: Path, selection, previous_owned: set[str], previous_hashes: dict[str, str],
                        written: list[str]) -> set[str]:
     """Delete files of the previous export that a regenerated family no longer contains.
@@ -305,17 +328,9 @@ def _remove_superseded(root: Path, selection, previous_owned: set[str], previous
     what CurveMole wrote. Anything modified, or exported before contents were
     recorded, stays.
     """
-    import re
-
-    enabled = selection.to_dict()
-    patterns = [re.compile(pattern) for name, pattern in _REGENERATED_FAMILIES.items() if enabled.get(name)]
-    # A file system that ignores case may hold a renamed file under its old name.
-    current = {relative.casefold() for relative in written}
     removed = set()
-    for relative in sorted(previous_owned):
-        if relative.casefold() in current or relative not in previous_hashes:
-            continue
-        if not any(pattern.fullmatch(relative) for pattern in patterns):
+    for relative in _superseded(root, selection, previous_owned, written):
+        if relative not in previous_hashes:
             continue
         target = root / relative
         parents = [root.joinpath(*Path(relative).parts[:depth]) for depth in range(len(Path(relative).parts) + 1)]

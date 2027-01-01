@@ -1583,6 +1583,14 @@ msgstr "Il manifest dell'esportazione esistente non è leggibile: {legacy_manife
 msgid "The export failed and some files could not be restored. Backups: {backup}. Affected files: {unrecovered}."
 msgstr "L'esportazione non è riuscita e alcuni file non hanno potuto essere ripristinati. Backup: {backup}. File interessati: {unrecovered}."
 
+#, python-brace-format
+msgid "Superseded files kept in {folder}: {count}. They may belong to another project: this folder was also used by another project file, by this project before it was first saved, renamed or moved, or by CurveMole 1.7.1 or older. If nobody needs them, delete them yourself or export to a new folder."
+msgstr "File superati conservati in {folder}: {count}. Potrebbero appartenere a un altro progetto: questa cartella è stata usata anche da un altro file di progetto, da questo progetto prima che fosse salvato per la prima volta, rinominato o spostato, oppure da CurveMole 1.7.1 o precedente. Se non servono a nessuno, eliminali tu o esporta in una nuova cartella."
+
+#, python-brace-format
+msgid "Superseded files kept in {folder}: {count}. They were modified after the export, or what CurveMole wrote in them was not recorded."
+msgstr "File superati conservati in {folder}: {count}. Sono stati modificati dopo l'esportazione, oppure il contenuto scritto da CurveMole non era stato registrato."
+
 msgid "An Excel workbook needs at least one table."
 msgstr "Una cartella di lavoro Excel richiede almeno una tabella."
 
@@ -6472,8 +6480,8 @@ msgid "imports[{item_index}] matched no files; allow_empty is true"
 msgstr "imports[{item_index}] non corrisponde ad alcun file; allow_empty è true"
 
 #, python-brace-format
-msgid "compare_models: candidate '{name}' did not converge on '{name2}': {message}"
-msgstr "compare_models: il candidato '{name}' non è giunto a convergenza su '{name2}': {message}"
+msgid "compare_models: candidate '{name}' could not be fitted on '{name2}': {message}"
+msgstr "compare_models: non è stato possibile adattare il candidato '{name}' a '{name2}': {message}"
 
 #, python-brace-format
 msgid "{label} function '{function}' has unknown parameter(s): {unknown}. Available: {available}"

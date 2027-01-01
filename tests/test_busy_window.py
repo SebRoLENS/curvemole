@@ -270,9 +270,13 @@ def test_deleted_files_are_reported(window, tmp_path, monkeypatch):
 
     def export(*args, **kwargs):
         summary = exported(*args, **kwargs)
-        return ExportSummary(summary.directory, summary.created, summary.updated, removed=[old])
+        return ExportSummary(summary.directory, summary.created, summary.updated, removed=[old],
+                             kept_shared=[old.with_name("shared.txt")])
 
     monkeypatch.setattr(main_window, "export_bundle", export)
     _export(window, monkeypatch, tmp_path, lambda: None, seconds=0)
     assert any("1 superseded" in text for text in real_messages)
     assert str(old) in window.log.toPlainText()
+    assert any("Superseded files kept: 1" in text for text in real_messages)
+    log = window.log.toPlainText()
+    assert "shared.txt" in log and "another project" in log

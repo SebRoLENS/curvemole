@@ -1582,6 +1582,14 @@ msgstr "现有导出清单不可读：{legacy_manifest}。未更改任何文件�
 msgid "The export failed and some files could not be restored. Backups: {backup}. Affected files: {unrecovered}."
 msgstr "导出失败，且某些文件无法恢复。备份：{backup}。受影响的文件：{unrecovered}。"
 
+#, python-brace-format
+msgid "Superseded files kept in {folder}: {count}. They may belong to another project: this folder was also used by another project file, by this project before it was first saved, renamed or moved, or by CurveMole 1.7.1 or older. If nobody needs them, delete them yourself or export to a new folder."
+msgstr "保留在 {folder} 中的过时文件：{count}。它们可能属于其他项目：此文件夹还曾被另一个项目文件、首次保存、重命名或移动之前的本项目，或 CurveMole 1.7.1 及更早版本使用过。如果没有人需要这些文件，请自行删除，或导出到新文件夹。"
+
+#, python-brace-format
+msgid "Superseded files kept in {folder}: {count}. They were modified after the export, or what CurveMole wrote in them was not recorded."
+msgstr "保留在 {folder} 中的过时文件：{count}。它们在导出后被修改过，或者 CurveMole 写入的内容未被记录。"
+
 msgid "An Excel workbook needs at least one table."
 msgstr "Excel 工作簿至少需要一个表格。"
 
@@ -6455,8 +6463,8 @@ msgid "imports[{item_index}] matched no files; allow_empty is true"
 msgstr "imports[{item_index}] 未匹配任何文件；allow_empty 为 true"
 
 #, python-brace-format
-msgid "compare_models: candidate '{name}' did not converge on '{name2}': {message}"
-msgstr "compare_models：候选模型“{name}”在“{name2}”上未收敛：{message}"
+msgid "compare_models: candidate '{name}' could not be fitted on '{name2}': {message}"
+msgstr "compare_models：候选模型“{name}”无法对“{name2}”进行拟合：{message}"
 
 #, python-brace-format
 msgid "{label} function '{function}' has unknown parameter(s): {unknown}. Available: {available}"

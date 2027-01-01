@@ -1310,7 +1310,13 @@ Of the selected items, it also removes files of the previous export that are no
 longer written (for example after renaming a spectrum), if the project recorded
 their contents and nobody has modified them; `ExportSummary.removed` lists them.
 Nothing is removed from a folder that another project file (for example a Save As
-variant) or a version before 1.7.2 has also exported to.
+variant) or a version before 1.7.2 has also exported to. A project counts as
+another one when its file was first saved, renamed or moved after an earlier
+export, because the folder records the location of the project file.
+`ExportSummary.kept_shared` lists the superseded files kept for this reason,
+`kept_modified` those modified after the export (or whose contents were not
+recorded); `kept_notes()` describes both in words. `curvemole export` prints the same
+lists, and a workflow adds the description to its warnings.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
 UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use

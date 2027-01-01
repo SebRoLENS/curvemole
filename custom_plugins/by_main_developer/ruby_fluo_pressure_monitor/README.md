@@ -147,7 +147,7 @@ removing smooth structure with a local quadratic over 75 points. It warns with t
 of the peak shape or background, not noise, dominates the residuals under the peaks, it has
 already enlarged u(R1): the factor is then reduced accordingly, and there may be no warning.
 The check needs at least 150 contiguous background points on one side of the doublet; with
-fewer it is not made. **Correct the fit uncertainty for correlated noise** (off by
+fewer it is not made, nor for a calculated spectrum without any noise. **Correct the fit uncertainty for correlated noise** (off by
 default) multiplies the fit uncertainty by that factor. In simulated spectra with
 first-order autoregressive noise (ρ = 0.6) the uncorrected uncertainty was about half
 the true scatter; the corrected one agreed with it within a few percent. The block
@@ -157,7 +157,8 @@ bootstrap below covers only the separately fitted line, not this effect.
 new acquisitions or for a previously fitted ruby. The pressure appears as soon
 as the fit is ready, with `± ?` while uncertainty runs in the background. The
 panel then shows the combined uncertainty and how many bootstrap replicas
-completed, or explains why the result is unavailable.
+completed, or explains why the result is unavailable. A result that is ready while
+CurveMole runs a fit or an analysis is stored as soon as that ends.
 
 **Configure uncertainty** saves the settings in the current project. It controls
 the number of replicas (500 by default), block length (automatic or set in

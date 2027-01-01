@@ -201,9 +201,17 @@ def calibrated_curve(curve, profile):
     # Their positions before calibration are kept, so that restoring X also
     # restores limits that lay beyond the data.
     def move(pair, source, target):
+        source, target = source[order], target[order]
+        # A range without any point must stay beyond the data: cut at the data
+        # limits, it would become the first or the last point.
+        for end, outwards, outside in ((-1, np.inf, min(pair) > source[-1]), (0, -np.inf, max(pair) < source[0])):
+            if outside:
+                scale = (target[-1] - target[0]) / (source[-1] - source[0]) if len(source) > 1 else 1.0
+                nearest = np.nextafter(target[end], outwards)
+                moved = (float(target[end] + (value - source[end]) * scale) for value in pair)
+                return [float(max(value, nearest) if end else min(value, nearest)) for value in moved]
         # An infinite limit stays open: calibrations are increasing.
-        return [value if np.isinf(value) else float(np.interp(value, source[order], target[order]))
-                for value in pair]
+        return [value if np.isinf(value) else float(np.interp(value, source, target)) for value in pair]
 
     def uncalibrated_ranges(ranges, saved):
         # Limits beyond the data can coincide once calibrated: use each saved one once.

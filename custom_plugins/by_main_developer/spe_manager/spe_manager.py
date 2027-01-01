@@ -139,6 +139,7 @@ RETRY_DELAY = 5.0
 #: Spectra exported, and time spent on them, at each check: the interface stays responsive.
 EXPORT_BATCH = 20
 EXPORT_SECONDS = 0.3
+UNKNOWN_DELAY = 3.0  # seconds between two looks at the spectra whose X unit is not known
 WAVENUMBER_NOTE = N_(
     "Computed as 10⁷/λ from the wavelengths as calibrated. If the calibration is in air, as is "
     "common, wavenumbers are about 0.03% too high (4 cm⁻¹ at 690 nm) and Raman shifts also change "
@@ -1117,7 +1118,8 @@ class SpePanel(QWidget):
         self._laser_targets = None  # the spectra the user is typing a laser for
         self._seen = set()  # spectra the automatic exporter has handled
         self._retries = {}  # {curve id: (failed attempts, time of the next one)}
-        self._unknown = set()  # spectra it cannot export until the user sets their unit
+        self._unknown = {}  # spectra whose X unit is not known, the longest waiting first
+        self._next_unknown = 0.0
         self._reported = set()  # those of them already mentioned in the log
         self._next_check = 0.0
         self._project_id = None
@@ -1321,7 +1323,7 @@ class SpePanel(QWidget):
             return
         if self.auto_switch.isChecked():
             self._stop_auto(_("Automatic export stopped: another project was opened."))
-        self._seen, self._retries, self._unknown, self._reported = set(), {}, set(), set()
+        self._seen, self._retries, self._unknown, self._reported = set(), {}, {}, set()
         self.config = settings(self.services.settings())
         self._last_unit = self._saved_unit = self.config["x_unit"]
         self._set_unit_button(self._last_unit)
@@ -1769,7 +1771,7 @@ class SpePanel(QWidget):
         # Spectra already in the project are left alone unless asked for.
         self._seen = set() if self.auto_existing.isChecked() else set(self._spectrum_ids())
         self._retries, self._next_check = {}, 0.0
-        self._unknown, self._reported = set(), set()
+        self._unknown, self._reported = {}, set()
         self.say(_("Automatic export started: new spectra go to {folder}.").format(folder=folder))
         self.export_new()
 
@@ -1789,6 +1791,11 @@ class SpePanel(QWidget):
             ids = tuple(curves)
         fresh = [i for i in ids if i not in self._seen and i not in self._unknown
                  and self._retries.get(i, (0, 0.0))[1] <= now][:EXPORT_BATCH]
+        if self._unknown and now >= self._next_unknown:
+            # Undo or "Restore original data" can also make a unit known: look again now and then.
+            self._next_unknown = now + UNKNOWN_DELAY
+            present = set(ids)
+            fresh += [i for i in self._unknown if i in present][:EXPORT_BATCH]
         if not fresh:
             return
         folder = self.auto_export.folder.text().strip()
@@ -1801,6 +1808,7 @@ class SpePanel(QWidget):
         count, started = 0, time.monotonic()
         for identity in fresh:
             curve = curves.get(identity)
+            self._unknown.pop(identity, None)
             if curve is None or not is_spe_curve(curve):
                 self._seen.add(identity)
                 continue
@@ -1809,8 +1817,8 @@ class SpePanel(QWidget):
                 created, notes = _export_spectrum(spectrum, Path(folder), units, file_format, layout)
             except OSError as exc:
                 self._export_failed(identity, curve.name, exc)
-            except UnknownUnitError as exc:  # wait for "Set X unit"
-                self._unknown.add(identity)
+            except UnknownUnitError as exc:  # wait for "Set X unit", or for an Undo
+                self._unknown[identity] = None
                 if identity not in self._reported:
                     self._reported.add(identity)
                     self._report_skipped([(curve.name, str(exc))])

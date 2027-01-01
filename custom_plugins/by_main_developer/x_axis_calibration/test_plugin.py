@@ -401,3 +401,24 @@ def test_panel_never_shows_residuals_of_other_positions(real_window):
     finally:
         panel.close()
         panel.deleteLater()
+
+
+@pytest.mark.parametrize("descending", [False, True])
+def test_a_range_outside_the_data_selects_no_points_while_calibrated(tmp_path, descending):
+    x = np.arange(50.)[::-1] if descending else np.arange(50.)
+    c = Curve("c", x, np.ones(50))
+    c.fit_ranges = [(0., 10.), (80., 200.), (-30., -20.), (60., np.inf)]
+    c.masks["Default"].ranges = [(49.5, 90.), (-np.inf, -1.)]
+    profiles = [plugin.make_profile(str(target), [0, 49], target) for target in ([500, 549], [-3, 0.5], [1e6, 1e6 + 1])]
+    k = c
+    for profile in profiles:
+        k = plugin.calibrated_curve(k, profile)
+        np.testing.assert_array_equal(k.effective_mask, c.effective_mask)
+        for low, high in [*k.fit_ranges[1:], *k.masks["Default"].ranges]:
+            assert low < high and not np.any((k.x >= low) & (k.x <= high))
+    project = Project()
+    project.add_curve(k)
+    save_project(project, tmp_path / "outside.fitproj")
+    restored = plugin.calibrated_curve(load_project(tmp_path / "outside.fitproj").curves[0], None)
+    assert restored.fit_ranges == c.fit_ranges
+    assert restored.masks["Default"].ranges == c.masks["Default"].ranges

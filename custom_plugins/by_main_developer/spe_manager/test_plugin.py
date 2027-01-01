@@ -1250,3 +1250,26 @@ def test_automatic_exporter_writes_a_spectrum_once_its_unit_is_set(desktop, tmp_
 def test_long_names_are_written(tmp_path):
     created, notes = spe.export_spectra([("x" * 250, NM, Y, None)], tmp_path, ["nm"], "txt")
     assert len(created) == 1 and notes == [] and len(list(tmp_path.iterdir())) == 1
+
+
+def test_automatic_exporter_resumes_when_undo_makes_the_unit_known(desktop, tmp_path, monkeypatch):
+    window, panel = desktop
+    clock = [spe.time.monotonic()]
+    monkeypatch.setattr(spe.time, "monotonic", lambda: clock[0])
+    start_auto(panel, tmp_path / "out")
+    curves = [spe_curve() for _ in range(spe.EXPORT_BATCH + 2)]  # more than one look can check
+    for number, curve in enumerate(curves):
+        curve.name = f"c{number}"
+        apply_custom_formula(curve, "x", "x / 1000")
+        add(window, curve)
+    for _ in range(8):
+        clock[0] += 100
+        panel.refresh()
+    assert not (tmp_path / "out").exists()
+    window.project.dataset.curve(curves[-1].id).undo_transformation()
+    window.project.dataset.curve(curves[0].id).restore_original()
+    for _ in range(4):
+        clock[0] += 100
+        panel.refresh()
+    assert {p.name for p in (tmp_path / "out").iterdir()} == {"c0.txt", f"c{len(curves) - 1}.txt"}
+    assert panel.log.toPlainText().count("X axis is not known") == len(curves)  # said once for each

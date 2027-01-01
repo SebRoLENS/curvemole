@@ -201,6 +201,8 @@ def test_a_candidate_with_an_impossible_start_value_keeps_the_fit_and_exports(sc
     assert outcome.result.success and (scans / "out.fitproj").exists() and any((scans / "bundle").iterdir())
     (failure,) = outcome.failed_candidates
     assert failure["candidate"] == "bad" and "sigma" in failure["message"]
+    assert any("could not be fitted" in warning for warning in outcome.warnings)
+    assert not any("converge" in warning for warning in outcome.warnings)
     assert [row.name for row in outcome.comparisons[0].rows] == ["good"]
     assert "bad" in (scans / "table.csv").read_text(encoding="utf-8")
     text = recipe.read_text(encoding="utf-8").replace("bundle: bundle", "bundle: second")
