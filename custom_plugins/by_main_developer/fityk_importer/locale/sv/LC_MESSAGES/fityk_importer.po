@@ -21,6 +21,9 @@ msgstr "Fityk-uttrycket stöds inte"
 msgid "Nonfinite Fityk parameter"
 msgstr "Fityk-parametern är inte ändlig"
 
+msgid "the data extend beyond its nodes, where this CurveMole version does not continue the straight line; CurveMole 1.7.1 or later does"
+msgstr ""
+
 msgid "A Polyline can be converted only when it has two nodes"
 msgstr ""
 

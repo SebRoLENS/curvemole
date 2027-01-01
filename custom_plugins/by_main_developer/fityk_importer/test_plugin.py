@@ -543,6 +543,11 @@ FORMULAS = {
 CASES = [(name, values) for name, (_function, sets) in FORMULAS.items() for values in sets]
 
 
+#: CurveMole before 1.7.1 holds the end values of a two-node spline beyond its nodes.
+HOST_EXTENDS_LINES = default_registry().get("cubic_spline").evaluate(
+    np.array([2.0]), {"y0": 0.0, "y1": 1.0}, {"x_nodes": [0.0, 1.0]})[0] == 2
+
+
 def _sum_of(components, x):
     return sum(default_registry().get(c.function_id).evaluate(
         x, {key: p.value for key, p in c.parameters.items()}, c.metadata) for c in components)
@@ -559,6 +564,8 @@ def _import_function(tmp_path, name, values, prefix="~"):
 @pytest.mark.parametrize("name, values", CASES)
 def test_added_functions_have_the_values_of_the_fityk_formula(tmp_path, name, values):
     """1.7.2 audit PLG-MISC-30."""
+    if name == "Polyline" and not HOST_EXTENDS_LINES:
+        pytest.skip("see test_polyline_is_never_wrong_beyond_its_nodes")
     prepared, warnings = _import_function(tmp_path, name, values)
     components = prepared[0][1]
     assert len(components) == (2 if name == "Sigmoid" else 1), warnings
@@ -610,7 +617,8 @@ def test_added_functions_have_the_values_printed_by_fityk(tmp_path):
     table = np.array([[float(v) for v in line.split()] for line in ADDED_VALUES.splitlines()])
     for name, expected in zip("abcdefghijklmn", table.T[1:], strict=True):
         parts = [c for c in prepared[0][1] if c.name.split()[0] == name]
-        np.testing.assert_allclose(_sum_of(parts, table[:, 0]), expected, rtol=1e-12, err_msg=name)
+        rows = (table[:, 0] >= 0) & (table[:, 0] <= 2) if name == "n" and not HOST_EXTENDS_LINES else slice(None)
+        np.testing.assert_allclose(_sum_of(parts, table[rows, 0]), expected[rows], rtol=1e-12, err_msg=name)
 
 
 @pytest.mark.parametrize("definition, reason", [
@@ -827,3 +835,28 @@ def test_state_with_a_redefined_function_keeps_the_others(tmp_path):
     prepared, warnings = parse_text(tmp_path, POINTS + state)
     assert [c.name for c in prepared[0][1]] == ["b"]
     assert len(warnings) == 1 and "%a: Linear was redefined" in warnings[0]
+
+
+def _spline_before_1_7_1(x, p, metadata):
+    return np.interp(x, metadata["x_nodes"], [p["y0"], p["y1"]])
+
+
+@pytest.mark.parametrize("old_host", [False, True])
+@pytest.mark.parametrize("nodes, flag, beyond", [
+    ((0, 1, 2, 5), 1, False), ((-1, 1, 3, 5), 1, False), ((0, 1, 1.5, 5), 1, True), ((0.5, 1, 2, 5), 1, True),
+    ((0, 1, 1.5, 5), 0, True),  # an excluded point can be included later
+    ((0, 1, 1.5, 1), 1, True)])  # equal values can differ after a fit
+def test_polyline_is_never_wrong_beyond_its_nodes(tmp_path, monkeypatch, old_host, nodes, flag, beyond):
+    if old_host:
+        monkeypatch.setattr(default_registry().get("cubic_spline"), "evaluator", _spline_before_1_7_1)
+    points = POINTS.replace("A[2]=1", f"A[2]={flag}")
+    prepared, warnings = parse_text(
+        tmp_path, f"{points}%f = Polyline({', '.join(f'~{v}' for v in nodes)})\nF = %f\n")
+    curve, components = prepared[0]
+    if beyond and (old_host or not HOST_EXTENDS_LINES):
+        assert not components and len(warnings) == 1 and "Polyline: the data extend beyond" in warnings[0]
+    else:
+        x1, y1, x2, y2 = nodes
+        np.testing.assert_allclose(_sum_of(components, curve.x), y1 + (y2 - y1) / (x2 - x1) * (curve.x - x1),
+                                   rtol=1e-12)
+        assert not warnings
