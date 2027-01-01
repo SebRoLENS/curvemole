@@ -726,3 +726,28 @@ def test_new_detection_keeps_manual_candidates(real_panel):
     assert [c.source for c in panel.candidates] == [
         cosmic.SOURCE_MODIFIED_Z, cosmic.SOURCE_MANUAL, cosmic.SOURCE_MODIFIED_Z]
     panel.manual.setChecked(False)
+
+
+@pytest.mark.parametrize("language", ["en", "it", "fr", "es", "sv", "zh_Hans"])
+def test_table_headings_are_not_clipped(language, real_panel, monkeypatch):
+    from pathlib import Path
+
+    from curvemole.gui.plugin_services import PluginServices
+    from curvemole.i18n import load_catalog
+
+    folder = Path(cosmic.__file__).resolve().parent / "locale"
+    catalog = None if language == "en" else load_catalog(folder, folder.parent.name, language)
+    assert language == "en" or catalog is not None
+    monkeypatch.setattr(cosmic, "_CATALOG", catalog)
+    main = real_panel[0]
+    main.project.dataset.series.clear()  # with a spectrum the columns are fitted to their contents
+    main.active_curve_id = None
+    panel = cosmic.cosmic_ray_panel(PluginServices(main.plugin_host, cosmic.OWNER).spectrum_snapshot())
+    panel.timer.stop()
+    try:
+        panel.show()
+        header = panel.table.horizontalHeader()
+        assert all(header.sectionSize(i) >= header.sectionSizeHint(i) for i in range(header.count()))
+    finally:
+        panel.close()
+        panel.deleteLater()

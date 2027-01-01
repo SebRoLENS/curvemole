@@ -422,3 +422,26 @@ def test_a_range_outside_the_data_selects_no_points_while_calibrated(tmp_path, d
     restored = plugin.calibrated_curve(load_project(tmp_path / "outside.fitproj").curves[0], None)
     assert restored.fit_ranges == c.fit_ranges
     assert restored.masks["Default"].ranges == c.masks["Default"].ranges
+
+
+@pytest.mark.parametrize("language", ["en", "it", "fr", "es", "sv", "zh_Hans"])
+def test_table_headings_are_not_clipped(language, real_window, monkeypatch):
+    from pathlib import Path
+
+    from curvemole.gui.plugin_services import PluginServices
+    from curvemole.i18n import load_catalog
+
+    folder = Path(plugin.__file__).resolve().parent / "locale"
+    catalog = None if language == "en" else load_catalog(folder, folder.parent.name, language)
+    assert language == "en" or catalog is not None
+    monkeypatch.setattr(plugin, "_CATALOG", catalog)
+    main = real_window
+    panel = plugin.create_panel(SimpleNamespace(services=PluginServices(main.plugin_host, plugin.OWNER)))
+    panel.timer.stop()
+    try:
+        panel.show()
+        header = panel.table.horizontalHeader()
+        assert all(header.sectionSize(i) >= header.sectionSizeHint(i) for i in range(header.count()))
+    finally:
+        panel.close()
+        panel.deleteLater()

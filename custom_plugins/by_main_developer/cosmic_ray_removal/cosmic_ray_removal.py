@@ -595,6 +595,9 @@ def cosmic_ray_panel(context):
             self.table.setHorizontalHeaderLabels(
                 [_("Apply"), _("Confidence"), _("x range"), _("Points"), _("Peak width"), _("Score"), _("Source")]
             )
+            header = self.table.horizontalHeader()
+            for column in range(header.count()):  # wide enough for the heading in every language
+                header.resizeSection(column, max(header.sectionSize(column), header.sectionSizeHint(column)))
             self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
             self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
             self.table.itemChanged.connect(self.table_changed)
