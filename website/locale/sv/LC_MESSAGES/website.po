@@ -2438,9 +2438,9 @@ msgstr ""
 "tar bort kosmisk strålning"
 
 #. website:contact.html:p
-msgid "The reference below is for <strong>CurveMole 1.7.2</strong>. If you used another version, cite that release's own DOI."
+msgid "The reference below is for <strong>CurveMole 1.7.3</strong>. If you used another version, cite that release's own DOI."
 msgstr ""
-"Referensen nedan gäller <strong>CurveMole 1.7.2</strong>. Om du använde en "
+"Referensen nedan gäller <strong>CurveMole 1.7.3</strong>. Om du använde en "
 "annan version ska du citera den versionens egen DOI."
 
 #. website:quick-start.html:p
@@ -2642,8 +2642,8 @@ msgid "Using CurveMole in your research?"
 msgstr "Använder du CurveMole i din forskning?"
 
 #. website:contact.html:a
-msgid "Version DOI: 10.5281/zenodo.25676456 ↗"
-msgstr "Versions-DOI: 10.5281/zenodo.25676456 ↗"
+msgid "Version record (GitHub) ↗"
+msgstr "Versionspost (GitHub) ↗"
 
 #. website:index.html:a
 msgid "View documentation ↗"
