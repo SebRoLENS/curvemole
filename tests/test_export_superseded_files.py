@@ -142,3 +142,62 @@ def test_records_never_lead_outside_the_bundle(exported, tmp_path):
                        (root, "../outside/x_wide.csv"), (root, str(victim))):
         assert _remove_superseded(base, selection, {name}, {name: digest}, []) == set()
     assert victim.read_text() == "precious"
+
+
+def _relative(root, paths):
+    return {path.relative_to(root).as_posix() for path in paths}
+
+
+def test_files_kept_in_a_folder_of_an_older_version_are_named(exported):
+    from curvemole.core.fit_records import record_fit
+    from curvemole.core.fitting import FitPlan
+
+    project, root = exported
+    record_fit(project, FitPlan([project.curves[0].id]), project.results["last_fit"])
+    export_bundle(project, root, overwrite=True)
+    manifest = json.loads((root / "manifest.json").read_text())
+    del manifest["exporters"]  # as written by CurveMole 1.7.1
+    (root / "manifest.json").write_text(json.dumps(manifest))
+    project.curves[0].name = "first"
+    project.results.clear()
+    before = _files(root)
+    for _round in range(2):  # said again as long as the files are there
+        summary = export_bundle(project, root, overwrite=True)
+        kept = _relative(root, summary.kept_shared)
+        assert "spectra/a_curvemole.txt" in kept and "spectra/first_curvemole.txt" not in kept
+        assert {"function_parameters_covariance/index.csv", "uncertainty/covariance.csv"} <= kept
+        assert kept <= before <= _files(root) and not summary.removed and not summary.kept_modified
+        note, = summary.kept_notes()
+        assert f"{root}: {len(kept)}" in note and "1.7.1" in note
+
+
+def test_a_renamed_project_says_which_files_it_keeps(tmp_path, exported):
+    project, root = exported  # exported before its first save
+    path = save_project(project, tmp_path / "renamed.fitproj")
+    project = load_project(path)
+    project.curves[0].name = "first"
+    summary = export_bundle(project, root, overwrite=True)
+    assert "spectra/a_curvemole.txt" in _relative(root, summary.kept_shared)
+    assert not summary.removed and "renamed" in summary.kept_notes()[0]
+
+
+def test_modified_superseded_files_are_named(exported):
+    project, root = exported
+    assert export_bundle(project, root, overwrite=True).kept_notes() == []
+    (root / "spectra" / "a_curvemole.txt").write_text("edited by hand")
+    project.curves[0].name = "first"
+    summary = export_bundle(project, root, overwrite=True)
+    assert _relative(root, summary.kept_modified) == {"spectra/a_curvemole.txt"}
+    assert summary.removed and not summary.kept_shared and "modified" in summary.kept_notes()[0]
+
+
+def test_the_command_line_names_kept_files(tmp_path, exported, capsys):
+    from curvemole.cli import main
+
+    project, root = exported
+    project.curves[0].name = "first"
+    path = save_project(project, tmp_path / "first.fitproj")
+    assert main(["export", str(path), str(root), "--force", "--only", "spectra", "--json"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["kept_shared"] == ["spectra/a_curvemole.txt"] and not payload["removed"]
+    assert len(payload["warnings"]) == 1

@@ -337,6 +337,7 @@ def run_workflow(
             overwrite=export_spec.get("overwrite", False),
         )
         outputs.extend(exported.created + exported.updated)
+        warnings.extend(exported.kept_notes())
     return WorkflowOutcome(project, result, outputs, imported_files, warnings,
                            comparisons=comparisons, series_summary=summary, failed_candidates=failures)
 

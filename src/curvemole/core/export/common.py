@@ -14,6 +14,7 @@ from curvemole.core.errors import CurveMoleError
 from curvemole.core.models import Model
 from curvemole.core.project import Project
 from curvemole.core.registry import FunctionRegistry, default_registry
+from curvemole.i18n import _
 
 if TYPE_CHECKING:
     pass
@@ -83,6 +84,28 @@ class ExportSummary:
     preserved_external: list[Path] = field(default_factory=list)
     #: Unmodified files of the previous export that this one no longer writes.
     removed: list[Path] = field(default_factory=list)
+    #: Superseded files left in place because another project file, this project under an
+    #: earlier name or location, or a CurveMole before 1.7.2 also exported to the folder.
+    kept_shared: list[Path] = field(default_factory=list)
+    #: Superseded files left in place because their contents changed after the export, or
+    #: were never recorded.
+    kept_modified: list[Path] = field(default_factory=list)
+
+    def kept_notes(self) -> list[str]:
+        """Say how many superseded files were kept, where and why; empty if none."""
+        notes = []
+        if self.kept_shared:
+            notes.append(_(
+                "Superseded files kept in {folder}: {count}. They may belong to another project: this folder was also "
+                "used by another project file, by this project before it was first saved, renamed or moved, or by "
+                "CurveMole 1.7.1 or older. If nobody needs them, delete them yourself or export to a new folder."
+            ).format(folder=self.directory, count=len(self.kept_shared)))
+        if self.kept_modified:
+            notes.append(_(
+                "Superseded files kept in {folder}: {count}. They were modified after the export, or what CurveMole "
+                "wrote in them was not recorded."
+            ).format(folder=self.directory, count=len(self.kept_modified)))
+        return notes
 
 
 class _BundleRollbackError(CurveMoleError):

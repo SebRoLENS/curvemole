@@ -1860,6 +1860,20 @@ msgstr ""
 "Exporten misslyckades och vissa filer kunde inte återställas. "
 "Säkerhetskopior: {backup}. Berörda filer: {unrecovered}."
 
+#, python-brace-format
+msgid ""
+"Superseded files kept in {folder}: {count}. They may belong to another "
+"project: this folder was also used by another project file, by this project "
+"before it was first saved, renamed or moved, or by CurveMole 1.7.1 or "
+"older. If nobody needs them, delete them yourself or export to a new folder."
+msgstr ""
+
+#, python-brace-format
+msgid ""
+"Superseded files kept in {folder}: {count}. They were modified after the "
+"export, or what CurveMole wrote in them was not recorded."
+msgstr ""
+
 msgid "An Excel workbook needs at least one table."
 msgstr "En Excel-arbetsbok kräver minst en tabell."
 
@@ -7559,7 +7573,6 @@ msgid ""
 "compare_models: candidate '{name}' could not be fitted on '{name2}': "
 "{message}"
 msgstr ""
-"compare_models: kandidaten ”{name}” konvergerade inte på ”{name2}”: {message}"
 
 #, python-brace-format
 msgid "{label} function '{function}' has unknown parameter(s): {unknown}. Available: {available}"

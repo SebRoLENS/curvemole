@@ -1583,6 +1583,14 @@ msgstr "El manifiesto de exportación existente es ilegible: {legacy_manifest}. 
 msgid "The export failed and some files could not be restored. Backups: {backup}. Affected files: {unrecovered}."
 msgstr "La exportación falló y algunos archivos no pudieron restaurarse. Copias de seguridad: {backup}. Archivos afectados: {unrecovered}."
 
+#, python-brace-format
+msgid "Superseded files kept in {folder}: {count}. They may belong to another project: this folder was also used by another project file, by this project before it was first saved, renamed or moved, or by CurveMole 1.7.1 or older. If nobody needs them, delete them yourself or export to a new folder."
+msgstr "Archivos obsoletos conservados en {folder}: {count}. Pueden pertenecer a otro proyecto: esta carpeta también la usó otro archivo de proyecto, este proyecto antes de guardarse por primera vez, renombrarse o moverse, o CurveMole 1.7.1 o anterior. Si nadie los necesita, elimínalos tú o exporta a una carpeta nueva."
+
+#, python-brace-format
+msgid "Superseded files kept in {folder}: {count}. They were modified after the export, or what CurveMole wrote in them was not recorded."
+msgstr "Archivos obsoletos conservados en {folder}: {count}. Se modificaron después de la exportación, o no se registró lo que CurveMole había escrito en ellos."
+
 msgid "An Excel workbook needs at least one table."
 msgstr "Un libro de Excel necesita al menos una tabla."
 

@@ -5190,6 +5190,20 @@ When **Update existing** is selected, CurveMole refuses to overwrite a colliding
 unless it can verify that the file belongs to the current project export. Unrelated
 files in the directory are preserved.
 
+Files of the previous export that are no longer part of it, for example after renaming
+a spectrum, are deleted if nobody has modified them. They are kept when they may belong
+to another project, that is when the folder was also used by:
+
+- another project file, such as a Save As copy;
+- this project before its file was first saved, renamed or moved: CurveMole recognises
+  a project by the location of its file;
+- CurveMole 1.7.1 or older, which did not record who exported.
+
+The message at the end of the export says how many superseded files were kept, and the
+log lists them with the folder and the reason. If nobody needs them, delete them
+yourself, or save the project and export to a new folder, which CurveMole then keeps
+clean.
+
 ### 14.5 Wide data tables
 
 Optional wide CSV files are intended for direct inspection and tools such as Origin
@@ -7715,7 +7729,13 @@ Of the selected items, it also removes files of the previous export that are no
 longer written (for example after renaming a spectrum), if the project recorded
 their contents and nobody has modified them; `ExportSummary.removed` lists them.
 Nothing is removed from a folder that another project file (for example a Save As
-variant) or a version before 1.7.2 has also exported to.
+variant) or a version before 1.7.2 has also exported to. A project counts as
+another one when its file was first saved, renamed or moved after an earlier
+export, because the folder records the location of the project file.
+`ExportSummary.kept_shared` lists the superseded files kept for this reason,
+`kept_modified` those modified after the export (or whose contents were not
+recorded); `kept_notes()` describes both in words. `curvemole export` prints the same
+lists, and a workflow adds the description to its warnings.
 
 Export file conventions (schema version 3, CurveMole 1.6.0): CSV files are
 UTF-8 without BOM with `\n` line endings and the bundle delimiter; numbers use

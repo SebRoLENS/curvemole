@@ -3849,6 +3849,14 @@ Redigera relationen i parametertabellen.</translation>
         <translation>Kolumner som saknas i den första filen importerades inte: {files}. Importera filerna separat för att välja deras kolumner.</translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation>Export klar: {created} skapade, {updated} uppdaterade, {removed} ersatta filer borttagna (se loggen).</translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation>Export klar: {created} skapade, {updated} uppdaterade.</translation>
+    </message>
+    <message>
         <source>Functions parameters exported: {path}</source>
         <translation>Funktionsparametrar exporterade: {path}</translation>
     </message>
@@ -3876,12 +3884,12 @@ Redigera relationen i parametertabellen.</translation>
         <translation>Importera data – kontrollera kolumnmappning</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
-        <translation>Export klar: {created} skapade, {updated} uppdaterade, {removed} ersatta filer borttagna (se loggen).</translation>
+        <source>Superseded file kept: {path}</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
-        <translation>Export klar: {created} skapade, {updated} uppdaterade.</translation>
+        <source>Superseded files kept: {count} (see the log).</source>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <source>Recovery session cleanup failed: {error}</source>

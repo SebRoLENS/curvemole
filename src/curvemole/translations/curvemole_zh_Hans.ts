@@ -3830,6 +3830,14 @@ Edit the relation in the parameter table.</source>
         <translation>第一个文件中不存在的列未被导入：{files}。请单独导入这些文件以选择其列。</translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation>导出完成：新建 {created} 个，更新 {updated} 个，删除过时文件 {removed} 个（列于日志中）。</translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation>导出完成：已创建 {created}，已更新 {updated}。</translation>
+    </message>
+    <message>
         <source>Functions parameters exported: {path}</source>
         <translation>函数参数已导出：{path}</translation>
     </message>
@@ -3856,12 +3864,12 @@ Edit the relation in the parameter table.</source>
         <translation>导入数据 — 检查列映射</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
-        <translation>导出完成：新建 {created} 个，更新 {updated} 个，删除过时文件 {removed} 个（列于日志中）。</translation>
+        <source>Superseded file kept: {path}</source>
+        <translation>已保留过时文件：{path}</translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
-        <translation>导出完成：已创建 {created}，已更新 {updated}。</translation>
+        <source>Superseded files kept: {count} (see the log).</source>
+        <translation>已保留的过时文件：{count}（见日志）。</translation>
     </message>
     <message>
         <source>Recovery session cleanup failed: {error}</source>

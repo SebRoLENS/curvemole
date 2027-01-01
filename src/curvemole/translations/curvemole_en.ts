@@ -3803,6 +3803,14 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
+        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>Export complete: {created} created, {updated} updated.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Functions parameters exported: {path}</source>
         <translation type="unfinished"></translation>
     </message>
@@ -3830,11 +3838,11 @@ Edit the relation in the parameter table.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated, {removed} superseded deleted (listed in the log).</source>
+        <source>Superseded file kept: {path}</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Export complete: {created} created, {updated} updated.</source>
+        <source>Superseded files kept: {count} (see the log).</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
